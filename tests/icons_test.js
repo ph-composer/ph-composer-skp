@@ -21,7 +21,8 @@ var PATTERNS = [
   /\bglyph\("([a-z_]+)"\)/g,
   /\biconButton\([^,()]+,\s*"([a-z_]+)"/g,
   /\bpaintIconButton\([^,()]+,[^,()]+,\s*"([a-z_]+)"/g,
-  /\bsvgIcon\("([a-z_]+)"/g
+  /\bsvgIcon\("([a-z_]+)"/g,
+  /\bsetSvgIcon\([^,()]+,\s*"([a-z_]+)"/g
 ];
 
 test("every icon literal in the panel source is registered", function () {

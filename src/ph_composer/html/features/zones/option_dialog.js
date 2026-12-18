@@ -203,8 +203,11 @@ function (ui, requests, options) {
       target.addEventListener("change", function () { mapping.target = target.value; self.fill(); });
       row.appendChild(target); row.appendChild(name);
       var colours = self.colourEditor(mapping, "Adopt " + source.name);
-      if (mapping.target !== "new") colours.querySelectorAll("input, button").forEach(function (control) {
-        control.disabled = true; control._optionReadOnly = true; });
+      if (mapping.target !== "new") {
+        Array.prototype.forEach.call(colours.querySelectorAll("input, button"), function (control) {
+          control.disabled = true; control._optionReadOnly = true;
+        });
+      }
       row.appendChild(colours); self.list.appendChild(row);
     });
   };
@@ -255,12 +258,14 @@ function (ui, requests, options) {
   OptionDialog.prototype.pending = function () {
     var busy = this.channel.busy();
     this.dialog.setAttribute("aria-busy", String(busy));
-    this.dialog.querySelectorAll("input, select, button").forEach(function (control) {
+    Array.prototype.forEach.call(this.dialog.querySelectorAll("input, select, button"), function (control) {
       control.disabled = busy || Boolean(control._optionReadOnly);
     });
     this.save.disabled = busy || Boolean(this.problem());
     if (this.stale) {
-      this.dialog.querySelectorAll("input, select, button").forEach(function (control) { control.disabled = true; });
+      Array.prototype.forEach.call(this.dialog.querySelectorAll("input, select, button"), function (control) {
+        control.disabled = true;
+      });
       this.cancelButton.disabled = false; this.dialog.closeButton.disabled = false;
     }
   };

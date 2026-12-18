@@ -7,7 +7,7 @@ const PANEL_GLOBALS = {
   PhComposerUI: "writable",
 };
 
-// What the HtmlDialog gives a panel file, and what the Ruby side installs on it.
+// What the HtmlDialog gives a panel file. `sketchup` is declared only on the 4 host-bridge files below.
 const BROWSER_GLOBALS = {
   console: "readonly",
   document: "readonly",
@@ -34,7 +34,6 @@ const BROWSER_GLOBALS = {
   URL: "readonly",
   Blob: "readonly",
   FileReader: "readonly",
-  sketchup: "readonly",
 };
 
 const NODE_GLOBALS = {
@@ -57,11 +56,50 @@ const SHARED_RULES = {
   "no-undef": "error",
   "no-unused-vars": ["error", { args: "none", caughtErrors: "none" }],
   "max-len": ["error", { code: 120, ignoreUrls: true }],
+  "eqeqeq": ["error", "always", { null: "ignore" }],
+  "no-dupe-keys": "error",
+  "no-unreachable": "error",
+  "no-constant-condition": "error",
+  "no-eval": "error",
+  "no-implied-eval": "error",
+  "no-new-func": "error",
+  "no-alert": "error",
 };
+
+const NO_NODELIST_FOREACH = {
+  selector: "CallExpression[callee.property.name='forEach'][callee.object.callee.property.name='querySelectorAll']",
+  message: "Use Array.prototype.forEach.call(root.querySelectorAll(...), ...) instead of NodeList.forEach " +
+    "(context/CODING_STANDARDS.md).",
+};
+
+const NO_SKETCHUP_PROP = {
+  object: "window",
+  property: "sketchup",
+  message: "Only the 4 host-bridge files (panel.js, agent_access/page.js, support/page.js, runtime/runtime.js) " +
+    "may call window.sketchup.",
+};
+
+const NO_INNER_HTML_PROP = {
+  property: "innerHTML",
+  message: "Prefer dom.element(...) or ui.setSvgIcon(...) over .innerHTML (context/CODING_STANDARDS.md).",
+};
+
+const FEATURE_TIMER_GLOBALS = ["setTimeout", "setInterval", "requestAnimationFrame"];
+
+const NO_FEATURE_TIMER_PROPS = FEATURE_TIMER_GLOBALS.map((name) => ({
+  object: "window",
+  property: name,
+  message: "Avoid ad-hoc timers in html/features/; use request channels or explicit lifecycle hooks.",
+}));
 
 export default [
   {
     ignores: ["src/ph_composer/vendor/**", "vendor/**", "node_modules/**", "_private/**"],
+  },
+  {
+    linterOptions: {
+      reportUnusedDisableDirectives: "error",
+    },
   },
   {
     // The shipped panel.
@@ -71,7 +109,59 @@ export default [
       sourceType: "script",
       globals: { ...BROWSER_GLOBALS, ...PANEL_GLOBALS },
     },
-    rules: SHARED_RULES,
+    rules: {
+      ...SHARED_RULES,
+      "no-restricted-syntax": ["error", NO_NODELIST_FOREACH],
+      "no-restricted-properties": ["error", NO_SKETCHUP_PROP, NO_INNER_HTML_PROP],
+    },
+  },
+  {
+    // The 4 host-bridge files that may touch `sketchup` / `window.sketchup`.
+    files: [
+      "src/ph_composer/html/panel.js",
+      "src/ph_composer/html/agent_access/page.js",
+      "src/ph_composer/html/support/page.js",
+      "src/ph_composer/html/runtime/runtime.js",
+    ],
+    languageOptions: {
+      globals: { sketchup: "readonly" },
+    },
+    rules: {
+      "no-restricted-properties": ["error", NO_INNER_HTML_PROP],
+    },
+  },
+  {
+    // Allowlisted SVG icon/chevron kit sites that render trusted static icon markup via `.innerHTML`.
+    files: [
+      "src/ph_composer/html/icons.js",
+      "src/ph_composer/html/overlay.js",
+      "src/ph_composer/html/table.js",
+      "src/ph_composer/html/sections/setup.js",
+    ],
+    rules: {
+      "no-restricted-properties": ["error", NO_SKETCHUP_PROP],
+    },
+  },
+  {
+    // Feature modules may not introduce ad-hoc timers (`setTimeout`/`setInterval`/`requestAnimationFrame`).
+    files: ["src/ph_composer/html/features/**/*.js"],
+    rules: {
+      "no-restricted-globals": ["error", ...FEATURE_TIMER_GLOBALS],
+      "no-restricted-properties": ["error", NO_SKETCHUP_PROP, NO_INNER_HTML_PROP, ...NO_FEATURE_TIMER_PROPS],
+    },
+  },
+  {
+    // Audited feature timers: input debounce (grade_split), post-drag click suppression (layer_drag),
+    // and deferred library startup after initial paint (programs/zones_view).
+    files: [
+      "src/ph_composer/html/features/zones/grade_split.js",
+      "src/ph_composer/html/features/assemblies/layer_drag.js",
+      "src/ph_composer/html/features/programs/zones_view.js",
+    ],
+    rules: {
+      "no-restricted-globals": "off",
+      "no-restricted-properties": ["error", NO_SKETCHUP_PROP, NO_INNER_HTML_PROP],
+    },
   },
   {
     // Development pages and scripts that run in the panel's browser, held to the shipped panel's floor.
@@ -81,7 +171,10 @@ export default [
       sourceType: "script",
       globals: { ...BROWSER_GLOBALS, ...PANEL_GLOBALS },
     },
-    rules: SHARED_RULES,
+    rules: {
+      ...SHARED_RULES,
+      "no-restricted-syntax": ["error", NO_NODELIST_FOREACH],
+    },
   },
   {
     // The offline suite and the Node tools.

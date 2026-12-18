@@ -51,6 +51,7 @@ PATH_UNLINTED = ("tests/", "tools/hostkit/tests/")
 PYTHON_CONFIG = ("pyproject.toml", "uv.lock", "Makefile")
 RUBY_CONFIG = (".rubocop.yml", "Gemfile", "Gemfile.lock", "Makefile")
 JS_CONFIG = ("eslint.config.js", "eslint.config.mjs", "package.json", "pnpm-lock.yaml", "Makefile")
+CSS_CONFIG = ("tools/lint_css.js", "Makefile")
 
 SIGNOFF = re.compile(r"^Signed-off-by: .+ <[^<>@\s]+@[^<>\s]+>\s*$", re.MULTILINE)
 
@@ -92,10 +93,12 @@ def plan(present: Sequence[str], removed: Sequence[str] = ()) -> list[Check]:
         p.startswith("src/ph_composer/features/") and p.endswith("/install.rb") for p in every
     )
     full_js = any(p in JS_CONFIG for p in every)
+    full_css = any(p in CSS_CONFIG for p in every)
     ruff = [p for p in present if p.endswith(".py") and _under(p, RUFF_ROOTS)]
     ruby = [p for p in present if p.endswith(".rb") and _under(p, RUBY_ROOTS)]
     arch = [p for p in ruby if _under(p, ARCH_ROOTS) and not p.startswith("src/ph_composer/vendor/")]
     js = [p for p in present if p.endswith(JS_SUFFIXES)]
+    css = [p for p in present if p.endswith(".css") and p.startswith(PANEL_ROOT)]
     cited = [p for p in present if _under(p, CITATION_ROOTS)]
     public = [p for p in present if not _under(p, PATH_UNLINTED)]
     checks: list[Check] = []
@@ -142,6 +145,9 @@ def plan(present: Sequence[str], removed: Sequence[str] = ()) -> list[Check]:
                 "eslint", eslint_args, f"pnpm exec eslint --fix {_shell_words(js) or '.'}, then edit what it cannot fix"
             )
         )
+    if full_css or css:
+        css_args = ("lint-css",) if full_css else ("lint-css", f"CSS_LINT_ARGS={_make_words(css)}")
+        checks.append(Check("css lint", css_args, "fix the CSS guardrail violation reported above"))
     if any(p.startswith(PANEL_ROOT) for p in every):
         checks.append(
             Check("panel manifest", ("panel-manifest-check",), "make panel-manifest, then stage the rewritten pages")

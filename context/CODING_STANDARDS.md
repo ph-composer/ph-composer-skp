@@ -97,11 +97,25 @@ mechanical fragmentation or a golden update.
 ## JavaScript
 
 - **Target Chromium 137.** HtmlDialog loads classic scripts. `eslint.config.mjs` checks ES2025
-  syntax, the newest Chromium 137 parses, and refuses globals it does not declare.
+  syntax, the newest Chromium 137 parses, and refuses globals it does not declare, unused
+  `eslint-disable` comments, loose equality (other than `== null`), duplicate keys, unreachable code,
+  `eval`/`new Function`, and blocking `alert`/`confirm`/`prompt`.
 - **Use one syntax style per file.** Keep existing ES5 files consistent. Use `const`, arrow functions
   and template literals where the file uses ES2020.
 - **`Array.prototype.forEach.call` over `NodeList.forEach`.** The panel's own collections are not
-  all real `NodeList`s, and the borrowed call works on both.
+  all real `NodeList`s, and the borrowed call works on both. ESLint enforces this on
+  `querySelectorAll(...).forEach(...)`.
+- **Isolate host bridge, `.innerHTML`, and timers.** `sketchup` / `window.sketchup` is allowed only
+  in the four host-bridge modules (`panel.js`, `agent_access/page.js`, `support/page.js`,
+  `runtime/runtime.js`). Prefer `dom.element(...)` or `ui.setSvgIcon(...)` over `.innerHTML`.
+  Ad-hoc `setTimeout`, `setInterval`, and `requestAnimationFrame` calls are banned in
+  `html/features/` outside audited overrides.
+- **Module-graph boundaries.** `make panel-manifest-check` (`tools/panel_manifest.js`) forbids
+  non-feature modules from depending on `features/*` and restricts cross-feature dependencies to
+  the documented `CROSS_FEATURE_ALLOWLIST`.
+- **CSS guardrails (`make lint-css`, `tools/lint_css.js`).** Rounded rules (`border-radius != 0`)
+  may not combine with visible partial side borders (`border-top`/`bottom`/`left`/`right`/logical
+  sides). New raw `#hex` color literals belong in `src/ph_composer/html/base.css` tokens.
 - **Sequenced statements do not share a line.** eslint cannot express this. A one-line function
   expression is fine. `a(); b();` is not.
 - **Panel files are found by glob, never by a list.** A file left off a list is a file that

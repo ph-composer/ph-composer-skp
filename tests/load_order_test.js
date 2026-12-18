@@ -80,3 +80,25 @@ test("the page's scripts, run in their listed order, start every module and anno
     Object.keys(manifest.graph().definitions).sort());
   assert.deepStrictEqual(sent.map(function (message) { return message.type; }), ["panel.ready"]);
 });
+
+test("panel manifest enforces non-feature isolation and cross-feature allowlist", function () {
+  var definitions = manifest.graph(true).definitions;
+  assert.deepStrictEqual(manifest.checkBoundaries(definitions), []);
+
+  var badKit = manifest.checkBoundaries({
+    "table": { dependencies: ["features/zones/zones"] }
+  });
+  assert.strictEqual(badKit.length, 1);
+  assert.match(badKit[0], /non-feature module "table"/);
+
+  var badFeature = manifest.checkBoundaries({
+    "features/zones/view": { dependencies: ["features/spaces/view"] }
+  });
+  assert.strictEqual(badFeature.length, 1);
+  assert.match(badFeature[0], /"zones -> spaces" is not in CROSS_FEATURE_ALLOWLIST/);
+
+  var allowedFeature = manifest.checkBoundaries({
+    "features/programs/multifamily_section": { dependencies: ["features/zones/segment_settings"] }
+  });
+  assert.deepStrictEqual(allowedFeature, []);
+});

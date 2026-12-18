@@ -333,7 +333,7 @@ function (shared, header, inspector, layerDrag, stage, AssemblyForm, MaterialFor
   };
   Editor.prototype.paintPending = function () {
     var busy = this.busy();
-    this.main.querySelectorAll("button, select, input").forEach(function (control) {
+    Array.prototype.forEach.call(this.main.querySelectorAll("button, select, input"), function (control) {
       if (control.getAttribute("data-editor-local") === null) {
         if (busy) control.disabled = true;
       }
@@ -427,11 +427,13 @@ function (shared, header, inspector, layerDrag, stage, AssemblyForm, MaterialFor
     this.paintPending();
     var scroll = this.main.querySelector(".assembly-stage-scroll");
     if (scroll && position) { scroll.scrollTop = position.top; scroll.scrollLeft = position.left; }
-    if (bubbleTitle) this.main.querySelectorAll(".phc-bubble").forEach(function (panel) {
-      var same = layerToolsKey ? panel.getAttribute("data-layer-tools-key") === layerToolsKey :
-        panel.getAttribute("aria-label") === bubbleTitle;
-      if (same) panel._bubble.open(false);
-    });
+    if (bubbleTitle) {
+      Array.prototype.forEach.call(this.main.querySelectorAll(".phc-bubble"), function (panel) {
+        var same = layerToolsKey ? panel.getAttribute("data-layer-tools-key") === layerToolsKey :
+          panel.getAttribute("aria-label") === bubbleTitle;
+        if (same) panel._bubble.open(false);
+      });
+    }
     // After an insert the control that made it is gone; the new Layer-Segment takes the focus, so Escape and
     // the keyboard still reach the Builder.
     if (this.focusSelection && this.selection) {
