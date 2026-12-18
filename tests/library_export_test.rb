@@ -55,8 +55,8 @@ class LibraryExportTest < PhComposerTestCase
                   %w[glazings Glazing 0], %w[materials Material 2], %w[programs Program 0],
                   ["psi_install_types", "Psi-Install Type", "0"], %w[schedules Schedule 0],
                   ["window_types", "Window Type", "0"]],
-                 read.dig("value", "kinds").map { |row|
-                   row.values_at("kind", "record_kind_label", "count").map(&:to_s)
+                 read.dig("value", "kinds").map { |entry|
+                   entry.values_at("kind", "record_kind_label", "count").map(&:to_s)
                  }
     # The recorded origin carries the source attribution, so `source` is not reported omitted.
     assert_equal %w[extension_data user_data], read.dig("value", "omissions").first.fetch("fields")

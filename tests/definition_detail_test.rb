@@ -299,7 +299,7 @@ class DefinitionDetailTest < PhComposerTestCase
                              "values" => { "name" => "t" * 9_000, "rows_m" => [0.3] * 10, "columns_m" => [0.3] * 10,
                                            "elements" => elements }).dig("value", "id")
     rows = pages_of("#{P}.windows.types.elements.list", { "type_id" => type }, "elements")
-    assert_equal [["element.name"]], rows.flat_map { |page| page.fetch("elements") }.map { |row| row["truncated"] }.uniq
+    assert_equal [["element.name"]], rows.flat_map { |page| page.fetch("elements") }.map { |el| el["truncated"] }.uniq
     assert_equal ["name"], rows.first.dig("type", "truncated")
     assert_equal "e" * 9_000, detail(PhComposer::Windows::TYPE_KIND, type, ["values", "elements", 99, "name"])
   end

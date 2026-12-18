@@ -43,7 +43,7 @@ class RecordMetadataTest < PhComposerTestCase
 
   # Two probe kinds sharing one follow-up that records each call, and a third with none.
   module FollowUp
-    CALLS = [] # rubocop:disable Style/MutableConstant
+    CALLS = []
     RECORD = ->(request, proposal) { CALLS << [request.owner, proposal.writes.map(&:id).sort] }
     KINDS = { "one" => "pfo", "two" => "pft", "three" => "pfh" }.freeze
 
@@ -248,8 +248,8 @@ class RecordMetadataTest < PhComposerTestCase
     assert_equal({ "status" => "draft" }, stored.dig("extension_data", REVIEW, "payload"))
     revision = @session.revision
     { "validation.failed" => { REVIEW => { "status" => "unknown" } },
-      "extension.unavailable" => { "absent.extension" => {} } }.each do |code, payloads|
-      refused = write(entry(MATERIAL, @material, {}).merge("extension_payloads" => payloads))
+      "extension.unavailable" => { "absent.extension" => {} } }.each do |code, bad_payloads|
+      refused = write(entry(MATERIAL, @material, {}).merge("extension_payloads" => bad_payloads))
       assert_equal code, refused.fetch("code"), refused.inspect
     end
     assert_equal revision, @session.revision

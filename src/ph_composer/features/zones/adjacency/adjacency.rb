@@ -47,7 +47,7 @@ module PhComposer
 
       # Retire every old pair not retained by this solve, even when its geometry no longer meets
       # any candidate. The detached after-records also become the input to any replacement pair.
-      def retirement_updates(scope_or_model, scope, kept, index)
+      def retirement_updates(_scope_or_model, scope, kept, index)
         target_scope = index.scope
         updates = {}
         authored_face_counts = {}
@@ -106,7 +106,7 @@ module PhComposer
       # Only an explicit Solve can rebind an old adjacency path. The Zone and Face authored ids
       # must each identify one live occurrence, and the normal mutable resolver checks its actual
       # path before the proposal uses it. Geometry never selects a candidate.
-      def retirement_endpoint(model, reference, index, authored_face_counts)
+      def retirement_endpoint(_model, reference, index, authored_face_counts)
         target_scope = index.scope
         # An endpoint that has left its Zone's envelope is no Zone Face, whatever locks it: the other side
         # retires alone.

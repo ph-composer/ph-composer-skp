@@ -111,7 +111,7 @@ module PhComposer
           contents = container_contents(current)
           contents&.each { |child| pending << [child, at + [child.persistent_id]] }
         end
-        found.sort_by { |_store, at| at }
+        found.sort_by { |_store, found_path| found_path }
       end
       private_class_method :records_within
 

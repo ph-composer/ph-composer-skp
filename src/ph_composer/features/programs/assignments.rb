@@ -171,7 +171,7 @@ module PhComposer
       end
 
       # Stages each Zone's payload through Zones; answers the changed Zones as reference entries.
-      def stage(request, proposal, payloads)
+      def stage(request, _proposal, payloads)
         zones = payloads.map { |zone, payload| { "reference" => zone.reference, "payload" => payload } }
         return [] if zones.empty?
 

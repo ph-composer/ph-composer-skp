@@ -134,10 +134,10 @@ module PhComposer
           top += HUD_ROW_HEIGHT
           draw_hud_text(view, left, top, "Showing only: #{readout_text(row.label, Preferences.unit_system)}") if row
         end
-        @service.rows.each_with_index do |row, index|
+        @service.rows.each_with_index do |entry, index|
           row_top = top + ((index + 1) * HUD_ROW_HEIGHT)
-          draw_swatch(view, left, row_top, row.colour)
-          draw_hud_text(view, left + HUD_SWATCH + 6, row_top, legend_text(row))
+          draw_swatch(view, left, row_top, entry.colour)
+          draw_hud_text(view, left + HUD_SWATCH + 6, row_top, legend_text(entry))
         end
         top + (@service.rows.length * HUD_ROW_HEIGHT)
       end

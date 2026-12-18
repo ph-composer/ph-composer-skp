@@ -18,36 +18,6 @@ module Sketchup
     end
   end
 
-  class InputPoint
-    attr_reader :position, :face, :tooltip, :draw_count
-
-    def initialize
-      @valid = false
-      @draw_count = 0
-    end
-
-    def pick(view, _x, _y)
-      value = view.pick_result || {}
-      @valid = value.fetch(:valid, false)
-      @position = value[:position]
-      @face = value[:face]
-      @tooltip = value.fetch(:tooltip, "")
-      @valid
-    end
-
-    def valid?
-      @valid
-    end
-
-    def display?
-      @valid
-    end
-
-    def draw(_view)
-      @draw_count += 1
-    end
-  end
-
   class AppObserver; end
   class ModelObserver; end
   class EntityObserver; end
@@ -294,6 +264,10 @@ module Sketchup
   # `{ :position => Point3d, :tooltip => "Endpoint" }`. Unset, the host found nothing to infer from.
   class InputPoint
     attr_reader :position, :tooltip
+
+    def initialize
+      clear
+    end
 
     def pick(view, x_value, y_value)
       found = view.inferences[[x_value, y_value]]

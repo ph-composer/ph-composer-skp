@@ -22,6 +22,12 @@ adapters so calculations and validation can be exercised without the host.
   Use `Struct.new(keyword_init: true)` for named fields. Syntax newer than Ruby 2.7 (endless methods,
   pattern matching, hash shorthand, `Data.define`) is adopted by a separate decision; until then match
   the file.
+- **High-signal Lint and Security cops.** `.rubocop.yml` keeps `DisabledByDefault: true` so subjective
+  style and complexity rules remain outside CI, while enforcing `Lint/*` correctness checks (duplicate
+  branches/methods/hash keys, unreachable code, useless assignments, shadowed outer variables, unused
+  method/block arguments, missing `super`, suppressed/broad exceptions, void expressions, debugger
+  calls, `ensure` returns, block constant definitions, boolean symbols), `Lint/RedundantCopDisableDirective`
+  so suppressions never outlive their cause, and `Security/Eval`, `Security/MarshalLoad`, and `Security/Open`.
 - **`fetch` for a required key, `dig` for an optional path.** `[]` on a shape the code requires
   turns a missing key into a `nil` that surfaces three frames away. One reader for a path every
   caller walks, `fetch` at each step, because a row missing any of them is unreadable and the

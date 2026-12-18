@@ -1136,7 +1136,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
   end
 
   def test_a_split_copy_of_the_local_face_uuid_reads_unresolved
-    left, right = paired_walls
+    left, _right = paired_walls
     store = PhComposer::Zones::Faces::FACE_STORE
     original = left.entities.to_a.first
     record = store.read(original)

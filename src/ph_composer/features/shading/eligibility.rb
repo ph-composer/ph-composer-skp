@@ -41,7 +41,7 @@ module PhComposer
 
         unless facts.marked
           source = inherits?(facts) && Reads.inherited_from(facts.containers)
-          return left_out(inherited(source)) if source
+          return left_out(inherited_refusal(source)) if source
 
           return Decision.new(:outcome => "unchanged")
         end
@@ -94,7 +94,7 @@ module PhComposer
         !(facts.cutting || facts.zone || facts.owned || facts.classified)
       end
 
-      def inherited(container)
+      def inherited_refusal(container)
         name = Reads.named?(container.name) ? "\"#{container.name}\"" : "an unnamed Group or component"
         refusal("shading.inherited", "The entity is shading through #{name} at path #{container.path.inspect}, " \
                                      "which carries the mark. Clear that one instead.")

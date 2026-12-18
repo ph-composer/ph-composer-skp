@@ -143,7 +143,7 @@ module PhComposer
           [key, exportable(key, *results.fetch(key) { [nil, not_read(key)] })]
         end
         Found.new(:type => type, :values => pairs.transform_values(&:first),
-                  :reasons => pairs.filter_map { |key, (value, reason)| [key, reason] if value.nil? }.to_h,
+                  :reasons => pairs.filter_map { |key, (value, why)| [key, why] if value.nil? }.to_h,
                   :zone_ids => floors.map(&:zone_id).uniq.sort, :floor_count => floors.length,
                   :wall_thicknesses_m => inside ? inside.thicknesses_m : [])
       end

@@ -81,12 +81,12 @@ module PhComposer
                                   :request => { "sequence" => @sequence, "expected_revision" => @session.revision })
             return report(unlocked) unless unlocked.fetch("status") == "completed"
 
-            return report(open(reference), UNPROTECTED)
+            return report(open_view(reference), UNPROTECTED)
           end
-          report(open(reference))
+          report(open_view(reference))
         end
 
-        def open(reference)
+        def open_view(reference)
           API.view(:context => @context, :name => OPEN, :params => { "reference" => reference })
         end
 

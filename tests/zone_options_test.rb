@@ -415,7 +415,7 @@ class ZoneOptionsTest < PhComposerTestCase
   end
 
   def test_no_change_management_adds_no_undo_and_mid_apply_failure_rolls_back
-    group, face = add_zone
+    group, _face = add_zone
     adopt
     before = Z::ZONE_STORE.read(group)
     params = manage_params("level")

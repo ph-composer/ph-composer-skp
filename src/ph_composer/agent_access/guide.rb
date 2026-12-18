@@ -29,13 +29,12 @@ module PhComposer
         parent = nil
         fenced = false
         text.each_line do |line|
-          fenced = !fenced if line.start_with?("```")
-          if fenced || line.start_with?("```")
-            topics.last.fetch("lines") << line
-          elsif (heading = line[/\A## (.+)/, 1])
+          fence_line = line.start_with?("```")
+          fenced = !fenced if fence_line
+          if !fenced && !fence_line && (heading = line[/\A## (.+)/, 1])
             parent = slug(heading)
             topics << { "id" => parent, "title" => heading.strip, "lines" => [line] }
-          elsif (heading = line[/\A### (.+)/, 1]) && parent
+          elsif !fenced && !fence_line && (heading = line[/\A### (.+)/, 1]) && parent
             topics << { "id" => "#{parent}.#{slug(heading)}", "title" => heading.strip, "lines" => [line] }
           else
             topics.last.fetch("lines") << line
