@@ -44,9 +44,6 @@ module PhComposer
       end
     end
 
-    # One partial overlap, cut on both sides and paired, in a single step.
-    #
-    # Both cuts and every record write live here together because the pair's endpoints only exist once
     # Shared cut, identity-conservation and Face-write helpers for `SplitAndPairStep` and `PartitionAndPairStep`.
     module PairStepSupport
       private
@@ -127,8 +124,10 @@ module PhComposer
       end
     end
 
-    # A pair of abutting Zone Faces, each split along the shared polygon where it has a remainder,
-    # and both Faces have been cut: naming them earlier would name Faces that do not exist yet. A failure
+    # One partial overlap, cut on both sides and paired, in a single step.
+    #
+    # Both cuts and every record write live here together because the pair's endpoints only exist once
+    # both Faces have been cut: naming them earlier would name Faces that do not exist yet. A failure
     # anywhere aborts the whole thing, so a model never holds one side cut and the other whole: a
     # failed native split aborts the transaction rather than becoming a skip.
     class SplitAndPairStep
