@@ -55,7 +55,7 @@ PhComposerUI.define("features/assemblies/stage", ["features/assemblies/canvas", 
       control.className = "assembly-insert";
       control.hidden = true;
       control.setAttribute("data-editor-local", "");
-      control.innerHTML = ui.svgIcon("add", 14);
+      ui.setSvgIcon(control, "add", 14);
       var topIsExterior = values.orientation !== "last_layer_outside";
       function hide() {
         if (activeHit) activeHit.removeAttribute("data-hover-edge");

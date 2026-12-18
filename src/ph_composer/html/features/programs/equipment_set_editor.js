@@ -29,7 +29,7 @@ function (ui, tables, requests, DeviceDialog) {
     this.reads = requests.channel(host.session, host.send, "programs-device-types", "query.invoke");
     this.headerAction = ui.button("", function () { self.add(); });
     this.headerAction.className = "primary pgm-add-device";
-    this.headerAction.innerHTML = ui.svgIcon("add", 14);
+    ui.setSvgIcon(this.headerAction, "add", 14);
     this.headerAction.appendChild(el("span", "", "Add device"));
     // A click on a row edits its device; its own controls do what they say.
     this.mount.addEventListener("click", function (event) {

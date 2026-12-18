@@ -356,7 +356,7 @@ PhComposerUI.define("agent_access/page", ["dom", "icons", "overlay", "page_heade
       var self = this;
       if (this.pending || this.unreadable) return;
       this.labelInput.value = ""; this.createError.textContent = "";
-      this.capabilityList.querySelectorAll("label").forEach(function (node) { node.remove(); });
+      Array.prototype.forEach.call(this.capabilityList.querySelectorAll("label"), function (node) { node.remove(); });
       this.checks = Object.keys(CAPABILITIES).filter(function (name) { return self.offered.indexOf(name) !== -1; })
         .map(function (name) {
           var row = el("label", "agent-access-capability"), box = el("input"), text = el("span");

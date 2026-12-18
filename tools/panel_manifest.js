@@ -120,9 +120,53 @@ function renderDevelopmentPage(page, index, order, prefix) {
   return render(page, order, prefix);
 }
 
+/* Cross-feature JS dependency pairs explicitly permitted by the feature contracts. */
+var CROSS_FEATURE_ALLOWLIST = Object.freeze({
+  "ducting -> mechanical": true,
+  "foundation_interface -> zones": true,
+  "mechanical -> zones": true,
+  "piping -> mechanical": true,
+  "programs -> zones": true
+});
+
+function featureOf(name) {
+  var match = /^features\/([^/]+)\//.exec(name);
+  return match ? match[1] : null;
+}
+
+/* Returns architectural boundary violations across `definitions`:
+   1. Non-feature modules (kit, shell, sections, library, line_groups, pages) may not depend on features/*.
+   2. Feature modules may depend on another feature only along CROSS_FEATURE_ALLOWLIST. */
+function checkBoundaries(definitions) {
+  var errors = [];
+  Object.keys(definitions).sort().forEach(function (name) {
+    var owner = featureOf(name);
+    definitions[name].dependencies.forEach(function (dep) {
+      var target = featureOf(dep);
+      if (!target) return;
+      if (!owner) {
+        errors.push("non-feature module \"" + name + "\" may not depend on feature module \"" + dep +
+          "\" (context/EXTENSIBILITY.md)");
+      } else if (owner !== target) {
+        var edge = owner + " -> " + target;
+        if (!Object.prototype.hasOwnProperty.call(CROSS_FEATURE_ALLOWLIST, edge)) {
+          errors.push("cross-feature dependency \"" + name + "\" -> \"" + dep + "\" (\"" + edge +
+            "\" is not in CROSS_FEATURE_ALLOWLIST; context/EXTENSIBILITY.md)");
+        }
+      }
+    });
+  });
+  return errors;
+}
+
 function main() {
   var write = process.argv.indexOf("--write") !== -1;
   var order = graph().order, modules = graph(true);
+  var violations = checkBoundaries(modules.definitions);
+  if (violations.length) {
+    violations.forEach(function (message) { console.error("panel manifest boundary: " + message); });
+    process.exit(1);
+  }
   var index = fs.readFileSync(INDEX, "utf8");
   var pages = [[INDEX, index, render(index, order)]];
   DEVELOPMENT_PAGES.forEach(function (entry) {
@@ -150,7 +194,8 @@ function main() {
 }
 
 module.exports = { graph: graph, render: render, renderDevelopmentPage: renderDevelopmentPage,
-  pageModule: pageModule, closure: closure, DEVELOPMENT_PAGES: DEVELOPMENT_PAGES, PAGES: PAGES, BEGIN: BEGIN,
-  END: END };
+  pageModule: pageModule, closure: closure, checkBoundaries: checkBoundaries,
+  CROSS_FEATURE_ALLOWLIST: CROSS_FEATURE_ALLOWLIST, DEVELOPMENT_PAGES: DEVELOPMENT_PAGES, PAGES: PAGES,
+  BEGIN: BEGIN, END: END };
 
 if (require.main === module) main();

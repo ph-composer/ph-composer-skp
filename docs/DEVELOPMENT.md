@@ -58,8 +58,13 @@ correctness `Lint/*` cops, `Lint/RedundantCopDisableDirective`, and `Security/*`
 `tests/` and `tools/`). `make lint-architecture` (`tools/lint_architecture.rb`, also run by
 `staged_checks.py` on staged `src/ph_composer/**/*.rb` files and whole-tree on `install.rb` or
 `extension.rb` changes) enforces foundation isolation, feature `:requires` honesty, the
-`ModelOperation` transaction boundary, and comment hygiene in `src/`. `make lint-python` enforces Ruff
-including `TID251` lazy `stack.load` imports. `make lint-citations` checks that shipped code and tests cite durable engineering
+`ModelOperation` transaction boundary, and comment hygiene in `src/`. `make lint-python` enforces Ruff including `TID251` lazy `stack.load` imports. `make lint-js` enforces
+ESLint (bug-catching rules, `NodeList.forEach` ban, `alert`/`confirm`/`prompt` ban, `sketchup` bridge
+isolation, `.innerHTML` and feature-timer guards, and unused `eslint-disable` refusal). `make lint-css`
+(`tools/lint_css.js`, also run by `staged_checks.py` on panel CSS changes) enforces the rounded-border
+invariant and raw hex color budgets. `make panel-manifest-check` verifies page script lists and enforces
+JS module-graph layer and cross-feature boundaries. `make lint-citations` checks that shipped code and
+tests cite durable engineering
 contracts. `make lint-paths` checks tracked files for personal home paths, with exceptions for synthetic
 test paths. Write `~` or `<repo>` in public instructions.
 

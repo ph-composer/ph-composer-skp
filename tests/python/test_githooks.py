@@ -82,11 +82,17 @@ def test_a_panel_module_needs_eslint_and_both_manifests() -> None:
 
 def test_a_panel_stylesheet_or_page_needs_both_manifests() -> None:
     assert names(["src/ph_composer/html/table.css"]) == [
+        "css lint",
         "panel manifest",
         "runtime manifest",
         "citations",
         "home paths",
     ]
+    assert args(["src/ph_composer/html/table.css"], "css lint") == (
+        "lint-css",
+        "CSS_LINT_ARGS=src/ph_composer/html/table.css",
+    )
+    assert args(["tools/lint_css.js"], "css lint") == ("lint-css",)
 
 
 def test_a_removed_file_runs_only_the_whole_set_checks() -> None:
