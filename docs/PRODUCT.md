@@ -717,7 +717,8 @@ into the Hot Water System it belongs to. Scripts and assistants reach the same s
    stops it, so erase that Face, keep its lines and make the group again. To draw more pipes later, double-click the group to open it and draw inside it.
 3. Select lines in the open group, then choose a Pipe Type and a role in the bar above the groups:
    **Trunk**, **Branch**, **Twig** or **Recirculation**. A trunk also takes a **Multiplier** (how many
-   identical risers it stands for) and **Demand recirculation**; a recirculation pipe takes its **Water
+   identical risers it stands for) and **Demand recirculation**; a twig takes an optional **Tap** name (such as
+   `Kitchen sink`, left blank by default); a recirculation pipe takes its **Water
    temperature** and **Hours a day**. **Assign** writes them to the selected lines as one Undo step, and
    **Clear** removes them. **Assign by clicking** does the same as you click or drag across lines in
    SketchUp, one Undo step a gesture, until you click it again or press Escape there.
@@ -729,7 +730,10 @@ into the Hot Water System it belongs to. Scripts and assistants reach the same s
    unit type, so a reviewer can tell whose trunk it is; a group you do not rename gives names such as
    **Piping group 1 Trunk 1**. Numbers start again in each group; groups with the
    same name share one count, and a run in a group with no name reads **Trunk 1**. Each branch sits
-   under the trunk it touches and each twig under its branch. A row's alert mark lists what keeps it from
+   under the trunk it touches and each twig under its branch. To name a twig after the tap it serves, click the
+   edit button in its **Run** cell (or set **Tap** in the bar above): a named twig reads **Unit A Kitchen sink T**,
+   and a branch serving only that one twig inherits **Unit A Kitchen sink**; clearing the tap name returns both
+   to their default numbers. A row's alert mark lists what keeps it from
    the export, such as a branch that reaches no trunk, each with a **Locate**. Click a row to select its
    lines in SketchUp. **Totals** sum the drawn length by role and by Hot Water System, with each System's
    recirculation temperature and hours. The schedule reads the model when the pill opens and on

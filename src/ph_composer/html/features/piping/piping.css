@@ -6,6 +6,13 @@
 .phc-workspace .line-group-bar .piping-tool-arm[aria-pressed="true"] {
   color: #fff; background: var(--interaction-highlight); border-color: var(--interaction-highlight);
 }
+.phc-workspace .piping-tap-input { width: 11em; max-width: 100%; }
+.piping-run-cell { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.piping-run-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.piping-tap-button { flex: 0 0 auto; opacity: 0.65; }
+.piping-tap-button:hover, .piping-tap-button:focus-visible { opacity: 1; }
+.piping-tap-edit { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.piping-tap-edit input { flex: 1 1 8em; min-width: 0; }
 .line-group-table .phc-table :is(.col-system, .col-role, .col-parent_name, .col-pipe_type_name, .col-values,
   .col-system_name) { text-align: left; }
 .phc-workspace .phc-table td.piping-recirculation { text-align: right; }

@@ -26,8 +26,11 @@ function (request, ui, tables, viewControls, fields, units, preferences, colourB
      notice. */
   function Schedule(root, session, send, spec, view, read, refresh, notify) {
     var self = this;
-    this.spec = spec; this.view = view; this.read = read; this.runs = []; this.notify = notify;
+    this.session = session; this.send = send; this.refreshRead = refresh;
+    this.spec = spec; this.read = read; this.runs = []; this.notify = notify;
     this.locate = request.channel(session, send, spec.key + "-locate", "view.invoke");
+    this.view = typeof view === "function" ? view(this) : view;
+    view = this.view;
     this.toggles = new colourBy.HeaderToggles(view.toggles);
     this.controls = new viewControls.ViewControls({ label: spec.noun + " runs", placeholder: view.placeholder,
       fields: [["order", "Schedule order"]].concat(view.columns), initialOrder: "order", groups: view.groups,
@@ -67,7 +70,9 @@ function (request, ui, tables, viewControls, fields, units, preferences, colourB
     this.layer = ui.element("div", "line-group-findings-layer");
     root.appendChild(this.layer);
   }
-  Schedule.prototype.guard = function () { return this.locate.busy() ? "Wait for Locate to finish." : null; };
+  Schedule.prototype.guard = function () {
+    return this.locate.busy() ? "Wait for Locate to finish." : (this.view.guard ? this.view.guard() : null);
+  };
   /* Locate may open a group, an Undo step of its own and so a new revision, but changes no data: a read current when
      it was sent takes the revision Locate answers with, and only that one. A refusal is a notice. */
   Schedule.prototype.sendLocate = function (paths) {
@@ -83,12 +88,14 @@ function (request, ui, tables, viewControls, fields, units, preferences, colourB
     if (this.disposed) return;
     var located = this.locate.consume(state);
     if (located && located.status === "refused") this.notify(located.message, "warning");
+    if (this.view.render) this.view.render(state, shown);
     this.state = state;
     if (!shown) return;
     var value = this.read.value();
     if (value !== this.painted) {
       this.painted = value;
       this.runs = value ? this.view.order(value.runs) : [];
+      if (this.view.onRuns) this.view.onRuns(this.runs);
       this.pruneBubbles();
     }
     this.paint();
@@ -226,6 +233,9 @@ function (request, ui, tables, viewControls, fields, units, preferences, colourB
     });
     this.others.replaceChildren(ui.element("h2", "", "Not in the schedule (" + value.unreadable_total + ")"), list);
   };
-  Schedule.prototype.dispose = function () { this.disposed = true; this.locate.reset(); };
+  Schedule.prototype.dispose = function () {
+    this.disposed = true; this.locate.reset();
+    if (this.view.dispose) this.view.dispose();
+  };
   return { Schedule: Schedule, number: number, header: header };
 });

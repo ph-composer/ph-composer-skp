@@ -7,7 +7,7 @@ function (systems, hotWater, pills, shared, bars, schedule) {
   "use strict";
   systems.table({ system: hotWater.SYSTEM, id: shared.PREFIX + "piping", label: "Piping", order: 50,
     build: function (surface, context) {
-      return new pills.Pill(surface, context, shared.SPEC, { types: shared.TYPES, view: schedule.VIEW,
+      return new pills.Pill(surface, context, shared.SPEC, { types: shared.TYPES, view: schedule.createView,
         bar: function (session, send, guard, notify, makeGroup) {
           return new bars.AssignBar(session, send, guard, notify, makeGroup);
         } });
