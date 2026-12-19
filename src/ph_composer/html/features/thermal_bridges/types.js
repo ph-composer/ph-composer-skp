@@ -168,18 +168,18 @@ function (panel, snapshot, ui, fields, units, preferences, unitFields, RecordFor
     if (this.bar.busy()) return "Wait for the assignment to finish.";
     return this.inventory.guard();
   };
-  Types.prototype.render = function (state) {
+  Types.prototype.render = function (state, shown) {
     var payload = snapshot.value(state, shared.TYPES);
     this.records = payload ? payload.records : [];
     this.stale = this.read.stale(state);
     this.newType.refresh(state); this.duplicate.refresh(state); this.replacement.refresh(state);
     this.color.refresh(state, Boolean(payload), this.records);
     // The bar settles its request first, so a finished assignment no longer holds the table.
-    this.bar.render(state, this.records);
+    this.bar.render(state, this.records, shown);
     this.inventory.externalBusy = this.bar.busy() || this.forms.some(function (form) {
       return form.busy ? form.busy() : form.requests.busy();
     });
-    this.inventory.render(state);
+    this.inventory.render(state, shown);
     this.create.disabled = !payload || this.inventory.busy();
   };
   Types.prototype.dispose = function () {

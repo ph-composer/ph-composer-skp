@@ -27,7 +27,7 @@ from . import stack
 from .conformance import result_rows, same_length
 from .contract import JSONValue, RecordError
 from .contract.ducting_records import EXHAUST, SUPPLY, DuctElementValues, DuctingRecord, DuctSegmentValues
-from .mechanical_sections import VENTILATION_SECTION_ID, TranslatedVentilation
+from .mechanical_sections import VENTILATION_SECTION_ID, TranslatedVentilation, equipment_id
 from .sections import Inputs, Requirement, Section
 
 DUCTING_SECTION_ID = "ph_composer.ducting.export.ducting"
@@ -112,7 +112,7 @@ class DuctingSection(Section[DuctingRecord, TranslatedDucting]):
         return DuctingRecord.read(raw)
 
     def translate(self, record: DuctingRecord, inputs: Inputs) -> TranslatedDucting:
-        systems = [item.system for item in inputs.all(VENTILATION) if item.source.item_id == record.ventilator_id]
+        systems = [item.system for item in inputs.group(VENTILATION, equipment_id, record.ventilator_id)]
         if held := [system for system in systems if system.supply_ducting or system.exhaust_ducting]:
             raise RecordError(f"ventilation system {held[0].identifier} already holds ducts")
         built = [ducts(record) for _system in systems]

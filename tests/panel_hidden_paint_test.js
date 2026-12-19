@@ -297,6 +297,8 @@ test("Assembly usage and Locate read the Face inventory alone", function () {
   var env = buildEnv(), modules = source.start(env.context, ["workspace", "features/zones/assembly_assignment"]);
   var section = "ph_composer.assemblies.assemblies", row = { record: { id: "wall", values: { name: "Wall" } } };
   var usage = { assembly_id: "wall", face_count: 1, gross_area_m2: 12, faces: [{}] };
+  var lookups = 0;
+  Object.defineProperty(usage, "assembly_id", { get: function () { lookups += 1; return "wall"; } });
   var state = { session: "s", sections: {
     "ph_composer.zones.faces.faces": { status: "completed", value: { faces: [], assembly_usage: [usage] } }
   } };
@@ -304,6 +306,9 @@ test("Assembly usage and Locate read the Face inventory alone", function () {
   assert.strictEqual(table.value(row, "face_usage"), usage);
   assert.strictEqual(table.actions(row).find(function (item) { return item.id === "select_assembly_faces"; }).disabled,
     false);
+  assert.strictEqual(lookups, 1, "index the usage array once for values and actions");
+  state.sections["ph_composer.zones.faces.faces"].value.assembly_usage = [];
+  assert.strictEqual(table.value(row, "face_usage").face_count, 0);
 });
 
 test("Library paints one table per message, settles a hidden result and preserves a filtered draft", function () {
@@ -418,5 +423,40 @@ test("Window Types reuse unchanged projections and only assigned Frame widths af
   assert.strictEqual(draws, 2);
   assert.strictEqual(view.product("frames", "g"), undefined);
   assert.strictEqual(view.product("frames", "f").width_m, 0.3);
+  view.dispose();
+});
+
+test("Thermal Bridge Types settle while the Schedule is visible without painting the inventory", function () {
+  var env = buildEnv(), name = "features/thermal_bridges/section";
+  var modules = source.start(env.context, [name, "table", "unit_preferences"]);
+  modules.unit_preferences.replace({ unit_system: "SI", number_format: { decimal: ".", locale: "en-US" } });
+  var root = env.doc.createElement("div"), sent = [], paints = 0, table = modules.table.table;
+  var state = { session: "s", revision: 1, ui: { activeTab: "thermal_bridges" }, sections: {
+    "ph_composer.thermal_bridges.types": { status: "completed", value: { records: [
+      { id: "t1", values: { name: "Edge", group: "15-Ambient" } }
+    ] } }
+  } };
+  modules.table.table = function (mount) {
+    if (mount.closest(".tb-types")) paints += 1;
+    return table.apply(this, arguments);
+  };
+  function paint() { modules[name].render(root, state, function (_, payload) { sent.push(payload); }); }
+  paint();
+  assert.strictEqual(paints, 1);
+  var view = root._view, bar = view.types.bar, barPaints = 0, renderBar = bar.paint;
+  bar.paint = function () { barPaints += 1; return renderBar.apply(this, arguments); };
+  view.tabs.select("schedule");
+  state.revision += 1;
+  paint();
+  var inventory = view.types.inventory;
+  inventory.requests.run("ph_composer.thermal_bridges.types.update", {});
+  state.ui.actionResult = { session: "s", request_id: sent.at(-1).request_id, outcome: { status: "completed" } };
+  paint();
+  assert.strictEqual(inventory.busy(), false);
+  assert.strictEqual(barPaints, 0);
+  assert.strictEqual(paints, 1);
+  view.tabs.select("types");
+  paint();
+  assert.strictEqual(paints, 2);
   view.dispose();
 });

@@ -13,9 +13,10 @@ module PhComposer
       def all(request)
         inventory = Inventory.rows(request.scope, &request.snapshot_reads&.method(:checkpoint))
         lists = KINDS.to_h do |collection, kind|
+          usage = Usage.new(inventory, collection)
           rows = records(request.engine, kind.id).map do |record|
             request.engine.view(kind.id, record).slice("id", "schema_version", "values", "user_data", "extension_data")
-                   .merge("usage" => usage(inventory, collection, record.fetch("id")))
+                   .merge("usage" => usage[record.fetch("id")])
           end
           [collection == "level" ? "levels" : "building_segments", rows]
         end
@@ -23,19 +24,28 @@ module PhComposer
                     "adoption" => Adoption.preview(request, inventory))
       end
 
-      # How many live Zones use option `id`, and how many Zones that are gone but recoverable from their
-      # members' stamps do; for a Building Segment, also how many Levels its live Zones are on.
-      def usage(inventory, collection, id)
-        field = zone_field(collection)
-        live_ids = inventory.select { |row| row.fetch(:zone) }.map { |row| row.fetch(:record).fetch("id") }
-        matching = inventory.select { |row| row.fetch(:record)[field] == id }
-        zones, stamps = matching.partition { |row| row.fetch(:zone) }
-        remembered = stamps.map { |row| row.fetch(:record).fetch("zone_id") }.uniq
-        counts = { "live" => zones.length,
-                   "recoverable" => remembered.count { |zone_id| !live_ids.include?(zone_id) } }
-        return counts unless collection == "building_segment"
+      # A live Zone anywhere in the inventory hides its membership stamps, even if a stamp
+      # still names a different option. Group once and count only the options the caller reads.
+      class Usage
+        def initialize(inventory, collection)
+          @segment = collection == "building_segment"
+          field = Options.zone_field(collection)
+          @live_ids = Set.new
+          @groups = inventory.group_by do |row|
+            record = row.fetch(:record)
+            @live_ids.add(record.fetch("id")) if row.fetch(:zone)
+            record[field]
+          end
+        end
 
-        counts.merge("levels" => level_count(zones.map { |row| row.fetch(:record) }))
+        def [](id)
+          zones, stamps = @groups.fetch(id, []).partition { |row| row.fetch(:zone) }
+          remembered = stamps.to_set { |row| row.fetch(:record).fetch("zone_id") }
+          counts = { "live" => zones.length,
+                     "recoverable" => remembered.count { |zone_id| !@live_ids.include?(zone_id) } }
+          counts["levels"] = Options.level_count(zones.map { |row| row.fetch(:record) }) if @segment
+          counts
+        end
       end
 
       # How many different Levels the Zone `records` name; a Zone with no Level adds none.
@@ -175,8 +185,11 @@ module PhComposer
       # explicit entry in `replacements`; nil clears a Level or moves a Building Segment's Zones to No
       # Building Segment. An unused option maps to its replacement or nil.
       def replacement_mapping(inventory, collection, removed, replacements, created, final_ids)
+        return {} if removed.empty?
+
+        usage = Usage.new(inventory, collection)
         removed.to_h do |id|
-          used = usage(inventory, collection, id).values.any?(&:positive?)
+          used = usage[id].values.any?(&:positive?)
           refuse("reference.in_use", "Choose a replacement for the used option") if used && !replacements.key?(id)
 
           target = created.fetch(replacements[id], replacements[id])

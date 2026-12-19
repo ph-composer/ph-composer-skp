@@ -243,6 +243,30 @@ class ZoneOptionsTest < PhComposerTestCase
     assert_equal "target.changed", invoke("#{O::PREFIX}.manage", params).fetch("code")
   end
 
+  def test_removing_many_levels_reads_the_occurrence_inventory_once
+    passes = 0
+    ids = 20.times.map { |n| "level-#{n}" }
+    inventory = Enumerator.new do |rows|
+      passes += 1
+      ids.each do |id|
+        rows << { :zone => true, :record => { "id" => "zone-#{id}", "level_id" => id } }
+      end
+    end
+    clear = ids.to_h { |id| [id, nil] }
+    assert_equal clear, O.replacement_mapping(inventory, "level", ids, clear, {}, [])
+    assert_equal 1, passes
+  end
+
+  def test_usage_counts_live_copies_and_distinct_recoverable_zones_and_levels
+    zone = { :zone => true, :record => { "id" => "z", "building_segment_id" => "a", "level_id" => "l" } }
+    hidden = { :zone => false, :record => { "zone_id" => "z", "building_segment_id" => "b" } }
+    stamp = { :zone => false, :record => { "zone_id" => "lost", "building_segment_id" => "b" } }
+    counts = O::Usage.new([hidden, stamp, zone, zone, stamp], "building_segment")
+    assert_equal({ "live" => 2, "recoverable" => 0, "levels" => 1 }, counts["a"])
+    assert_equal({ "live" => 0, "recoverable" => 1, "levels" => 0 }, counts["b"])
+    assert_equal({ "live" => 0, "recoverable" => 0, "levels" => 0 }, counts["unused"])
+  end
+
   def test_orphan_only_usage_clear_and_undo
     record = copied_zone
     face = Sketchup::Face.new(100)

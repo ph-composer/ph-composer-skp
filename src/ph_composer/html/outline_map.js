@@ -169,6 +169,7 @@ PhComposerUI.define("outline_map", ["workspace", "map_projection", "map_borders"
   };
 
   OutlineMap.prototype.update = function (changes) {
+    if (changes.points !== undefined || changes.selected !== undefined) this.pointNodes = null;
     if (changes.points !== undefined) this.points = changes.points || [];
     if (changes.rings !== undefined) this.rings = changes.rings || [];
     if (changes.pin !== undefined) this.pin = changes.pin;
@@ -184,9 +185,15 @@ PhComposerUI.define("outline_map", ["workspace", "map_projection", "map_borders"
     this.ringLayer.replaceChildren.apply(this.ringLayer, this.rings.map(function (ring) {
       return self.ringNode(view, ring);
     }));
-    this.pointLayer.replaceChildren.apply(this.pointLayer, this.points.map(function (point) {
-      return self.pointNode(view, point);
-    }));
+    // Panning, zooming and resizing move the markers without changing their labels or selection.
+    if (!this.pointNodes) {
+      this.pointNodes = this.points.map(function (point) { return self.pointNode(point); });
+      this.pointLayer.replaceChildren.apply(this.pointLayer, this.pointNodes);
+    }
+    this.points.forEach(function (point, index) {
+      var pixel = projection.project(view, point.latitude_deg, point.longitude_deg);
+      self.pointNodes[index].setAttribute("transform", "translate(" + round(pixel.x) + " " + round(pixel.y) + ")");
+    });
     this.pinLayer.replaceChildren.apply(this.pinLayer, this.pin ? [this.pinNode(view, this.pin)] : []);
   };
   OutlineMap.prototype.ringNode = function (view, ring) {
@@ -204,10 +211,8 @@ PhComposerUI.define("outline_map", ["workspace", "map_projection", "map_borders"
     }
     return group;
   };
-  OutlineMap.prototype.pointNode = function (view, point) {
-    var pixel = projection.project(view, point.latitude_deg, point.longitude_deg);
-    var group = ui.svg("g", { "class": "phc-outline-map-point", "data-point": point.id,
-      transform: "translate(" + round(pixel.x) + " " + round(pixel.y) + ")" });
+  OutlineMap.prototype.pointNode = function (point) {
+    var group = ui.svg("g", { "class": "phc-outline-map-point", "data-point": point.id });
     if (point.tone) group.setAttribute("data-tone", point.tone);
     if (point.id === this.selected) group.setAttribute("aria-current", "true");
     group.appendChild(ui.svg("circle", { r: MARKER_RADIUS }));

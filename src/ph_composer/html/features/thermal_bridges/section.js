@@ -45,7 +45,7 @@ function (panel, Subtabs, ui, shared, types, schedules) {
     if (shown && !this.shown) this.readIfNeeded(state);
     this.shown = shown;
     this.header.setPrimary(this.tabs.active === "types" ? this.types.create : null);
-    this.types.render(state);
+    this.types.render(state, shown && this.tabs.active === "types");
     this.schedule.render(state, shown && this.tabs.active === "schedule");
   };
   View.prototype.dispose = function () {

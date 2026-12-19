@@ -10,9 +10,9 @@ ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/898
 | 1 | H1, H7. Skip hidden Windows Schedule and Mechanical tables. Paint visible inventory once per message. | Merged to main in [#905](https://github.com/ph-composer/ph-composer-skp/pull/905). 88 focused JS tests passed. Windows, Mechanical, Piping and Ducting preview checks passed. |
 | 2 | H2, H4. No Face measurements on Attached Zone edits or unrelated Space label scans. | Merged to main in [#906](https://github.com/ph-composer/ph-composer-skp/pull/906). 322 focused Ruby tests passed. |
 | 3 | H3, H5, H6. Scope equipment, product, settings and no-effect invalidation. | Merged to main in [#907](https://github.com/ph-composer/ph-composer-skp/pull/907). 1,749 focused Ruby tests passed, one private climate corpus test skipped. |
-| 4 | M1–M6. Share projections and splice stable record rows. | Implemented on branch. 379 focused Ruby tests, 78 JS tests and seven preview checks passed. |
+| 4 | M1–M6. Share projections and splice stable record rows. | Merged to main in [#908](https://github.com/ph-composer/ph-composer-skp/pull/908). 379 focused Ruby tests, 78 JS tests and seven preview checks passed. |
 | 5 | M7–M10. Reuse Library, table and Type projections. | Implemented on branch. 43 focused JS tests and nine preview scripts passed. |
-| 6 | L1–L7. Address measured costs and document remaining profiling. | Planned |
+| 6 | L1–L7. Address measured costs and document remaining profiling. | Implemented on branch. 109 Ruby, 100 JS and 68 Python tests and seven preview checks passed. |
 
 Stage 1 also restores viewport Convert review delivery. The existing Windows check timed out
 on main at 53c0683e because the unopened pane skipped its pending review. The same check
@@ -58,3 +58,21 @@ without per-row draft scans or a grid DOM query. With 80 Types, the editor reuse
 Type list on an unrelated result. Changing an unused Frame left the canvas intact,
 while an assigned Frame width change redrew it once. The table icon work in #895
 remains separate. Native SketchUp acceptance remains untested.
+
+Stage 6 checked the following costs with synthetic inputs.
+
+- L1. A two-column scroll reads both label positions before either class change. Only the
+  scrolled region repositions its validation messages.
+- L2. Two updates with Schedule visible paint zero Types tables, down from two. The pending
+  inventory result still settles and returning to Types paints once.
+- L3. Removing 20 Levels traverses the occurrence inventory once, down from 40 passes.
+  Building Segments and Levels each group their own usage once per collection read.
+- L4. Assembly values and actions share one index of each Face usage array.
+- L5. An unrelated action result on the assignment fixture repaints zero ordinary cells,
+  down from 70. Local repaints still refresh them. Only Faces opts in.
+- L6. All 1,000 marker nodes survive 60 pans and 30 zoom steps, up from zero.
+- L7. Ducting and Piping each scan the system pairs once per export, down from three and
+  two scans respectively with one unserved record added. Both HBJSON reload suites passed.
+
+Native SketchUp acceptance and timing on populated user models remain untested. The counts
+above measure work in the offline suite and Chromium preview.

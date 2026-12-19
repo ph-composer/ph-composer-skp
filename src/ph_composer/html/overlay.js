@@ -201,15 +201,21 @@ PhComposerUI.define("overlay", ["dom", "icons"], function (dom, icons) {
   /* A table cell's validation message is drawn over the table, so a scroller cannot clip it and a last row can
      show it: under the cell, or above it when there is no room below. `cell` is the td carrying `has-cell-error`. */
   var CELL_ERROR = { GAP: 2, MARGIN: 8 };
-  function placeCellError(cell) {
+  function measureCellError(cell) {
     var message = cell.querySelector(".cell-error");
     if (!message || message.hidden) return;
     var spot = placeNear(cell.getBoundingClientRect(), message.getBoundingClientRect(), CELL_ERROR.GAP,
       CELL_ERROR.MARGIN);
-    message.style.left = spot.left + "px"; message.style.top = spot.top + "px";
+    return { message: message, spot: spot };
   }
-  function placeCellErrors() {
-    Array.prototype.forEach.call(document.querySelectorAll(".has-cell-error"), placeCellError);
+  function positionCellError(measured) {
+    if (!measured) return;
+    measured.message.style.left = measured.spot.left + "px";
+    measured.message.style.top = measured.spot.top + "px";
+  }
+  function placeCellError(cell) { positionCellError(measureCellError(cell)); }
+  function placeCellErrors(root) {
+    Array.prototype.map.call(root.querySelectorAll(".has-cell-error"), measureCellError).forEach(positionCellError);
   }
   function placeCellErrorFrom(event) {
     var cell = event.target && event.target.closest && event.target.closest(".has-cell-error");
@@ -222,14 +228,14 @@ PhComposerUI.define("overlay", ["dom", "icons"], function (dom, icons) {
     });
     document.addEventListener("scroll", function (event) {
       if (activeBubble && !activeBubble.panel.contains(event.target)) activeBubble.close(false);
-      placeCellErrors();
+      placeCellErrors(event.target);
     }, true);
     document.addEventListener("mouseover", placeCellErrorFrom);
     document.addEventListener("focusin", placeCellErrorFrom);
   }
   if (window.addEventListener) window.addEventListener("resize", function () {
     if (activeBubble) activeBubble.position();
-    placeCellErrors();
+    placeCellErrors(document);
   });
   /* One notice at a time; a newer message replaces an older one. Tones: `success` is a disposable
      confirmation that fades by itself after SUCCESS_MS (longer for a long message, up to SUCCESS_MAX_MS),

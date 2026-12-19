@@ -295,6 +295,11 @@ class TranslatedHotWater:
         return self.source.zone_id
 
 
+def equipment_id(item: TranslatedVentilation | TranslatedHotWater) -> str:
+    """The equipment shared by all of its served Room pairs."""
+    return item.source.item_id
+
+
 def hot_water_tank(values: TankValues) -> Any:
     tank = stack.load("honeybee_phhvac.hot_water_devices").PhHvacHotWaterTank()
     tank.identifier, tank.display_name = values.identifier, values.display_name

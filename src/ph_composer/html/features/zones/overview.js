@@ -699,13 +699,17 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
     state.gradeSplit.open(zones, (state.zoneRecords || []).length);
   }
 
-  /* The reducer preserves UI and unchanged section identities on a delta. A replacement, local
-     repaint or request result needs the full paint, as does a view opening or settling a draft. */
+  /* A delta preserves the UI object. An action result replaces that object but keeps the
+     sections. Local repaints, replacements and drafts still need the full paint. */
   function retainRows(previous, state, own) {
     if (!previous || previous.own !== own || !previous.idle) return false;
     var from = previous.snapshot;
-    return from.ui === state.ui && Number.isSafeInteger(from.presentation_sequence) &&
-      from.presentation_sequence + 1 === state.presentation_sequence &&
+    var delta = from.ui === state.ui && Number.isSafeInteger(from.presentation_sequence) &&
+      from.presentation_sequence + 1 === state.presentation_sequence;
+    var result = own.view.retainOnActionResult === true && from.sections === state.sections &&
+      from.ui.activeTab === state.ui.activeTab && state.ui.actionResult &&
+      from.ui.actionResult !== state.ui.actionResult;
+    return (delta || result) &&
       snapshot.keepsValue(from, state, "ph_composer.zones.overview") &&
       snapshot.keepsValue(from, state, "ph_composer.zones.options") &&
       call(own, "retainRows", [from, state], false);

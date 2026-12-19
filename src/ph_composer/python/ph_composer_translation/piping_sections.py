@@ -36,7 +36,7 @@ from .contract.piping_records import (
     PipeTrunkValues,
     PipingRecord,
 )
-from .mechanical_sections import HOT_WATER_SECTION_ID, TranslatedHotWater
+from .mechanical_sections import HOT_WATER_SECTION_ID, TranslatedHotWater, equipment_id
 from .sections import Inputs, Requirement, Section
 
 PIPING_SECTION_ID = "ph_composer.piping.export.piping"
@@ -141,7 +141,7 @@ class PipingSection(Section[PipingRecord, TranslatedPiping]):
         return PipingRecord.read(raw)
 
     def translate(self, record: PipingRecord, inputs: Inputs) -> TranslatedPiping:
-        systems = [item.system for item in inputs.all(HOT_WATER) if item.source.item_id == record.system_id]
+        systems = [item.system for item in inputs.group(HOT_WATER, equipment_id, record.system_id)]
         if held := [system for system in systems if list(system.distribution_piping) or list(system.recirc_piping)]:
             raise RecordError(f"hot water system {held[0].identifier} already holds piping")
         built = [pipes(record) for _system in systems]
