@@ -273,7 +273,23 @@ class PanelRecordInvalidationTest < PhComposerTestCase
     assert_full_snapshot_parity(dialog, "assigned face type mismatch update")
   end
 
-  def test_zones_faces_cache_invalidates_on_attached_zone_update_and_native_edit
+  def test_attached_zone_resolution_tracks_its_kind_only_in_full_face_reads
+    _, dialog = setup_assigned_face_panel("Wall", "Outdoors")
+    assign_attached_zone(dialog)
+    @session.panel_generations.model_changed
+    kind = PhComposer::Zones::Faces::AttachedZone::KIND_ID
+    consumers = %w[ph_composer.windows.unit_areas ph_composer.programs.occupancy ph_composer.programs.common_areas
+                   ph_composer.mechanical.ventilators]
+    sections = PhComposer::Registry.current.snapshot_sections.values_at(*consumers, "ph_composer.zones.faces.faces")
+    %w[cold warm].each do |pass|
+      observed = {}
+      PhComposer::Snapshot.build(@ctx, :sections => sections, :record_kinds => observed)
+      assert_includes observed.fetch("ph_composer.zones.faces.faces"), kind, pass
+      consumers.each { |name| refute_includes observed.fetch(name), kind, "#{name} #{pass}" }
+    end
+  end
+
+  def test_face_geometry_survives_attached_zone_update_and_invalidates_on_native_edit
     asm_id, dialog = setup_assigned_face_panel("Wall", "Outdoors")
     az_id = assign_attached_zone(dialog)
     assert_full_snapshot_parity(dialog, "after attached zone assignment")
@@ -419,7 +435,7 @@ class PanelRecordInvalidationTest < PhComposerTestCase
     end
     assert_includes az_read, "ph_composer.zones.faces.faces",
                     "warm cache hit must still record AttachedZone dependency"
-    assert_operator az_calls, :>, 0, "AttachedZone generation change must invalidate cached face inventory"
+    assert_equal 0, az_calls, "AttachedZone edits must resolve against the measured Faces"
     assert_full_snapshot_parity(dialog, "after attached zone update")
 
     building = @model.entities.grep(Sketchup::Group).find { |g| g.name == "Building" }

@@ -217,11 +217,12 @@ module PhComposer
     # Every Zone occurrence, without native selection. Scripts page `list` instead.
     def inventory(request)
       zones = Occurrences.zones(request.scope)
+      totals = Faces.cached_zone_totals(request)
       duplicates = duplicate_ids(zones)
       counts = zones.map { |zone| zone.record.fetch("id") }.tally
       rows = zones.map do |zone|
         request.snapshot_reads&.checkpoint
-        zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts)
+        zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts, totals&.[](zone.path))
       end
       request.snapshot_reads&.checkpoint
       overview(request.scope, rows).merge("building_segments" => segment_sums(rows))
@@ -374,15 +375,14 @@ module PhComposer
       end }
     end
 
-    def zone_view(zone, ambiguous, request, counts)
+    def zone_view(zone, ambiguous, request, counts, totals = nil)
       state = zone_state(zone, ambiguous)
-      faces = Occurrences.faces(zone)
-      Schema.view(zone.record).merge(face_totals(faces)).merge(
+      totals ||= face_totals(Occurrences.faces(zone))
+      Schema.view(zone.record).merge(totals).merge(
         "extension_status" => Records::Metadata.status_map(zone.record, request.registry.catalog),
         "display" => Options.display(request.engine, zone.record),
         "reference" => zone.reference,
         "state" => state,
-        "face_count" => faces.length,
         "independence" => state == "found" ? nil : independence(request, zone, counts.fetch(zone.record.fetch("id")))
       )
     end
@@ -396,7 +396,11 @@ module PhComposer
         Faces::Schema.validate!(record) if record
         [Faces::Geometry.area_m2(face), record.nil? || Faces::Schema.values(record).empty?]
       end
-      { "face_area_m2" => areas.sum(0.0) { |area, _| area },
+      sum_face_areas(areas)
+    end
+
+    def sum_face_areas(areas)
+      { "face_count" => areas.length, "face_area_m2" => areas.sum(0.0) { |area, _| area },
         "unclassified_face_area_m2" => areas.sum(0.0) { |area, unclassified| unclassified ? area : 0.0 } }
     end
 

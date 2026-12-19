@@ -47,11 +47,46 @@ module PhComposer
     # list of `[quantity, si_value]` pairs.
     Row = Struct.new(:value, :label, :colour, :count, :state, :figure, keyword_init: true)
 
+    # Keep occurrence walks shared by related readouts inside one rebuild. No request or live
+    # occurrence survives in the service's retained drawing keys.
+    class ReadoutPass
+      def initialize(session, view, selection_generation)
+        @session = session
+        @view = view
+        @selection_generation = selection_generation
+        @requests = {}
+      end
+
+      def key(name)
+        declaration = Registry.current.colour_readouts[name]
+        key = [@view, declaration&.selection && @selection_generation]
+        kinds = declaration&.record_kinds
+        return key << @session.revision unless kinds
+
+        @kind_generations ||= @session.panel_generations.record_kind_generations
+        key << @session.panel_generations.model_generation << @kind_generations.values_at(*kinds)
+      end
+
+      # A feature's scoped readouts can share one pass of read.memo. Each keeps its own call chain
+      # and only the declarations that requested selection receive it.
+      def request(declaration, selection)
+        owner = declaration.owner
+        name = declaration.name
+        if declaration.record_kinds && @requests[owner]
+          return @requests.fetch(owner).with(:query_stack => [name], :selection => selection)
+        end
+
+        read = HandlerRequest.for(@session, :owner => owner, :name => name, :selection => selection)
+        @requests[owner] = read if declaration.record_kinds
+        read
+      end
+    end
+
     # One Model's Colour-by state: which mode is active, the cached drawing for it, and the overlay
     # that draws it. Reached through `ColourBy.for(session)`; the session holds it as generic feature
     # state and names no mode.
     #
-    # The cache is whole and keyed on the session revision, which advances on a committed change,
+    # Modes and readouts without declared record kinds follow the revision. It advances on a committed change,
     # Undo, Redo and an edit-path change (context/CONTRACTS.md, "Revisions, transactions and host
     # execution"). A tag being hidden changes what may be painted without necessarily advancing that
     # revision, so `tags_changed` forces a rebuild. Rebuilding happens when the invalidating event
@@ -77,6 +112,7 @@ module PhComposer
         # A readout declared on by default starts on in every Model session; #open_session draws it.
         @readouts_on = Registry.current.colour_readouts.values.select(&:on_by_default).map(&:name)
         @readout_drawings = {}
+        @readout_keys = {}
         @selection_generation = 0
         @switches = 0
         clear
@@ -136,7 +172,7 @@ module PhComposer
       # revision does not cover, such as a tag being hidden.
       def invalidate!(force: false)
         rebuild if active? && (force || @built_key != safely { build_key })
-        rebuild_readouts if !@readouts_on.empty? && (force || @readouts_built != safely { readout_key })
+        rebuild_readouts(:force => force) unless @readouts_on.empty?
         self
       end
 
@@ -345,9 +381,19 @@ module PhComposer
 
       # Rebuilds `names`, every readout on by default, keeping the others' drawings. A readout that fails
       # goes off, and the overlay goes with the last thing it was drawing.
-      def rebuild_readouts(names = @readouts_on)
-        @readouts_built = readout_key if names.equal?(@readouts_on)
-        rebuilt = names.to_h { |name| [name, readout_drawing(name)] }
+      def rebuild_readouts(names = @readouts_on, force: true)
+        view = safely { ViewState.new(@session.model).key }
+        pass = ReadoutPass.new(@session, view, @selection_generation)
+        rebuilt = {}
+        names.each do |name|
+          key = pass.key(name)
+          next if !force && view && @readout_keys[name] == key
+
+          @readout_keys[name] = key
+          rebuilt[name] = readout_drawing(name, pass)
+        end
+        return if !force && rebuilt.empty?
+
         @readout_drawings = @readout_drawings.merge(rebuilt).slice(*@readouts_on).compact
         sync_overlay
         invalidate_view
@@ -373,17 +419,12 @@ module PhComposer
         detach_overlay
       end
 
-      def readout_key
-        [@session.revision, @selection_generation, ViewState.new(@session.model).key]
-      end
-
       # One readout's anchors, outline points and HUD lines, with hidden and muted shapes left out and outlines
       # cut by the section planes. A readout that raises is turned off with a notice, as a mode is; the rest
       # keep drawing.
-      def readout_drawing(name)
+      def readout_drawing(name, pass)
         declaration = Registry.current.colour_readouts.fetch(name)
-        read = HandlerRequest.for(@session, :owner => declaration.owner, :name => declaration.name,
-                                            :selection => declaration.selection ? selected_paths : nil)
+        read = pass.request(declaration, declaration.selection ? selected_paths : nil)
         result = ReadoutOutput.check!(declaration.projection.call(read))
         visibility = OccurrenceVisibility.new(@session.model)
         shown = ->(path) { visibility.path_visible?(path) && (path.nil? ? @filter_paths.nil? : matches_filter?(path)) }

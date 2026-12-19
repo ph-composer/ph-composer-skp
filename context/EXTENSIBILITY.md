@@ -771,8 +771,9 @@ ColourBy::Entry.new(path: volume.path, value: "2.50", label: "2.50 m",
   selected rather than refusing.
 - **Cache.** Shapes are built at rebuild into the per-colour fill batches and one per-colour line
   batch; the drawing stays whole and keyed on the session revision, and `draw` computes nothing.
-  Readouts are cached beside it, keyed on the revision and, for a `selection: true` readout, on a
-  selection generation the service advances on `selection_changed`, which the revision does not.
+  Each readout follows the view state and the session revision by default. A readout that declares
+  its record dependencies follows the Model and listed record generations instead. Only
+  `selection: true` readouts follow the service's selection generation.
 - **One line primitive.** Coloured lines are derived segments. The deferred geometry stage's
   `ColourBy::LineEntry` is not built: an Edge is drawn as an entry with the Edge as `entity` and its
   one world segment in `derived`, as above. A heavier line is the mode's `stroke:`; there is no
@@ -806,6 +807,13 @@ end
   selection changes (the `selection_changed` host event); other readouts and every mode are not. Like
   a mode's projection, a readout only reads: it never writes, connects to the public API, changes the
   selection or touches the panel.
+- **Record dependencies.** Supply `record_kinds:` only when you can name every kind the projection
+  reads, including nested queries. An empty array means geometry alone. Omitting the option keeps
+  revision-based refresh. Unknown Model changes, Undo, Redo and forced visibility updates still
+  rebuild the drawing. Session options that affect the drawing must force a refresh, as Space label
+  options do. During one rebuild, readouts with declared kinds from the same feature share
+  `read.memo`. Use a shared key only for inputs common to those projections. Show Spaces and selection
+  totals share one occurrence scan, then apply label options and selection separately.
 - **Output.** `anchors`, each a world point (inches) and one line of parts, drawn with
   `view.draw_text` at the point's screen position, not depth-tested; an anchor behind the camera is
   skipped. An anchor may carry `path`, under the same visibility and mask rules as derived shapes;

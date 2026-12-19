@@ -448,10 +448,11 @@ module PhComposer
       # One Colour-by readout: a pure projection returning ColourBy::Readout text for the viewport, on or
       # off per Model session and shown with any mode or none. `selection: true` gives the projection
       # `read.selection` and rebuilds it when the selection changes. `on_by_default: true` starts it on in
-      # every Model session.
+      # every Model session. Only supply record_kinds when every record dependency is known.
       #
-      # @rbs (String name, label: String, ?selection: bool, ?on_by_default: bool) ?{ (*untyped) -> untyped } -> String
-      def colour_readout: (String name, label: String, ?selection: bool, ?on_by_default: bool) ?{ (*untyped) -> untyped } -> String
+      # @rbs (String name, label: String, ?selection: bool, ?on_by_default: bool,
+      #       ?record_kinds: Array[String]?) ?{ (*untyped) -> untyped } -> String
+      def colour_readout: (String name, label: String, ?selection: bool, ?on_by_default: bool, ?record_kinds: Array[String]?) ?{ (*untyped) -> untyped } -> String
 
       # One native menu item under the named submenu. The handler receives the current ModelSession.
       # `in_setup: true` also lists it in the panel's Setup view, under its submenu name, with `summary`'s

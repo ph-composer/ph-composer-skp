@@ -52,7 +52,7 @@ module PhComposer
     # The same request for a nested call the foundation makes: a dependency read, a retargeter, a
     # library callback or participant. Memos stay shared, so nested reads reuse what the caller computed.
     def with(params: self.params, owner: self.owner, proposal: self.proposal, engine: self.engine,
-             query_stack: self.query_stack, scope: self.scope)
+             query_stack: self.query_stack, scope: self.scope, selection: self.selection)
       reads = snapshot_reads
       if !scope.equal?(self.scope) && engine.equal?(self.engine)
         engine = Records::Engine.new(scope, registry.catalog, :identity => engine.identity)
@@ -63,7 +63,8 @@ module PhComposer
         reads = nil
       end
       HandlerRequest.new(**to_h, :params => params, :owner => owner, :proposal => proposal, :engine => engine,
-                                 :query_stack => query_stack, :scope => scope, :snapshot_reads => reads)
+                                 :query_stack => query_stack, :scope => scope, :snapshot_reads => reads,
+                                 :selection => selection)
     end
 
     # A value computed once per request, shared with the nested reads and callbacks it makes. Keys

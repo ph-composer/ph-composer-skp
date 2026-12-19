@@ -190,6 +190,51 @@ class ColourByReadoutTest < PhComposerTestCase
     assert_includes drawn_texts, "1 selected"
   end
 
+  def test_a_readout_without_declared_kinds_keeps_refreshing_on_every_record_edit
+    install_readouts
+    toggle(READOUT, true)
+    before = @calls[READOUT]
+    @session.mutate(:record_kinds => [PhComposer::Assemblies::ASSEMBLY_KIND]) { true }
+    @session.action_finished("example", "committed")
+    assert_equal before + 1, @calls[READOUT]
+  end
+
+  def test_registration_refuses_unknown_and_malformed_readout_kinds
+    { ["outside.no.such"] => "registration.missing_dependency",
+      "ph_composer.spaces.space" => "registration.schema_invalid",
+      [123] => "registration.schema_invalid" }.each do |kinds, code|
+      invalid = Module.new do
+        define_singleton_method(:install) do |registry|
+          registry.feature("outside.invalid", :contract_version => 1)
+                  .colour_readout("outside.invalid.show", :label => "Labels", :record_kinds => kinds) {}
+        end
+      end
+      error = assert_raises(PhComposer::RegistrationError) { Registry.install([invalid]) }
+      assert_includes error.message, code
+    end
+  end
+
+  def test_scoped_readouts_share_only_the_current_pass_and_keep_selection_private
+    calls = []
+    probe = Module.new do
+      define_singleton_method(:install) do |registry|
+        feature = registry.feature("outside.readout", :contract_version => 1)
+        [SELECTED, READOUT].each do |name|
+          feature.colour_readout(name, :label => name, :selection => name == SELECTED, :record_kinds => []) do |read|
+            calls << [read.query_stack, read.selection, read.memo(:pass) { Object.new }]
+            ColourBy::Readout.new(:anchors => [], :hud => [])
+          end
+        end
+      end
+    end
+    Registry.install([probe])
+    toggle(SELECTED, true)
+    toggle(READOUT, true)
+    assert_equal [[[SELECTED], []], [[READOUT], nil]], calls.last(2).map { |row| row.first(2) }
+    assert_same calls[-2].last, calls[-1].last
+    refute_same calls.first.last, calls.last.last
+  end
+
   def test_an_anchor_on_a_hidden_occurrence_is_not_drawn
     hidden = Sketchup::Group.new(100, Sketchup::Entities.new([]))
     hidden.hidden = true

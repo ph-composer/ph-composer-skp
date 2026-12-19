@@ -29,7 +29,7 @@ module PhComposer
         @diagnostics.concat(ParticipantValidation.new(@live, @staging).diagnostics)
         @diagnostics.concat(LibraryValidation.new(@live, @staging).diagnostics)
         check_colour_modes
-        check_colour_readouts
+        @diagnostics.concat(ColourReadoutValidation.new(@live, @staging).diagnostics)
         check_menu_items
         @diagnostics.concat(ToolbarValidation.new(@live, @staging).diagnostics)
         check_subscriptions
@@ -336,16 +336,6 @@ module PhComposer
         end
       end
 
-      def check_colour_readouts
-        @staging.declared_colour_readouts.each do |readout|
-          next if text?(readout.label) && [true, false].include?(readout.selection) &&
-                  [true, false].include?(readout.on_by_default) && readout.projection.respond_to?(:call)
-
-          add("registration.schema_invalid", readout.owner, readout.name,
-              "#{readout.name} needs a label, true or false selection and on_by_default flags and a projection block.")
-        end
-      end
-
       def text?(value)
         value.is_a?(String) && !value.strip.empty?
       end
@@ -366,6 +356,26 @@ module PhComposer
       def add(code, owner, subject, message, dependency = nil)
         @diagnostics << Declarations::Diagnostic.new(:code => code, :owner => owner, :subject => subject,
                                                      :message => message, :dependency => dependency)
+      end
+    end
+
+    class ColourReadoutValidation < Validation
+      def diagnostics
+        @staging.declared_colour_readouts.each do |readout|
+          kinds = readout.record_kinds
+          if kinds.is_a?(Array) && kinds.all?(String)
+            kinds.each { |kind| require_kind(readout.owner, readout.name, kind) }
+          elsif !kinds.nil?
+            add("registration.schema_invalid", readout.owner, readout.name,
+                "#{readout.name} record_kinds must be a list of record kind ids.")
+          end
+          next if text?(readout.label) && [true, false].include?(readout.selection) &&
+                  [true, false].include?(readout.on_by_default) && readout.projection.respond_to?(:call)
+
+          add("registration.schema_invalid", readout.owner, readout.name,
+              "#{readout.name} needs a label, true or false selection and on_by_default flags and a projection block.")
+        end
+        @diagnostics
       end
     end
 
