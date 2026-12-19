@@ -138,6 +138,70 @@ class UnderlayOperationsTest < PhComposerTestCase
     assert_equal 1, swing.entities.length
   end
 
+  # SketchUp 26.1 Mac can hand Ruby a wrong wrapper for a drawing's geometry; a copy of the definition reads right.
+  def test_import_recovers_a_wrongly_wrapped_edge_from_a_copy_of_its_only_instance_definition
+    file_id = chosen(write("wrapper.dxf", "#{DRAWING}MISWRAPPED A-WALL 0 0 5 5\n"))
+    definitions = @model.definitions.length
+    outcome = invoke("#{PREFIX}.import", "file_id" => file_id)
+    assert_equal "completed", outcome.fetch("status"), outcome.inspect
+    instance, = underlay_group.entities.to_a
+    assert_equal 1, underlay_group.entities.length, "the temporary instance is gone"
+    assert_equal "underlay#1", instance.definition.name, "the drawing uses the copy"
+    contents = all_entities(instance.definition.entities)
+    assert_equal 4, contents.grep(Sketchup::Edge).length
+    assert_empty contents.grep(Sketchup::Miswrapped)
+    assert_equal [instance], instance.definition.instances
+    refute @model.definitions["underlay"], "the unused original is removed"
+    @model.undo
+    assert_equal definitions, @model.definitions.length
+  end
+
+  def test_import_recovery_keeps_a_shared_block_shared_and_leaves_existing_components_alone
+    swing = @model.definitions.add("Swing")
+    swing.entities << edge([0, 0], [30, 0])
+    door = @model.entities.add_instance(swing, Geom::Transformation.new)
+    drawing = "#{DRAWING}MISBLOCK A-WALL 0 0 5 0\nUSE A-WALL MisBlock\nUSE A-DOOR Swing\n"
+    outcome = invoke("#{PREFIX}.import", "file_id" => chosen(write("shared.dxf", drawing)))
+    assert_equal "completed", outcome.fetch("status"), outcome.inspect
+    instance, = underlay_group.entities.to_a
+    placed = instance.definition.entities.to_a.grep(Sketchup::ComponentInstance)
+    blocks = placed.select { |block| block.definition.name.start_with?("MisBlock") }
+    assert_equal 2, blocks.length, "MISBLOCK and its USE"
+    shared = blocks.first.definition
+    assert blocks.last.definition.equal?(shared), "both placements share the copy"
+    assert_equal "MisBlock#1", shared.name
+    refute @model.definitions["MisBlock"], "the original MisBlock is removed once unused"
+    assert_equal 2, shared.entities.length
+    assert(shared.entities.all? { |entity| entity.is_a?(Sketchup::Edge) })
+    assert door.definition.equal?(swing)
+    assert_includes swing.instances, door
+    assert_equal 1, swing.entities.length, "a component already in the Model is unchanged"
+  end
+
+  # Records what erase_entities is given, only while a test sets `erased`.
+  module EraseSpy
+    class << self
+      attr_accessor :erased
+    end
+
+    def erase_entities(*entities)
+      EraseSpy.erased&.concat(entities.flatten)
+      super
+    end
+  end
+  Sketchup::Entities.prepend(EraseSpy)
+
+  def test_import_aborts_without_erasing_when_the_copy_is_wrongly_wrapped_too
+    file_id = chosen(write("wrapper.dxf", "#{DRAWING}STUCK A-WALL 0 0 5 5\n"))
+    definitions = @model.definitions.map(&:name)
+    EraseSpy.erased = []
+    assert_rolled_back "underlay.import_failed", "#{PREFIX}.import", "file_id" => file_id
+    assert_empty EraseSpy.erased.grep(Sketchup::Miswrapped), "no wrongly wrapped entity is erased"
+    assert_equal definitions, @model.definitions.map(&:name)
+  ensure
+    EraseSpy.erased = nil
+  end
+
   def test_import_refuses_a_changed_unreadable_or_empty_drawing_and_adds_nothing
     path = write("plan.dxf", DRAWING)
     file_id = chosen(path)

@@ -225,7 +225,9 @@ tools, the ones that change the Model, for the page header's toolbar; the work s
 with `panel.region(pane, "actions")`. A pane that offers either must place it; until it does it
 leads the main region. A feature adds an inspector section, a tool or an action to a pane it does
 not own without naming that pane's owner, which is how Classify faces (an
-action, with its palette in the Zones / Geometry selection bar) shares that pane. A pane whose sections all
+action, with its palette in the Zones / Geometry selection bar) shares that pane. CAD Underlays adds its dialog's
+icon to the Zones page header the same way (`features/underlays/underlays.section.js`, `region: "actions"`); a
+section there puts one `ui.iconButton` in its root, which `.phc-pane-actions` lays into the toolbar. A pane whose sections all
 use `main` is laid out as before.
 
 A feature that owns a tab says so once with `panel.workedOn(prefix, tab)`, where `prefix` is its
@@ -1345,7 +1347,9 @@ Classify, Window Place, Spaces' Mark floor (`features/spaces/mark_tool.rb`, star
 Volume's prism is drawn, not modelled, so it tests the pointer ray against the prisms it read for the revision, `PrismPick`, instead of `Pick`) and the
 thermal-bridge edge tool (`features/thermal_bridges/edge_tool.rb`, armed by
 `ph_composer.thermal_bridges.edge_tool.choose` with a type and quantity; it picks with `Pick.edge_path` and asks
-`zones.containment` per hovered path) use this contract. A feature that authors by pointing writes a `Sketchup::Tool` and starts it from a menu item or a
+`zones.containment` per hovered path) and the underlay point tool (`features/underlays/point_tool.rb`, started by
+`ph_composer.underlays.point_tool.start`; it writes nothing and hands two points to the panel through its snapshot
+section, each run numbered so a client never takes an earlier run's points) use this contract. A feature that authors by pointing writes a `Sketchup::Tool` and starts it from a menu item or a
 registered view command. The rules below come from Classify's host gate
 ([evidence](../planning/archive/phase-01-faces-and-zones/evidence/p1-d-classify-tool.md)).
 

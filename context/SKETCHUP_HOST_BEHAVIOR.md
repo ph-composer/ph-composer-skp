@@ -453,3 +453,15 @@ The options were `preserve_origin: true` and `merge_coplanar_faces`, `orient_fac
   CU05 covers the native Line tool.
 - In a native operation, `layer.folder = folder` attached a new tag to a new tag folder and
   `Layers#remove(tag)` returned true. A single Undo after committing the import removed both.
+- In the native picker fixture, a 10-pixel aperture at the origin returned three Edges.
+  The first started at (3, 3) inches. The third started at the pointer. Compare projected
+  endpoints across the picked paths belonging to the requested drawing.
+- In a subsequent synthetic Group, four of 100,000 new Edges had `typename` "Edge" but Ruby
+  class `Sketchup::Layer`. Mark refused this Group. Removing five temporary tags and drawing
+  1,000 Edges in that session reproduced five mismatches. Further attempts did not reproduce
+  them. In a fresh process the block and solid hatch in the inch DXF also contained
+  mismatched wrappers. A second instance in the new Group followed by `make_unique`
+  yielded a copy with real Edge wrappers. On the only instance it did nothing. The
+  importer redirects the new definition's instances to the checked copy before removing
+  the unused original. If the copy still disagrees, abort before erasing geometry.
+  Erasing the solid hatch Face also removed its three boundary Edges in this fixture.

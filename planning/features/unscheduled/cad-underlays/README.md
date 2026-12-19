@@ -22,8 +22,8 @@ export looks inside it.
 | CU-S1 | Measure the importer on macOS. No product code | Yes: it is the measurement | Route A verified |
 | CU-01 | The underlay mark, the skip in every scan and export, the two-point fit and the grid check as pure Ruby | No | Implemented on branch |
 | CU-02 | Import, place, place again and remove, as actions | Yes: CU01, CU02 | Implemented on branch |
-| CU-03 | The Underlays dialog, the point tool and the user guide | Yes: CU03 to CU05 | In progress |
-| CU-04 | Grid lines, height lines and the check | Yes: CU06 | Not started; needs CU-03 |
+| CU-03 | The Underlays dialog, the point tool and the user guide | Yes: CU03 to CU05 | Implemented on branch |
+| CU-04 | Grid lines, height lines and the check | Yes: CU06 | In progress |
 
 ## Related
 
@@ -69,3 +69,23 @@ Development probes, SketchUp 26.1.188 macOS, before final head acceptance (CU01 
   Extraction documents matched byte for byte. Both translated outputs passed conformance and
   matched after the UUID and resource order normalization in `test_window_sections.py`.
   This times extraction and translation separately, excluding the panel and disk write.
+
+## CU-03 verification
+
+API 1.180. GPT-6.3-Astra review found stale placement and cancellation, interrupted and
+overlapping picks, mutable point state, hidden field validation and precision loss.
+Regression tests cover these paths. Only **Cancel import** removes a new drawing.
+Closing the step leaves it available for later placement. Cancel on **Place again**
+preserves the existing placement.
+
+On macOS 26.1.188, the native picker opened the Place step on build 8ced54bfc4ca.
+The original picker took the first Edge at a crowded origin. Two viewport clicks with
+build 21785c28e984 returned exactly (0, 0) and (9.144, 0) m on a marked test Group.
+The placement action locked the plan at 3.2 m. A separate host probe revealed inconsistent
+Ruby wrappers for imported block geometry. Build 15da044e4ea6 imported five synthetic DXFs
+including a repeated import and a DWG. Each DXF retained the block Edge and 28 direct
+Edges. See [CAD import](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#cad-import).
+These are separate development checks. CU03 through CU05 still need end-to-end native runs.
+
+The 85 underlay Ruby tests (2,778 assertions), 28 dialog tests, both underlay preview
+checks at 360, 420 and 1,280 px in light and dark, fixtures and `make ci` passed.

@@ -11,7 +11,8 @@
 #   reads.rb        pure: the fit a request asks for, and where a stored fit stands
 #   host/           SketchUp host adapters: the drawing, the import, mark, place, rename and remove steps, their
 #                   rollback scope, the reads and the view commands
-#   declarations/   what Underlays registers
+#   point_tool.rb   the viewport tool that picks the Place step's two points; it writes nothing
+#   declarations/   what Underlays registers: the operations, the point tool's commands and the menu item
 require_relative "schema"
 require_relative "fit"
 require_relative "grid_check"
@@ -26,7 +27,9 @@ require_relative "host/remove_step"
 require_relative "host/inventory"
 require_relative "host/view"
 require_relative "host/mutation_scope"
+require_relative "point_tool"
 require_relative "declarations/operations"
+require_relative "declarations/point_tool"
 
 module PhComposer
   module Underlays
@@ -36,6 +39,8 @@ module PhComposer
       feature = registry.feature(FEATURE_ID, :contract_version => 1)
       Codes.install(feature)
       Registration.install(feature)
+      PointToolRegistration.install(feature)
+      MenuRegistration.install(feature)
     end
   end
 end

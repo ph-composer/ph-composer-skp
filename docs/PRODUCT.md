@@ -173,6 +173,60 @@ values stay in the grid.
 A Model holds one climate. To type a climate by hand in place of an attached station, **Clear** it
 first.
 
+## Bring in CAD drawings
+
+Place cleaned plans, elevations and sections in 3D, at the right size, and draw Zones on them. Each drawing is one DXF
+or DWG file. Clean it first: PH-Composer does not remove furniture or hatches or split a sheet that holds two
+drawings. The dialog works with no Zone in the Model.
+
+1. Open **CAD underlays** from its icon in the Zones page header, or choose **Extensions > PH-Composer > CAD
+   Underlays…**.
+2. Choose **Import drawing…** and pick one file. While SketchUp reads it, the dialog says so. The drawing lies flat at
+   the origin, as drawn, and the **Place** step opens.
+3. Choose the **Kind**: **Plan**, or **Elevation or section**.
+4. Under **Two points on the drawing**, choose **Pick on the drawing** and click two ends of lines on it in SketchUp,
+   such as two grid crossings. The tool takes points on this drawing only, the end of a line nearest the pointer,
+   and numbers them 1 and 2. A click on the middle of a long line takes nothing. Escape in SketchUp takes point 1
+   back, then stops picking; orbiting, Undo or a change to the Model between the two clicks also takes point 1 back.
+   For an elevation or section, pick two points at one height in the drawing, such as two grid lines on one floor
+   line. Picking again keeps **Place** unavailable until the new pair is complete; **Stop picking** keeps the
+   points you had.
+5. Under **Where they go**, either:
+   - **Match in the Model**: choose **Pick in the Model** and click the same two points in the Model, usually on a
+     placed plan. A plan stands at the **Height** you type. An elevation or section takes the height of its two
+     points.
+   - **Type it**: X, Y and the height of point 1, and the true distance from point 1 to point 2. A plan keeps its
+     direction **As drawn** or takes an **Angle** from the red axis. An elevation or section always needs the angle
+     of its line. In IP units, type feet and inches.
+6. Before anything is written, the dialog shows the **Scale**: "1 to 1", a unit mix-up such as "Drawn in feet, read
+   as inches. Scale 12.", or, in amber, "This drawing is scaled by 1.013. Check the two points." A scale within 0.1%
+   of 1 or of a unit mix-up is taken as exactly that. It also warns, in amber, when an elevation's two points are
+   not quite level or point 2 lands more than 1.6 mm (1/16 in) from its target.
+7. Choose **Place**. The drawing moves, turns and scales into place in one Undo step and stays locked.
+   **Cancel import** removes the drawing you just imported, also in one Undo step. Closing the step any other way,
+   with Escape or the close icon, leaves the drawing where it is, listed as **Not placed**. If the Model changes
+   while the step is open, Place and Cancel import do not act on what has changed: if the drawing was placed
+   meanwhile, the step starts again from where it now stands and its **Cancel** leaves it there.
+
+The first drawing of a project is usually typed and the rest matched to it. The height field remembers the last
+height used.
+
+An elevation reads the right way round for someone standing in front of it: its left-to-right runs from its left
+point to its right one, whichever you picked first. Matching the points in the other order turns it to face the
+other way. It is never mirrored.
+
+Each drawing is one locked Group at the Model root, outside every Building Version, on a tag of its own in the
+**CAD Underlays** tag folder. SketchUp still snaps to it. Faces, text and the file's own layers are dropped, so only
+lines remain. Make Zone, Set as Shading and the Place tool refuse it, and no PH-Composer scan or export reads inside
+it.
+
+The list shows each drawing's kind, height, the way an elevation faces and its scale, and how far point 2 landed
+from its target when that is more than 1.6 mm (1/16 in). Its row actions are
+**Show** or **Hide** (its tag), **Locate**, **Place again** (which starts from the points it was placed with, and
+whose **Cancel** leaves it as it was), **Rename** (the Group and its tag) and **Remove**, which asks first, then
+erases the Group, and its tag when nothing else uses it, in one Undo step. A drawing imported by hand or by a script stays as it is: select its root
+Group of lines in SketchUp and choose **Mark selected Group** to lock, tag and mark it where it stands.
+
 ## Make Zones and classify the envelope
 
 When your thermal Zone shells are in Rhino, use the [Rhino geometry handoff](RHINO_HANDOFF.md)

@@ -61,6 +61,17 @@ class UnderlayFitTest < PhComposerTestCase
     assert_equal ["point_2_off"], fit.warnings
   end
 
+  def test_a_placed_rows_placement_gives_point_2s_miss_only_over_the_tolerance
+    reads = PhComposer::Underlays::Reads
+    off = { "kind" => "plan", "fit" => { "drawing_m" => [[0, 0], [10, 0]], "model_m" => [[0, 0, 3], [10.002, 0, 3]],
+                                         "scale" => 1.0 } }
+    within = { "kind" => "upright", "fit" => { "drawing_m" => [[0, 0], [10, 0]],
+                                               "model_m" => [[0, 0, 0], [10.001, 0, 0]], "scale" => 1.0 } }
+
+    assert_in_delta 0.002, reads.placement(off).fetch("point_2_off_m"), 1e-12
+    assert_nil reads.placement(within).fetch("point_2_off_m")
+  end
+
   def test_an_upright_drawing_reads_left_to_right_whichever_point_comes_first
     forward = Fit.solve(:kind => "upright", :drawing_m => [[0, 0], [10, 0]],
                         :model_m => [[0, 0, 3], [10, 0, 3]])

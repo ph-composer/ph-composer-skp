@@ -28,18 +28,22 @@ module PhComposer
         { "drawing_m" => result.drawing_m, "model_m" => result.model_m, "scale" => result.scale.scale }
       end
 
-      # Where a stored fit stands: a plan's height, or an upright drawing's line in plan and the way it faces.
+      # Where a stored fit stands: a plan's height, or an upright drawing's line in plan and the way it faces, and
+      # `point_2_off_m`, how far point 2 landed from its target when that is over the tolerance (null within it).
       # Null for a drawing not yet placed.
       def placement(record)
         fit = record["fit"]
         return nil unless fit
 
         q1, q2 = fit.fetch("model_m")
-        if record.fetch("kind") == "plan"
-          { "height_m" => q1[2], "line_m" => nil, "normal" => nil }
+        kind = record.fetch("kind")
+        solved = Fit.solve(:kind => kind, :drawing_m => fit.fetch("drawing_m"), :model_m => fit.fetch("model_m"))
+        off = solved.warnings.include?("point_2_off") ? solved.point_2_off_m : nil
+        if kind == "plan"
+          { "height_m" => q1[2], "line_m" => nil, "normal" => nil, "point_2_off_m" => off }
         else
-          solved = Fit.solve(:kind => "upright", :drawing_m => fit.fetch("drawing_m"), :model_m => fit.fetch("model_m"))
-          { "height_m" => q1[2], "line_m" => [q1.first(2), q2.first(2)], "normal" => solved.normal }
+          { "height_m" => q1[2], "line_m" => [q1.first(2), q2.first(2)], "normal" => solved.normal,
+            "point_2_off_m" => off }
         end
       rescue CodedError
         nil

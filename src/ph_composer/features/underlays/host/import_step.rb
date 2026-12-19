@@ -11,7 +11,8 @@ module PhComposer
     #    watch passes it by and never reads the drawing.
     # 4. Place one instance of the definition in it, not exploded, on Untagged rather than the active tag.
     # 5. In the definitions the import made, at every depth: erase all but Edges, Groups and components and put
-    #    everything on Untagged. A definition that was in the Model before is never changed.
+    #    everything on Untagged. A definition that was in the Model before is never changed. A definition whose
+    #    Ruby objects disagree with their typename is first swapped for a copy that reads correctly (#rewrap).
     # 6. Remove the tags the import made, and no others. Fail underlay.holds_other when a definition that was in
     #    the Model before, used by the drawing, holds more than Edges (Markable.count_edges), and underlay.empty
     #    when no Edge is left.
@@ -22,6 +23,9 @@ module PhComposer
       # The options CU-S1 measured: no dialog, the drawing's own origin, and nothing merged or oriented.
       OPTIONS = { :preserve_origin => true, :merge_coplanar_faces => false, :orient_faces => false,
                   :import_materials => false, :show_summary => false }.freeze
+      # The typenames cleanup keeps; an entity reporting one of them is never erased.
+      GEOMETRY = %w[Edge Group ComponentInstance].freeze
+      private_constant :GEOMETRY
 
       attr_reader :affected
 
@@ -51,6 +55,8 @@ module PhComposer
         definition = read(model, copy)
         tag = Drawing.add_tag(model, @name)
         group = OccurrencePath.root_entities(model).add_group
+        @model = model
+        @wrapper = group
         group.name = @name
         Schema::STORE.write(group, record(tag))
         untagged = model.layers[0]
@@ -83,6 +89,7 @@ module PhComposer
         return if before.key?(definition.persistent_id) || seen.key?(definition.persistent_id)
 
         seen[definition.persistent_id] = true
+        definition = rewrap(definition, before, seen) if miswrapped?(definition.entities)
         entities = definition.entities
         doomed = entities.to_a.reject { |entity| Markable.drawing_element?(entity) }
         entities.erase_entities(doomed) unless doomed.empty?
@@ -90,6 +97,43 @@ module PhComposer
           entity.layer = untagged
           clean(entity.definition, before, untagged, seen) unless entity.is_a?(Sketchup::Edge)
         end
+      end
+
+      # SketchUp 26.1 on Mac can hand Ruby a Layer object whose typename is Edge for a block or solid hatch in a
+      # definition the import made (SKETCHUP_HOST_BEHAVIOR.md). Cleanup would erase it as a non-Edge, so it is
+      # never erased.
+      def miswrapped?(entities)
+        entities.to_a.any? do |entity|
+          !Markable.drawing_element?(entity) && entity.respond_to?(:typename) && GEOMETRY.include?(entity.typename)
+        end
+      end
+
+      # A copy of the definition reads correctly. Make one with a second, temporary instance (Make Unique does
+      # nothing to a definition's only instance), move every instance of the import's definition onto the copy
+      # and remove the original, now unused. Only a definition the import made gets here, so no definition or
+      # instance that was in the Model before changes. Fails, erasing nothing, when the copy reads wrong too.
+      def rewrap(original, before, seen)
+        inconsistent! unless original.instances.all? { |instance| instance.is_a?(Sketchup::ComponentInstance) }
+        temporary = @wrapper.entities.add_instance(original, Geom::Transformation.new)
+        temporary.make_unique
+        copy = temporary.definition
+        @wrapper.entities.erase_entities([temporary])
+        inconsistent! unless rewrapped?(copy, original, before)
+        original.instances.each { |instance| instance.definition = copy }
+        inconsistent! unless original.instances.empty?
+        @model.definitions.remove(original)
+        seen[copy.persistent_id] = true
+        copy
+      end
+
+      def rewrapped?(copy, original, before)
+        copy.is_a?(Sketchup::ComponentDefinition) && !copy.equal?(original) && !before.key?(copy.persistent_id) &&
+          !miswrapped?(copy.entities)
+      end
+
+      def inconsistent!
+        raise CodedError.new("underlay.import_failed", "SketchUp reported inconsistent drawing geometry. " \
+                                                       "Reopen the Model and try again.")
       end
 
       # The tags the import made, never the active tag or one that was there before.

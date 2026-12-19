@@ -433,6 +433,12 @@ module Sketchup
       pixels * @model_units_per_pixel
     end
 
+    # Looking straight down at one model unit a pixel: a point's pixel is its own x and y, so a test puts the
+    # pointer where a point stands.
+    def screen_coords(point)
+      Geom::Point3d.new(point.x, point.y, 0)
+    end
+
     def pick_helper
       @pick_helper ||= PickHelper.new(self)
     end

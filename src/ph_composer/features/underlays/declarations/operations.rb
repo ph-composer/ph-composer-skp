@@ -66,7 +66,9 @@ module PhComposer
         "placed" => { "type" => "boolean" }, "fit" => Schema::FIT.merge("type" => %w[object null]),
         "placement" => { "type" => %w[object null],
                          "description" => "height_m for a plan; for an upright drawing also line_m, its line in " \
-                                          "plan, and normal, the way it faces. Null until placed." },
+                                          "plan, and normal, the way it faces; and point_2_off_m, how far point " \
+                                          "2 landed from its target when over 1.6 mm, else null. Null until " \
+                                          "placed." },
         "tag_name" => { "type" => %w[string null] }, "shown" => { "type" => "boolean" },
         "locked" => { "type" => "boolean" }
       })

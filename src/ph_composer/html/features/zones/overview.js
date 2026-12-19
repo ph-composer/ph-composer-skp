@@ -670,7 +670,9 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
   /* The page header is built once a session and repainted in place, so a press on any of its controls
      (Classify faces, the gear) keeps its focus through the snapshot that follows.
      It holds the authoring toolbar and the shown view's settings. Make Zone lives in SketchUp's context menu;
-     view controls stay in the control row. */
+     view controls stay in the control row. Another feature adds an icon action to the toolbar by registering a
+     section on this pane's `actions` region (`panel.section(name, render, { pane: "overview", region: "actions" })`)
+     whose render puts one `ui.iconButton` in its root; this file names none of them. */
   function header(state, pane) {
     if (!state.header) {
       var parts = { toolbar: ui.element("div", "phc-toolbar"), settings: ui.element("div", "phc-view-settings") };

@@ -2385,13 +2385,49 @@ active tag; each root entity's tag, lock and visibility; and, by persistent id, 
 changes.
 
 **Reads and view commands.** `.list` returns each marked root Group's id, name, kind, file name, fit, placement
-(height, and for an upright drawing its line in plan and normal), tag and whether it is shown, without reading
+(height, for an upright drawing its line in plan and normal, and `point_2_off_m`, how far point 2 landed from its
+target when over 1.6 mm, else null), tag and whether it is shown, without reading
 any drawing's contents; an unreadable mark is a row with `readable` false. `.edges.list` returns one drawing's
 Edges in its own coordinates, metres, optionally only those with an end inside `box_m`, in bounded pages
 (`Pages.bounded`, `limit` up to 500). Rows are ordered by occurrence key, the persistent ids from the drawing's
 Group down to the Edge; only the page's Edges are converted when there is no box, and a cursor is refused after
 the filter or the revision changes. The view commands `.set_visible` (the underlay's own tag) and `.locate` (frame it, and select it
 when nothing is open) never read inside the drawing.
+
+**The point tool** (`features/underlays/point_tool.rb`, a viewport tool; [EXTENSIBILITY.md](EXTENSIBILITY.md),
+"Viewport tools"). `.point_tool.start` takes `purpose` (`drawing` with the underlay's `id`, or `model`) and gives the
+viewport to the tool for a new run; `.point_tool.stop` ends it, and with `run` ends only that run, so a late stop
+never ends a run another client started since. Both are view commands: the tool writes nothing and
+calls no action. Start refuses `underlay.group_open` while a Group is open and `target.not_found` for an underlay
+that is gone. A drawing run takes only ends of lines whose picked path starts at that underlay's Group: of every
+path `Pick.edge_paths` finds with `Pick::LINE_APERTURE` on that Group, the end nearest the pointer by
+`view.screen_coords`, and only within `SNAP_PX` (10 logical pixels) of it, so a click on the middle of a long line
+takes nothing. The host's order of picked paths is not nearness ([measured host behavior](SKETCHUP_HOST_BEHAVIOR.md)
+has the origin case). The point is [x, y] in the Group's own
+coordinates in metres: every container below the Group, not the Group's own transformation, so the numbers equal
+`.edges.list`'s and Place again reads the same points however the drawing is placed. A click first checks the
+underlay is still at the root, and ends the run when it is not. A model run takes the inference point as
+[x, y, height]. Escape takes point 1 back while it is the only point, then ends the tool; the tool ends by itself at
+point 2. Any other cancel, a suspension and a callback that raised drop point 1 and leave the tool picking; point 2
+is refused, with point 1, when the session revision or the open edit context moved after point 1.
+`.point_tool.state` and the `point_tool` snapshot section (dependencies `:always`) give `active`, `run`,
+`purpose`, `id` and `points_m`, each coordinate list a copy. `run` counts the runs in the session, so a client takes
+only the points of the run its own start answered.
+
+**The panel.** The CAD Underlays dialog (`html/features/underlays/`) opens from an icon the feature contributes to the
+Zones page header through the pane's `actions` region, and from the `ph_composer.underlays.open` menu item
+(**Extensions > PH-Composer > CAD Underlays…**), whose handler calls `open_in_panel` with `{ "open" => "underlays" }`.
+It calls only the operations above. Its Place step sends `fit` on each complete change and `place` with exactly one of
+`model_m` or `typed`; a plan matched in the Model takes the typed height in place of the picked points' heights.
+Only **Cancel import**, on the drawing the step was opened for straight after importing it, sends `remove`; every
+other way out of the step leaves the drawing as it is, so an abandoned one lists as not placed. Every write names the
+revision of what it acts on: `place` and that `remove` the revision the step last read its drawing at, a row's
+`rename` and `remove` the list's, and `mark` the revision `selection` was read at, so a change made meanwhile refuses
+the write as `revision.stale`. A list read after a change that shows the drawing placed by another caller restarts
+the step from that placement and turns Cancel import into a Cancel that removes nothing. A new pick drops the fit of
+the points it would replace and holds Place until it ends; stopped or refused, the earlier points are fitted again.
+The panel's stop names its run and the run stays the panel's until the host answers; a dispose stops a run the
+panel still owns.
 
 ## Managed Zone field options
 

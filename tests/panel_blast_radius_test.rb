@@ -36,7 +36,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
     assert_equal 0, counts.fetch(:face_measures), "Assembly edit must not re-measure Face geometry"
     assert_equal 0, counts.fetch(:space_scans)
     assert_equal 1, counts.fetch(:thermal_previews), "Assembly edit must recompute only the edited Assembly"
-    assert_equal 19, counts.fetch(:sections).size
+    assert_equal 20, counts.fetch(:sections).size
     %w[ph_composer.windows.unit_areas ph_composer.programs.occupancy ph_composer.programs.common_areas
        ph_composer.mechanical.ventilators].each do |consumer|
       refute_includes counts.fetch(:sections), consumer
@@ -52,7 +52,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
     end
     assert_equal 0, counts.fetch(:face_measures)
     assert_equal 0, counts.fetch(:space_scans)
-    assert_operator counts.fetch(:sections).size, :<=, 19
+    assert_operator counts.fetch(:sections).size, :<=, 20
     assert_equal 0, counts.fetch(:thermal_previews)
   end
 
@@ -115,7 +115,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
     assert_equal 0, counts.fetch(:face_measures)
     assert_equal 0, counts.fetch(:volume_calculations)
     assert_equal 0, counts.fetch(:space_scans)
-    assert_operator counts.fetch(:sections).size, :<=, 22
+    assert_operator counts.fetch(:sections).size, :<=, 23
     %w[ph_composer.windows.unit_areas ph_composer.programs.occupancy ph_composer.programs.common_areas
        ph_composer.mechanical.ventilators].each do |consumer|
       refute_includes counts.fetch(:sections), consumer
@@ -133,7 +133,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
     assert_equal 0, counts.fetch(:space_scans)
     assert_equal 0, counts.fetch(:heat_pump_plans)
     assert_equal 0, counts.fetch(:face_measures)
-    assert_operator counts.fetch(:sections).size, :<=, 17
+    assert_operator counts.fetch(:sections).size, :<=, 18
     assert_equal %w[ph_composer.mechanical.pumps ph_composer.mechanical.serves],
                  counts.fetch(:sections).grep(/ph_composer\.mechanical\./).sort
   end
@@ -185,7 +185,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
       })
     end
     assert_equal 0, counts.fetch(:space_scans)
-    assert_operator counts.fetch(:sections).size, :<=, 17
+    assert_operator counts.fetch(:sections).size, :<=, 18
     assert_equal 0, counts.fetch(:window_thermals)
     assert_equal 0, counts.fetch(:face_measures)
     assert_equal 0, counts.fetch(:window_unit_scans)
@@ -256,9 +256,9 @@ class PanelBlastRadiusTest < PhComposerTestCase
       })
     end
     assert_equal 0, thermal_counts.fetch(:tagged_walks)
-    assert_operator pipe_counts.fetch(:sections).size, :<=, 18
+    assert_operator pipe_counts.fetch(:sections).size, :<=, 19
     assert_equal 0, pipe_counts.fetch(:line_group_walks)
-    assert_operator duct_counts.fetch(:sections).size, :<=, 18
+    assert_operator duct_counts.fetch(:sections).size, :<=, 19
     assert_equal 0, duct_counts.fetch(:line_group_walks)
   end
 
@@ -281,10 +281,10 @@ class PanelBlastRadiusTest < PhComposerTestCase
       }, :expected_status => "refused", :expected_code => "target.changed", :expected_effect => "none")
     end
     assert_equal rev_before, @session.revision, "refused stale edit must not advance revision"
-    assert_operator details_counts.fetch(:sections).size, :<=, 16
+    assert_operator details_counts.fetch(:sections).size, :<=, 17
     assert_includes details_counts.fetch(:sections), "ph_composer.project.details"
     [noop_counts, stale_counts].each do |counts|
-      assert_operator counts.fetch(:sections).size, :<=, 15
+      assert_operator counts.fetch(:sections).size, :<=, 16
       assert_equal 0, counts.fetch(:line_group_walks)
       assert_equal 0, counts.fetch(:heat_pump_plans)
       assert_equal 0, counts.fetch(:face_measures)
@@ -298,7 +298,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
       invoke_panel_action("ph_composer.#{name}.update", { "values" => before.merge(changes),
                                                           "expected_values" => before })
     end
-    assert_operator counts.fetch(:sections).size, :<=, 20
+    assert_operator counts.fetch(:sections).size, :<=, 21
     assert_equal 0, counts.fetch(:face_measures)
     assert_equal 0, counts.fetch(:window_unit_scans)
     assert_equal 0, counts.fetch(:line_group_walks)

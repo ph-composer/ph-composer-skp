@@ -1,0 +1,62 @@
+/* The CAD Underlays dialog (features/underlays/underlays.dialog.js). Every rule carries the dialog's scope class, so
+   the shared kit's dialog, setting-choice, unit-field and icon-button rules stay as they are. */
+.phc-underlays-dialog { display: flex; flex-direction: column; overflow: hidden; width: min(560px, calc(100vw - 32px)); }
+.phc-underlays-dialog[hidden] { display: none; }
+.phc-underlays-dialog > * { flex-shrink: 0; }
+.phc-underlays-dialog > .phc-underlays-body { flex: 0 1 auto; min-height: 0; overflow: auto; }
+.phc-underlays-dialog .phc-underlays-muted { color: var(--muted); }
+.phc-underlays-dialog .phc-underlays-empty { margin: 0; color: var(--muted-strong); }
+.phc-underlays-dialog .phc-underlays-progress { margin: 10px 0 0; color: var(--muted-strong); }
+.phc-underlays-dialog .phc-underlays-progress[hidden] { display: none; }
+.phc-underlays-dialog .phc-dialog-actions.phc-underlays-actions { flex-wrap: wrap; }
+
+/* The list: name over its details, and the row actions over the row's right end, revealed on hover or focus, so
+   they take no width from the text at rest. */
+.phc-underlays-dialog .phc-underlays-rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.phc-underlays-dialog .phc-underlays-row { position: relative; display: flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.phc-underlays-dialog .phc-underlays-row:hover { background: var(--row-hover-wash); }
+.phc-underlays-dialog .phc-underlays-row-text { flex: 1 1 auto; min-width: 0; padding-left: 4px; }
+.phc-underlays-dialog .phc-underlays-name { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.phc-underlays-dialog .phc-underlays-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--muted-strong);
+  font-size: var(--text-sm); }
+.phc-underlays-dialog .phc-underlays-meta > span { white-space: nowrap; }
+.phc-underlays-dialog .phc-underlays-meta > span:only-child { white-space: normal; }
+.phc-underlays-dialog .phc-underlays-state { padding: 0 6px; border: 1px solid var(--warning-ink);
+  border-radius: var(--radius-pill); color: var(--warning-ink); background: var(--warning-surface); }
+.phc-underlays-dialog .phc-underlays-row-actions { position: absolute; top: 0; right: 0; bottom: 0; display: flex;
+  align-items: center; gap: 2px; padding: 0 4px; opacity: 0;
+  background: linear-gradient(var(--row-hover-wash), var(--row-hover-wash)), var(--surface); }
+.phc-underlays-dialog .phc-underlays-row:hover .phc-underlays-row-actions,
+.phc-underlays-dialog .phc-underlays-row:focus-within .phc-underlays-row-actions { opacity: 1; }
+.phc-underlays-dialog .phc-underlays-rename { display: flex; align-items: center; gap: 4px; }
+.phc-underlays-dialog .phc-underlays-rename input { flex: 1 1 auto; min-width: 0; }
+
+/* The Place step: three parts, the fit, then Cancel and Place. */
+.phc-underlays-dialog .phc-underlays-part { margin: 0 0 12px; padding: 0; border: 0; min-width: 0; }
+.phc-underlays-dialog .phc-underlays-part legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.phc-underlays-dialog .phc-underlays-choice { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.phc-underlays-dialog .phc-underlays-hint { margin: 0 0 6px; color: var(--muted-strong); }
+.phc-underlays-dialog .phc-underlays-points { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; padding: 0;
+  list-style: none; font-variant-numeric: tabular-nums; }
+.phc-underlays-dialog .phc-underlays-point { display: flex; align-items: center; gap: 6px; }
+.phc-underlays-dialog .phc-underlays-point-number { display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border: 1px solid var(--line-strong); border-radius: 50%; font-size: var(--text-xs); }
+.phc-underlays-dialog .phc-underlays-match[hidden],
+.phc-underlays-dialog .phc-underlays-typed[hidden],
+.phc-underlays-dialog .phc-underlays-height[hidden],
+.phc-underlays-dialog .phc-underlays-direction[hidden],
+.phc-underlays-dialog .phc-underlays-angle[hidden] { display: none; }
+.phc-underlays-dialog .phc-underlays-typed, .phc-underlays-dialog .phc-underlays-height { margin-top: 4px; }
+.phc-underlays-dialog .phc-underlays-height { margin-top: 12px; }
+.phc-underlays-dialog .phc-underlays-field { flex: 1 1 140px; }
+.phc-underlays-dialog .phc-underlays-height .phc-underlays-field { flex: 0 1 220px; }
+.phc-underlays-dialog .phc-underlays-direction { display: flex; flex-basis: 100%; align-items: center; flex-wrap: wrap;
+  gap: 8px; color: var(--muted); }
+.phc-underlays-dialog .phc-underlays-direction .phc-underlays-choice { margin-bottom: 0; }
+.phc-underlays-dialog .phc-underlays-angle { flex: 0 1 220px; }
+.phc-underlays-dialog .phc-underlays-fit { padding: 8px 0 0; border-top: 1px solid var(--line); }
+.phc-underlays-dialog .phc-underlays-fit:empty { display: none; }
+.phc-underlays-dialog .phc-underlays-scale { display: flex; gap: 8px; margin: 0 0 4px; }
+.phc-underlays-dialog .phc-underlays-scale-label { color: var(--muted); }
+.phc-underlays-dialog .phc-underlays-scale.is-warning { color: var(--warning-ink); }

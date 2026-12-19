@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 179
+    MINOR = 180
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1049,7 +1049,13 @@ module PhComposer
         "change" => "ph_composer.underlays.files.choose, import, mark, fit, place, rename, remove, list, " \
                     "edges.list, selection, set_visible and locate are new: import a chosen DXF or DWG as a " \
                     "locked, tagged underlay in one Undo step, or mark a Group of Edges as one, then place it by " \
-                    "two points. ph_composer.locations.approve_file's picker also offers DXF and DWG drawings." }
+                    "two points. ph_composer.locations.approve_file's picker also offers DXF and DWG drawings." },
+      { "minor" => 180, "date" => "2026-12-19",
+        "change" => "ph_composer.underlays.point_tool.start and point_tool.stop are new view commands, with " \
+                    "point_tool.state and the point_tool snapshot section: the two points the Place step picks on " \
+                    "a drawing or in the Model; point_tool.stop takes the run it ends. A placed row of " \
+                    "ph_composer.underlays.list gives placement.point_2_off_m when point 2 landed over 1.6 mm " \
+                    "from its target. The CAD Underlays… menu item opens the panel's dialog." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

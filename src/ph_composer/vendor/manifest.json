@@ -545,6 +545,41 @@
       "mime": "text/javascript; charset=utf-8",
       "sha256": "4b4d014157e88684c14779e2fcb2dae3a228db365bef434ab5b81a713952fec6"
     },
+    "html/features/underlays/place_step.view.js": {
+      "bytes": 23605,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "96cecdbda297b97b47f8181a3408959ae779034b237f57ec1c825c31966cce8b"
+    },
+    "html/features/underlays/point_tool.js": {
+      "bytes": 5026,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "0ff081ab48a4df80be2557bfe46f6b4b1891318c1368cb99c5ca7eacad76bec7"
+    },
+    "html/features/underlays/rows.view.js": {
+      "bytes": 6864,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "3d61324fcf7d13d79ba77f0b1bb9bb044aa0461a0a411aeceae5bdefafb2dba4"
+    },
+    "html/features/underlays/underlays.css": {
+      "bytes": 5138,
+      "mime": "text/css; charset=utf-8",
+      "sha256": "cb967995e45193b3ed2b5c2f1360981e78df00229af1c31603f075884a8a712f"
+    },
+    "html/features/underlays/underlays.dialog.js": {
+      "bytes": 16959,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "b901e922ab98e22aa457f6ce06460d84d5dab0f48ca8b3c3ea34defa87b9612f"
+    },
+    "html/features/underlays/underlays.section.js": {
+      "bytes": 1669,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "b063da5acd74ee56c4157a28460b6ed99c7fb936ea76ab4e05614daa5516064e"
+    },
+    "html/features/underlays/words.pure.js": {
+      "bytes": 4088,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "09339b87ec47dd1ffb6b9373e9dbf552ca43e2ce189d66b66bcfb59bce8959bc"
+    },
     "html/features/windows/audit.js": {
       "bytes": 5337,
       "mime": "text/javascript; charset=utf-8",
@@ -671,9 +706,9 @@
       "sha256": "8eda5522f87995c546a9f1c6c9d23694133e745b81682e418405647d0ac600a2"
     },
     "html/features/zones/overview.js": {
-      "bytes": 63024,
+      "bytes": 63296,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "3c5b061170a4f7641d7f64a26484db191fc4ee38b9e4bd734d8b64e18f9c6853"
+      "sha256": "f634b8b1ba2daa8e35cc24f408e39852de090ce6a46ca9e9576b4e634e28dff6"
     },
     "html/features/zones/segment_rows.js": {
       "bytes": 31644,
@@ -731,9 +766,9 @@
       "sha256": "8da405760bc0c41fe7a8764ff3cbb9302747600c876cf446a47d69948f20d917"
     },
     "html/index.html": {
-      "bytes": 13996,
+      "bytes": 14447,
       "mime": "text/html; charset=utf-8",
-      "sha256": "520366770c29c6510899cedcc3ed7e934de238420930f1213ef144a7866572c8"
+      "sha256": "fee0da65638a219c4a8785b0601adb645d8ce4281df0e81519600fd62b72f0de"
     },
     "html/inventory.js": {
       "bytes": 16342,

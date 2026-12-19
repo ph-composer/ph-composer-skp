@@ -56865,7 +56865,7 @@ Result:
               "object",
               "null"
             ],
-            "description": "height_m for a plan; for an upright drawing also line_m, its line in plan, and normal, the way it faces. Null until placed."
+            "description": "height_m for a plan; for an upright drawing also line_m, its line in plan, and normal, the way it faces; and point_2_off_m, how far point 2 landed from its target when over 1.6 mm, else null. Null until placed."
           },
           "tag_name": {
             "type": [
@@ -56881,6 +56881,89 @@ Result:
           }
         }
       }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+### `ph_composer.underlays.point_tool.state`
+
+The point tool: whether it has the viewport, its run, what it picks and the points taken so far. Owner: `ph_composer.underlays`.
+
+Refuses: only the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "active",
+    "run",
+    "purpose",
+    "id",
+    "points_m"
+  ],
+  "properties": {
+    "active": {
+      "type": "boolean",
+      "description": "Whether the point tool has the viewport."
+    },
+    "run": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Counts the tool's runs in this session; the points belong to this run."
+    },
+    "purpose": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "drawing",
+        "model",
+        null
+      ],
+      "description": "drawing picks ends of lines on the underlay `id`, in its own coordinates; model picks points anywhere in the Model."
+    },
+    "id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The underlay a drawing run picks on."
+    },
+    "points_m": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 3
+      },
+      "maxItems": 2,
+      "x-unit": "m",
+      "description": "The points taken so far: [x, y] in the drawing's own coordinates, or [x, y, height] in the Model."
     }
   }
 }
@@ -138377,6 +138460,217 @@ Example params:
 }
 ```
 
+### `ph_composer.underlays.point_tool.start`
+
+Give the viewport to the point tool for a new run of two points: ends of lines on one underlay, or points in the Model. It writes nothing; Escape takes point 1 back, then ends it, and it ends by itself at point 2. Owner: `ph_composer.underlays`.
+
+Side effects: Gives the viewport to the point tool until it ends.
+
+Refuses: `target.ambiguous`, `target.not_found`, `underlay.group_open`, `validation.failed`, and the `view_command` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "purpose"
+  ],
+  "properties": {
+    "purpose": {
+      "type": "string",
+      "enum": [
+        "drawing",
+        "model"
+      ],
+      "description": "drawing picks ends of lines on the underlay `id`, in its own coordinates; model picks points anywhere in the Model."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^und_[A-Za-z0-9]{12}$",
+      "description": "The underlay a drawing run picks on; needed for drawing."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "active",
+    "run",
+    "purpose",
+    "id",
+    "points_m"
+  ],
+  "properties": {
+    "active": {
+      "type": "boolean",
+      "description": "Whether the point tool has the viewport."
+    },
+    "run": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Counts the tool's runs in this session; the points belong to this run."
+    },
+    "purpose": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "drawing",
+        "model",
+        null
+      ],
+      "description": "drawing picks ends of lines on the underlay `id`, in its own coordinates; model picks points anywhere in the Model."
+    },
+    "id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The underlay a drawing run picks on."
+    },
+    "points_m": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 3
+      },
+      "maxItems": 2,
+      "x-unit": "m",
+      "description": "The points taken so far: [x, y] in the drawing's own coordinates, or [x, y, height] in the Model."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "purpose": "drawing",
+  "id": "und_Ab12Cd34Ef56"
+}
+```
+
+Example params:
+
+```json
+{
+  "purpose": "model"
+}
+```
+
+### `ph_composer.underlays.point_tool.stop`
+
+Give the viewport back; the points taken stay in the state. With run, only that run ends: a stop meant for an earlier run leaves a later one picking. Owner: `ph_composer.underlays`.
+
+Side effects: Ends the point tool.
+
+Refuses: only the `view_command` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "run": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The run to end, as start answered it; omitted, whichever run has the viewport."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "active",
+    "run",
+    "purpose",
+    "id",
+    "points_m"
+  ],
+  "properties": {
+    "active": {
+      "type": "boolean",
+      "description": "Whether the point tool has the viewport."
+    },
+    "run": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Counts the tool's runs in this session; the points belong to this run."
+    },
+    "purpose": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "drawing",
+        "model",
+        null
+      ],
+      "description": "drawing picks ends of lines on the underlay `id`, in its own coordinates; model picks points anywhere in the Model."
+    },
+    "id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The underlay a drawing run picks on."
+    },
+    "points_m": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 3
+      },
+      "maxItems": 2,
+      "x-unit": "m",
+      "description": "The points taken so far: [x, y] in the drawing's own coordinates, or [x, y, height] in the Model."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+Example params:
+
+```json
+{
+  "run": 3
+}
+```
+
 ### `ph_composer.underlays.set_visible`
 
 Show or hide an underlay through its own tag. Owner: `ph_composer.underlays`.
@@ -145987,3 +146281,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.177 | 2026-12-18 | ph_composer.zones.draw and ph_composer.spaces.draw are new: draw up to 100 Zone prisms or Space floors from simple 2D plan outlines in one Undo step, all or none, creating the first Building Version when zones.draw runs on an unversioned Model. |
 | 1.178 | 2026-12-19 | The ph_composer.underlays feature declares the underlay.* codes. A Group carrying its mark is passed by, unread, by every scan, export and copy watch; context.children lists it with its record and solid false; a grade surface on one refuses grade.surface_invalid. |
 | 1.179 | 2026-12-19 | ph_composer.underlays.files.choose, import, mark, fit, place, rename, remove, list, edges.list, selection, set_visible and locate are new: import a chosen DXF or DWG as a locked, tagged underlay in one Undo step, or mark a Group of Edges as one, then place it by two points. ph_composer.locations.approve_file's picker also offers DXF and DWG drawings. |
+| 1.180 | 2026-12-19 | ph_composer.underlays.point_tool.start and point_tool.stop are new view commands, with point_tool.state and the point_tool snapshot section: the two points the Place step picks on a drawing or in the Model; point_tool.stop takes the run it ends. A placed row of ph_composer.underlays.list gives placement.point_2_off_m when point 2 landed over 1.6 mm from its target. The CAD Underlays… menu item opens the panel's dialog. |
