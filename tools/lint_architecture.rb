@@ -40,6 +40,15 @@ module ArchitectureLint
   ].map { |name| "src/ph_composer/core/#{name}.rb" }).freeze
   EDIT_CONTEXT_PATH = "src/ph_composer/session/edit_context.rb"
   ENTITY_STORE_PATH = "src/ph_composer/core/records/entity_store.rb"
+  # The named scope adaptations and nested move in context/EXTENSIBILITY.md. One call per file.
+  REQUEST_ADAPTATIONS = {
+    "thermal_bridges/assignment/operations.rb" => "scope",
+    "thermal_bridges/run_locate.rb" => "params",
+    "windows/units/changes.rb" => "scope",
+    "windows/units/repairs.rb" => "scope",
+    "windows/units/type_retargeter.rb" => "scope",
+    "zones/faces/steps.rb" => "scope"
+  }.freeze
   MODEL_RECEIVERS = Set.new(%w[model @model active_model]).freeze
   MODEL_ONLY_CALLS = {
     "active_tool" => "`Model#active_tool` exists only in the offline stub; ask the tool whether it is active",
@@ -496,6 +505,21 @@ module ArchitectureLint
     findings = record_write_findings(config, rel_path, sig)
     return findings unless rel_path.split("/")[2] == "features"
 
+    allowed = REQUEST_ADAPTATIONS[rel_path.delete_prefix("src/ph_composer/features/")]
+    sig.each_with_index do |tok, idx|
+      next unless tok[1] == :on_ident && tok[2] == "with" && idx >= 2
+      next unless %w[. &.].include?(sig[idx - 1][2]) && %w[request @request].include?(sig[idx - 2][2])
+
+      if allowed && request_adaptation?(sig, idx, allowed)
+        allowed = nil
+        next
+      end
+
+      findings << Finding.new(
+        :file => rel_path, :line => tok[0][0], :check => "feature-shortcut",
+        :message => "Pass named values instead of deriving a handler request (context/EXTENSIBILITY.md)."
+      )
+    end
     const_refs(sig).each do |line, mod, _sub, method|
       shortcut = if mod == "Panel"
                    "Feature code never references the shell's `Panel`; end a mutation with " \
@@ -511,6 +535,13 @@ module ArchitectureLint
       )
     end
     findings
+  end
+
+  def request_adaptation?(sig, idx, allowed)
+    return false unless sig[idx + 1]&.[](1) == :on_lparen
+
+    args = call_arguments(sig, idx + 1)
+    args.size == 1 && args.first.take(3).map { |tok| tok[2] } == [":", allowed, "=>"]
   end
 
   def record_write_findings(config, rel_path, sig)

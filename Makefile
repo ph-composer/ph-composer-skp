@@ -92,7 +92,7 @@ syntax:
 # (5 of 30 runs); tools/js_test_stdout.js, preloaded into every test process, makes that pipe blocking.
 JS_TEST_MAX_RSS_MB ?= 4096
 NODE_TEST_TIMEOUT_MS ?= 60000
-export JS_TEST_MAX_RSS_MB ESLINT
+export JS_TEST_MAX_RSS_MB ESLINT TSC
 ifdef IN_WORKTREE
 test ci-diff: export NODE_PATH := $(MAIN_CHECKOUT)/node_modules$(if $(NODE_PATH),:$(NODE_PATH))
 endif

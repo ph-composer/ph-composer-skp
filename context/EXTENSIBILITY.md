@@ -96,7 +96,7 @@ its own values. A handler request is frozen. The foundation derives one (`reques
 nested read, a retargeter or a library callback. Keep new feature code on named arguments.
 Existing scope adaptations in Thermal Bridge assignment, Window Unit changes, repairs and type
 retargeting, and Zone Face steps preserve the caller's request. Thermal Bridge Run Locate clears
-params for its nested move. Review these exceptions individually. Never read another declaration's
+params for its nested move. Architecture lint permits one such call per file with its documented key. Never read another declaration's
 handler out of registration. Paged list queries are the
 exception: they keep reading the request, because the shell's paging reads the cursor and the
 filter from it.

@@ -252,6 +252,23 @@ class ArchitectureLintTest < PhComposerTestCase
     end
   end
 
+  def test_request_adaptations_are_limited_to_the_documented_path_and_key
+    with_synthetic_tree do |root|
+      write(root, "src/ph_composer/features/zones/faces/steps.rb", <<~RUBY)
+        @request.with(:scope => Scope.active(model))
+        request.with(:scope => other)
+      RUBY
+      write(root, "src/ph_composer/features/thermal_bridges/run_locate.rb", <<~RUBY)
+        request.with(:engine => other)
+        request.with(:params => {})
+      RUBY
+      write(root, "src/ph_composer/features/zones/other.rb", "request.with(:params => {})")
+      findings = ArchitectureLint.scan(root)
+      assert_equal [1, 1, 2], findings.map(&:line).sort
+      assert(findings.all? { |finding| finding.message.include?("named values") })
+    end
+  end
+
   def test_escape_hatch_guard_flags_markers_and_unexplained_rubocop_disables
     with_synthetic_tree do |root|
       marker = "TO" + "DO"
