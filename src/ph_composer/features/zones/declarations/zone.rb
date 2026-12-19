@@ -149,6 +149,35 @@ module PhComposer
         ),
         :optional => %w[version_id version_name created_version adopted_into_version]
       ).freeze
+      DRAW_ZONE_ROW = Shapes.object({
+        "outline_m" => PlanOutline::OUTLINE_SCHEMA,
+        "base_height_m" => { "type" => "number", "x-unit" => "m",
+                             "description" => "Floor elevation in metres relative to world Z = 0." },
+        "top_height_m" => { "type" => "number", "x-unit" => "m",
+                            "description" => "Roof elevation in metres relative to world Z = 0; must exceed " \
+                                             "base_height_m." },
+        "name" => { "type" => "string", "minLength" => 1,
+                    "description" => "The Zone's name; numbered (Zone N) when absent." },
+        "building_segment_id" => { "type" => %w[string null], "minLength" => 1,
+                                   "description" => "Building Segment id; the default Segment when absent, or null " \
+                                                    "for No Building Segment." },
+        "level_id" => { "type" => %w[string null], "minLength" => 1,
+                        "description" => "Level id; null or absent for no Level." },
+        "ground_depth_mm" => { "type" => "number", "x-unit" => "mm",
+                               "description" => "Zone ground depth in mm; defaults to 0." }
+      }, :optional => %w[name building_segment_id level_id ground_depth_mm]).freeze
+      DRAW_PARAMS = Shapes.object({
+        "zones" => { "type" => "array", "items" => DRAW_ZONE_ROW, "minItems" => 1, "maxItems" => Draw::LIMIT,
+                     "description" => "The Zones to draw from plan outlines, all or none." }
+      }).freeze
+      DRAW_RESULT = Shapes.object({
+        "zone_ids" => Shapes.list(Shapes::ID, :description => "The drawn Zone ids, in request order."),
+        "version_id" => { "type" => "string", "pattern" => "^bvr_[A-Za-z0-9]{12}$",
+                          "description" => "The Building Version holding the drawn Zones." },
+        "version_name" => { "type" => "string", "description" => "That Building Version's name." },
+        "created_version" => { "type" => "boolean",
+                               "description" => "True when drawing created the Model's first Building Version." }
+      }).freeze
 
       module_function
 
@@ -348,6 +377,25 @@ module PhComposer
           Zones.make(request, proposal,
                      :parent_path => request.params.fetch("parent_path"),
                      :entity_ids => request.params.fetch("entity_ids"), :name => request.params["name"])
+        end
+        feature.action("#{FEATURE_ID}.draw",
+                       :description => "Draw one or more closed Zone prisms from 2D plan outlines and elevation " \
+                                       "bounds in one Undo step. On an unversioned Model, creates the first " \
+                                       "Building Version (\"Building\"); otherwise draws into the active Building " \
+                                       "Version. Classifies new Faces when suggest_on_make is enabled.",
+                       :refuses => (Options::Registration::REFUSALS +
+                                    %w[geometry.failed geometry.invalid session.inactive]).uniq,
+                       :params => DRAW_PARAMS, :result => DRAW_RESULT, :undo_name => "Draw Zones",
+                       :examples => [{
+                         "zones" => [{
+                           "outline_m" => [[0.0, 0.0], [10.0, 0.0], [10.0, 8.0], [0.0, 8.0]],
+                           "base_height_m" => 0.0, "top_height_m" => 3.0, "name" => "Level 1"
+                         }]
+                       }],
+                       :side_effects => "Closes any open Group, builds each Zone prism Group in the active " \
+                                        "Building Version (creating the first when absent), writes Zone records, " \
+                                        "and classifies Faces when suggest_on_make is enabled.") do |request, proposal|
+          Draw.call(request, proposal, :zones => request.params.fetch("zones"))
         end
         declare_edits(feature)
         feature.snapshot_section("#{FEATURE_ID}.overview", :query => Zones::INVENTORY_READ, :dependencies => [:model],

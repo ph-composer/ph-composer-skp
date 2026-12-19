@@ -271,6 +271,20 @@ the selection, edit path and authored records alone. Pass their paths and IDs to
 
 ### A first Zone
 
+To create Zones directly from 2D coordinates without drawing geometry in SketchUp first, call
+`ph_composer.zones.draw` with `zones`, a list of 1 to 100 items carrying `outline_m` (simple 2D corners
+in metres, 3 to 256 points, convex or concave, clockwise or counter-clockwise, optional closing point,
+no holes), `base_height_m`, `top_height_m`, and optional `name`, `building_segment_id` (omit for the
+default Segment, or pass `null` for No Building Segment), `level_id` and `ground_depth_mm` (default `0`).
+On an unversioned file it creates the first Building Version Group `"Building"`, migrates any existing
+version-home records onto it, closes any open edit context, classifies new Faces while `suggest_on_make`
+is true, and commits the whole batch as one Undo step, all or none. Schema errors (for example, fewer
+than 3 or more than 256 points) refuse with `params.invalid` and `findings` before row planning runs;
+planning refusals on schema-valid rows are listed in `detail.refused`. On a versioned file it draws
+inside the active Building Version.
+
+To turn existing SketchUp geometry into a Zone:
+
 1. `ph_composer.zones.make_candidates` with `parent_path` lists the Groups there that Make Zone could
    take, each with its `make_zone` params and `refusal`: a locked Group, one another feature owns, one
    inside another Zone. `loose_faces` counts the loose Faces Make Zone can group instead; their ids come
@@ -833,6 +847,25 @@ area. Use your Floor Segment's reference and last-read factor.
 
 Pass both parameter objects in `{"edits": [...]}` to `ph_composer.spaces.batch_update` to apply
 them together in one Undo step. A refusal on any edit leaves the whole batch unwritten.
+
+### Spaces from outlines
+
+To create Spaces directly from 2D coordinates without drawing loose floor Faces first, call
+`ph_composer.spaces.draw` with `spaces`, a list of 1 to 100 items carrying `outline_m` (simple 2D corners
+in metres, 3 to 256 points, convex or concave, clockwise or counter-clockwise, optional closing point,
+no holes) and optional `zone` (`zone_id`, `zone_path`), `base_height_m`, `height_m`, `name`, `number`
+and `weighting_factor` (default `1`). Each Space is created in its own Group with a locked Volume and
+one Floor Segment, so adjacent outlines that share an edge work in one call and one Undo step, all or
+none. Schema errors (for example, fewer than 3 or more than 256 points, or `height_m <= 0`) refuse with
+`params.invalid` and `findings` before row planning runs; planning refusals on schema-valid rows are
+listed in `detail.refused`.
+
+When `base_height_m` is omitted, the Space uses the lowest elevation of its hosting Zone's `Floor` Faces
+(or lowest envelope Face if none are classified as `Floor`). A Space with no `zone` (omitted or `null`)
+requires an explicit `base_height_m`. When `height_m` is omitted, it uses the Model's last or default
+height; when supplied, the last explicit `height_m` in the batch becomes the Model's `last_height_m`.
+Spaces are placed inside the active Building Version in a versioned file, or at the Model root in an
+unversioned file. Any open edit context is closed inside the same Undo step.
 
 ### Assemblies
 

@@ -112223,6 +112223,171 @@ Example params:
 }
 ```
 
+### `ph_composer.spaces.draw`
+
+Draw one or more Space floors from 2D plan outlines in one Undo step. Each Space is drawn in its own Group with a locked Volume and one Floor Segment, so adjacent outlines that share an edge work in one call. Places Spaces in the active Building Version when versioned, or at the Model root otherwise. Owner: `ph_composer.spaces`.
+
+Undo step: Draw Spaces. Closes any open Group, builds each Space Group, locked Volume and Floor Segment Face, writes their records, and records the last explicit height_m if provided.
+
+Refuses: `geometry.failed`, `geometry.invalid`, `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "spaces"
+  ],
+  "properties": {
+    "spaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "outline_m"
+        ],
+        "properties": {
+          "outline_m": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Plan point [x, y] in metres."
+            },
+            "minItems": 3,
+            "maxItems": 256,
+            "description": "Simple 2D outline corners in metres (3 to 256 points, convex or concave, CW or CCW, optional closing point, no holes)."
+          },
+          "zone": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "zone_id",
+              "zone_path"
+            ],
+            "properties": {
+              "zone_id": {
+                "type": "string"
+              },
+              "zone_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "The Zone that hosts the new Space; absent or null for no Zone. When absent or null, base_height_m is required."
+          },
+          "base_height_m": {
+            "type": "number",
+            "x-unit": "m",
+            "description": "Floor elevation in metres relative to world Z = 0. Defaults to the hosting Zone's Floor elevation when omitted."
+          },
+          "height_m": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "x-unit": "m",
+            "description": "Clear ceiling height in metres; defaults to the Model's last or default height. When set explicitly, updates the Model's last height."
+          },
+          "name": {
+            "type": "string",
+            "description": "The new Space's name; empty when absent."
+          },
+          "number": {
+            "type": "string",
+            "description": "The new Space's number; the next free one in its Zone, or among Spaces in no Zone, when absent."
+          },
+          "weighting_factor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "The factor for the new Floor Segment, 0 to 1. Defaults to 1, which counts the whole area."
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "The Space floors to draw from plan outlines, all or none."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "space_ids"
+  ],
+  "properties": {
+    "space_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The drawn Space ids, in request order."
+    },
+    "version_id": {
+      "type": "string",
+      "description": "The Building Version holding the Spaces; absent in a file with none."
+    },
+    "version_name": {
+      "type": "string",
+      "description": "That Building Version's name; absent in a file with none."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "spaces": [
+    {
+      "outline_m": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          5.0,
+          0.0
+        ],
+        [
+          5.0,
+          4.0
+        ],
+        [
+          0.0,
+          4.0
+        ]
+      ],
+      "zone": {
+        "zone_id": "zon_Ab12Cd34Ef56",
+        "zone_path": [
+          1201
+        ]
+      },
+      "name": "Living"
+    }
+  ]
+}
+```
+
 ### `ph_composer.spaces.floors.mark`
 
 Mark explicit Faces directly inside Volumes as Floor Segments with one weighting factor; a marked Face takes the factor. Owner: `ph_composer.spaces`.
@@ -129998,6 +130163,165 @@ Example params:
 }
 ```
 
+### `ph_composer.zones.draw`
+
+Draw one or more closed Zone prisms from 2D plan outlines and elevation bounds in one Undo step. On an unversioned Model, creates the first Building Version ("Building"); otherwise draws into the active Building Version. Classifies new Faces when suggest_on_make is enabled. Owner: `ph_composer.zones`.
+
+Undo step: Draw Zones. Closes any open Group, builds each Zone prism Group in the active Building Version (creating the first when absent), writes Zone records, and classifies Faces when suggest_on_make is enabled.
+
+Refuses: `copy.rule_missing`, `extension.invalid`, `geometry.failed`, `geometry.invalid`, `record.unreadable`, `reference.in_use`, `reference.invalid`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `validation.failed`, `zone.option_duplicate`, `zone.option_export_conflict`, `zone.option_last_segment`, `zone.options_adoption_required`, `zone.options_conflict`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "zones"
+  ],
+  "properties": {
+    "zones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "outline_m",
+          "base_height_m",
+          "top_height_m"
+        ],
+        "properties": {
+          "outline_m": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Plan point [x, y] in metres."
+            },
+            "minItems": 3,
+            "maxItems": 256,
+            "description": "Simple 2D outline corners in metres (3 to 256 points, convex or concave, CW or CCW, optional closing point, no holes)."
+          },
+          "base_height_m": {
+            "type": "number",
+            "x-unit": "m",
+            "description": "Floor elevation in metres relative to world Z = 0."
+          },
+          "top_height_m": {
+            "type": "number",
+            "x-unit": "m",
+            "description": "Roof elevation in metres relative to world Z = 0; must exceed base_height_m."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The Zone's name; numbered (Zone N) when absent."
+          },
+          "building_segment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "Building Segment id; the default Segment when absent, or null for No Building Segment."
+          },
+          "level_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "Level id; null or absent for no Level."
+          },
+          "ground_depth_mm": {
+            "type": "number",
+            "x-unit": "mm",
+            "description": "Zone ground depth in mm; defaults to 0."
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "The Zones to draw from plan outlines, all or none."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "zone_ids",
+    "version_id",
+    "version_name",
+    "created_version"
+  ],
+  "properties": {
+    "zone_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The drawn Zone ids, in request order."
+    },
+    "version_id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "The Building Version holding the drawn Zones."
+    },
+    "version_name": {
+      "type": "string",
+      "description": "That Building Version's name."
+    },
+    "created_version": {
+      "type": "boolean",
+      "description": "True when drawing created the Model's first Building Version."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "zones": [
+    {
+      "outline_m": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          10.0,
+          0.0
+        ],
+        [
+          10.0,
+          8.0
+        ],
+        [
+          0.0,
+          8.0
+        ]
+      ],
+      "base_height_m": 0.0,
+      "top_height_m": 3.0,
+      "name": "Level 1"
+    }
+  ]
+}
+```
+
 ### `ph_composer.zones.faces.assign_assembly`
 
 Set or clear only the Assembly of explicit Faces. Owner: `ph_composer.zones`.
@@ -144293,3 +144617,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.174 | 2026-12-18 | ph_composer.zones.grade.select_ground counts walls whose Face reference did not resolve in unresolved, apart from not_selected. |
 | 1.175 | 2026-12-18 | ph_composer.climate.site.apply_to_sketchup_preview and ph_composer.climate.site.apply_to_sketchup are new: preview and apply the Site's location, hours from UTC (when set) and true north (converted from CCW to SketchUp's clockwise NorthAngle) to SketchUp's ShadowInfo and GeoReference in one self-restoring Undo step. |
 | 1.176 | 2026-12-18 | ph_composer.zones.faces.geometry is new: Face geometry, classification, Zone volumes and Assembly usage without reading Assembly or Material catalogs. |
+| 1.177 | 2026-12-18 | ph_composer.zones.draw and ph_composer.spaces.draw are new: draw up to 100 Zone prisms or Space floors from simple 2D plan outlines in one Undo step, all or none, creating the first Building Version when zones.draw runs on an unversioned Model. |

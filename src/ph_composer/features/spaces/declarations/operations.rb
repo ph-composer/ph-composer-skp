@@ -116,6 +116,32 @@ module PhComposer
 
       PREVIEW_PARAMS = Shapes.object({ "faces" => PATHS })
       DEFAULT_FACTOR = 1.0
+      DRAW_SPACE_ROW = Shapes.object({
+        "outline_m" => PlanOutline::OUTLINE_SCHEMA,
+        "zone" => OPTIONAL_ZONE.merge("description" => "The Zone that hosts the new Space; absent or null for no " \
+                                                       "Zone. When absent or null, base_height_m is required."),
+        "base_height_m" => { "type" => "number", "x-unit" => "m",
+                             "description" => "Floor elevation in metres relative to world Z = 0. Defaults to the " \
+                                              "hosting Zone's Floor elevation when omitted." },
+        "height_m" => Schema.height("Clear ceiling height in metres; defaults to the Model's last or default " \
+                                    "height. When set explicitly, updates the Model's last height."),
+        "name" => Shapes::TEXT.merge("description" => "The new Space's name; empty when absent."),
+        "number" => Shapes::TEXT.merge("description" => "The new Space's number; the next free one in its Zone, " \
+                                                        "or among Spaces in no Zone, when absent."),
+        "weighting_factor" => FACTOR.merge("description" => "The factor for the new Floor Segment, 0 to 1. " \
+                                                            "Defaults to 1, which counts the whole area.")
+      }, :optional => %w[zone base_height_m height_m name number weighting_factor]).freeze
+      DRAW_PARAMS = Shapes.object({
+        "spaces" => { "type" => "array", "items" => DRAW_SPACE_ROW, "minItems" => 1, "maxItems" => Draw::LIMIT,
+                      "description" => "The Space floors to draw from plan outlines, all or none." }
+      }).freeze
+      DRAW_RESULT = Shapes.object({
+        "space_ids" => Shapes.list(Shapes::TEXT, :description => "The drawn Space ids, in request order."),
+        "version_id" => Shapes::TEXT.merge("description" => "The Building Version holding the Spaces; absent in a " \
+                                                            "file with none."),
+        "version_name" => Shapes::TEXT.merge("description" => "That Building Version's name; absent in a file with " \
+                                                              "none.")
+      }, :optional => VERSION_OPTIONAL).freeze
       # Each action as [name, declaration, handler]; a handler takes the request, the proposal and the params.
       ACTIONS = [
         ["create", {
@@ -145,6 +171,24 @@ module PhComposer
           Authoring.create(request, proposal, :zone => params["zone"], :faces => params.fetch("faces"),
                                               :name => params["name"], :number => params["number"],
                                               :weighting_factor => params.fetch("weighting_factor", DEFAULT_FACTOR))
+        }],
+        ["draw", {
+          :description => "Draw one or more Space floors from 2D plan outlines in one Undo step. Each Space is " \
+                          "drawn in its own Group with a locked Volume and one Floor Segment, so adjacent outlines " \
+                          "that share an edge work in one call. Places Spaces in the active Building Version when " \
+                          "versioned, or at the Model root otherwise.",
+          :refuses => (ZONE_TARGET + %w[geometry.failed geometry.invalid session.inactive]).uniq,
+          :params => DRAW_PARAMS, :result => DRAW_RESULT, :undo_name => "Draw Spaces",
+          :side_effects => "Closes any open Group, builds each Space Group, locked Volume and Floor Segment " \
+                           "Face, writes their records, and records the last explicit height_m if provided.",
+          :examples => [{
+            "spaces" => [{
+              "outline_m" => [[0.0, 0.0], [5.0, 0.0], [5.0, 4.0], [0.0, 4.0]],
+              "zone" => EXAMPLE_ZONE, "name" => "Living"
+            }]
+          }]
+        }, lambda { |request, proposal, params|
+          Draw.call(request, proposal, :spaces => params.fetch("spaces"))
         }],
         ["volumes.create", {
           :description => "Group explicit loose Faces at an open Space's root into its next Volumes: one per set " \
