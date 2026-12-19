@@ -111,6 +111,26 @@ class WindowPlacementOutlineIndexTest < PhComposerTestCase
     assert_empty index.near(plane.rectangle(500.0, 500.0, 501.0, 501.0))
   end
 
+  def test_dense_multicell_candidates_test_each_rejected_box_once
+    plane = plane([0.0, 0.0, 1.0], [0.0, 0.0, 0.0])
+    outlines = (0...72).to_h do |idx|
+      [idx, plane.rectangle(0.0, 0.0, 2.0, 2.0, 0.01 + idx * 0.025)]
+    end
+    index = P::OutlineIndex.new(outlines)
+    checks = 0
+    original = P::OutlineIndex::Box.instance_method(:meets?)
+    P::OutlineIndex::Box.define_method(:meets?) do |other|
+      checks += 1
+      original.bind_call(self, other)
+    end
+    begin
+      outlines.each { |key, outline| assert_empty index.near(outline, :except => key) }
+    ensure
+      P::OutlineIndex::Box.define_method(:meets?, original)
+    end
+    assert_equal 72 * 71, checks
+  end
+
   def test_an_outline_without_finite_points_refuses
     error = assert_raises(PhComposer::CodedError) do
       P::OutlineIndex.new(:bad => [[0.0, Float::NAN, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0]])

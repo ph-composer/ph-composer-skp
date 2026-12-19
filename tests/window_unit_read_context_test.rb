@@ -197,5 +197,10 @@ class WindowUnitReadContextTest < PhComposerTestCase
     assert_equal "window.type_geometry_unknown", assert_raises(PhComposer::CodedError) { context.polygon(item) }.code
     assert_nil context.read_polygon(item)
     assert_includes context.occurrences, item
+
+    # Even when the Type is absent, a malformed definition index must still refuse.
+    @model.set_attribute(U::DefinitionIndex::STORE.dictionary, U::DefinitionIndex::STORE.key, "{}")
+    error = assert_raises(PhComposer::CodedError) { reads.read_polygon(item) }
+    assert_equal "record.unreadable", error.code
   end
 end

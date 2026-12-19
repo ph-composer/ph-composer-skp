@@ -23,7 +23,8 @@ module PhComposer
             plane.assert_on_plane!(point) unless on_plane_checked
             plane.project(point)
           end
-          unless frame.contains?(candidate) && frame.holes.none? { |hole| Polygons.overlap?(candidate, hole) }
+          holes = frame.holes
+          unless frame.contains?(candidate) && holes.none? { |hole| Polygons.overlap?(candidate, hole) }
             raise CodedError.new("window.overhang", "The Window outline leaves its host Face or crosses a hole.")
           end
           if existing_polygons_m.any? { |polygon| conflict?(plane, candidate, polygon) }

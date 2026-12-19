@@ -816,6 +816,20 @@ class WindowExportTest < PhComposerTestCase
                  dangling.findings.select { |row| row["code"] == "window_type.product_dangling" }
                          .map { |row| row["object_id"] }.sort
 
+    # Raised CodedError from Thermal.calculate runs once per Type and replays on both Units.
+    thermal_calls = 0
+    failing_thermal = lambda do |*_args, **_kwargs|
+      thermal_calls += 1
+      raise PhComposer::CodedError.new("window_type.thermal_unavailable", "Synthetic thermal failure.")
+    end
+    thermal_err = W::Thermal.stub(:calculate, failing_thermal) { assess }
+    assert_equal 1, thermal_calls
+    assert_empty thermal_err.apertures
+    assert_empty thermal_err.constructions
+    replayed = thermal_err.findings.select { |row| row["code"] == "window_type.thermal_unavailable" }
+    assert_equal %w[wun_AAAAAAAAAAAA wun_BBBBBBBBBBBB], replayed.map { |row| row["object_id"] }.sort
+    assert(replayed.all? { |row| row["message"] == "Synthetic thermal failure." && row["blocks_export"] })
+
     # Invalid host Face geometry raises geometry.invalid for both Units sharing that host.
     @type["elements"].first["glazing_id"] = "glz_AAAAAAAAAAAA"
     snapshot = PhComposer::Export::GeometrySnapshot.capture(@model, :revision => 0)

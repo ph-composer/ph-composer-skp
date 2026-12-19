@@ -199,7 +199,8 @@ module PhComposer
 
         def resolve_polygon_plan(definition, type_id, authored)
           authored_plan = authored && plan(authored)
-          if authored_plan && definition_index[type_id] == definition.persistent_id &&
+          primary_id = definition_index[type_id]
+          if authored_plan && primary_id == definition.persistent_id &&
              definition_matches?(definition, authored)
             # An all-Empty definition has no pane bounds. Its generation datum still carries
             # a stale native footprint even when the current empty Type has different dimensions.

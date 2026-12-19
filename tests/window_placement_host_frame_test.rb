@@ -39,8 +39,14 @@ class WindowPlacementHostFrameTest < PhComposerTestCase
     )
     frame = P::HostFrame.new(snapshot)
     off_plane = rectangle(3.0, 1.0, 4.0, 2.0, 0.1)
-    assert_raises(PhComposer::CodedError) { P::Fit.check!(frame, off_plane) }
-    assert_raises(PhComposer::CodedError) { P::Fit.check!(frame, rectangle(3.0, 1.0, 4.0, 2.0)) }
+    assert_equal "geometry.invalid",
+                 assert_raises(PhComposer::CodedError) { P::Fit.check!(frame, off_plane) }.code
+    assert_equal "geometry.invalid",
+                 assert_raises(PhComposer::CodedError) { P::Fit.check!(frame, rectangle(3.0, 1.0, 4.0, 2.0)) }.code
+    overhang = rectangle(5.5, 1.0, 6.5, 2.0)
+    assert_equal "geometry.invalid",
+                 assert_raises(PhComposer::CodedError) { P::Fit.check!(frame, overhang) }.code
+    assert_equal "geometry.invalid", fit_outcome(snapshot, overhang)
   end
 
   def test_contains_fit_and_offsets_match_exact_checks_across_seeded_orientations_and_boundaries

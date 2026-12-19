@@ -82,6 +82,7 @@ module PhComposer
           return scan_all(query, except) unless bounds
 
           found = nil
+          first_bucket = nil
           seen = nil
           cx0, cx1, cy0, cy1, cz0, cz1 = bounds
           cx0.upto(cx1) do |cx|
@@ -96,11 +97,16 @@ module PhComposer
                 bucket = plane_z[cz]
                 next unless bucket
 
-                found, seen = collect_hits(bucket, query, except, found, seen)
+                if first_bucket.nil?
+                  first_bucket = bucket
+                elsif seen.nil?
+                  seen = seed_seen(first_bucket, except)
+                end
+                found = collect_hits(bucket, query, except, found, seen)
               end
             end
           end
-          found, = collect_hits(@oversize, query, except, found, seen) unless @oversize.empty?
+          found = collect_hits(@oversize, query, except, found, nil) unless @oversize.empty?
           return [] unless found
 
           found.sort_by! { |key| @entries.fetch(key).position } if found.length > 1
@@ -119,26 +125,34 @@ module PhComposer
           found || []
         end
 
+        def seed_seen(bucket, except)
+          seen = {}
+          i = 0
+          while i < bucket.length
+            key = bucket[i]
+            i += 1
+            seen[key] = true unless key == except
+          end
+          seen
+        end
+
         def collect_hits(bucket, query, except, found, seen)
           i = 0
           while i < bucket.length
             key = bucket[i]
             i += 1
             next if key == except
-            next if found && (found.length == 1 ? key == found[0] : seen&.key?(key))
+
+            if seen
+              next if seen.key?(key)
+
+              seen[key] = true
+            end
             next unless @entries.fetch(key).box.meets?(query)
 
-            if found.nil?
-              found = [key]
-            else
-              if seen.nil?
-                seen = { found[0] => true }
-              end
-              seen[key] = true
-              found << key
-            end
+            (found ||= []) << key
           end
-          [found, seen]
+          found
         end
 
         def box(outline_m)
