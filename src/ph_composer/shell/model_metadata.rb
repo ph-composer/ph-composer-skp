@@ -131,9 +131,8 @@ module PhComposer
     end
 
     def snapshot_maps(snapshot)
-      text = snapshot.model_dictionaries.fetch(SETTINGS.store.dictionary, {})[SETTINGS.store.key]
-      SETTINGS.validate!(SETTINGS.effective(text.nil? ? nil : JSON.parse(text)))
-    rescue JSON::ParserError, CodedError
+      SETTINGS.read_snapshot(snapshot)
+    rescue CodedError
       raise Export::Blocked.new("record.unreadable", "The Model metadata cannot be read, so it cannot be exported. " \
                                                      "Nothing was written.")
     end

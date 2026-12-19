@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "json"
+
 module PhComposer
   # One Model-owned settings dictionary. Features declare the schema and domain checks; this
   # service reads without repair and stages one guarded write in the caller's native operation.
@@ -36,11 +38,14 @@ module PhComposer
 
     # Stored settings that fail validation are unreadable: a read refuses rather than repairs them.
     def read(model)
-      values = effective(store.read(model))
-      problem = problems(values).first
-      raise CodedError.new("record.unreadable", "#{label} settings cannot be used: #{problem}.") if problem
+      read_values(store.read(model))
+    end
 
-      values
+    # The same read over a detached export snapshot's Model dictionaries, so every export section applies
+    # the same non-text, JSON and validation rules as `read`.
+    def read_snapshot(snapshot)
+      raw = snapshot.model_dictionaries.fetch(store.dictionary, {})[store.key]
+      read_values(parse_stored(raw))
     end
 
     # A field the stored dictionary does not hold takes its default, so a field added later needs no migration.
@@ -81,6 +86,25 @@ module PhComposer
     end
 
     private
+
+    def read_values(stored)
+      values = effective(stored)
+      problem = problems(values).first
+      raise CodedError.new("record.unreadable", "#{label} settings cannot be used: #{problem}.") if problem
+
+      values
+    end
+
+    def parse_stored(raw)
+      return nil if raw.nil?
+      unless raw.is_a?(String)
+        raise CodedError.new("record.unreadable", "The #{store.dictionary} record is not valid JSON.")
+      end
+
+      JSON.parse(raw)
+    rescue JSON::ParserError
+      raise CodedError.new("record.unreadable", "The #{store.dictionary} record is not valid JSON.")
+    end
 
     def problems(values)
       found = JsonSchema.validate(values, schema)

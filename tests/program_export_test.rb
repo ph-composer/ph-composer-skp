@@ -487,6 +487,16 @@ class ProgramExportTest < PhComposerTestCase
     assert_equal "record.unreadable", assert_raises(PhComposer::Export::Blocked) { extract }.code
   end
 
+  def test_a_non_text_programs_settings_attribute_blocks_the_export_and_its_preflight
+    house_only
+    [42, false].each do |raw|
+      @model.set_attribute(P::Settings::DICTIONARY, P::Settings::SERVICE.store.key, raw)
+      row = preflight.find { |finding| finding.fetch("section") == E::ROOMS }
+      assert_equal ["record.unreadable", true], row.values_at("code", "blocks_export")
+      assert_equal "record.unreadable", assert_raises(PhComposer::Export::Blocked) { extract }.code
+    end
+  end
+
   def test_the_report_lists_set_points_dwellings_and_zone_measures_in_the_display_units
     fields = { "set_points" => [{ "export_identifier" => "bseg_a", "name" => "House", "winter_c" => 20.0,
                                   "summer_c" => 25.0 }],
