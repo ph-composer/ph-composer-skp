@@ -27,9 +27,8 @@ module PhComposer
       end
 
       def read(request)
-        model = request.model
-        design = Settings.design_temperatures(model)
-        site = Settings.site(model)
+        design = Settings.describe_design_temperatures(Settings::DESIGN_TEMPERATURES.read_for(request))
+        site = Settings.describe_site(Settings::SITE.read_for(request))
         { "site" => site.fetch("state"),
           "design_temperatures" => { "state" => design.fetch("state"), "warning" => design.fetch("warning") },
           "climate" => Operations.card(request.engine, site) }

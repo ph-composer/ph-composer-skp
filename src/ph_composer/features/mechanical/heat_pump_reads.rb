@@ -31,18 +31,30 @@ module PhComposer
       # of the records naming it, an indoor unit's Zones, and the plan's findings about it. `zones` are the
       # Serves Zones when the caller has read them.
       def extra(request, kind, zones: Serves::State.zones(request))
-        inputs = inputs(request, :zones => ExportZones.live(zones), :climate => false)
-        found = HeatPumpPlan.call(**plan_args(inputs)).findings.group_by(&:record_id)
+        found = inventory_findings(request, zones)
         counter = COUNTS[kind]
         counts = counter ? members(request.engine, counter[1]).map { |row| row.fetch(counter[2]) }.tally : {}
         served = kind == IndoorUnits::KIND_ID ? Serves::Reads.usage(request, kind, :zones => zones) : nil
         lambda do |record|
           id = record.fetch("id")
-          row = { "findings" => found.fetch(id, []).map { |finding| read_finding(finding) } }
+          row = { "findings" => found.fetch(id, []) }
           row[counter[0]] = counts.fetch(id, 0) if counter
           row["zones"] = served.call(record).fetch("zones") if served
           row
         end
+      end
+
+      # The four inventories share one climate-independent plan. SnapshotReads replays its
+      # catalog dependencies on a hit. Each caller has already read the live Serves Zones.
+      def inventory_findings(request, zones)
+        build = lambda do
+          inputs = inputs(request, :zones => ExportZones.live(zones), :climate => false)
+          HeatPumpPlan.call(**plan_args(inputs)).findings.group_by(&:record_id)
+                      .transform_values { |items| items.map { |item| read_finding(item) } }
+        end
+        return build.call unless request.snapshot_reads&.model_generation
+
+        request.snapshot_reads.read(request.query_stack, [self, :inventory_findings, request.scope.cache_key], &build)
       end
 
       # A plan finding as a read row's: a blocking one is an error, an outdoor model left out of the blend, a

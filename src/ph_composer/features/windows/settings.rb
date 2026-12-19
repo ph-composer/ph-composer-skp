@@ -17,6 +17,7 @@ module PhComposer
                                      "default_install_depth_m" => { "type" => "number", "minimum" => 0,
                                                                     "x-unit" => "m" } }).freeze
       SERVICE = ModelSettings.new(:dictionary => "ph_composer.windows_settings", :defaults => DEFAULTS,
+                                  :panel_scoped => true,
                                   :schema => VALUES, :label => "Window", :step_name => "update_window_settings",
                                   :affected => [{ "kind" => "window_settings", "id" => FEATURE_ID,
                                                   "change" => "updated" }])
@@ -72,9 +73,11 @@ module PhComposer
         feature.query("#{FEATURE_ID}.settings.get",
                       :description => "The Model's installation defaults.",
                       :refuses => %w[record.unreadable],
-                      :params => Shapes::NONE, :result => VALUES, :examples => [{}]) { |request| read(request.model) }
+                      :params => Shapes::NONE, :result => VALUES, :examples => [{}]) do |request|
+          SERVICE.read_for(request)
+        end
         feature.snapshot_section("#{FEATURE_ID}.settings", :query => "#{FEATURE_ID}.settings.get",
-                                                           :dependencies => [:model])
+                                                           :dependencies => [:model], :tracked_only => true)
         feature.action("#{FEATURE_ID}.settings.update",
                        :description => "Set guarded installation defaults.",
                        :refuses => Refuses::EDIT,

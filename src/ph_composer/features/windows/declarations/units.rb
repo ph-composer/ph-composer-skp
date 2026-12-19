@@ -118,7 +118,7 @@ module PhComposer
                                        :params => Shapes::NONE, :result => result, :examples => [{}]) do |request|
           Units::Actions.list(request, :paged => false)
         end
-        feature.snapshot_section(prefix, :query => "#{prefix}.all", :dependencies => [:model])
+        feature.snapshot_section(prefix, :query => "#{prefix}.all", :dependencies => [:model], :tracked_only => true)
       end
 
       def list_params

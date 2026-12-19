@@ -17,7 +17,9 @@ module PhComposer
                                       "state and the warning. A new Model reads not_set and nothing is written.",
                       :refuses => %w[record.unreadable], :params => Shapes::NONE,
                       :result => Shapes::DESIGN_TEMPERATURES,
-                      :examples => [{}]) { |request| Settings.design_temperatures(request.model) }
+                      :examples => [{}]) do |request|
+          Settings.describe_design_temperatures(Settings::DESIGN_TEMPERATURES.read_for(request))
+        end
         feature.snapshot_section(PREFIX, :query => "#{PREFIX}.get", :dependencies => [:model])
         feature.action("#{PREFIX}.update",
                        :description => "Set any of the two design temperatures and the source note; null unsets " \

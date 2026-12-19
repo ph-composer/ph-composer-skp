@@ -46,6 +46,7 @@ module PhComposer
       CROSSED = "climate.heating_not_below_cooling"
 
       SITE = ModelSettings.new(:dictionary => "ph_composer.climate_site", :defaults => SITE_DEFAULTS,
+                               :panel_scoped => true,
                                :schema => SITE_VALUES, :label => "Site location", :step_name => "update_climate_site",
                                :affected => [{ "kind" => "climate_site", "id" => FEATURE_ID,
                                                "change" => "updated" }]) do |values|
@@ -55,11 +56,13 @@ module PhComposer
         end
       end
       TRUE_NORTH = ModelSettings.new(:dictionary => "ph_composer.climate_true_north", :defaults => TRUE_NORTH_DEFAULTS,
+                                     :panel_scoped => true,
                                      :schema => TRUE_NORTH_VALUES, :label => "True north",
                                      :step_name => "update_climate_true_north",
                                      :affected => [{ "kind" => "climate_site", "id" => FEATURE_ID,
                                                      "change" => "updated" }])
       DESIGN_TEMPERATURES = ModelSettings.new(:dictionary => "ph_composer.climate_design_temperatures",
+                                              :panel_scoped => true,
                                               :defaults => DESIGN_DEFAULTS, :schema => DESIGN_VALUES,
                                               :label => "Design temperatures",
                                               :step_name => "update_climate_design_temperatures",

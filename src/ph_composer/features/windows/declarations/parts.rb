@@ -80,7 +80,7 @@ module PhComposer
       def elements(request)
         record = request.engine.find(TYPE_KIND, request.params.fetch("type_id"))
         row = Snapshot.type(request.engine.view(TYPE_KIND, record), record, Snapshot.products_by_collection(request),
-                            Settings.read(request.model))
+                            Settings::SERVICE.read_for(request))
         display = row.fetch("display")
         thermal = display.fetch("thermal")
         topology = display.fetch("install_topology")
@@ -123,7 +123,7 @@ module PhComposer
         kind = Products::KINDS.fetch(collection)
         id = request.params.fetch("id")
         record = request.engine.find(kind.id, id)
-        settings = Settings.read(request.model)
+        settings = Settings::SERVICE.read_for(request)
         types, unreadable = DefinitionLists.read(request.engine, TYPE_KIND, request.engine.ids(TYPE_KIND))
         product = Snapshot.product(request.engine.view(kind.id, record), record, kind,
                                    Graph.uses(types, settings.fetch("default_psi_install_id")), settings)

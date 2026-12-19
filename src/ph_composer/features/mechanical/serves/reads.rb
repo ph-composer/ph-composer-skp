@@ -84,12 +84,13 @@ module PhComposer
         # over them (`balance`).
         def usage(request, kind, with_balance: false, zones: State.zones(request))
           slots = SLOTS.select { |slot| slot.kind == kind }
-          balanced = with_balance ? balance(request) : nil
+          balanced = nil
           lambda do |record|
             id = record.fetch("id")
             served = zones.select { |zone| slots.any? { |slot| slot.names?(zone.values.fetch(slot.key), id) } }
             rows = served.map { |zone| { "zone_id" => zone.id, "reference" => zone.reference, "name" => zone.name } }
             extra = { "zones" => rows, "findings" => item_findings(record, served) }
+            balanced ||= balance(request) if with_balance
             balanced ? extra.merge("balance" => balanced.call(served)) : extra
           end
         end

@@ -151,7 +151,7 @@ module PhComposer
                                        :examples => [{}]) do |request|
           HeatPumps::Reads.all(request, kind.id, :extra => HeatPumpReads.extra(request, kind.id))
         end
-        feature.snapshot_section(prefix, :query => "#{prefix}.all", :dependencies => [:model])
+        feature.snapshot_section(prefix, :query => "#{prefix}.all", :dependencies => [:model], :tracked_only => true)
       end
 
       def install_create_and_update(feature, kind)
@@ -275,7 +275,7 @@ module PhComposer
                                                "are left out.",
                                :refuses => READ, :params => Shapes::NONE, :result => BLENDED_RESULT,
                                :examples => [{}]) { |request| HeatPumpReads.blended(request) }
-        feature.snapshot_section(BLENDED_SECTION, :query => BLENDED, :dependencies => [:model])
+        feature.snapshot_section(BLENDED_SECTION, :query => BLENDED, :dependencies => [:model], :tracked_only => true)
       end
     end
   end

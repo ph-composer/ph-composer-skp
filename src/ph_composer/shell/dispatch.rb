@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "../core/model_settings"
 require_relative "handler_request"
 require_relative "request_checks"
 require_relative "snapshot_reads"
@@ -381,8 +382,8 @@ module PhComposer
 
     def commit(session, action, engine, proposal, value)
       proposal.capture(session.model)
-      written_kinds = proposal.steps.empty? && !proposal.record_changes.empty? ? proposal.writes.map(&:kind).uniq : nil
-      session.mutate(:record_kinds => written_kinds) do
+      changes = proposal.steps.empty? ? proposal.writes.map(&:kind).uniq : ModelSettings.panel_tags(proposal)
+      session.mutate(:record_kinds => changes) do
         ModelOperation.perform(session.model, action.undo_name) { proposal.apply(session.model, engine) }
         true
       end

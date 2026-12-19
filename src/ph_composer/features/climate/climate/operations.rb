@@ -29,7 +29,7 @@ module PhComposer
       # record's user_data is left out for the same reason, since it has no size bound; ph_composer.records.detail
       # reads it.
       def read(request)
-        describe(stored(request.engine), Settings.site(request.model))
+        describe(stored(request.engine), Settings.describe_site(Settings::SITE.read_for(request)))
       end
 
       def describe(record, site)

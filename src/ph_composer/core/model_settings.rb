@@ -4,10 +4,11 @@ module PhComposer
   # One Model-owned settings dictionary. Features declare the schema and domain checks; this
   # service reads without repair and stages one guarded write in the caller's native operation.
   class ModelSettings
-    attr_reader :store, :defaults, :schema, :label, :step_name, :affected
+    attr_reader :store, :defaults, :schema, :label, :step_name, :affected, :panel_tag
 
-    def initialize(dictionary:, defaults:, schema:, label:, step_name:, affected:, &problems)
+    def initialize(dictionary:, defaults:, schema:, label:, step_name:, affected:, panel_scoped: false, &problems)
       @store = Records::EntityStore.new(dictionary)
+      @panel_tag = "settings:#{dictionary}".freeze if panel_scoped
       @defaults = DeepCopy.frozen(defaults)
       @schema = DeepCopy.frozen(schema)
       @label = label.dup.freeze
@@ -15,6 +16,22 @@ module PhComposer
       @affected = DeepCopy.frozen(affected)
       @problems = problems
       validate!(@defaults)
+    end
+
+    # Only a proposal consisting entirely of audited settings steps can preserve
+    # the geometry generation. Mixed proposals keep the full Model refresh.
+    def self.panel_tags(proposal)
+      return unless proposal.record_changes.empty?
+      return unless proposal.steps.all? { |step| step.instance_of?(Step) && step.panel_tag }
+
+      proposal.steps.map(&:panel_tag).uniq
+    end
+
+    # Snapshot consumers of a scoped dictionary register its tag before validation.
+    # A nested read that rescues a refusal must also see the next correction.
+    def read_for(request)
+      request.snapshot_reads&.record_kind_read(panel_tag) if panel_tag
+      read(request.model)
     end
 
     # Stored settings that fail validation are unreadable: a read refuses rather than repairs them.
@@ -97,6 +114,10 @@ module PhComposer
         @settings = settings
         @before = DeepCopy.call(before)
         @after = DeepCopy.call(after)
+      end
+
+      def panel_tag
+        @settings.panel_tag
       end
 
       def descriptor

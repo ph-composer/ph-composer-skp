@@ -37,7 +37,7 @@ module PhComposer
                                     "license number, each null until entered. These are personal details; read " \
                                     "them only when the user's request needs them.",
                     :refuses => %w[record.unreadable], :params => SchemaShapes.object({}),
-                    :result => Details::VALUES, :examples => [{}]) { |request| Details::SETTINGS.read(request.model) }
+                    :result => Details::VALUES, :examples => [{}]) { |request| Details::SETTINGS.read_for(request) }
       feature.snapshot_section(DETAILS, :query => "#{DETAILS}.get", :dependencies => [:model])
       feature.action("#{DETAILS}.update",
                      :description => "Set any of the project details in one Undo step; null clears one. Each field " \

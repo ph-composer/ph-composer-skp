@@ -9,12 +9,12 @@ module PhComposer
                         :zone_state, :locator, keyword_init: true)
 
       # Face semantics come from Zones' public contract: `host_context` for a Face's reference and values,
-      # `zones.all` for Zone state, and the Face reference target's `locate` for a writable host's live
+      # `zones.occurrences` for Zone state, and the Face reference target's `locate` for a writable host's live
       # Face, with Zones' own refusals. Windows walks no Zone path and reads no Zone dictionary.
       module Hosts
         FACE_KIND = "ph_composer.zones.faces.face"
         CONTEXT = "ph_composer.zones.faces.host_context"
-        ZONES = "ph_composer.zones.all"
+        ZONES = "ph_composer.zones.occurrences"
         # The Face types a Window may be placed in.
         SUPPORTED_FACE_TYPES = %w[Wall RoofCeiling].freeze
 
@@ -28,7 +28,7 @@ module PhComposer
           end
         end
 
-        # Each Zone occurrence's state from a `zones.all` read, keyed by Zone reference.
+        # Each Zone occurrence's state from a `zones.occurrences` read, keyed by Zone reference.
         def zone_states(zone_rows)
           zone_rows.to_h { |zone| [zone.fetch("reference"), zone.fetch("state")] }
         end

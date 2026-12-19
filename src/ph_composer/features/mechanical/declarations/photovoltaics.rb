@@ -85,7 +85,7 @@ module PhComposer
                                        :examples => [{}]) do |request|
           Photovoltaics::Reads.all(request, :extra => usage(request))
         end
-        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all", :dependencies => [:model])
+        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all", :dependencies => [:model], :tracked_only => true)
       end
 
       # Each row's Building Segment, findings and export readiness, from one read of the Segments and one plan.

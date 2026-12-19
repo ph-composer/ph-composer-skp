@@ -547,7 +547,7 @@ Each dialog orders its snapshots and deltas with a presentation sequence. Model 
 admits actions, and can stay the same across several selection updates. A delta names the Model
 session, current revision, edit path, base sequence and replacement section outcomes. The page
 merges it only into the matching publication, preserving omitted outcomes and current pane state.
-A sliced background refresh after an edit or save still reads every section at one verified Model
+A sliced background refresh after an edit or save assembles all sections at one verified Model
 state. With a contiguous delivered base for the same Model, path, header and registrations, it can
 send an authoritative delta. That delta carries new or changed section outcomes and one splice per
 opted-in row list with equal surrounding rows and unchanged companion fields. The page restores
@@ -736,13 +736,20 @@ Ordinary selection and session refreshes can join the reserved publication while
 state is current. The build keeps the completed Model-only sections and rereads sections
 whose declared inputs changed. Always-read and undeclared sections also run again during
 this pass. The panel sends one coherent result after those reads pass the current-state check.
-A pure record mutation (no SketchUp steps) advances per-kind generations instead of the whole
-`:model` generation; `Snapshot::Build` wraps `request.engine` with `SnapshotReads::TrackedEngine`
-to record the record kinds each section reads (falling back to `:all` on untracked calls, scope
-changes, non-completed outcomes, or always-read/undeclared sections). On the next authoritative
-refresh while `:model` is unchanged, only sections intersecting the changed record kinds (or
-marked `:all` or context-dirty) re-read; unaffected completed sections carry forward with updated
-revision stamps and transfer via the same authoritative `panel.delta` and `row_splices` contract.
+
+A pure record mutation advances per-kind generations. A proposal containing only scoped
+`ModelSettings` steps advances dictionary tags in those same counters. Other steps advance
+`:model`. The build observes section inputs through `SnapshotReads`, including cached nested
+queries. With `:model` unchanged, a record or settings refresh rereads matching sections,
+sections owned by changed record kinds unless explicitly opted out, and context-dirty sections.
+Untracked calls, scope changes, incomplete outcomes and always-read or undeclared sections
+retain the `:all` fallback. See [snapshot section work](EXTENSIBILITY.md#snapshot-section-work).
+
+A queue of completed or refused actions with effect `none` at the current revision may carry
+forward a compatible, current authoritative base. Always-read and untracked sections still run.
+Both paths stamp carried outcomes with the current revision and deliver the authoritative
+`panel.delta` and any `row_splices` before the action results.
+
 A changed Model generation or revision, a hidden dialog or an explicit resync can discard
 the build and its cached reads. The native navigation queue and waiting command results follow
 the current reserved presentation. Initial publication, replacement on Model activation and

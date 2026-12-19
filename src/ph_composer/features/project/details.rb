@@ -50,6 +50,7 @@ module PhComposer
       VALUES = SchemaShapes.object(PROPERTIES).freeze
 
       SETTINGS = ModelSettings.new(:dictionary => "ph_composer.project_details", :defaults => DEFAULTS,
+                                   :panel_scoped => true,
                                    :schema => VALUES, :label => "Project details",
                                    :step_name => "update_project_details",
                                    :affected => [{ "kind" => "project_details", "id" => FEATURE_ID,

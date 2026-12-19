@@ -25,7 +25,7 @@ module PhComposer
                                       "true north at 0 degrees.",
                       :refuses => %w[record.unreadable], :params => Shapes::NONE, :result => Shapes::SITE,
                       :examples => [{}]) do |request|
-          Settings.site(request.model).merge(Settings::TRUE_NORTH.read(request.model))
+          Settings.describe_site(Settings::SITE.read_for(request)).merge(Settings::TRUE_NORTH.read_for(request))
         end
         feature.action("#{PREFIX}.update",
                        :description => "Set the five site fields together, guarded by the five last read. " \

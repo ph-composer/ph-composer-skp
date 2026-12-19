@@ -70,7 +70,7 @@ module PhComposer
         page, next_cursor = Pages.slice(request, "#{PREFIX}.list", occurrences,
                                         :key => ->(face) { face.zone.path + face.path })
         load_catalog = AssemblyAssignment.catalog_reader(request)
-        load_settings = settings_reader(request.model)
+        load_settings = settings_reader(request)
         rows = page.map do |face|
           next projected_view(face, params["fields"]) if params.key?("fields")
 
@@ -86,12 +86,14 @@ module PhComposer
       def all(request)
         base = base_inventory(request)
         load_catalog = AssemblyAssignment.catalog_reader(request)
+        load_settings = settings_reader(request)
         rows = base.fetch(:rows).map do |entry|
           record = entry.fetch(:record)
           row = entry.fetch(:row)
           hint_found = AssemblyAssignment.hint_findings(request, record, :load_catalog => load_catalog)
           assembly_state = AssemblyAssignment.state(request, record, :load_catalog => load_catalog)
-          merged = row.merge("assembly_state" => assembly_state,
+          merged = row.merge("suggested" => Geometry.suggestion(entry.fetch(:suggestion), load_settings.call),
+                             "assembly_state" => assembly_state,
                              "attached_zone_state" => AttachedZone.reference_state(request.engine, record),
                              "findings" => hint_found + entry.fetch(:pair_findings))
           merged.merge("state" => row_state(merged))
@@ -103,6 +105,8 @@ module PhComposer
       # Geometry consumers need the assigned ids, without resolving the records they name.
       def geometry(request)
         base = base_inventory(request)
+        # Preserve the geometry query's refusal on corrupt classification settings.
+        Settings.read(request.model) unless base.fetch(:rows).empty?
         rows = base.fetch(:rows).map do |entry|
           entry.fetch(:row).slice("reference", "area_m2", "values", "adjacency_state")
         end
@@ -152,15 +156,13 @@ module PhComposer
 
       def build_base_inventory(request)
         index = Zones::Index.new(request.scope)
-        load_settings = settings_reader(request.model)
         zones = Zones::Occurrences.zones(request.scope, :index => index)
         entries = []
         volumes = zones.map do |zone|
           written = Zones::Occurrences.faces(zone, :index => index).filter_map do |face|
             request.snapshot_reads&.checkpoint
             measurements = Geometry.measure(face)
-            entry = face_base_entry(request, face, :index => index, :load_settings => load_settings,
-                                                   :measurements => measurements)
+            entry = face_base_entry(request, face, :index => index, :measurements => measurements)
             entries << entry
             measurements.loops_m if written?(entry.fetch(:row))
           end
@@ -175,7 +177,7 @@ module PhComposer
           :assembly_usage => AssemblyAssignment.usage(entries.map { |entry| entry.fetch(:row) }) }
       end
 
-      def face_base_entry(request, occurrence, index:, load_settings:, measurements:)
+      def face_base_entry(request, occurrence, index:, measurements:)
         record = FACE_STORE.read(occurrence.entity)
         Schema.validate!(record) if record
         reference = occurrence.reference(record&.fetch("id", nil))
@@ -185,11 +187,10 @@ module PhComposer
           "user_data" => record ? DeepCopy.call(record.fetch("user_data", {})) : {},
           "extension_data" => record ? DeepCopy.call(record.fetch("extension_data", {})) : {},
           "extension_status" => record ? Records::Metadata.status_map(record, request.registry.catalog) : {},
-          "suggested" => Geometry.suggested_values(occurrence, :settings => load_settings.call,
-                                                               :measurements => measurements),
           "adjacency_state" => Zones::Adjacency.state(index.scope, occurrence, record, :index => index)
         }
-        { :row => row, :record => record, :pair_findings => AssemblyAssignment.pair_findings(request, record, index) }
+        { :row => row, :record => record, :suggestion => Geometry.suggestion_facts(occurrence, measurements),
+          :pair_findings => AssemblyAssignment.pair_findings(request, record, index) }
       end
 
       # Whether the Faces section writes the Face of an `all` row, as its extraction decides (`ExportProjection`): it
@@ -463,9 +464,9 @@ module PhComposer
       end
 
       # The first measured row reads settings after validating the record and measuring its area.
-      def settings_reader(model)
+      def settings_reader(request)
         settings = nil
-        -> { settings ||= Settings.read(model) }
+        -> { settings ||= Settings::DEFINITION.read_for(request) }
       end
 
       def face_view(request, occurrence, index:, load_catalog:, load_settings:,
