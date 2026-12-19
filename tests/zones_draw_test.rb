@@ -349,4 +349,35 @@ class ZonesDrawTest < PhComposerTestCase
     assert_equal "geometry.invalid", draw(row, :preview => true).fetch("code")
     assert_equal "geometry.invalid", draw(row).fetch("code")
   end
+
+  def test_nonzero_ground_depth_tolerance_overflow_and_long_id_refusal_budget
+    result = draw([
+      { "outline_m" => rect(0, 0, 4, 4), "base_height_m" => 0.1, "top_height_m" => 3.1,
+        "name" => "AtDepth", "ground_depth_mm" => 100.0 },
+      { "outline_m" => rect(4, 0, 8, 4), "base_height_m" => 0.101, "top_height_m" => 3.101,
+        "name" => "AboveDepth", "ground_depth_mm" => 100.0 }
+    ])
+    assert_equal "completed", result.fetch("status"), result.inspect
+    zones = Z::Occurrences.zones(PhComposer::Scope.active(@model))
+    floor_bc = lambda do |name|
+      zone = zones.find { |item| item.record["name"] == name }
+      records = zone.entity.entities.grep(Sketchup::Face).map { |face| Z::Faces::FACE_STORE.read(face) }
+      records.find { |record| record["face_type"] == "Floor" }.fetch("boundary_condition")
+    end
+    assert_equal "Ground", floor_bc.call("AtDepth")
+    assert_equal "Outdoors", floor_bc.call("AboveDepth")
+
+    overflow = [{ "outline_m" => rect(0, 0, 4, 4), "base_height_m" => 10**400, "top_height_m" => 10**400 + 3 }]
+    assert_equal "geometry.invalid", draw(overflow, :preview => true).fetch("code")
+    assert_equal "geometry.invalid", draw(overflow).fetch("code")
+
+    long_id = "bsg_#{'z' * 180}"
+    long_rows = Z::Draw::LIMIT.times.map do
+      { "outline_m" => rect(0, 0, 4, 4), "base_height_m" => 0.0, "top_height_m" => 3.0,
+        "building_segment_id" => long_id }
+    end
+    refused = draw(long_rows)
+    assert_equal "refused", refused.fetch("status")
+    assert_operator JSON.generate(refused).bytesize, :<, PhComposer::Pages::REPLY_BYTES
+  end
 end

@@ -106,9 +106,16 @@ module PhComposer
       end
 
       def add_floor_face!(model, entities, outline_m, base_height_m, matrix, inverse)
-        inch = FaceGeometry::INCH_TO_M
+        z_in = PlanOutline.check_host_coordinate!(base_height_m, "base_height_m")
         points = outline_m.map do |x_m, y_m|
-          Geom::Point3d.new(x_m / inch, y_m / inch, base_height_m / inch).transform(inverse)
+          x_in = PlanOutline.check_host_coordinate!(x_m, "Outline x")
+          y_in = PlanOutline.check_host_coordinate!(y_m, "Outline y")
+          point = Geom::Point3d.new(x_in, y_in, z_in).transform(inverse)
+          unless point.x.finite? && point.y.finite? && point.z.finite?
+            raise CodedError.new("geometry.invalid", "Transformed outline coordinates exceed finite host bounds.")
+          end
+
+          point
         end
         face = entities.add_face(points)
         raise CodedError.new("geometry.failed", "SketchUp could not create the Space floor Face.") unless face

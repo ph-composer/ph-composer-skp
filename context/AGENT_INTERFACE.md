@@ -130,11 +130,14 @@ projections `ph_composer.zones.inventory` and `ph_composer.zones.faces.all`. `ph
 (API 1.176) returns Face geometry, classification, Zone volumes and Assembly usage without reading
 Assembly or Material catalogs, so geometry-only consumers are not invalidated by Assembly catalog
 edits. Since API 1.177, `ph_composer.zones.draw` and `ph_composer.spaces.draw` create up to 100 closed
-Zone prisms or Space floors from simple 2D plan outlines (`outline_m` in metres, convex or concave, CW
-or CCW, optional closing point, no holes) in one Undo step, all or none, returning per-row refusals in
-`detail.refused`. Both build geometry directly with `add_face` and explicit world-normal orientation
-(never `Face#pushpull`), close any open edit context inside the same Undo step, untag created Groups,
-Faces and Edges, and keep `affected` to one row per Zone or Space so 100 rows fit `Pages::REPLY_BYTES`.
+Zone prisms or Space floors from simple 2D plan outlines (`outline_m` in metres, 3 to 256 points,
+convex or concave, CW or CCW, optional closing point, no holes) in one Undo step, all or none.
+Schema errors (such as missing required fields, outlines outside 3 to 256 points, or `height_m <= 0`)
+refuse with `params.invalid` and `findings` before row planning; planning errors on schema-valid
+rows are collected in `detail.refused` (each message capped at 140 characters). Both build geometry
+directly with `add_face` and explicit world-normal orientation (never `Face#pushpull`), close any
+open edit context inside the same Undo step, untag created Groups, Faces and Edges, and keep
+`affected` to one row per Zone or Space (so 100 rows fit `Pages::REPLY_BYTES` at normal nesting depths).
 `zones.draw` creates the first Building Version (`"Building"`) on an unversioned Model and migrates
 `:version`-home records onto it; `spaces.draw` places Spaces in the active Building Version when
 versioned or at the Model root otherwise, and defaults `base_height_m` from the hosting Zone's Floor

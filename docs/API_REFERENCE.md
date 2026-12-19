@@ -112262,7 +112262,8 @@ Params:
               "description": "Plan point [x, y] in metres."
             },
             "minItems": 3,
-            "description": "Simple 2D outline corners in metres (convex or concave, CW or CCW, optional closing point, no holes)."
+            "maxItems": 256,
+            "description": "Simple 2D outline corners in metres (3 to 256 points, convex or concave, CW or CCW, optional closing point, no holes)."
           },
           "zone": {
             "type": [
@@ -130203,7 +130204,8 @@ Params:
               "description": "Plan point [x, y] in metres."
             },
             "minItems": 3,
-            "description": "Simple 2D outline corners in metres (convex or concave, CW or CCW, optional closing point, no holes)."
+            "maxItems": 256,
+            "description": "Simple 2D outline corners in metres (3 to 256 points, convex or concave, CW or CCW, optional closing point, no holes)."
           },
           "base_height_m": {
             "type": "number",

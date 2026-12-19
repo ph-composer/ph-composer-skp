@@ -16,7 +16,10 @@ module PhComposer
         placement = BuildingPlacement.refusal(request.scope, [])
         raise CodedError.new(*placement) if placement
 
-        FaceGeometry.check_transform!(request.scope.entry.transform.to_a) if request.scope.versioned?
+        inverse_matrix = if request.scope.versioned?
+                           FaceGeometry.check_transform!(request.scope.entry.transform.to_a)
+                           request.scope.entry.transform.inverse.to_a
+                         end
         EditContext.shown!(request.model) unless EditContext.current(request.model).empty?
         if request.scope.versioned? && Options.settings(request.engine).nil? &&
            Options::Adoption.preview(request, Options::Inventory.rows(request.scope)).fetch("required")
@@ -24,7 +27,7 @@ module PhComposer
         end
 
         face_settings = Faces::Settings.read(request.model)
-        checked = validate_rows(request, zones)
+        checked = validate_rows(request, zones, inverse_matrix)
         default_segment = Options.ensure_default(request, proposal, :check_adoption => request.scope.versioned?)
         planned = build_planned_zones(request, proposal, checked, default_segment.fetch("id"))
         suggest_settings = face_settings.fetch("suggest_on_make") ? face_settings : nil
@@ -33,11 +36,11 @@ module PhComposer
         version_plan.fetch(:result)
       end
 
-      def validate_rows(request, zones)
+      def validate_rows(request, zones, inverse_matrix)
         checked = []
         refused = {}
         zones.each_with_index do |row, index|
-          checked << validate_row(request, row)
+          checked << validate_row(request, row, inverse_matrix)
         rescue CodedError => error
           refused[index] = error
         end
@@ -46,9 +49,10 @@ module PhComposer
         checked
       end
 
-      def validate_row(request, row)
+      def validate_row(request, row, inverse_matrix)
         polygon = PlanOutline.normalize!(row.fetch("outline_m"))
         base_m, top_m = PlanOutline.check_heights!(row.fetch("base_height_m"), row.fetch("top_height_m"))
+        check_transform_bounds!(inverse_matrix, polygon.points_m, base_m, top_m)
         ground_depth_mm = PlanOutline.finite_number!(row.fetch("ground_depth_mm", 0.0), "ground_depth_mm")
         segment_id = row.key?("building_segment_id") ? row.fetch("building_segment_id") : :default
         request.engine.find(Options::SEGMENT_KIND, segment_id) if segment_id != :default && !segment_id.nil?
@@ -58,6 +62,15 @@ module PhComposer
         { :outline_m => polygon.points_m, :base_height_m => base_m, :top_height_m => top_m,
           :name => row["name"], :segment_id => segment_id, :level_id => level_id,
           :ground_depth_mm => ground_depth_mm }
+      end
+
+      def check_transform_bounds!(inverse_matrix, points_m, base_m, top_m)
+        return unless inverse_matrix
+
+        points_m.each do |x_m, y_m|
+          PlanOutline.check_transformed_point!(x_m, y_m, base_m, inverse_matrix)
+          PlanOutline.check_transformed_point!(x_m, y_m, top_m, inverse_matrix)
+        end
       end
 
       def build_planned_zones(request, proposal, checked, default_segment_id)

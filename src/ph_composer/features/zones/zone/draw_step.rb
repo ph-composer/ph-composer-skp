@@ -142,8 +142,15 @@ module PhComposer
       end
 
       def point_local(x_m, y_m, z_m, inverse)
-        inch = FaceGeometry::INCH_TO_M
-        Geom::Point3d.new(x_m / inch, y_m / inch, z_m / inch).transform(inverse)
+        x_in = PlanOutline.check_host_coordinate!(x_m, "Outline x")
+        y_in = PlanOutline.check_host_coordinate!(y_m, "Outline y")
+        z_in = PlanOutline.check_host_coordinate!(z_m, "Elevation z")
+        point = Geom::Point3d.new(x_in, y_in, z_in).transform(inverse)
+        unless point.x.finite? && point.y.finite? && point.z.finite?
+          raise CodedError.new("geometry.invalid", "Transformed outline coordinates exceed finite host bounds.")
+        end
+
+        point
       end
 
       def classify_faces(model, group, zone_path, zone_transform, record)

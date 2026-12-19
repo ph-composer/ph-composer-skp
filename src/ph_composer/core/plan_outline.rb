@@ -11,16 +11,20 @@ module PhComposer
     MINIMUM_EDGE_M = 0.01
     MINIMUM_AREA_M2 = 0.01
     MINIMUM_HEIGHT_M = 0.01
+    LENGTH_TOLERANCE_M = 1.0e-9
     COINCIDENT_M = 1.0e-6
+    MAX_VERTICES = 256
+    MAX_COORDINATE_M = 1.0e8
+    MAX_ROW_MESSAGE = 140
 
     POINT_SCHEMA = {
       "type" => "array", "items" => { "type" => "number" }, "minItems" => 2, "maxItems" => 2,
       "description" => "Plan point [x, y] in metres."
     }.freeze
     OUTLINE_SCHEMA = {
-      "type" => "array", "items" => POINT_SCHEMA, "minItems" => 3,
-      "description" => "Simple 2D outline corners in metres (convex or concave, CW or CCW, optional closing point, " \
-                       "no holes)."
+      "type" => "array", "items" => POINT_SCHEMA, "minItems" => 3, "maxItems" => MAX_VERTICES,
+      "description" => "Simple 2D outline corners in metres (3 to #{MAX_VERTICES} points, convex or concave, " \
+                       "CW or CCW, optional closing point, no holes)."
     }.freeze
 
     Polygon = Data.define(:points_m, :area_m2)
@@ -42,7 +46,9 @@ module PhComposer
 
       check_edges!(simplified)
       area = signed_area(simplified)
-      refuse!("The outline area must be at least #{MINIMUM_AREA_M2} m2.") if area.abs < MINIMUM_AREA_M2
+      if !area.finite? || area.abs < MINIMUM_AREA_M2 - LENGTH_TOLERANCE_M
+        refuse!("The outline area must be at least #{MINIMUM_AREA_M2} m2.")
+      end
 
       ccw = area.negative? ? simplified.reverse : simplified
       Polygon.new(:points_m => ccw.map(&:freeze).freeze, :area_m2 => area.abs)
@@ -52,21 +58,51 @@ module PhComposer
     def check_heights!(base_height_m, top_height_m)
       base = finite_number!(base_height_m, "base_height_m")
       top = finite_number!(top_height_m, "top_height_m")
+      check_host_coordinate!(base, "base_height_m")
+      check_host_coordinate!(top, "top_height_m")
       refuse!("top_height_m must be greater than base_height_m.") unless top > base
-      if top - base < MINIMUM_HEIGHT_M
+      if top - base < MINIMUM_HEIGHT_M - LENGTH_TOLERANCE_M
         refuse!("The height must be at least #{MINIMUM_HEIGHT_M} m.")
       end
 
       [base, top]
     end
 
-    # Validates a single finite numeric height value in metres.
+    # Validates a single finite numeric value and ensures float conversion stays finite.
     def finite_number!(value, label)
       unless value.is_a?(Numeric) && !value.is_a?(Complex) && value.finite?
         refuse!("#{label} must be a finite number.")
       end
 
-      value.to_f
+      converted = value.to_f
+      refuse!("#{label} must be a finite number.") unless converted.finite?
+
+      converted
+    end
+
+    # Ensures a metre coordinate stays within safe bounds and remains finite in SketchUp inches.
+    def check_host_coordinate!(value, label)
+      if !value.finite? || value.abs > MAX_COORDINATE_M
+        refuse!("#{label} exceeds finite host bounds.")
+      end
+
+      scaled = value / FaceGeometry::INCH_TO_M
+      refuse!("#{label} exceeds finite host bounds.") unless scaled.finite?
+
+      scaled
+    end
+
+    # Ensures transforming a metre point by a 4x4 column-major matrix yields finite inch coordinates.
+    def check_transformed_point!(x_m, y_m, z_m, matrix)
+      x_in = check_host_coordinate!(x_m, "Outline x")
+      y_in = check_host_coordinate!(y_m, "Outline y")
+      z_in = check_host_coordinate!(z_m, "Elevation z")
+      tx = matrix[0] * x_in + matrix[4] * y_in + matrix[8] * z_in + matrix[12]
+      ty = matrix[1] * x_in + matrix[5] * y_in + matrix[9] * z_in + matrix[13]
+      tz = matrix[2] * x_in + matrix[6] * y_in + matrix[10] * z_in + matrix[14]
+      return [tx, ty, tz] if tx.finite? && ty.finite? && tz.finite?
+
+      refuse!("Transformed outline coordinates exceed finite host bounds.")
     end
 
     # Combines per-row CodedErrors into one refusal matching Windows::Units::Batch.
@@ -78,34 +114,46 @@ module PhComposer
                   first_error.message.end_with?(nothing_written) ?
                     first_error.message : "#{first_error.message}#{nothing}"
                 else
-                  first_clean = first_error.message.delete_suffix(nothing).delete_suffix(".")
+                  first_clean = bound_message(first_error.message.delete_suffix(nothing).delete_suffix("."))
                   "#{refused.length} of #{rows.length} #{noun} were refused, so none was written. " \
                     "The first: #{first_clean}.#{nothing}"
                 end
       detail = {
         "refused" => sorted.map do |index, error|
-          { "index" => index, "code" => error.code, "message" => error.message.delete_suffix(nothing) }
+          { "index" => index, "code" => error.code,
+            "message" => bound_message(error.message.delete_suffix(nothing)) }
         end
       }
       CodedError.new(first_error.code, message, detail)
     end
 
+    def bound_message(text)
+      text.length > MAX_ROW_MESSAGE ? "#{text[0, MAX_ROW_MESSAGE - 3]}..." : text
+    end
+
     def parse_points!(raw_points)
       refuse!("An outline must be an array of [x, y] points.") unless raw_points.is_a?(Array)
+      if raw_points.length > MAX_VERTICES
+        refuse!("An outline can have at most #{MAX_VERTICES} points.")
+      end
 
       raw_points.map do |point|
         unless point.is_a?(Array) && point.length == 2
           refuse!("Each outline point must be a [x, y] pair in metres.")
         end
 
-        [finite_number!(point[0], "Outline x"), finite_number!(point[1], "Outline y")]
+        x = finite_number!(point[0], "Outline x")
+        y = finite_number!(point[1], "Outline y")
+        check_host_coordinate!(x, "Outline x")
+        check_host_coordinate!(y, "Outline y")
+        [x, y]
       end
     end
 
     def check_edges!(points)
       points.each_with_index do |point, index|
         nxt = points[(index + 1) % points.length]
-        if distance(point, nxt) < MINIMUM_EDGE_M
+        if distance(point, nxt) < MINIMUM_EDGE_M - LENGTH_TOLERANCE_M
           refuse!("Every outline edge must be at least #{MINIMUM_EDGE_M} m long.")
         end
       end
@@ -223,8 +271,8 @@ module PhComposer
       raise CodedError.new("geometry.invalid", message)
     end
 
-    private_class_method :parse_points!, :check_edges!, :check_foldbacks!, :check_non_adjacent_edges!,
-                         :boxes_near?, :segments_touch_or_cross?, :strict_cross?, :cross2,
-                         :point_to_segment_distance, :signed_area, :distance, :refuse!
+    private_class_method :bound_message, :parse_points!, :check_edges!, :check_foldbacks!,
+                         :check_non_adjacent_edges!, :boxes_near?, :segments_touch_or_cross?, :strict_cross?,
+                         :cross2, :point_to_segment_distance, :signed_area, :distance, :refuse!
   end
 end

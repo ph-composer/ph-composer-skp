@@ -283,5 +283,17 @@ class SpacesDrawTest < PhComposerTestCase
     assert_equal "refused", refused.fetch("status")
     assert_equal limit, refused.dig("detail", "refused").length
     assert_operator JSON.generate(refused).bytesize, :<, PhComposer::Pages::REPLY_BYTES
+
+    overflow = [{ "outline_m" => rect(0, 0, 4, 4), "base_height_m" => 10**400 }]
+    assert_equal "geometry.invalid", draw_spaces(overflow, :preview => true).fetch("code")
+    assert_equal "geometry.invalid", draw_spaces(overflow).fetch("code")
+
+    mixed_schema = draw_spaces([
+      { "outline_m" => rect(0, 0, 4, 4), "base_height_m" => 0.0, "height_m" => -1.0 },
+      { "outline_m" => rect(4, 0, 8, 4) }
+    ])
+    assert_equal %w[refused none params.invalid], mixed_schema.values_at("status", "effect", "code")
+    assert_nil mixed_schema.dig("detail", "refused")
+    refute_empty mixed_schema.dig("detail", "findings")
   end
 end

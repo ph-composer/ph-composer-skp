@@ -17,13 +17,17 @@ module PhComposer
         placement = BuildingPlacement.refusal(request.scope, [])
         raise CodedError.new(*placement) if placement
 
-        FaceGeometry.check_transform!(request.scope.entry.transform.to_a) if request.scope.versioned?
+        inverse_matrix = if request.scope.versioned?
+                           FaceGeometry.check_transform!(request.scope.entry.transform.to_a)
+                           request.scope.entry.transform.inverse.to_a
+                         end
         EditContext.shown!(request.model) unless EditContext.current(request.model).empty?
         default_height_m = Settings.default_height_m(request.model)
         zone_index = request.locate_index(ZONE_KIND) if spaces.any? { |row| row["zone"] }
         zone_cache = {}
         floor_z_cache = {}
-        checked = validate_rows(request, spaces, default_height_m, zone_index, zone_cache, floor_z_cache)
+        checked = validate_rows(request, spaces, default_height_m, inverse_matrix, zone_index, zone_cache,
+                                floor_z_cache)
         planned, last_explicit_height_m = build_planned_spaces(request, checked)
         step, scopes, version_result = build_step_plan(request.scope, planned)
         proposal.add_step(step, :scopes => scopes)
@@ -31,11 +35,11 @@ module PhComposer
         { "space_ids" => planned.map { |item| item.space.fetch("id") }, **version_result }
       end
 
-      def validate_rows(request, spaces, default_height_m, zone_index, zone_cache, floor_z_cache)
+      def validate_rows(request, spaces, default_height_m, inverse_matrix, zone_index, zone_cache, floor_z_cache)
         checked = []
         refused = {}
         spaces.each_with_index do |row, index|
-          checked << validate_row(request, row, default_height_m, zone_index, zone_cache, floor_z_cache)
+          checked << validate_row(request, row, default_height_m, inverse_matrix, zone_index, zone_cache, floor_z_cache)
         rescue CodedError => error
           refused[index] = error
         end
@@ -44,10 +48,12 @@ module PhComposer
         checked
       end
 
-      def validate_row(request, row, default_height_m, zone_index, zone_cache, floor_z_cache)
+      def validate_row(request, row, default_height_m, inverse_matrix, zone_index, zone_cache, floor_z_cache)
         polygon = PlanOutline.normalize!(row.fetch("outline_m"))
         zone_ref, located = resolve_cached_zone(request, row["zone"], zone_index, zone_cache)
         base_m = resolve_base_height_m(row, zone_ref, located, floor_z_cache)
+        PlanOutline.check_host_coordinate!(base_m, "base_height_m")
+        check_transform_bounds!(inverse_matrix, polygon.points_m, base_m)
         explicit_height = row.key?("height_m") && !row["height_m"].nil?
         height_m = explicit_height ? PlanOutline.finite_number!(row.fetch("height_m"), "height_m") : default_height_m
         unless height_m.positive?
@@ -58,6 +64,12 @@ module PhComposer
         { :outline_m => polygon.points_m, :base_height_m => base_m, :height_m => height_m,
           :explicit_height => explicit_height, :zone_ref => zone_ref, :name => row["name"].to_s,
           :number => row["number"], :weighting_factor => weighting_factor }
+      end
+
+      def check_transform_bounds!(inverse_matrix, points_m, base_m)
+        return unless inverse_matrix
+
+        points_m.each { |x_m, y_m| PlanOutline.check_transformed_point!(x_m, y_m, base_m, inverse_matrix) }
       end
 
       def resolve_cached_zone(request, raw_zone, zone_index, zone_cache)
@@ -185,9 +197,9 @@ module PhComposer
         [step, scopes, {}]
       end
 
-      private_class_method :validate_rows, :validate_row, :resolve_cached_zone, :resolve_base_height_m,
-                           :zone_floor_z!, :collect_face_zs, :build_planned_spaces, :allocate_number,
-                           :build_planned_space, :build_step_plan
+      private_class_method :validate_rows, :validate_row, :check_transform_bounds!, :resolve_cached_zone,
+                           :resolve_base_height_m, :zone_floor_z!, :collect_face_zs, :build_planned_spaces,
+                           :allocate_number, :build_planned_space, :build_step_plan
     end
   end
 end
