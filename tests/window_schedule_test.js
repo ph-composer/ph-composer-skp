@@ -283,3 +283,26 @@ test("becoming unhosted while a sill draft is open disposes the cell and clears 
   assert.strictEqual(findCell(schedule, "[100,102]", "col-sill_m").textContent, "—");
   schedule.dispose();
 });
+
+test("Re-host offers the same numbered Face as the Schedule and skips interior candidates", function () {
+  var schedule = scheduleInstance("SI"), state = unitSnapshot([]);
+  var faces = state.sections["ph_composer.zones.faces.faces"].value.faces;
+  faces.unshift({ reference: { zone_id: "zon_a", zone_path: [100], entity_id: "fac_b", entity_path: [99] },
+    values: { face_type: "Wall", boundary_condition: "Surface" } });
+  var unit = { id: "wun_a", name: "W-1", reference: { entity_path: [100, 102] },
+    host: faces[1].reference, values: { window_type_id: "wnt_a" }, findings: [] };
+  state.sections["ph_composer.windows.units"].value.units.push(unit);
+  state.sections["ph_composer.windows.unit_areas"].value.faces.push({
+    reference: unit.host, net_opaque_area_m2: 12.5
+  });
+  schedule.render(state);
+  var row = schedule.rows()[1].record;
+  assert.strictEqual(row.host, "Wall 2");
+  assert.strictEqual(Number(row.net_area), 12.5);
+  schedule.openRepair(unit, "rehost");
+  var options = schedule.dialog.querySelector("select").children;
+  assert.strictEqual(options.length, 2);
+  assert.strictEqual(options[1].textContent, row.host);
+  assert.deepStrictEqual(JSON.parse(options[1].value), unit.host);
+  schedule.dispose();
+});

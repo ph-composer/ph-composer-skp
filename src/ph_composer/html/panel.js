@@ -1,7 +1,7 @@
 // @ts-check
 /* The panel page's one state and its message loop. The host sends the shown Model's snapshot, action
  * results, preference results and notices; a reducer folds each into the state and, when the state or the
- * display profile moved, every registered section re-renders from it. Presentation-only changes (the active
+ * display profile moved, the visible pane and sections with pending work render. Presentation-only changes (the active
  * tab) never touch the host.
  *
  * Sections register through section(name, render, options). A section whose mount node is not in the page
@@ -20,7 +20,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
    *   name: string, render: (root: HTMLElement, state: PanelState, send: PanelSendFn) => void,
    *   pane: string, region: string, when?: (state: PanelState) => boolean | "hold", tier?: string,
    *   order: number, onNavigate?: (root: HTMLElement, intent: Record<string, any>) => void,
-   *   withoutModel: boolean, registered: number
+   *   renderWhenHidden?: (state: PanelState) => boolean, withoutModel: boolean, registered: number
    * }>}
    */
   var sections = [];
@@ -752,6 +752,11 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
         var isPane = existing ? insidePane(existing) : true;
         var shouldRender = !isPane || entry.pane === activeTab || forceAll ||
           entry.pane === actionOwnerPane || (sessionChanged && Boolean(mountedPanes[entry.pane]));
+        if (!shouldRender && entry.renderWhenHidden) {
+          try { shouldRender = entry.renderWhenHidden(state); } catch (error) {
+            report("panel_render_failed", entry.name, error);
+          }
+        }
         if (!shouldRender) return;
         renderSection(entry);
         if (isPane) {
@@ -886,6 +891,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
       region: (options && options.region) || "main", when: options && options.when,
       tier: options && options.tier,
       order: options && options.order !== undefined ? options.order : DEFAULT_ORDER,
+      renderWhenHidden: options && options.renderWhenHidden,
       onNavigate: options && options.onNavigate, withoutModel: Boolean(options && options.withoutModel),
       registered: sections.length };
     if (REGIONS.indexOf(entry.region) < 0) {

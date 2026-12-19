@@ -1,7 +1,7 @@
 /* Window screen composition and local product Library surfaces use the same public UI contracts. */
-PhComposerUI.define("features/windows/section", ["panel", "features/windows/editor", "features/windows/inventory",
-  "library/section"],
-  function (panel, editor, inventories, library) {
+PhComposerUI.define("features/windows/section", ["panel", "snapshot", "features/windows/editor",
+  "features/windows/inventory", "library/section"],
+  function (panel, snapshot, editor, inventories, library) {
     "use strict";
     var pages = Object.create(null), current, leaving;
     Object.keys(inventories.definitions).forEach(function (kind, index) {
@@ -30,7 +30,11 @@ PhComposerUI.define("features/windows/section", ["panel", "features/windows/edit
       }
     });
     panel.workedOn("ph_composer.windows", "windows");
-    panel.section("windows", render, { pane: "windows", onNavigate: function (root, intent) {
+    panel.section("windows", render, { pane: "windows", renderWhenHidden: function (state) {
+      // Convert starts in the viewport and must reach its dialog even before this pane has mounted.
+      var review = snapshot.value(state, "ph_composer.windows.convert_dialog");
+      return Boolean(review && review.token);
+    }, onNavigate: function (root, intent) {
       if (root._view && intent.use) root._view.openUse(intent.use);
     } });
     return { render: render };

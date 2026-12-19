@@ -52,7 +52,7 @@ function (panel, snapshot, ui, shared, groups, schedules) {
     // The bar reads the selection first, so the open form takes the paths this state carries.
     this.bar.render(state, (snapshot.value(state, this.types) || {}).records || []);
     this.groupForm.refresh(state);
-    this.groups.render(state);
+    this.groups.render(state, shown);
     this.schedule.render(state, shown);
   };
   Pill.prototype.dispose = function () {

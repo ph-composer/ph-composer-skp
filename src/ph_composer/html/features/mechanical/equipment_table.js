@@ -363,7 +363,7 @@ function (panel, snapshot, ui, request, RecordForm, inventories, forms, choiceCe
     this.parts.some(function (part) { reason = part.guard(); return Boolean(reason); });
     return reason || this.inventory.guard();
   };
-  EquipmentTable.prototype.render = function (state) {
+  EquipmentTable.prototype.render = function (state, shown) {
     var self = this, payload = snapshot.value(state, this.spec.section);
     this.records = payload ? payload.records : [];
     this.loaded = Boolean(payload);
@@ -376,7 +376,8 @@ function (panel, snapshot, ui, request, RecordForm, inventories, forms, choiceCe
     this.parts.forEach(function (part) { part.refresh(state, self.records); });
     this.inventory.externalBusy = this.cells.busy() || this.parts.some(function (part) { return part.busy(); }) ||
       this.forms.some(function (form) { return form.busy(); });
-    this.inventory.render(state);
+    this.inventory.render(state, shown);
+    if (shown === false) return;
     // A repaint draws every row again; an open part follows the cell or action it was opened from.
     if (this.spec.repainted) this.spec.repainted();
     if (this.located && this.loaded) this.navigate(this.located);

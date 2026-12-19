@@ -88,46 +88,49 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
     return field === "sill_m" ? anchor + " up from the host Face's lowest extent." :
       anchor + " right from the host Face's leftmost extent as seen from outside.";
   };
-  Schedule.prototype.zone = function (unit) {
+  function faceKey(ref) { return JSON.stringify([ref.zone_path, ref.entity_path]); }
+  function areaKey(ref) { return JSON.stringify([ref.zone_id, ref.entity_id, ref.zone_path, ref.entity_path]); }
+  function faceNames(faces) {
+    var names = new Map(), counts = new Map();
+    faces.forEach(function (face) {
+      var type = (face.values || {}).face_type || "", key = JSON.stringify([face.reference.zone_path, type]);
+      var number = (counts.get(key) || 0) + 1;
+      counts.set(key, number);
+      names.set(faceKey(face.reference), (type ? faceWords.faceType(type) : "Face") + " " + number);
+    });
+    return names;
+  }
+  function zoneFor(zones, unit) {
     var path = unit.host ? unit.host.zone_path : unit.reference.entity_path;
-    return this.zones.filter(function (zone) {
-      var own = zone.reference.zone_path;
-      return own.length <= path.length && own.every(function (id, index) { return id === path[index]; });
-    }).sort(function (a, b) { return b.reference.zone_path.length - a.reference.zone_path.length; })[0];
-  };
-  Schedule.prototype.faceName = function (reference) {
-    var path = reference.zone_path.concat(reference.entity_path);
-    var found = this.faces.filter(function (face) { return JSON.stringify(face.reference.zone_path.concat(
-      face.reference.entity_path)) === JSON.stringify(path); })[0];
-    if (!found) return "Host Face";
-    var own = this.faces.filter(function (face) { return JSON.stringify(face.reference.zone_path) ===
-      JSON.stringify(reference.zone_path); });
-    return faceWords.faceName(found, own);
-  };
-  Schedule.prototype.netArea = function (unit) {
-    if (!unit.host) return "—";
-    var host = this.areas.filter(function (row) {
-      return row.reference.zone_id === unit.host.zone_id && row.reference.entity_id === unit.host.entity_id &&
-        JSON.stringify(row.reference.zone_path.concat(row.reference.entity_path)) ===
-          JSON.stringify(unit.host.zone_path.concat(unit.host.entity_path));
-    })[0];
+    for (var length = path.length; length >= 0; length -= 1) {
+      var found = zones.get(JSON.stringify(path.slice(0, length)));
+      if (found) return found;
+    }
+  }
+  function netArea(areas, unit) {
+    var host = unit.host && areas.get(areaKey(unit.host));
     return !host || host.net_opaque_area_m2 === null ? "—" :
       units.format(host.net_opaque_area_m2, fields.AREA_M2, units.profile(fields.AREA_M2), { showUnit: false });
   };
   Schedule.prototype.rows = function () {
     var self = this, ids = {}, types = this.owner.entries.map(function (entry) { return entry.record; })
       .sort(function (a, b) { return ui.compareText(a.name, b.name); });
+    var byType = new Map(), zones = new Map(), names = faceNames(this.faces), areas = new Map();
+    this.zones.forEach(function (zone) { zones.set(JSON.stringify(zone.reference.zone_path), zone); });
+    this.areas.forEach(function (row) { areas.set(areaKey(row.reference), row); });
     types.forEach(function (type) { ids[type.id] = true; });
     this.units.forEach(function (unit) { var id = unit.values.window_type_id;
+      if (!byType.has(id)) byType.set(id, []);
+      byType.get(id).push(unit);
       if (!ids[id]) { ids[id] = true; types.push({ id: id, name: "Unknown Type", unknown: true }); } });
     var rows = [];
     types.forEach(function (type) {
-      var units = self.units.filter(function (unit) { return unit.values.window_type_id === type.id; });
+      var units = byType.get(type.id) || [];
       var key = "type:" + type.id;
       rows.push({ key: key, depth: 0, tier: "Type", record: { name: type.name, type: type,
         count: self.enabled ? units.length : "—", audit: type.unknown ? "Window Type id: " + type.id : null } });
       units.forEach(function (unit, index) {
-        var zone = self.zone(unit);
+        var zone = zoneFor(zones, unit);
         rows.push({ key: JSON.stringify(unit.reference.entity_path), parent: key, depth: 2, tier: "Unit",
           // Numbered per Type, so the Type in the name keeps two Types' first Windows apart.
           record: { name: unit.name || type.name + " " + (index + 1), defaultName: type.name + " " + (index + 1),
@@ -136,10 +139,10 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
               unit.reference.entity_path.join(" / "),
             level: zone && zone.display && zone.display.level !== null && zone.display.level !== undefined ?
               zone.display.level : "—",
-            host: unit.host ? self.faceName(unit.host) : "Unhosted",
+            host: unit.host ? names.get(faceKey(unit.host)) || "Host Face" : "Unhosted",
             sill_m: unit.offsets ? unit.offsets.y_m : "—",
             offset_m: unit.offsets ? unit.offsets.x_m : "—",
-            net_area: self.netArea(unit),
+            net_area: netArea(areas, unit),
             state: (unit.findings || []).map(function (finding) {
               return STATES[finding.code] || "Needs review";
             }).join("; ") || "Matches Type" } });
@@ -206,6 +209,7 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
       "Geometry, glue and metadata stay." :
       "Choose a Type. Swap preserves the Window anchor and checks its full outline.";
     dialog.appendChild(ui.element("p", "", text));
+    var names = action === "rehost" && faceNames(this.faces);
     var choices = action === "swap_type" ? this.owner.entries.map(function (entry) {
       return { value: entry.record.id, label: entry.record.name };
     }) : action === "rehost" ? this.faces.filter(function (face) {
@@ -213,7 +217,7 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
       return JSON.stringify(path) === JSON.stringify(unit.reference.entity_path.slice(0, -1)) &&
         (face.values || {}).boundary_condition !== "Surface";
     }).map(function (face) { return { value: JSON.stringify(face.reference),
-      label: self.faceName(face.reference) }; }) : null;
+      label: names.get(faceKey(face.reference)) }; }) : null;
     var picker;
     if (choices) { picker = ui.element("select"); picker.setAttribute("aria-label", action === "rehost" ?
       "Replacement host Face" : "Replacement Window Type");
@@ -242,6 +246,12 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
     this.root.appendChild(dialog); dialog.openModal(); cancel.focus({ preventScroll: true });
   };
   Schedule.prototype.render = function (state) {
+    this.consume(state);
+    this.paint();
+  };
+  Schedule.prototype.consume = function (state) {
+    this.unsettled = true;
+    this.state = state;
     if (this.disposed) return;
     var value = snapshot.value(state, PREFIX + "units"); this.enabled = Boolean(value);
     this.units = value ? value.units : [];
@@ -267,8 +277,21 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
     ((snapshot.value(state, PREFIX + "units.selected") || {}).units || []).forEach(function (reference) {
       this.selected[JSON.stringify(reference.entity_path)] = true;
     }, this);
-    var rows = this.rows(); this.cellEdits.refresh(rows, state);
-    this.edits.consume(state); this.views.consume(state); this.paint(rows);
+    this.edits.consume(state); this.views.consume(state);
+    if (this.cellEdits.pending || this.cellEdits.queue.length) this.refreshRows();
+  };
+  Schedule.prototype.refreshRows = function () {
+    var inputs = [snapshot.value(this.state, PREFIX + "types") || this.owner.entries,
+      this.units, this.areas, this.zones, this.faces, JSON.stringify(units.profile(fields.AREA_M2))];
+    if (!this.inputs || inputs.some(function (input, index) { return input !== this.inputs[index]; }, this)) {
+      this.projected = this.rows();
+      this.inputs = inputs;
+    }
+    if (this.unsettled) {
+      this.unsettled = false;
+      this.cellEdits.refresh(this.projected, this.state);
+    }
+    return this.projected;
   };
   /* Opens the Type of each Window row SketchUp's selection has just reached, and notes the first to scroll to. */
   Schedule.prototype.follow = function (rows) {
@@ -287,9 +310,9 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
     this.scrollTo = null;
     if (row && row.node.scrollIntoView) row.node.scrollIntoView({ block: "nearest" });
   };
-  Schedule.prototype.paint = function (built) {
+  Schedule.prototype.paint = function () {
     if (this.disposed || !this.units) return;
-    var self = this, rows = built || this.rows();
+    var self = this, rows = this.refreshRows();
     this.summary.textContent = this.enabled ? this.units.length + " Window" + (this.units.length === 1 ? "" : "s") :
       "Window occurrences are unavailable.";
     this.follow(rows);

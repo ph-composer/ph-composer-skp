@@ -439,6 +439,7 @@ interface PanelSectionOptions {
   tier?: "tool" | "selection" | "record" | "ambient";
   order?: number;
   when?: (state: PanelState) => boolean | "hold";
+  renderWhenHidden?: (state: PanelState) => boolean;
   onNavigate?: (root: HTMLElement, intent: Record<string, any>) => void;
   withoutModel?: boolean;
 }

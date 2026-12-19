@@ -85,11 +85,12 @@ function (panel, request, snapshot, ui, tables, RecordForm, forms, choiceCell, s
       { onDone: function () { read.read(); } });
     panel.repaint();
   };
-  Groups.prototype.render = function (state) {
+  Groups.prototype.render = function (state, shown) {
     var self = this, spec = this.spec, outcome = this.links.consume(state);
     if (outcome && outcome.status === "refused") {
       panel.notify(snapshot.message(outcome, "The " + spec.label + " was not changed."), "warning");
     }
+    if (shown === false) return;
     var rows = this.read.groupRows || [];
     var choices = [{ value: "", label: "None" }].concat(linkRows(spec, state).map(function (linked) {
       return { value: linked.id, label: linked.values.name };
