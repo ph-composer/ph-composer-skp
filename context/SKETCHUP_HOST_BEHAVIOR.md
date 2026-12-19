@@ -423,3 +423,26 @@ through 2026) and matching the extension's cursor assets (`features/zones/faces/
 | --- | --- |
 | SketchUp accepts vector toolbar icons as PDF on macOS (`Sketchup.platform == :platform_osx`) and SVG on Windows. | `Commands.install_toolbar` assigns `icon_mac` (`.pdf`) on macOS and `icon_win` (`.svg`) on Windows to both `small_icon` and `large_icon`. Native macOS visual appearance and toggle persistence are verified in the Track 1 host sitting. |
 | `UI::Toolbar#get_last_state` returns `TB_NEVER_SHOWN` on first load and `TB_VISIBLE` / `TB_HIDDEN` thereafter. | `Commands.install_toolbar` calls `show` only on `TB_NEVER_SHOWN` and `restore` otherwise, preserving whether the user hid or showed the toolbar. |
+
+## CAD import
+
+On macOS, SketchUp 26.1.188, 2026-12-19, in a disposable Model through the development bridge.
+The options were `preserve_origin: true` and `merge_coplanar_faces`, `orient_faces`,
+`import_materials` and `show_summary` all false.
+
+- `DefinitionList#import` returned an unplaced definition without a dialog for a synthetic DXF
+  and a DWG exported by SketchUp. One Undo removed the DXF definition, its locked wrapper Group,
+  tag, tag folder and a sentinel attribute written before import. Aborting invalidated the new
+  definition for both formats. Use this route inside the action. With `Model#import` the inserted
+  instance and sentinel survived abort.
+- The DXF's 360 inches, 30 feet and 9144 mm each gave a 360-inch Edge. Unitless 360 gave
+  360 inches in this setup. The polyline and arc arrived as Edges, the block and solid hatch as
+  instances, with a Face inside the hatch. No Text arrived. The import added tags. A malformed
+  DXF raised `IOError`.
+- The definition exposes the input path through `path` and has no `path=`. Stage the bytes in
+  a private temporary directory before import to keep the source folder out of the Model and
+  importer side files out of the source directory.
+- The 100,000 parallel LINE stress fixture exceeded the bridge's 300 s reply timeout. A process
+  sample during the wait put the main thread in the native CAD importer adding geometry. Treat
+  this as a lower bound for this fixture, not an estimate for every large drawing. Show the
+  reading state before handing control to SketchUp.

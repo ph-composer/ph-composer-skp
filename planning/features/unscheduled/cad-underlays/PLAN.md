@@ -1,7 +1,7 @@
 # CAD underlays: build plan
 
 DATE: 2026-12-16
-STATUS: Scoped. No stage started
+STATUS: In progress. See [stage results](README.md#stages).
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#798](https://github.com/ph-composer/ph-composer-skp/issues/798)
 
@@ -10,7 +10,7 @@ ISSUE: [#798](https://github.com/ph-composer/ph-composer-skp/issues/798)
 SketchUp's [Ruby API](https://ruby.sketchup.com/Sketchup/Model.html#import-instance_method), its
 [importer options](https://ruby.sketchup.com/file.importer_options.html) and its
 [CAD help page](https://help.sketchup.com/en/sketchup/importing-and-exporting-cad-files), read on 2026-12-16; the
-[measured host behaviour](../../../../context/SKETCHUP_HOST_BEHAVIOR.md); and the code. Nothing was run in SketchUp.
+[measured host behaviour](../../../../context/SKETCHUP_HOST_BEHAVIOR.md); and the code. The table records the original assumptions. See [CU-S1 results](README.md#importer-measurement).
 
 | Fact | Source | Status here |
 | --- | --- | --- |
