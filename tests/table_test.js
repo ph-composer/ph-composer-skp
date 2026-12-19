@@ -197,3 +197,35 @@ test("column alignment uses mounted cell references in paint order and updates a
   assert.ok(!table.headers.value.classList.contains("is-end"));
   assert.ok(table.rows.r0.cells.value.classList.contains("is-start"));
 });
+
+test("scroll reads header positions before changing any clipping classes", function () {
+  var harness = createTableHarness(), root = harness.root, rows = [makeRow("r1", "Wall")];
+  harness.table.table(root, rows, { rows: rows, columns: [["name", "Name"], ["type", "Type"]],
+    value: function (row) { return row.record.name; } });
+  root.classList.add("is-overflowing");
+  var steps = [];
+  ["name", "type"].forEach(function (field) {
+    var header = root._table.headers[field];
+    header._label.getBoundingClientRect = function () { steps.push("read"); return { left: -10 }; };
+    var toggle = header.classList.toggle;
+    header.classList.toggle = function () { steps.push("write"); return toggle.apply(this, arguments); };
+  });
+  root.dispatchEvent({ type: "scroll" });
+  assert.deepStrictEqual(steps, ["read", "read", "write", "write"]);
+});
+
+test("scroll measures validation messages only inside its scroller and document scroll updates all", function () {
+  var harness = createTableHarness(), root = harness.root, doc = root.parentNode.ownerDocument;
+  function error(parent) {
+    var cell = doc.createElement("td"), message = doc.createElement("span");
+    cell.className = "has-cell-error"; message.className = "cell-error";
+    cell.appendChild(message); parent.appendChild(cell);
+    return message;
+  }
+  var inside = error(root), outside = error(doc.body);
+  doc.dispatchEvent({ type: "scroll", target: root });
+  assert.ok(inside.style.top);
+  assert.strictEqual(outside.style.top, undefined);
+  doc.dispatchEvent({ type: "scroll", target: doc });
+  assert.ok(outside.style.top);
+});

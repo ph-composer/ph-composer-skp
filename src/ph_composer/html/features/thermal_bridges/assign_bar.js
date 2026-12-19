@@ -126,7 +126,7 @@ PhComposerUI.define("features/thermal_bridges/assign_bar", ["request", "snapshot
   AssignBar.prototype.busy = function () { return this.requests.busy(); };
   /* `types` are the Thermal Bridge Type rows the Types table shows. A refusal reaches the user through the
      panel's own notice for action results, so the bar only settles its request. */
-  AssignBar.prototype.render = function (state, types) {
+  AssignBar.prototype.render = function (state, types, shown) {
     if (this.disposed) return;
     var section = snapshot.section(state, shared.SELECTED), value = snapshot.value(state, shared.SELECTED);
     this.requests.consume(state);
@@ -134,9 +134,6 @@ PhComposerUI.define("features/thermal_bridges/assign_bar", ["request", "snapshot
     this.unavailable = value ? null : snapshot.message(section || {}, "The selected Edges cannot be read.");
     this.rows = value ? value.edges : [];
     this.writable = this.rows.filter(assignable);
-    this.types = types.slice().sort(function (a, b) {
-      return ui.compareText(a.values.name, b.values.name) || ui.compareText(a.id, b.id);
-    });
     var writable = this.writable;
     function common(field, fallback) {
       var held = writable.map(function (row) { return (row.values || {})[field]; });
@@ -156,6 +153,11 @@ PhComposerUI.define("features/thermal_bridges/assign_bar", ["request", "snapshot
       this.chosen = tool.thermal_bridge_type_id || "";
       if (!this.editingQuantity) this.quantity.value = String(tool.quantity);
     }
+    // Keep selection and tool defaults current while the Schedule is shown. Defer sorting and painting.
+    if (shown === false) return;
+    this.types = types.slice().sort(function (a, b) {
+      return ui.compareText(a.values.name, b.values.name) || ui.compareText(a.id, b.id);
+    });
     // Rebuilt only when the catalog changes, so a repaint never closes an open list.
     var catalog = JSON.stringify(this.types.map(function (type) { return [type.id, type.values.name]; }));
     if (catalog !== this.catalog) {

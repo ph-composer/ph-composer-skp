@@ -154,7 +154,7 @@ PhComposerUI.define("table", ["dom", "icons", "overlay", "view_controls"],
   function markClippedHeaders(cache) {
     var root = cache.root, overflowing = root.classList.contains("is-overflowing");
     var covered = overflowing ? root.getBoundingClientRect().left : 0;
-    cache.columns.forEach(function (column) {
+    var clipping = cache.columns.map(function (column) {
       var th = cache.headers[column[0]], clipped = false;
       if (overflowing && !th.hidden) {
         var left = window.getComputedStyle(th).getPropertyValue("left");
@@ -162,7 +162,11 @@ PhComposerUI.define("table", ["dom", "icons", "overlay", "view_controls"],
         if (held) covered = Math.max(covered, th.getBoundingClientRect().right);
         else if (th._label) clipped = th._label.getBoundingClientRect().left < covered - 0.5;
       }
-      th.classList.toggle("is-clipped", clipped);
+      return clipped;
+    });
+    // Changing a label's class can invalidate the next measurement.
+    cache.columns.forEach(function (column, index) {
+      cache.headers[column[0]].classList.toggle("is-clipped", clipping[index]);
     });
   }
   /** @param {PanelTableCache} cache */

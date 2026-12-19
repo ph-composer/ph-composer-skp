@@ -137,6 +137,8 @@ check({ name: "outline_map", output }, async ({ newPage, step }) => {
     map.frame({ south: 24, west: -126, north: 52, east: -66 });
     const painted = await frame();
     const svg = map.svg, box = svg.getBoundingClientRect();
+    const markers = Array.from(map.pointLayer.children);
+    const beforePan = markers[0].getAttribute("transform");
     const pointer = (type, x, y) => svg.dispatchEvent(new PointerEvent(type, { clientX: box.left + x,
       clientY: box.top + y, pointerId: 9, isPrimary: true, button: 0, buttons: 1, bubbles: true }));
     const frames = { pan: [], zoom: [] }, work = { pan: [], zoom: [] };
@@ -161,10 +163,12 @@ check({ name: "outline_map", output }, async ({ newPage, step }) => {
       frames.zoom.push(now - last);
       last = now;
     }
+    const retained = markers.filter((node, i) => map.pointLayer.children[i] === node).length;
+    const moved = markers[0].getAttribute("transform") !== beforePan;
     const summary = list => { const sorted = list.slice().sort((a, b) => a - b);
       return { mean: list.reduce((a, b) => a + b, 0) / list.length, p95: sorted[Math.floor(sorted.length * 0.95)],
         max: sorted[sorted.length - 1] }; };
-    return { markers: points.length, warmFirstPaintMs: painted - start, panFrameMs: summary(frames.pan),
+    return { markers: points.length, retained, moved, warmFirstPaintMs: painted - start, panFrameMs: summary(frames.pan),
       zoomFrameMs: summary(frames.zoom), panScriptMs: summary(work.pan), zoomScriptMs: summary(work.zoom),
       userAgent: navigator.userAgent };
   });
@@ -172,5 +176,7 @@ check({ name: "outline_map", output }, async ({ newPage, step }) => {
   fs.writeFileSync(path.join(output, "map-timing.json"), JSON.stringify(timing, null, 2));
   console.log(`map timing: ${JSON.stringify(timing)}`);
   assert.equal(timing.markers, 1000);
+  assert.equal(timing.retained, timing.markers);
+  assert.ok(timing.moved);
   await example.screenshot({ path: path.join(output, "example-1000.png") });
 });

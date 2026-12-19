@@ -699,13 +699,18 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
     state.gradeSplit.open(zones, (state.zoneRecords || []).length);
   }
 
-  /* The reducer preserves UI and unchanged section identities on a delta. A replacement, local
-     repaint or request result needs the full paint, as does a view opening or settling a draft. */
+  /* A delta preserves the UI object. An action result replaces that object but keeps the
+     sections. Local repaints, replacements and drafts still need the full paint. */
   function retainRows(previous, state, own) {
-    if (!previous || previous.own !== own || !previous.idle) return false;
+    // The user can change units in another tab while this view is off screen.
+    if (!previous || previous.own !== own || !previous.idle || previous.profile !== preferences.peek()) return false;
     var from = previous.snapshot;
-    return from.ui === state.ui && Number.isSafeInteger(from.presentation_sequence) &&
-      from.presentation_sequence + 1 === state.presentation_sequence &&
+    var delta = from.ui === state.ui && Number.isSafeInteger(from.presentation_sequence) &&
+      from.presentation_sequence + 1 === state.presentation_sequence;
+    var result = own.view.retainOnActionResult === true && from.sections === state.sections &&
+      from.ui.activeTab === state.ui.activeTab && state.ui.actionResult &&
+      from.ui.actionResult !== state.ui.actionResult;
+    return (delta || result) &&
       snapshot.keepsValue(from, state, "ph_composer.zones.overview") &&
       snapshot.keepsValue(from, state, "ph_composer.zones.options") &&
       call(own, "retainRows", [from, state], false);
@@ -799,7 +804,7 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
     screenState.controls.filter.placeholder = own.view.placeholder || "Zone";
     paintTable(own, rows, screenState, profile, retain);
     paintFindings(root, zones.findings || []);
-    screenState.painted = { snapshot: state, own: own, idle: cellsIdle(screenState) };
+    screenState.painted = { snapshot: state, own: own, idle: cellsIdle(screenState), profile: preferences.peek() };
   }
 
   /* What belongs to no Zone row, such as a Zone made into a component, collects below the table with its way

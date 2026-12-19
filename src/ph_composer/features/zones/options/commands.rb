@@ -18,16 +18,16 @@ module PhComposer
           kind = KINDS.fetch(collection)
           rows = Options.records(request.engine, kind.id)
           page, cursor = Pages.slice(request, "#{PREFIX}.list", rows, :key => ->(row) { row.fetch("id") })
-          inventory = Inventory.rows(request.scope)
-          { "options" => page.map { |row| detail(request, collection, row.fetch("id"), inventory) },
+          usage = Usage.new(Inventory.rows(request.scope), collection)
+          { "options" => page.map { |row| detail(request, collection, row.fetch("id"), usage) },
             "next_cursor" => cursor, "total" => rows.length }
         end
 
-        def detail(request, collection, id, inventory = Inventory.rows(request.scope))
+        def detail(request, collection, id, usage = Usage.new(Inventory.rows(request.scope), collection))
           kind = KINDS.fetch(collection)
           record = request.engine.find(kind.id, id)
           request.engine.view(kind.id, record).slice("id", "schema_version", "values", "user_data", "extension_data")
-                 .merge("usage" => Options.usage(inventory, collection, id))
+                 .merge("usage" => usage[id])
         end
 
         def create(request, proposal, collection, values, user_data = nil)

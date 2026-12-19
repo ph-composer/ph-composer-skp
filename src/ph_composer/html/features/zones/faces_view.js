@@ -788,7 +788,8 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     hiddenColumns: { ground_depth_mm: true },
     // Sized so the whole table shows at the panel's usual width with the Zone columns beside them.
     widths: { face_type: 126, boundary_condition: 110, area_m2: 104, assembly_id: 156 },
-    create: create, dispose: dispose, draftReason: draftReason, consume: consume, retainRows: retainRows,
+    create: create, dispose: dispose, draftReason: draftReason, consume: consume,
+    retainRows: retainRows, retainOnActionResult: true,
     zoneRecord: zoneRecord,
     children: children, initiallyOpen: initiallyOpen, columns: columns, zoneMarker: zoneMarker, value: value,
     segmentSums: segmentSums,

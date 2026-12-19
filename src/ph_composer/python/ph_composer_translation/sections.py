@@ -103,6 +103,7 @@ class Inputs:
     def __init__(self, declared: tuple[Requirement[Any], ...], objects: Mapping[str, Mapping[str, object]]) -> None:
         self._declared = declared
         self._objects = objects
+        self._groups: dict[tuple[Requirement[Any], Callable[..., str]], dict[str, list[Any]]] = {}
 
     def get(self, requirement: Requirement[ObjectT], object_id: str) -> ObjectT:
         if requirement not in self._declared:
@@ -117,6 +118,19 @@ class Inputs:
         if requirement not in self._declared:
             raise LookupError(f"{requirement.section} is not a declared requirement of this section")
         return tuple(self.get(requirement, key) for key in sorted(self._objects.get(requirement.section, {})))
+
+    def group(
+        self, requirement: Requirement[ObjectT], key: Callable[[ObjectT], str], value: str
+    ) -> tuple[ObjectT, ...]:
+        """Objects with a shared key, in durable-id order. Reuse a stable key function across records.
+        Inputs lives for one section pass, so mutable translated objects never carry into the next export."""
+        index = (requirement, key)
+        if index not in self._groups:
+            groups: dict[str, list[ObjectT]] = {}
+            for item in self.all(requirement):
+                groups.setdefault(key(item), []).append(item)
+            self._groups[index] = groups
+        return tuple(self._groups[index].get(value, ()))
 
 
 class Section(ABC, Generic[RecordT, ObjectT]):

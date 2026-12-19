@@ -149,9 +149,16 @@ PhComposerUI.define("features/zones/assembly_assignment", ["panel", "snapshot", 
     td._assemblyFace = face;
     return true;
   }
+  var usageIndexes = new WeakMap();
   function usage(state, id) {
-    var rows = (snapshot.value(state, PREFIX + ".faces") || {}).assembly_usage || [];
-    return rows.filter(function (row) { return row.assembly_id === id; })[0] ||
+    var rows = (snapshot.value(state, PREFIX + ".faces") || {}).assembly_usage;
+    var index = rows && usageIndexes.get(rows);
+    if (rows && !index) {
+      index = new Map();
+      rows.forEach(function (row) { index.set(row.assembly_id, row); });
+      usageIndexes.set(rows, index);
+    }
+    return (index && index.get(id)) ||
       { face_count: 0, gross_area_m2: 0, faces: [] };
   }
   /* The Faces an Assembly is on, called what the Faces view calls them: a long list names its first and counts the
