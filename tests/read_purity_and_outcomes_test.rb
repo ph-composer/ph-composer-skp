@@ -21,25 +21,6 @@ class ReadPurityAndOutcomesTest < PhComposerTestCase
   }.freeze
   # Params no declaration accepts: an unknown key, and a value that is not an object.
   INVALID_PARAMS = [{ "unexpected" => [] }, []].freeze
-  # Built-in reads whose refusal message carries the mutation suffix the contract keeps off reads, because
-  # their handlers write it into the message. Remove each entry when its handler is fixed.
-  READ_SUFFIX_ALLOWLIST = [
-    "preview ph_composer.climate.climate.clear climate.not_found",
-    "preview ph_composer.climate.climate.replace_station climate.not_found",
-    "preview ph_composer.climate.climate.restore_original climate.not_found",
-    "preview ph_composer.climate.climate.save_values climate.not_found",
-    "preview ph_composer.climate.site.apply_to_sketchup climate.site_not_set",
-    "preview ph_composer.spaces.create space.context_required",
-    "preview ph_composer.spaces.create space.nothing_to_create",
-    "preview ph_composer.spaces.draw target.not_found",
-    "preview ph_composer.zones.options.manage target.changed",
-    "preview ph_composer.zones.options.merge target.not_found",
-    "preview ph_composer.zones.options.remove target.not_found",
-    "preview ph_composer.zones.options.update target.not_found",
-    "query ph_composer.climate.site.apply_to_sketchup_preview climate.site_not_set",
-    "query ph_composer.zones.faces.selection selection.invalid",
-    "query ph_composer.zones.selection selection.invalid"
-  ].freeze
 
   def setup
     super
@@ -123,7 +104,6 @@ class ReadPurityAndOutcomesTest < PhComposerTestCase
 
   def test_every_public_read_answers_an_allowed_pair_and_never_fails
     outcomes = Hash.new(0)
-    suffixed = []
     each_host_state do |state|
       each_public_read do |kind, name, params|
         outcome = read(kind, name, params)
@@ -133,14 +113,9 @@ class ReadPurityAndOutcomesTest < PhComposerTestCase
         assert_equal "none", outcome.fetch("effect"), label
         refute_equal "failed", outcome.fetch("status"), "#{label} failed: #{outcome['detail'].inspect}"
         outcomes[[kind, outcome.fetch("status")]] += 1
-        next unless outcome.fetch("message").include?(NOTHING_WRITTEN)
-
-        suffixed << "#{kind} #{name} #{outcome.fetch('code')}"
+        refute_includes outcome.fetch("message"), NOTHING_WRITTEN, label
       end
     end
-    suffixed.uniq!
-    assert_empty suffixed - READ_SUFFIX_ALLOWLIST, "a refused read does not say Nothing was written"
-    assert_empty READ_SUFFIX_ALLOWLIST - suffixed, "remove fixed reads from READ_SUFFIX_ALLOWLIST"
     # Both kinds reached handlers that completed, not only admission refusals.
     assert_operator outcomes[[:query, "completed"]], :>, 0
     assert_operator outcomes[[:preview, "completed"]], :>, 0
@@ -150,7 +125,7 @@ class ReadPurityAndOutcomesTest < PhComposerTestCase
 
   def test_a_coded_refusal_keeps_its_code_and_the_suffix_only_on_a_mutation
     context = install_probe
-    %w[coded library].each do |failure|
+    %w[coded library said].each do |failure|
       read = API.query(:context => context, :name => "test.outcome.read", :params => { "fail" => failure })
       preview = API.preview(:context => context, :name => "test.outcome.change", :params => { "fail" => failure })
       change = change(context, "fail" => failure)
@@ -162,14 +137,6 @@ class ReadPurityAndOutcomesTest < PhComposerTestCase
       assert_equal ["refused", "test.refused", "none", "Refused. #{NOTHING_WRITTEN}"],
                    change.values_at("status", "code", "effect", "message"), failure
     end
-  end
-
-  def test_a_refused_mutation_that_already_says_so_says_it_once
-    context = install_probe
-    said = change(context, "fail" => "said")
-
-    assert_equal "Refused. #{NOTHING_WRITTEN}", said.fetch("message")
-    assert_equal 1, said.fetch("message").scan(NOTHING_WRITTEN).length
   end
 
   def test_a_plain_user_error_is_a_validation_refusal

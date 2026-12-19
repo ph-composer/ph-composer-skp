@@ -98,6 +98,8 @@ States: `Requested` · `Scoped` · `In progress` · `Blocked` · `In review` ·
 [Deterministic repository checks](archive/ci-900.md) merged on 2026-12-18 in
 [PR #902](https://github.com/ph-composer/ph-composer-skp/pull/902) (`9ae41ba9`), closing
 [#900](https://github.com/ph-composer/ph-composer-skp/issues/900).
+The [refusal wording follow-up](archive/ci-900.md#follow-up) removes all 15 exceptions.
+The dispatch sweep checks every query and action preview for the mutation-only sentence.
 
 The [December pre-alpha security review](archive/security-review-2026-12/README.md) is complete.
 GitHub shows all eight implementation issues closed. The archive records merge and verification

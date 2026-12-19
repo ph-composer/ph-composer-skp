@@ -241,7 +241,8 @@ Fields are nested and named; a handler's value never merges into the envelope.
 | `pending` | A retry of a request that is still running | `none` |
 | `cancelled` | The user or caller cancelled before anything was written | `none` |
 
-A refused mutation's message ends with "Nothing was written."; a refused read does not. A verified
+A refused mutation's message ends with "Nothing was written." exactly once. Queries and action
+previews omit that sentence even when they share a handler with a mutation. A verified
 rollback says that no changes were retained. `effect: unknown` means an abort ran but the
 unchanged-data check failed or could not run, so the message cannot confirm that nothing changed.
 
