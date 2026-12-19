@@ -35,7 +35,8 @@ Stage 4 measured two Faces once each and one walk each for Piping, Ducting and T
 Bridges on a cold snapshot after Undo. The warm snapshot repeated none of that work.
 An unused Material rename ran zero Assembly thermal previews. Changing conductivity
 recomputed just the Assembly using that Material. One Face inventory serves the table
-and Assembly usage, bringing the full snapshot to 66 sections. A Pump rename sent one
+and active Assembly usage. Discovery retains 67 names. The usage section carries
+file-wide Assembly counts, areas and references without a second full Face inventory. A Pump rename sent one
 record and reconstructed the full snapshot. Schedule creation read occupancy and room
 geometry once each. The hidden Equipment Set settled a device query without painting
 its grid. Native SketchUp acceptance remains untested.
