@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 176
+    MINOR = 177
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1036,7 +1036,11 @@ module PhComposer
                     "NorthAngle) to SketchUp's ShadowInfo and GeoReference in one self-restoring Undo step." },
       { "minor" => 176, "date" => "2026-12-18",
         "change" => "ph_composer.zones.faces.geometry is new: Face geometry, classification, Zone volumes " \
-                    "and Assembly usage without reading Assembly or Material catalogs." }
+                    "and Assembly usage without reading Assembly or Material catalogs." },
+      { "minor" => 177, "date" => "2026-12-18",
+        "change" => "ph_composer.zones.draw and ph_composer.spaces.draw are new: draw up to 100 Zone prisms " \
+                    "or Space floors from simple 2D plan outlines in one Undo step, all or none, creating " \
+                    "the first Building Version when zones.draw runs on an unversioned Model." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

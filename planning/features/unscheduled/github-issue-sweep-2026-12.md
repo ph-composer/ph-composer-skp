@@ -61,7 +61,7 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 | A13 | [#793](https://github.com/ph-composer/ph-composer-skp/issues/793) | Place many Windows in one step; move a placed one | P2 | [PR #830](https://github.com/ph-composer/ph-composer-skp/pull/830): `units.place` takes a list of up to 100 placements and the new `units.move` up to 100 moves, each all or none in one Undo step, a refusal naming every refused row; a moved Window keeps its instance, id, name, Type and metadata. 100 placements offline: 2.40 s as 100 calls, 0.20 s as one. Waits for a SketchUp check. Editing sill and offset in the Schedule is [#829](https://github.com/ph-composer/ph-composer-skp/issues/829), P3 |
 | A14 | [#775](https://github.com/ph-composer/ph-composer-skp/issues/775) | Pipe runs named after their Piping group | P3 | [PR #813](https://github.com/ph-composer/ph-composer-skp/pull/813): a run is named after its Piping group, its role and a number, as "Unit A Trunk 1", in the Schedule, the findings, HBJSON, METr and WUFI-Passive; identifiers are unchanged. A typed name for a twig's tap is [#812](https://github.com/ph-composer/ph-composer-skp/issues/812), P3 |
 | A15 | [#799](https://github.com/ph-composer/ph-composer-skp/issues/799) | Small fixes, except the `stale` pairs if they do not reproduce | P3 | Merged 2026-12-16, [PR #825](https://github.com/ph-composer/ph-composer-skp/pull/825): an Assembly can be **Interior**, with an indoor film on both sides; `space.offset_from_zone` allows a wall's thickness; **Add Folder** asks for the dataset name first. #787 fixed the `stale` pairs. Split out: SketchUp's own location and True North ([#824](https://github.com/ph-composer/ph-composer-skp/issues/824), P3, implemented in [PR #890](https://github.com/ph-composer/ph-composer-skp/pull/890), SketchUp 26.1.188 + Codex CU verified, [evidence](../../native-acceptance/evidence/issue-824-sketchup-site-sync.md)) and device names, which PHX drops ([PHX#234](https://github.com/PH-Tools/PHX/issues/234)) |
-| A16 | [#794](https://github.com/ph-composer/ph-composer-skp/issues/794) | Zone or Space floor from an outline through the API | P3 | Not started |
+| A16 | [#794](https://github.com/ph-composer/ph-composer-skp/issues/794) | Zone or Space floor from an outline through the API | P3 | In progress (branch `feat/draw-zones-spaces-from-outline`, API 1.177) |
 
 ## Group B: needs a change in honeybee-ph or PHX first
 
@@ -222,6 +222,10 @@ ships the published formulas and typed limits, and takes location values from th
 | #856 | The Undo gap the issue also named is its own issue, [#857](https://github.com/ph-composer/ph-composer-skp/issues/857) | `Closes #856` would otherwise close it unfixed |
 | #856 | The comments, the API change note and the guide line were cut down to pass `make rbz`; the installed-size ceiling is [#858](https://github.com/ph-composer/ph-composer-skp/issues/858) | `main` installs about 2 KB under 30,000,000 bytes, and the first gate stopped at 30,000,468 |
 | #860 | `grade.select_ground` counts unresolved Ground walls in `unresolved` (API 1.174) apart from `not_selected`, instead of refusing the whole selection | Keeps healthy Ground walls selected, consistent with `faces.select`, while giving the dialog the right cause to name |
+| #794 | Separate actions `ph_composer.zones.draw` and `ph_composer.spaces.draw` (API 1.177), batch limit 100 matching `units.place`, no panel control | Keeps `zones.make` and `spaces.create` schemas focused; 100 created or refused rows fit `Pages::REPLY_BYTES` when `affected` lists one row per Zone or Space |
+| #794 | Outlines are simple 2D polygons in metres (convex or concave, CW or CCW, optional closing point, no holes), built via explicit `Entities#add_face` with world-normal orientation | Avoids `Face#pushpull` (which crashes SketchUp in a second Model, `SKETCHUP_HOST_BEHAVIOR.md`) and avoids SketchUp's `Z == 0` downward normal on basement roofs |
+| #794 | `spaces.draw` defaults `base_height_m` from the hosting Zone's `Floor` Faces (falling back to lowest envelope Face if unclassified; refusing if empty or unhosted with no height), defaults `height_m` from `Spaces::Settings.default_height_m`, and updates `last_height_m` when `height_m` is explicit (last wins) | Matches existing Space authoring defaults while allowing stacked mezzanines and unhosted Spaces |
+| #794 | `zones.draw` creates the first Building Version (`"Building"`) on an unversioned Model and migrates `:version`-home records; `spaces.draw` uses the active Building Version when versioned or the Model root otherwise | Matches `zones.make` first-version behavior without forcing a Building Version for standalone Spaces |
 | all | PRs merge on offline checks while the screen is locked; their SketchUp rows are owed to one sitting | The lid was closed at 09:43 on 2026-12-16, and a locked screen loads no extension |
 | all | Reviews run without the script's Claude verification pass | The `claude` CLI login expired and only Ed can renew it; each finding is checked against the code by the stage instead |
 
@@ -233,6 +237,19 @@ ships the published formulas and typed limits, and takes location values from th
   right METr keys. A WUFI XML that PHX wrote, converted to METr, would then switch to METr's own PV calculator.
 
 ## Host rows owed
+
+- #794, bridge only (API 1.177), in a new unsaved file with SketchUp showing it:
+  1. Call `ph_composer.zones.draw` with a basement (`-3..0`) and an upper concave L-shaped Zone (`0..3`) with an
+     open Group on the Model; verify the edit context closes, both Zones sit inside the first Building Version
+     `"Building"`, all normals point outward (basement roof `+Z` at `Z = 0`!), every created Group/Face/Edge is
+     Untagged, `Group#manifold?` is true, and one Undo restores the empty unversioned file.
+  2. Call `ph_composer.zones.solve_adjacency` on the two stacked Zones; verify the shared horizontal Face splits
+     cleanly into a `current` Surface pair with zero findings.
+  3. Call `ph_composer.spaces.draw` with two adjacent edge-sharing Spaces plus a concave L-shaped Space (omitting
+     `base_height_m` on one hosted in a Zone); verify each Space is its own Group with `+Z` floor normal, locked
+     Volume, Untagged geometry, and one Undo removes all three.
+  4. Record elapsed time in SketchUp for drawing 27 Zones in one `zones.draw` call and 30 Spaces in one
+     `spaces.draw` call, and check `~/Library/Logs/DiagnosticReports/` for no new SketchUp report. Close without saving.
 
 - #781, on a synthetic model with two Building Segments, one residential and one non-residential:
   1. In the first Segment's settings, **Phius certification**, type the four space conditioning limits and a source energy
@@ -557,8 +574,7 @@ were read from the exported file; no file has been loaded in METr.
 Ed asked the run to finish the phase in hand and stop at the next good break point. It stopped on `main` at
 `b4842327`, after #861 (import time grows with the row count, #855) and #862 (installed-size ceiling, #858).
 
-- **Not started:** A16 [#794](https://github.com/ph-composer/ph-composer-skp/issues/794),
-  [#804](https://github.com/ph-composer/ph-composer-skp/issues/804), C8 [#796](https://github.com/ph-composer/ph-composer-skp/issues/796)
+- **Not started:** [#804](https://github.com/ph-composer/ph-composer-skp/issues/804), C8 [#796](https://github.com/ph-composer/ph-composer-skp/issues/796)
   (window comfort), C9 [#798](https://github.com/ph-composer/ph-composer-skp/issues/798) (CAD underlays), the marker half of
   [#797](https://github.com/ph-composer/ph-composer-skp/issues/797). Group D (#766, #767, #768) still waits on outside answers;
   C3 (#786) is research and a prototype only.
