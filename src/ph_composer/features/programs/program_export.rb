@@ -192,10 +192,8 @@ module PhComposer
 
       # The Model's stored defaults (Settings.stored), from the snapshot.
       def stored_settings(reader)
-        store = Settings::SERVICE.store
-        text = reader.snapshot.model_dictionaries.fetch(store.dictionary, {})[store.key]
-        Settings::SERVICE.validate!(Settings::SERVICE.effective(text.nil? ? nil : JSON.parse(text)))
-      rescue JSON::ParserError, CodedError
+        Settings::SERVICE.read_snapshot(reader.snapshot)
+      rescue CodedError
         raise PhComposer::Export::Blocked.new("record.unreadable", "The Programs settings cannot be read, so the " \
                                                                    "Model cannot be exported. Nothing was written.")
       end

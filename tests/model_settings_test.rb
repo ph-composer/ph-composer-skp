@@ -105,6 +105,24 @@ class ModelSettingsTest < PhComposerTestCase
     refute_includes error.message, "Nothing was written."
   end
 
+  def test_read_snapshot_refuses_non_text_invalid_json_and_invalid_values_as_unreadable
+    snapshot = -> { PhComposer::Export::GeometrySnapshot.capture(@model, :revision => 0) }
+    defaults = @settings.read_snapshot(snapshot.call)
+    defaults["lower"] = 99
+    assert_equal DEFAULTS, @settings.read_snapshot(snapshot.call)
+
+    @settings.store.write(@model, DEFAULTS.reject { |key, _| key == "upper" }.merge("lower" => 12.0))
+    assert_equal DEFAULTS.merge("lower" => 12.0), @settings.read_snapshot(snapshot.call)
+
+    store = @settings.store
+    [42, false, "{not json", "[1, 2]", JSON.generate(DEFAULTS.merge("lower" => 30))].each do |raw|
+      @model.set_attribute(store.dictionary, store.key, raw)
+      error = assert_raises(PhComposer::CodedError, raw.inspect) { @settings.read_snapshot(snapshot.call) }
+      assert_equal "record.unreadable", error.code, raw.inspect
+      refute_includes error.message, "Nothing was written.", raw.inspect
+    end
+  end
+
   def test_write_undo_redo_and_per_model_values_preserve_absent_storage
     after = DEFAULTS.merge("enabled" => false)
     assert_equal "committed", update(after).fetch("effect")

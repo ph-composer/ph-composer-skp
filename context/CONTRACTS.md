@@ -554,6 +554,8 @@ proposal step for settings stored on the Model. Reads do not persist defaults. A
 the complete authored preimage, including absence, and writes the validated merged values in the
 same Model operation as its other changes. Undo restores the original dictionary state. Validation
 receives effective values; the authored baseline remains distinct from inherited defaults.
+`read_snapshot` reads the same dictionary from a detached export snapshot under the same non-text,
+JSON and validation rules as `read`.
 
 A feature declares its settings fields and validation, labels, affected references and step name.
 Reference targets and retarget operations remain with the feature. Zones retains its existing

@@ -205,6 +205,20 @@ class ClimateExportTest < PhComposerTestCase
     assert_equal [["record.unreadable", true]], preflight.map { |row| row.values_at("code", "blocks_export") }
   end
 
+  def test_a_non_text_settings_attribute_blocks_the_export_and_its_preflight
+    [
+      [PhComposer::Climate::Settings::SITE, 42],
+      [PhComposer::Climate::Settings::DESIGN_TEMPERATURES, false],
+      [PhComposer::Climate::Settings::TRUE_NORTH, 42]
+    ].each do |settings, raw|
+      store = settings.store
+      @model.set_attribute(store.dictionary, store.key, raw)
+      assert_equal "record.unreadable", assert_raises(PhComposer::Export::Blocked) { extract }.code
+      assert_equal [["record.unreadable", true]], preflight.map { |row| row.values_at("code", "blocks_export") }
+      @model.attribute_dictionary(store.dictionary)&.delete_key(store.key)
+    end
+  end
+
   def test_true_north_exports_from_the_snapshot_even_without_a_location_and_guards_invalid_data
     settings = PhComposer::Climate::Settings::TRUE_NORTH
     update = invoke("site.true_north.update", "true_north_deg" => 25, "expected_true_north_deg" => 0)

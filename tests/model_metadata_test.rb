@@ -171,4 +171,15 @@ class ModelMetadataTest < PhComposerTestCase
     result = API.query(:context => @context, :name => DETAIL, :params => {})
     assert_equal %w[refused record.unreadable], result.values_at("status", "code"), result.inspect
   end
+
+  def test_a_non_text_model_metadata_attribute_blocks_the_export_and_its_preflight
+    store = PhComposer::ModelMetadata::SETTINGS.store
+    section = PhComposer::ModelMetadata::SECTION
+    [42, false].each do |raw|
+      @model.set_attribute(store.dictionary, store.key, raw)
+      assert_equal "record.unreadable", assert_raises(PhComposer::Export::Blocked) { extract(section) }.code
+      assert_equal [["record.unreadable", "Model", true]],
+                   preflight.fetch("findings").map { |row| row.values_at("code", "object_id", "blocks_export") }
+    end
+  end
 end

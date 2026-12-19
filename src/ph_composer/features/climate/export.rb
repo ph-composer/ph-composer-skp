@@ -77,9 +77,8 @@ module PhComposer
       end
 
       def snapshot_settings(snapshot, settings)
-        text = snapshot.model_dictionaries.fetch(settings.store.dictionary, {})[settings.store.key]
-        settings.validate!(settings.effective(text.nil? ? nil : JSON.parse(text)))
-      rescue JSON::ParserError, CodedError
+        settings.read_snapshot(snapshot)
+      rescue CodedError
         raise PhComposer::Export::Blocked.new("record.unreadable", "#{settings.label} settings cannot be read, so " \
                                                                    "the Model cannot be exported. Nothing was " \
                                                                    "written.")
