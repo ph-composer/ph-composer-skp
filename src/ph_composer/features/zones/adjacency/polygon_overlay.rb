@@ -188,8 +188,8 @@ module PhComposer
       end
 
       # The corner rule every full-outline comparison uses, on flat points.
-      def corners(loop)
-        FaceGeometry.outline_corners(loop.map { |x, y| [x, y, 0.0] }).map { |x, y, _z| [x, y] }
+      def corners(loop, &precision)
+        FaceGeometry.outline_corners(loop.map { |x, y| [x, y, 0.0] }, &precision).map { |x, y, _z| [x, y] }
       end
 
       # Each hole goes to the smallest outline round it. A hole may touch that outline at a corner but

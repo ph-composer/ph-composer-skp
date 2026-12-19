@@ -23,6 +23,7 @@ module PhComposer
       # tolerance.
       MINIMUM_AREA_M2 = 0.01
       MINIMUM_WIDTH_M = 0.01
+      CLIP_ROUNDOFF_M = 1.0e-12
       # Overlay uses roundoff only. Applying the point tolerance to corners would change
       # cut geometry and could erase a local projection into the other Face.
       ROUNDOFF_M = FaceGeometry::COLLINEAR_TOLERANCE_M
@@ -112,24 +113,26 @@ module PhComposer
           value = axis.map(&:abs).max.to_f
           4 * (value.next_float - value)
         end
-        # Keep genuine bends smaller than overlay roundoff, while dropping straight
-        # subdivisions that differ only by capture precision after a rotation.
-        precision = lambda do |span|
-          across = cross3(normal, span)
-          length = Vector3.length(across)
-          length.zero? ? 0.0 : [dot3(errors, across.map(&:abs)) / length, ROUNDOFF_M].min
-        end
-        a, b = [left, right].map do |face|
-          face.loops_m.map { |loop| project(FaceGeometry.outline_corners(loop, &precision), basis) }
-        end
         _, u, v = basis
-        extent = (a + b).flatten.map(&:abs).max
-        radius = tolerance + (4 * Float::EPSILON * extent)
-        corner_error = Math.hypot(dot3(errors, u.map(&:abs)), dot3(errors, v.map(&:abs)))
-        ContactDepth.shallow?(a, b, radius, radius + corner_error) do |dx, dy|
+        roundoff = lambda do |dx, dy|
           direction = u.zip(v).map { |x, y| ((x * dx) + (y * dy)).abs }
           dot3(errors, direction)
         end
+
+        # Discard out-of-plane noise before checking straight runs. Each outline
+        # can spend only half the uncertainty across the span on simplification.
+        projected = [left, right].map { |face| face.loops_m.map { |loop| project(loop, basis) } }
+        extent = projected.flatten.map(&:abs).max
+        local_error = [4 * Float::EPSILON * extent, 2 * CLIP_ROUNDOFF_M].max
+        precision = lambda do |(dx, dy, _)|
+          length = Math.hypot(dx, dy)
+          across = length.zero? ? 0.0 : roundoff.call(-dy / length, dx / length)
+          [(local_error + across) / 2, ROUNDOFF_M].min
+        end
+        a, b = projected.map { |shape| shape.map { |loop| PolygonOverlay.corners(loop, &precision) } }
+        radius = tolerance + local_error
+        corner_error = Math.hypot(dot3(errors, u.map(&:abs)), dot3(errors, v.map(&:abs)))
+        ContactDepth.shallow?(a, b, radius, radius + corner_error, &roundoff)
       end
 
       def clipped(subject, clip, basis)
@@ -456,7 +459,7 @@ module PhComposer
       end
 
       def same_point?(left, right)
-        distance(left, right) < 1.0e-12
+        distance(left, right) < CLIP_ROUNDOFF_M
       end
 
       def dedupe(polygon)

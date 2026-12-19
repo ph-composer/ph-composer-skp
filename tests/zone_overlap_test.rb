@@ -107,11 +107,15 @@ class ZoneOverlapTest < PhComposerTestCase
       sizes << [left.first.size, right.first.size]
       original.call(left, right, *limits, &roundoff)
     end
+    vertical = lambda do |plan|
+      capture(plan.map { |x, z| [1_000 + (0.6 * x), 0.8 * x, z] }, [0.8, -0.6, 0])
+    end
     depth.stub(:shallow?, measure) do
       assert_equal :none, between(flat(subdivided), flat(neighbour)).kind
       assert_equal :none, between(flat(rotate_plan(subdivided)), flat(rotate_plan(neighbour))).kind
+      assert_equal :none, between(vertical.call(subdivided), vertical.call(neighbour)).kind
     end
-    assert_equal [[6, 4], [6, 4]], sizes
+    assert_equal [[6, 4], [6, 4], [6, 4]], sizes
   end
 
   def test_a_local_peak_counts_even_when_the_rest_of_the_strip_is_shallow
@@ -151,9 +155,9 @@ class ZoneOverlapTest < PhComposerTestCase
   end
 
   def test_bends_smaller_than_overlay_roundoff_can_together_exceed_point_tolerance
-    [0, 2_000_000.0].each do |y|
-      left = box(-4, y, 0, y + 3).insert(2, [0.9e-9, y + 1.5])
-      right = box(-0.0000254, y, 4, y + 3) + [[-0.0000254009, y + 1.5]]
+    [[0, 0], [0, 2_000_000.0], [1_500_000.0, 0]].each do |x, y|
+      left = box(x - 4, y, x, y + 3).insert(2, [x + 0.9e-9, y + 1.5])
+      right = box(x - 0.0000254, y, x + 4, y + 3) + [[x - 0.0000254009, y + 1.5]]
       assert_contact true, left, right
     end
   end
