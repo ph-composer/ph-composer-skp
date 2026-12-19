@@ -143,7 +143,8 @@ function (panel, snapshot, ui, systems, heatPumps) {
       });
     } else panel.notify("The clipboard refused the rows; copy them from the tables.", "warning");
   };
-  Blended.prototype.render = function (state) {
+  Blended.prototype.render = function (state, shown) {
+    if (shown === false) return;
     var value = snapshot.value(state, SECTION);
     this.blends = value ? value.segments : [];
     var signature = JSON.stringify(value || null);

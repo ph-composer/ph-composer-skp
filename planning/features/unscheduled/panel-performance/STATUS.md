@@ -7,7 +7,7 @@ ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/898
 
 | Stage | Scope and acceptance | State |
 | --- | --- | --- |
-| 1 | H1, H7. Skip hidden Windows Schedule and Mechanical tables. Paint visible inventory once per message. | Implemented on branch. 86 focused JS tests passed. Windows, Mechanical, Piping and Ducting preview checks passed. |
+| 1 | H1, H7. Skip hidden Windows Schedule and Mechanical tables. Paint visible inventory once per message. | Implemented on branch. 88 focused JS tests passed. Windows, Mechanical, Piping and Ducting preview checks passed. |
 | 2 | H2, H4. No Face measurements on Attached Zone edits or unrelated Space label scans. | Planned |
 | 3 | H3, H5, H6. Scope equipment, product, settings and no-effect invalidation. | Planned |
 | 4 | M1–M6. Share projections and splice stable record rows. | Planned |

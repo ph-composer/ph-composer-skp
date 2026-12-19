@@ -90,6 +90,16 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
   };
   function faceKey(ref) { return JSON.stringify([ref.zone_path, ref.entity_path]); }
   function areaKey(ref) { return JSON.stringify([ref.zone_id, ref.entity_id, ref.zone_path, ref.entity_path]); }
+  function faceNames(faces) {
+    var names = new Map(), counts = new Map();
+    faces.forEach(function (face) {
+      var type = (face.values || {}).face_type || "", key = JSON.stringify([face.reference.zone_path, type]);
+      var number = (counts.get(key) || 0) + 1;
+      counts.set(key, number);
+      names.set(faceKey(face.reference), (type ? faceWords.faceType(type) : "Face") + " " + number);
+    });
+    return names;
+  }
   function zoneFor(zones, unit) {
     var path = unit.host ? unit.host.zone_path : unit.reference.entity_path;
     for (var length = path.length; length >= 0; length -= 1) {
@@ -105,14 +115,8 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
   Schedule.prototype.rows = function () {
     var self = this, ids = {}, types = this.owner.entries.map(function (entry) { return entry.record; })
       .sort(function (a, b) { return ui.compareText(a.name, b.name); });
-    var byType = new Map(), zones = new Map(), names = new Map(), counts = new Map(), areas = new Map();
+    var byType = new Map(), zones = new Map(), names = faceNames(this.faces), areas = new Map();
     this.zones.forEach(function (zone) { zones.set(JSON.stringify(zone.reference.zone_path), zone); });
-    this.faces.forEach(function (face) {
-      var type = (face.values || {}).face_type || "", key = JSON.stringify([face.reference.zone_path, type]);
-      var number = (counts.get(key) || 0) + 1;
-      counts.set(key, number);
-      names.set(faceKey(face.reference), (type ? faceWords.faceType(type) : "Face") + " " + number);
-    });
     this.areas.forEach(function (row) { areas.set(areaKey(row.reference), row); });
     types.forEach(function (type) { ids[type.id] = true; });
     this.units.forEach(function (unit) { var id = unit.values.window_type_id;
@@ -205,6 +209,7 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
       "Geometry, glue and metadata stay." :
       "Choose a Type. Swap preserves the Window anchor and checks its full outline.";
     dialog.appendChild(ui.element("p", "", text));
+    var names = action === "rehost" && faceNames(this.faces);
     var choices = action === "swap_type" ? this.owner.entries.map(function (entry) {
       return { value: entry.record.id, label: entry.record.name };
     }) : action === "rehost" ? this.faces.filter(function (face) {
@@ -212,7 +217,7 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
       return JSON.stringify(path) === JSON.stringify(unit.reference.entity_path.slice(0, -1)) &&
         (face.values || {}).boundary_condition !== "Surface";
     }).map(function (face) { return { value: JSON.stringify(face.reference),
-      label: self.faceName(face.reference) }; }) : null;
+      label: names.get(faceKey(face.reference)) }; }) : null;
     var picker;
     if (choices) { picker = ui.element("select"); picker.setAttribute("aria-label", action === "rehost" ?
       "Replacement host Face" : "Replacement Window Type");

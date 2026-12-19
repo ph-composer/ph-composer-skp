@@ -227,3 +227,15 @@ test("Assembly Editor sidebar ignores uses/use_count-only row splice with nested
   assert.strictEqual(replaceCalls, 1, "visible Material color change must rebuild Assembly sidebar");
   editor.dispose();
 });
+
+test("Blended result defers its first DOM update until shown", function () {
+  var env = buildEnv(), name = "features/mechanical/heat_pump_blended";
+  var modules = source.start(env.context, [name]);
+  var view = new modules[name].Blended(env.doc.createElement("div"));
+  var state = { sections: {}, ui: {} };
+  view.render(state, false);
+  assert.strictEqual(view.body.children.length, 0);
+  view.render(state, true);
+  assert.strictEqual(view.body.children.length, 1);
+  view.dispose();
+});
