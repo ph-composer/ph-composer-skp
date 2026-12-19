@@ -24,7 +24,7 @@ Ed authorizes thoughtful disagreement with his suggested solutions. Recommendati
 accepted decisions merely because they appear in this packet.
 
 The [UI polish skill](../../../.agents/skills/ph-composer-ui-polish/SKILL.md), its linked
-patterns and the [UI baseline](../../ui-baseline/README.md) govern the work. Source remains
+patterns and the [UI baseline](../ui-baseline.md) govern the work. Source remains
 behavioral authority. Shared kit changes must be reflected in the skill and the private Design
 System once accepted and merged. Screenshots remain outside tracked files.
 

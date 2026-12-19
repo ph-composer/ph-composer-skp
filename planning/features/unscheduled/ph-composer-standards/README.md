@@ -3,7 +3,7 @@
 DATE: 2026-11-14
 STATUS: Scoped (2026-11-15). Spec in [PRD.md](PRD.md); stages below. Creating the repository needs Ed's go; S3 waits on Phase 4a P4a-07.
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft; open one when Ed authorizes S1)
+ISSUE: [#914](https://github.com/ph-composer/ph-composer-skp/issues/914)
 
 A public repository, `ph-composer/ph-composer-standards`, holding every library file PH-Composer
 users may start from: generic starter records and data sets taken from standards, with the
@@ -17,7 +17,7 @@ review (Q4a-19, Q4a-20). Programs, Window Types, Assemblies and later Mechanical
 one rule: content arrives as a library file or a remote Connection and is copied into the SKP as
 editable records; only behaviour, such as Phase 4a's residential default, stays in the extension.
 It also finishes D2-9, which put `starter-library/` here only "until a project site exists". It is
-not speculative extraction in the sense of the [migration plan](../github-organization-migration.md):
+not speculative extraction in the sense of the [migration plan](../../../archive/github-organization-migration.md):
 its files have consumers today and Phase 4a adds more.
 
 ## What changes in ph-composer-skp (S2)

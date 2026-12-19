@@ -67,7 +67,7 @@ interactions were usable. JavaScript paint was observed rather than timed. Rebui
 snapshot on every pointer move is too expensive for hover-to-highlight; keep that feature
 deferred until a cheaper path is measured. It is now its own [packet](../../features/unscheduled/legend-hover-highlight/README.md). The existing Overview pane arrangement is retained;
 Ed's pending arrangement ruling was not inferred from this verification work and remains open in
-[the UI baseline](../../ui-baseline/README.md) (Overview's pane order row).
+[the UI baseline](../ui-baseline.md) (Overview's pane order row).
 
 ### Acceptance boundary
 

@@ -25,7 +25,7 @@ unit of review is the consultant's task, not the tab.
    [completeness](phases/phase-08-completeness.md).
 
 The rubric is `.agents/skills/ph-composer-ui-polish/SKILL.md`. The predecessor rulings are in
-[`../../ui-baseline/README.md`](../../ui-baseline/README.md); where a finding here
+[`../ui-baseline.md`](../ui-baseline.md); where a finding here
 challenges one of them it says so and waits for Ed.
 
 ## Method

@@ -33,7 +33,7 @@ Docs: `context/CONTRACTS.md` ("Mechanical equipment": the balance, By ventilator
 `context/EXTENSIBILITY.md` ("Colour-by modes": a mode over Zones reads `zones.occurrences`), `context/AGENT_INTERFACE.md`,
 `context/UBIQUITOUS_LANGUAGE.md` (Airflow balance, Balance by ventilator, Mechanical tab, Serves, Tag),
 `docs/AGENT_GUIDE.md` and the shipped guide, `docs/PRODUCT.md` ("Add Ventilators and choose the Zones they serve"),
-`docs/API_REFERENCE.md` (`make fixtures`), the [UI baseline](../../../ui-baseline/README.md), and the UI polish
+`docs/API_REFERENCE.md` (`make fixtures`), the [UI baseline](../../ui-baseline.md), and the UI polish
 reference's patterns. API 1.90 with one `API::CHANGES` row.
 
 ## Departures and choices
@@ -103,9 +103,9 @@ and `preview_checks.cjs` ("PASS: preview on the real panel: 4 viewports ..."). T
 place, the pill, the balance cells, an in-place edit with its expected value, 0.76 W/cfm under IP, the picker's
 refusal and Replace and assign, a clear, By ventilator on and off from the Serves header, the optional values, the
 Columns menu, create, duplicate and delete, and no sideways scroll with the picker inside the pane at 1280 × 800,
-420 × 732 and 360 × 520. Screenshots: [the table](p4-05/ventilators-1280x800.png),
-[under IP](p4-05/ventilators-ip.png), [the refused picker](p4-05/zone-picker-refused.png),
-[the picker at 360 × 520](p4-05/zone-picker-360x520.png), [the optional values](p4-05/optional-values.png).
+420 × 732 and 360 × 520. Screenshots (removed after archival): `p4-05/ventilators-1280x800.png`,
+`p4-05/ventilators-ip.png`, `p4-05/zone-picker-refused.png`,
+`p4-05/zone-picker-360x520.png`, `p4-05/optional-values.png`.
 
 ## Review
 

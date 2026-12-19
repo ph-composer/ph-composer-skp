@@ -14,7 +14,7 @@ Psi-Install Types subtabs of Library. No placed unit, so the Schedule subtab and
 Behavior owner: [window-types PRD](../../window-types/PRD.md). The interaction contract is the
 predecessor's `../ph-navigator-sketchup/planning/archive/window-types/UI_UX_SPEC.md`:
 requirements WUX01 to WUX11, WUX13 to WUX16 and WUX18 port, WUX12 drops, WUX17 waits for P2-13.
-Screen rulings: [ui-baseline](../../../ui-baseline/README.md) sections 4 and 6. Load the UI
+Screen rulings: [ui-baseline](../../ui-baseline.md) sections 4 and 6. Load the UI
 polish skill first.
 
 Predecessor paths are relative to `../ph-navigator-sketchup/src/ph_navigator_sketchup/` at

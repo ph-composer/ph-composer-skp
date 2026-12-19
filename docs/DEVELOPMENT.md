@@ -125,8 +125,8 @@ make ci && git commit -s
 After adding, renaming or re-declaring a panel module, run `make panel-manifest`. After editing
 shipped `html/` or `python/` files, run `make runtime-manifest` before `make ci`. The
 [technical architecture](../context/TECH_STACK.md#pyodide-and-export-boundary) explains the
-pinned runtime. `make runtime-browser-check` runs its browser probe. The browser check and
-`make phase-one-proof` exercise the pinned HBJSON translation outside SketchUp.
+pinned runtime. `make runtime-browser-check` runs its browser probe. The browser check exercises
+the pinned HBJSON translation outside SketchUp.
 
 ## Build, install and reload
 

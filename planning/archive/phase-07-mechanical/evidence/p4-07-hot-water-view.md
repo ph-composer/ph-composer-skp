@@ -29,7 +29,7 @@ API 1.92 with one `API::CHANGES` row. Docs: `context/CONTRACTS.md` ("Mechanical 
 Locate, the equipment tables), `context/AGENT_INTERFACE.md`, `context/UBIQUITOUS_LANGUAGE.md` (Mechanical tab,
 Heater and Tank Type, Tank slot as Export slot, Recirculation, Piping calculation method), `docs/AGENT_GUIDE.md` and
 the shipped guide, `docs/PRODUCT.md` ("Add hot water systems, heaters and tanks"), `docs/API_REFERENCE.md`
-(`make fixtures`), the [UI baseline](../../../ui-baseline/README.md), the UI polish reference's patterns, and the
+(`make fixtures`), the [UI baseline](../../ui-baseline.md), the UI polish reference's patterns, and the
 units packet's Q3 row. Runtime manifest refreshed.
 
 ## Departures and choices
@@ -80,9 +80,9 @@ water slot, By hot water system on and off from the Systems Serves header, no cl
 reading 85 (percent), an inactive efficiency cell read only, a Heater's Type change through the dialog (the old value
 nulled after), 450 L as 118.9 gal under IP, a Role change moving a Tank to the solar slot, New Tank with its System,
 and no sideways scroll on each table at 1280 x 800, 420 x 732 and 360 x 520. Screenshots:
-[Systems](p4-07/hot-water-systems.png), [Systems at 420 x 732](p4-07/hot-water-systems-420x732.png),
-[Heaters](p4-07/hot-water-heaters.png), [the Type change](p4-07/heater-type-change.png),
-[Tanks under IP](p4-07/hot-water-tanks-ip.png), [Tanks at 360 x 520](p4-07/hot-water-tanks-360x520.png).
+Screenshots (removed after archival): `p4-07/hot-water-systems.png`, `p4-07/hot-water-systems-420x732.png`,
+`p4-07/hot-water-heaters.png`, `p4-07/heater-type-change.png`,
+`p4-07/hot-water-tanks-ip.png`, `p4-07/hot-water-tanks-360x520.png`.
 
 Design System re-sync: not run, bundle unchanged. `git diff --stat origin/main...HEAD` over the six bundled
 stylesheets (`base`, `overlay`, `shell`, `table`, `zones`, `library`) is empty; the kit changes (`ReplacementForm`'s `allowClear` as a function, the `Inventory`'s `readOnly`
