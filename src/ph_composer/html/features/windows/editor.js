@@ -336,7 +336,8 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     this.header.root.classList.toggle("phc-context-heading", this.surface === "builder" && Boolean(record));
     this.emptyPrompt.hidden = Boolean(record) || !this.enabled;
     this.paintPending();
-    this.placement.paint(); this.schedule.paint();
+    this.placement.paint();
+    if (!this.scheduleSurface.hidden && this.state.ui.activeTab === "windows") this.schedule.paint();
     this.installButton.disabled = this.installButton.disabled || !snapshot.value(this.state, shared.PREFIX +
       "settings");
     Object.assign(this.page, { active: this.active, order: this.order, groups: this.groups,
@@ -428,7 +429,7 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     }
     if (!this.record()) this.active = this.entries.length ? this.entries[0].record.id : null;
     this.requests.consume(state); this.installEditor.render(state); this.placement.render(state);
-    this.schedule.render(state); this.convertReview.consume(state); this.paint();
+    this.schedule.consume(state); this.convertReview.consume(state); this.paint();
   };
   /* After Convert: the Types tab on the first Type it made or used, whose products are the next step. */
   View.prototype.showConverted = function (id) { this.tabs.select("builder"); this.active = id; this.selected = []; };

@@ -187,7 +187,7 @@ function (request, snapshot, ui, tables, viewControls, RecordEdits, Grid, units,
     if (this.busy()) return "Wait for the Model operation to finish.";
     return this.dirty() ? "Finish or cancel the cell draft before changing sections or hiding rows." : null;
   };
-  Inventory.prototype.render = function (state) {
+  Inventory.prototype.render = function (state, shown) {
     if (this.disposed) return;
     var self = this, config = this.config, payload = snapshot.value(state, config.section);
     this.records = payload ? payload.records : [];
@@ -205,6 +205,15 @@ function (request, snapshot, ui, tables, viewControls, RecordEdits, Grid, units,
     var outcome = this.requests.consume(state);
     if (outcome && outcome.status !== "completed") config.notice(snapshot.message(outcome,
       "The action was not applied."));
+    // Results still settle off screen. Only a pending edit needs its current record there.
+    if (shown === false) {
+      if (this.edits.pending || this.edits.queue.length) {
+        this.edits.refresh(this.records.map(function (record) {
+          return { key: record.id, record: record, tier: config.label, depth: 0, parent: null };
+        }), state);
+      }
+      return;
+    }
     var columns = config.columns.map(function (entry) {
       var descriptor = (config.quantities || {})[entry[0]];
       return [entry[0], descriptor ? units.header(entry[1], descriptor, preferences.current()) : entry[1]];

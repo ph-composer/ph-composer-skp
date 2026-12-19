@@ -1398,3 +1398,15 @@ test("a mounted inactive pane skips a fresh delta and the active pane's result",
     outcome: { status: "completed", revision: 6 } });
   assert.strictEqual(paints, 1);
 });
+
+test("an unopened pane can receive a viewport command without rendering for unrelated snapshots", function () {
+  var p = page(), seen = [];
+  p.panel.section("test.viewport", function (_root, state) { seen.push(state.revision); },
+    { pane: "windows", renderWhenHidden: function (state) { return state.revision === 6; } });
+  p.receive("panel.snapshot", snapshot("session-a", 5, { presentation_sequence: 1 }));
+  p.receive("panel.delta", { session: "session-a", revision: 6, presentation_sequence: 2, base_sequence: 1,
+    edit_path: [], authoritative: true, sections: {} });
+  p.receive("panel.delta", { session: "session-a", revision: 7, presentation_sequence: 3, base_sequence: 2,
+    edit_path: [], authoritative: true, sections: {} });
+  assert.deepStrictEqual(seen, [6]);
+});

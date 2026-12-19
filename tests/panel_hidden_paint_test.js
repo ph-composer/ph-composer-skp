@@ -58,7 +58,7 @@ test("Windows Library adapter categories reference churn triggers list rebuild (
   sidebar.dispose();
 });
 
-test("Mechanical parent section dispatches delta to hidden EquipmentTable (ratchet for #898)", function () {
+test("Mechanical paints only the visible equipment table on delta and result", function () {
   var env = buildEnv();
   var modules = source.start(env.context, [
     "features/mechanical/section", "features/mechanical/systems",
@@ -87,13 +87,17 @@ test("Mechanical parent section dispatches delta to hidden EquipmentTable (ratch
   var initialPaints = paints;
   paints = 0;
   section.render(root, state, function () {});
-  // Ratchet (#898): both Pumps and Fans paint even though only one is shown.
-  // Tighten to === 1 when EquipmentTable honors its `shown` parameter.
-  assert.strictEqual(initialPaints, 2, "initial Mechanical render baseline (1 visible + 1 hidden)");
-  assert.strictEqual(paints, 2, "Mechanical delta render baseline (tighten to 1 for #898)");
+  assert.strictEqual(initialPaints, 1);
+  assert.strictEqual(paints, 1);
+  state.ui.actionResult = { status: "completed", request_id: "other" };
+  section.render(root, state, function () {});
+  assert.strictEqual(paints, 2);
+  state.ui.activeTab = "windows";
+  section.render(root, state, function () {});
+  assert.strictEqual(paints, 2, "no table while Mechanical is hidden");
 });
 
-test("Windows Editor rebuilds hidden Schedule twice on Builder render (ratchet for #898)", function () {
+test("Windows projects Schedule only on demand and reuses rows across selection and result", function () {
   var env = buildEnv();
   var modules = source.start(env.context, [
     "features/windows/editor", "features/windows/schedule", "table", "unit_preferences"
@@ -125,9 +129,27 @@ test("Windows Editor rebuilds hidden Schedule twice on Builder render (ratchet f
   var WinView = modules["features/windows/editor"].View;
   var view = new WinView(root, "s", function () {}, {});
   view.render(state);
-  // Ratchet (#898): tighten both to 0 when Builder skips hidden Schedule projection/paint.
-  assert.strictEqual(rowBuilds, 2, "hidden Schedule row builds baseline (tighten to 0 for #898)");
-  assert.strictEqual(paints, 2, "hidden Schedule table paints baseline (tighten to 0 for #898)");
+  assert.strictEqual(rowBuilds, 0);
+  assert.strictEqual(paints, 0);
+  view.tabs.select("schedule");
+  assert.strictEqual(rowBuilds, 1);
+  assert.strictEqual(paints, 1);
+  state.sections["ph_composer.windows.units.selected"].value = { units: [{ entity_path: [101] }] };
+  view.render(state);
+  assert.strictEqual(paints, 2);
+  state.ui.actionResult = { status: "completed", request_id: "other" };
+  view.render(state);
+  assert.strictEqual(paints, 3);
+  assert.strictEqual(rowBuilds, 1);
+  state.ui.activeTab = "mechanical";
+  state.sections["ph_composer.windows.units"].value = { units: [] };
+  view.render(state);
+  assert.strictEqual(rowBuilds, 1);
+  assert.strictEqual(paints, 3);
+  state.ui.activeTab = "windows";
+  view.render(state);
+  assert.strictEqual(rowBuilds, 2);
+  assert.strictEqual(paints, 4);
   view.dispose();
 });
 
