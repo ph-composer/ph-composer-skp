@@ -59,6 +59,7 @@ function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, Mat
     }, busy: function () { return self.busy() || Boolean(self.guard()); },
       create: { label: "+ New Material", run: function () { self.newMaterial.open(); } },
       adapter: { title: "Material Library", localLabel: "Materials in this file", wireKind: "materials",
+        localSection: MATERIALS,
         name: materialName, read: function (state) {
         var payload = snapshot.value(state, MATERIALS);
         return payload ? payload.records : [];

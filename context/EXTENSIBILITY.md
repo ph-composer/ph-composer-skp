@@ -257,7 +257,8 @@ The other two seams add to a screen another module owns:
 - `library.registerSurface(spec)`, exported by `html/library/section.js`, adds a record inventory
   to the Library pane. The spec is `{ id, label, order, recordKind, createLabel, build }`;
   `build(root, state, send)` returns the surface's view with `records`, `guard()`,
-  `render(state)` and `dispose()`. A `recordKind` makes the surface's selected rows exportable
+  `render(state, shown)` and `dispose()`. Consume pending results on every render. Pass `shown` to
+  the inventory and defer sidebar painting while hidden. A `recordKind` makes selected rows exportable
   through the view's `inventory`, which is an `html/inventory.js` `Inventory`; a `createLabel` puts
   a "+ New" button in the pane heading that calls the view's `create()` and is enabled by its
   `canCreate()`. The pane throws when a view lacks a member its spec needs. Surfaces appear by
@@ -273,6 +274,11 @@ The other two seams add to a screen another module owns:
   definition table in a few lines. Shared inventory mechanics are in the kit:
   `html/inventory.js` (the table, view controls, cell and range edits) and `html/inventory_forms.js`
   (the color picker and Delete with a replacement).
+
+  A sidebar adapter may set `localSection` when one complete inventory supplies every local
+  input to `library.in_file`, as for Materials and Window products. The store can reuse a
+  completed page across revisions while those records and the provider generation stay unchanged.
+  Leave it unset for kinds with dependencies, such as Programs. Cursors remain revision-bound.
 
 `ui.contributeTable(tableId, contribution)` registers columns and row actions without retaining a
 snapshot. The owner calls `ui.composeTable(tableId, options, state, send)` for each paint.

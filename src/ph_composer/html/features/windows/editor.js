@@ -15,6 +15,9 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     this.cards = {}; this.order = this.page.order || []; this.groups = this.page.groups || {};
     this.groupNames = this.page.groupNames || [""]; this.manual = Boolean(this.page.manual);
     this.active = this.page.active; this.collapsed = this.page.collapsed; this.entries = [];
+    this.rawById = new Map();
+    this.entryById = new Map();
+    this.products = Object.create(null);
     root.replaceChildren(); root.classList.add("window-workspace");
     // The panel owns the one floating notice; a refused or failed request is already shown there by the panel.
     this.notice = { show: function (text, options) { panel.notify(text, options && options.tone); },
@@ -46,8 +49,7 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     this.convertReview = new ConvertReview(this);
   }
   View.prototype.rawRecord = function (id) {
-    return shared.records(this.state, "types").filter(function (row) { return row.id === (id || this.active); },
-      this)[0];
+    return this.rawById.get(id || this.active);
   };
   View.prototype.authored = function (record) {
     var raw = this.rawRecord(record.id);
@@ -55,12 +57,16 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     return clone(record._authored || raw.values);
   };
   View.prototype.record = function () {
-    var entry = this.entries.filter(function (row) { return row.record.id === this.active; }, this)[0];
+    var entry = this.entryById.get(this.active);
     return entry && entry.record;
   };
   View.prototype.product = function (kind, id) {
-    var row = shared.records(this.state, kind).filter(function (record) { return record.id === id; })[0];
-    return row && shared.flat(row);
+    var rows = shared.records(this.state, kind), index = this.products[kind];
+    if (!index || index.rows !== rows) {
+      index = this.products[kind] = { rows: rows, byId: new Map() };
+      rows.forEach(function (row) { index.byId.set(row.id, shared.flat(row)); });
+    }
+    return index.byId.get(id);
   };
   View.prototype.length = function (value) { return shared.format(value, WINDOW_DIMENSION); };
   View.prototype.guard = function () {
@@ -356,7 +362,7 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     if (!this.viewSide.children.length) VIEW_SIDES.forEach(function (side) {
       self.viewSide.appendChild(ui.option(side.id, side.label)); });
     this.viewSide.value = this.interior ? "interior" : "exterior";
-    var entry = this.entries.filter(function (row) { return row.record.id === self.active; })[0];
+    var entry = this.entryById.get(this.active);
     this.paintMetric(this.uwMetric, entry.calculation.uw_w_m2k, "Complete dimensions and products to calculate Uw.");
     this.paintMetric(this.installedMetric, entry.calculation.u_effective_w_m2k,
       "Complete perimeter installations to calculate installed Uw.");
@@ -377,9 +383,23 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     this.pick.setAttribute("aria-pressed", String(Boolean(this.picking || this.source)));
     this.drawing.classList.toggle("is-picking", Boolean(this.picking));
     this.drawing.classList.toggle("is-pasting", Boolean(this.source));
-    var signature = JSON.stringify([record, this.selected, this.source, this.zoom, this.interior,
-      shared.windowsState(this.state), units.profile(WINDOW_DIMENSION)]);
-    if (signature !== this.drawingSignature) { this.drawingSignature = signature; this.canvas.render(record); }
+    // Frame sight lines are the only product input to the canvas. Cards read the other values below.
+    var widths = record.elements.map(function (cell) {
+      return cell.kind !== "empty" && shared.sides.map(function (side) {
+        var frame = self.product("frames", cell.frames[side]);
+        return frame && frame.width_m;
+      });
+    });
+    var signature = JSON.stringify([this.selected, this.source, this.zoom, this.interior, widths,
+      units.profile(WINDOW_DIMENSION)]);
+    var typeSignature = record === this.drawingRecord ? this.drawingType :
+      JSON.stringify([record.id, record._authored]);
+    this.drawingRecord = record;
+    if (typeSignature !== this.drawingType || signature !== this.drawingSignature) {
+      this.drawingType = typeSignature;
+      this.drawingSignature = signature;
+      this.canvas.render(record);
+    }
     Object.keys(this.cards).forEach(function (id) { if (ids.indexOf(id) < 0) {
       var node = self.cards[id].root; if (node.parentNode) node.parentNode.removeChild(node);
       delete self.cards[id];
@@ -401,21 +421,32 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     this.paintAudit();
     if (this.renameAfter === record.id) { this.renameAfter = null; this.renameInline(); }
   };
-  View.prototype.render = function (state) {
-    if (this.disposed) return;
-    this.state = state; this.enabled = Boolean(snapshot.value(state, shared.PREFIX + "types"));
-    this.entries = shared.records(state, "types").map(function (raw) {
-      return { record: Object.assign(shared.flat(raw), { _authored: clone(raw.values) }),
+  View.prototype.projectTypes = function (rows) {
+    if (this.typeRows === rows) return;
+    var previous = this.entryById, previousRows = this.rawById;
+    this.typeRows = rows;
+    this.rawById = new Map();
+    this.entryById = new Map();
+    this.entries = rows.map(function (raw) {
+      this.rawById.set(raw.id, raw);
+      // Snapshot splices retain unchanged rows. Drafts detach their baseline when the edit opens.
+      var entry = previousRows.get(raw.id) === raw ? previous.get(raw.id) : {
+        record: Object.assign(shared.flat(raw), { _authored: raw.values }),
         calculation: (raw.display || {}).thermal || { elements: [], findings: [] },
         // Everything the Model says is unfinished about this Type, its elements included. A Frame whose operation
         // differs from its element's is advice, not a gap: Export does not block on it.
         findings: (raw.findings || ((raw.display || {}).thermal || {}).findings || []).filter(function (finding) {
           return finding.code !== "window_type.frame_operation_mismatch";
         }) };
-    });
-    if (this.renameTarget && !this.entries.some(function (entry) {
-      return entry.record.id === this.renameTarget;
-    }, this)) { this.requests.reset(); this.cancelRename(); }
+      this.entryById.set(raw.id, entry);
+      return entry;
+    }, this);
+  };
+  View.prototype.render = function (state) {
+    if (this.disposed) return;
+    this.state = state; this.enabled = Boolean(snapshot.value(state, shared.PREFIX + "types"));
+    this.projectTypes(shared.records(state, "types"));
+    if (this.renameTarget && !this.entryById.has(this.renameTarget)) { this.requests.reset(); this.cancelRename(); }
     if (this.formDraft) {
       var target = this.rawRecord(this.formDraft.target.type_id);
       if (!target || this.formDraft.target.element_id && !target.values.elements.some(function (cell) {

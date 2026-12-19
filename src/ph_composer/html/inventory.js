@@ -219,7 +219,12 @@ function (request, snapshot, ui, tables, viewControls, RecordEdits, Grid, units,
       return [entry[0], descriptor ? units.header(entry[1], descriptor, preferences.current()) : entry[1]];
     });
     this.controls.setFields(columns);
-    if (this.dirty()) this.controls.collapsed = Object.create(null);
+    var drafts = new Set();
+    Object.keys(this.edits.cells).forEach(function (key) {
+      var cell = self.edits.cells[key];
+      if (cell.status !== "clean") drafts.add(cell.row.record.id);
+    });
+    if (drafts.size) this.controls.collapsed = Object.create(null);
     var projected = this.controls.project(this.records, { value: config.value,
       search: config.search || function (record) { return record.values.name + " " + (record.values.notes || ""); },
       group: config.group, columnMatch: function (record, filters) {
@@ -228,12 +233,13 @@ function (request, snapshot, ui, tables, viewControls, RecordEdits, Grid, units,
         });
       }, tie: function (a, b) {
         return ui.compareText(a.values.name, b.values.name) || ui.compareText(a.id, b.id);
-      }, retain: function (record) { return self.dirty(record.id); } });
+      }, retain: function (record) { return drafts.has(record.id); } });
     var rows = projected.records.map(function (record) {
       return { key: record.id, record: record, tier: config.label, depth: 0, parent: null };
     });
     this.edits.batchPending = this.ranges.busy();
     this.edits.refresh(rows, state);
+    var cells = [];
     this.tableOptions = { rows: rows, columns: [["actions", "Actions"]].concat(columns),
       stickyWidths: config.stickyWidths || {},
       hiddenColumns: this.hidden,
@@ -250,7 +256,7 @@ function (request, snapshot, ui, tables, viewControls, RecordEdits, Grid, units,
       cell: function (td, row, field, value) {
         if (config.cell && config.cell(td, row, field, value)) return true;
         if (!self.edits.render(td, row, field)) return false;
-        self.grid.bind(td, row, field, !payload || self.ranges.busy());
+        cells.push(self.grid.bind(td, row, field, !payload || self.ranges.busy()));
         if (config.afterCell) config.afterCell(td, row, field);
         return true;
       // With no records at all the next step is to make one; a filter that hides them all says that instead.
@@ -280,7 +286,7 @@ function (request, snapshot, ui, tables, viewControls, RecordEdits, Grid, units,
       composedAction(row, action, control);
     };
     tables.table(this.scroll, this.records, this.tableOptions);
-    this.grid.refresh();
+    this.grid.refresh(cells);
   };
   Inventory.prototype.dispose = function () {
     this.disposed = true;

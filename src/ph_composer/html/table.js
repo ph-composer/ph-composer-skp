@@ -562,13 +562,16 @@ PhComposerUI.define("table", ["dom", "icons", "overlay", "view_controls"],
       td.hidden = Boolean(options.hiddenColumns && options.hiddenColumns[field]);
       if (field === "hierarchy" || field === "actions") return;
       var text = options.value(row, field);
-      if (options.cell && options.cell(td, row, field, text)) return;
-      text = text === undefined || text === null ? "-" : String(text);
-      if (td.textContent !== text) td.textContent = text;
-      dom.tooltip(td, text);
-      if (text === "-") td.setAttribute("aria-label", "Unavailable");
-      else td.removeAttribute("aria-label");
-      if (options.decorate) options.decorate(td, row, field, text);
+      if (!options.cell || !options.cell(td, row, field, text)) {
+        text = text === undefined || text === null ? "-" : String(text);
+        if (td.textContent !== text) td.textContent = text;
+        dom.tooltip(td, text);
+        if (text === "-") td.setAttribute("aria-label", "Unavailable");
+        else td.removeAttribute("aria-label");
+        if (options.decorate) options.decorate(td, row, field, text);
+      }
+      // A chip carries its own state. Retained cells keep this class along with their contents.
+      if (!LEADING[field]) td.classList.toggle("has-chip", Boolean(td.querySelector(".phc-enum-cell, .phc-enum-pill")));
     });
   }
   /* Paints one row's state, actions, marker and cells; returns the number of row actions. */
@@ -654,7 +657,7 @@ PhComposerUI.define("table", ["dom", "icons", "overlay", "view_controls"],
   function columnKind(cells) {
     /** @type {"number" | "text" | null} */
     var kind = null;
-    for (var index = 0; index < cells.length && index < 12; index += 1) {
+    for (var index = 0; index < cells.length; index += 1) {
       var cell = cells[index];
       if (cell.classList.contains("is-numeric")) return "number";
       var controls = cell.querySelectorAll("select, .phc-enum-pill, input");
@@ -668,19 +671,16 @@ PhComposerUI.define("table", ["dom", "icons", "overlay", "view_controls"],
     }
     return kind;
   }
-  /** @param {PanelTableCache} cache */
-  function alignColumns(cache) {
+  /**
+   * @param {PanelTableCache} cache
+   * @param {PanelTableRowEntry[]} entries
+   */
+  function alignColumns(cache, entries) {
     cache.columns.forEach(function (column) {
       var field = column[0], th = cache.headers[field];
       if (!th || LEADING[field]) return;
-      // Each record row's own cell for the field; group heading rows carry no column cells to read.
-      /** @type {HTMLElement[]} */
-      var cells = [];
-      Array.prototype.forEach.call(cache.body.children, /** @param {HTMLElement} tr */ function (tr) {
-        if (tr.classList.contains("phc-group-row")) return;
-        var cell = /** @type {HTMLElement | null} */ (tr.querySelector(".col-" + field));
-        if (cell) cells.push(cell);
-      });
+      // Sample in paint order. Collapsed descendants remain cached but are out of the table.
+      var cells = entries.slice(0, 12).map(function (entry) { return entry.cells[field]; });
       // With no rows yet, a heading that names a quantity or a unit still reads from the right, so a column
       // keeps its alignment from the empty Model to the full one.
       var kind = cells.length ? columnKind(cells) : null;
@@ -689,10 +689,8 @@ PhComposerUI.define("table", ["dom", "icons", "overlay", "view_controls"],
       if (!kind) { th.classList.toggle("is-end", QUANTITY_LABEL.test(column[1] || "")); if (!cells.length) return; }
       var text = kind ? kind === "text" : !QUANTITY_LABEL.test(column[1] || "");
       th.classList.toggle("is-end", !text);
-      Array.prototype.forEach.call(cells, /** @param {HTMLElement} cell */ function (cell) {
-        cell.classList.toggle("is-start", text);
-        // A cell showing a chip lets the chip carry its state (a flag), not the whole cell.
-        cell.classList.toggle("has-chip", Boolean(cell.querySelector(".phc-enum-cell, .phc-enum-pill")));
+      entries.forEach(function (entry) {
+        entry.cells[field].classList.toggle("is-start", text);
       });
     });
   }
@@ -714,6 +712,8 @@ PhComposerUI.define("table", ["dom", "icons", "overlay", "view_controls"],
     /** @type {Record<string, boolean>} */
     var retainedGroups = Object.create(null);
     var cache = root._table || buildCache(root, options.columns, options);
+    /** @type {PanelTableRowEntry[]} */
+    var entries = [];
     var position = 0, actionCount = 0;
     cache.options = options; cache.records = records; cache.columns = options.columns;
     // A tree's top-level rows head their groups (table.css).
@@ -743,6 +743,7 @@ PhComposerUI.define("table", ["dom", "icons", "overlay", "view_controls"],
       visible[row.key] = !rowHidden && isOpen;
       var existing = cache.rows[row.key];
       var entry = existing || buildRow(root, cache, expanded, row);
+      entries.push(entry);
       var retain = Boolean(retainCells && existing && !row.heading && entry.row === row);
       actionCount = Math.max(actionCount, paintRow(cache, entry, row, isOpen, rowHidden, group, retain));
       if (cache.body.children[position] !== entry.node) {
@@ -774,7 +775,7 @@ PhComposerUI.define("table", ["dom", "icons", "overlay", "view_controls"],
     root.style.setProperty("--row-actions-width", (actionsVisible ? cache.actionsWidth : 0) + "px");
     paintTableWidth(cache);
     while (cache.body.children.length > position && cache.body.lastChild) cache.body.removeChild(cache.body.lastChild);
-    alignColumns(cache);
+    alignColumns(cache, entries);
     markOverflow(cache);
     Object.keys(cache.rows).forEach(function (key) {
       if (!retained[key]) { delete cache.rows[key]; delete expanded[key]; }

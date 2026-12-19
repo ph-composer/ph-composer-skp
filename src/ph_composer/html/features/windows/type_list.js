@@ -131,12 +131,30 @@ function (shared, preferences, ui) {
     this.paint();
   };
 
-  methods.renderList = function () {
-    var self = this, records = this.entries.map(function (e) { return e.record; });
-    records.forEach(function (r) { if (self.order.indexOf(r.id) < 0) self.order.push(r.id); });
+  function projectList(view) {
+    var previous = view.typeList;
+    var order = view.manual && JSON.stringify(view.order);
+    if (previous && previous.entries === view.entries && previous.order === order) return previous;
+    var records = view.entries.map(function (entry) { return entry.record; });
+    var positions = new Map();
+    view.order.forEach(function (id, index) { positions.set(id, index); });
+    records.forEach(function (record) {
+      if (positions.has(record.id)) return;
+      positions.set(record.id, view.order.length);
+      view.order.push(record.id);
+    });
     records.sort(function (a, b) {
-      return self.manual ? self.order.indexOf(a.id) - self.order.indexOf(b.id) : a.name.localeCompare(b.name); });
-    var signature = JSON.stringify(records.map(function (r) { return [r.id, r.name]; }));
+      return view.manual ? positions.get(a.id) - positions.get(b.id) : a.name.localeCompare(b.name); });
+    return { entries: view.entries, order: view.manual && JSON.stringify(view.order), records: records,
+      choices: JSON.stringify(records.map(function (row) { return [row.id, row.name]; })),
+      details: JSON.stringify(records.map(function (row) {
+        return [view.placement.available(row.id), view.entryById.get(row.id).findings];
+      })) };
+  }
+
+  methods.renderList = function () {
+    var self = this, list = this.typeList = projectList(this);
+    var records = list.records, signature = list.choices;
     if (signature !== this.chooserSignature) { this.chooserSignature = signature; this.chooser.replaceChildren();
       records.forEach(function (r) { self.chooser.appendChild(ui.option(r.id, r.name)); }); }
     this.chooser.value = this.active || "";
@@ -148,14 +166,21 @@ function (shared, preferences, ui) {
     ui.paintIconButton(this.sortTypes, this.manual ? "Use alphabetical Window Type order" :
       "Use manual Window Type order", "sort");
     this.sortTypes.setAttribute("aria-pressed", String(Boolean(this.manual)));
-    var listSignature = JSON.stringify([signature, this.active, this.groups, this.groupNames, this.manual,
-      this.placement.enabled, this.placement.channel.busy(), records.map(function (record) {
-        return self.placement.available(record.id); }), this.entries.map(function (entry) {
-        return entry.findings; })]);
+    var listSignature = JSON.stringify([this.active, this.groups, this.groupNames, this.manual,
+      this.placement.enabled, this.placement.channel.busy()]);
     // Keep the target row and its focused input keyed until Apply or Cancel. Deferred labels repaint then.
     if (this.renameDraft) return;
-    if (listSignature === this.listSignature) return; this.listSignature = listSignature;
+    if (listSignature === this.listSignature && list.choices === this.listChoices &&
+      list.details === this.listDetails) return;
+    this.listSignature = listSignature;
+    this.listChoices = list.choices;
+    this.listDetails = list.details;
     this.list.replaceChildren();
+    var grouped = Object.create(null);
+    records.forEach(function (record) {
+      var key = self.groups[record.id] || "";
+      (grouped[key] || (grouped[key] = [])).push(record);
+    });
     this.groupNames.forEach(function (group) {
       var heading = el("div", "window-group", group || "Window Types"); heading.setAttribute("tabindex", "0");
       // The rail's own title already names the one ungrouped list; a caption only helps once groups exist.
@@ -164,7 +189,7 @@ function (shared, preferences, ui) {
       function move(id) { self.groups[id] = group; self.manual = true; self.paint(); }
       heading.addEventListener("dragover", function (e) { e.preventDefault(); }); heading.addEventListener("drop",
         function (e) { e.preventDefault(); move(e.dataTransfer.getData("text/plain")); });
-      records.filter(function (r) { return (self.groups[r.id] || "") === group; }).forEach(function (record) {
+      (grouped[group] || []).forEach(function (record) {
         var row = el("div", "window-type-row" + (record.id === self.active ? " selected" : ""));
           row.draggable = Boolean(self.manual);
         row.addEventListener("dragstart", function (e) { e.dataTransfer.setData("text/plain", record.id); });
@@ -174,7 +199,7 @@ function (shared, preferences, ui) {
           self.order.splice(self.order.indexOf(record.id), 0, id); move(id); });
         var choose = ui.button(record.name, function () { self.choose(record.id); }); row.appendChild(choose);
         // "Not finished" is the amber mark it is on every other screen, with what is missing in its tooltip.
-        var entry = self.entries.filter(function (item) { return item.record.id === record.id; })[0];
+        var entry = self.entryById.get(record.id);
         var missing = entry ? entry.findings.map(function (finding) {
           return finding.message || String(finding);
         }).filter(function (message, index, all) { return all.indexOf(message) === index; }) : [];

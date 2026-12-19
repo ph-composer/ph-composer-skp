@@ -372,8 +372,9 @@ PhComposerUI.define("features/windows/install_editor", ["features/windows/editor
   };
   Editor.prototype.render = function (state) {
     if (this.disposed) return; this.state = state;
-    var record = shared.records(state, "types").filter(function (row) { return row.id === this.active; }, this)[0];
-    if (!this.root.hidden && (!record || !snapshot.value(state, shared.PREFIX + "settings"))) {
+    if (!this.root.hidden && (!shared.records(state, "types").some(function (row) {
+      return row.id === this.active;
+    }, this) || !snapshot.value(state, shared.PREFIX + "settings"))) {
       this.requests.reset(); this.dismissForm(); this.confirm.closeModal(); this.root.hidden = true;
       this.sidebar.refresh(state, {}, false); this.dirty = false; return;
     }

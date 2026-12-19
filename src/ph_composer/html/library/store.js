@@ -2,7 +2,8 @@
 PhComposerUI.define("library/store", ["request", "snapshot"], function (request, snapshot) {
   "use strict";
   var PREFIX = "ph_composer.library", SECTION = PREFIX + ".provider_catalogs";
-  function Store(session, send, kind, changed) {
+  function Store(session, send, kind, changed, localSection) {
+    this.localSection = localSection;
     this.session = session; this.kind = kind; this.changed = changed;
     this.loaded = Object.create(null);
     this.providers = []; this.selected = ""; this.rows = []; this.page = null; this.available = false;
@@ -30,7 +31,7 @@ PhComposerUI.define("library/store", ["request", "snapshot"], function (request,
   };
   Store.prototype.reset = function () {
     this.views.reset(); this.queries.reset(); this.cancels.reset(); this.rows = []; this.page = null;
-    this.pageRevision = null; this.attempted = null; this.error = "";
+    this.pageCache = null; this.attempted = null; this.error = "";
   };
   Store.prototype.update = function (state) {
     if (this.disposed) return;
@@ -41,11 +42,16 @@ PhComposerUI.define("library/store", ["request", "snapshot"], function (request,
       this.reset(); this.loaded = Object.create(null); this.selected = ""; return;
     }
     this.revision = state.revision;
+    // A placement may name the complete local inventory its adapter resolves against.
+    // Dependent kinds (e.g. Programs), unreadable inventories and cursors stay revision-bound.
+    var local = this.localSection && snapshot.value(state, this.localSection);
+    this.localRecords = local && !(local.unreadable || []).length ? local.records : null;
     this.views.consume(state); this.queries.consume(state); this.cancels.consume(state);
     Object.keys(this.loaded).forEach(function (id) {
       var provider = this.providers.filter(function (row) { return row.id === id; })[0];
       var catalog = this.catalog(provider), cache = this.loaded[id];
-      if (!catalog || catalog.generation !== cache.generation || cache.revision !== state.revision) {
+      if (!catalog || catalog.generation !== cache.generation ||
+        (cache.revision !== state.revision && (!cache.localRecords || cache.localRecords !== this.localRecords))) {
         delete this.loaded[id];
       }
     }, this);
@@ -58,10 +64,15 @@ PhComposerUI.define("library/store", ["request", "snapshot"], function (request,
     this.shownGeneration = current ? current.generation : null;
     if (current && current.generation && !this.busy() &&
       this.attempted !== current.generation + ":" + state.revision &&
-      (!this.page || this.page.generation !== current.generation || this.pageRevision !== state.revision)) {
+      (!this.page || this.page.generation !== current.generation || !this.pageCache ||
+        this.loaded[this.selected] !== this.pageCache ||
+        (this.page.next_cursor && this.pageCache.revision !== state.revision))) {
       this.read(null, current.generation);
     } else if (current && this.page && current.generation === this.page.generation) {
-      this.page = Object.assign({}, this.page, current);
+      var page = this.page;
+      if (Object.keys(current).some(function (key) { return current[key] !== page[key]; })) {
+        this.page = Object.assign({}, page, current);
+      }
     }
   };
   Store.prototype.select = function (id) {
@@ -96,18 +107,21 @@ PhComposerUI.define("library/store", ["request", "snapshot"], function (request,
     var self = this, provider = this.selected, params = { provider_id: provider, kind: this.kind,
       generation: generation, limit: 100 };
     if (cursor) params.cursor = cursor;
-    this.attempted = generation + ":" + this.revision;
+    var requestedRevision = this.revision;
+    this.attempted = generation + ":" + requestedRevision;
     this.queries.run(PREFIX + ".in_file", params, {
       onDone: function (outcome) {
-        var page = outcome.value, revision = outcome.revision === undefined ? self.revision : outcome.revision;
+        var page = outcome.value, revision = outcome.revision === undefined ? requestedRevision : outcome.revision;
         if (!cursor || !self.page || self.page.generation !== page.generation) self.rows = [];
         self.rows = self.rows.concat(page.rows.map(function (row) {
           return { id: JSON.stringify([provider, self.kind, row.library_id, row.record_id]),
             values: row.snapshot, display_label: row.display_label, resolution: row.resolution,
             library: Object.assign({ provider_id: provider, kind: self.kind, generation: page.generation }, row) };
         }));
-        self.loaded[provider] = { rows: self.rows.slice(), generation: page.generation, revision: revision };
-        self.page = page; self.pageRevision = revision; self.error = ""; self.changed();
+        self.loaded[provider] = { rows: self.rows.slice(), generation: page.generation, revision: revision,
+          localRecords: revision === self.revision ? self.localRecords : null };
+        self.pageCache = self.loaded[provider];
+        self.page = page; self.error = ""; self.changed();
       }, onFail: function (outcome) {
         if (cursor && outcome.code === "query.cursor_expired") { self.read(null, generation); return; }
         /* A reload replaced the generation: the next snapshot names the new one and reads it from the start. */

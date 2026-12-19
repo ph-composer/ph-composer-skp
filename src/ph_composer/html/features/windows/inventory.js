@@ -212,15 +212,15 @@ function (panel, inventories, forms, Form, shared, fields, request, snapshot, un
     if (this.sidebar.guard()) return this.sidebar.guard();
     return this.inventory.guard();
   };
-  Inventory.prototype.render = function (state) {
+  Inventory.prototype.render = function (state, visible) {
     if (this.disposed) return;
     var payload = snapshot.value(state, shared.PREFIX + this.kind); this.records = payload ? payload.records : [];
     this.enabled = Boolean(payload); this.form.refresh(state); this.color.refresh(state, this.enabled, this.records);
     var self = this;
     function renderInventory() {
       self.inventory.externalBusy = self.form.busy() || self.color.requests.busy() || self.requests.busy();
-      self.inventory.render(state);
-      self.sidebar.refresh(state, {}, self.enabled);
+      self.inventory.render(state, visible);
+      self.sidebar.refresh(state, {}, self.enabled, visible);
     }
     if (!this.defaults) { renderInventory(); return; }
     this.settings = snapshot.value(state, shared.PREFIX + "settings");
@@ -250,7 +250,8 @@ function (panel, inventories, forms, Form, shared, fields, request, snapshot, un
     if (kept) {
       kept.refuse(snapshot.message(outcome, "The default was not applied."));
     } else if (refused) panel.notify(snapshot.message(outcome, "The default was not applied."), "warning");
-    this.paintDefaults(); renderInventory();
+    if (visible !== false) this.paintDefaults();
+    renderInventory();
     if (kept) kept.field.input.focus();
   };
   Inventory.prototype.dispose = function () {

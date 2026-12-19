@@ -18,14 +18,20 @@ PhComposerUI.define("features/windows/library", ["features/windows/editor_shared
       properties: [["ψ-install", "psi_w_mk", fields.LINEAR_PSI]] }
   };
   function adapter(kind, target) {
-    return Object.assign({}, definitions[kind], { read: function (state) { return shared.records(state, kind); },
+    var previous, categories;
+    return Object.assign({}, definitions[kind], { localSection: shared.PREFIX + kind,
+      read: function (state) { return shared.records(state, kind); },
       name: function (row) { return row.display_label || row.values.name; },
       category: function (row) { return row.values.manufacturer || "manual"; },
       categories: function (state) {
-        var seen = {};
-        return shared.records(state, kind).map(function (row) { return row.values.manufacturer || "manual"; })
-          .filter(function (name) { if (seen[name]) return false; seen[name] = true; return true; })
-          .map(function (name) { return { id: name, label: name === "manual" ? "Manual" : name }; });
+        var records = shared.records(state, kind);
+        if (records === previous) return categories;
+        previous = records;
+        var names = new Set(records.map(function (row) { return row.values.manufacturer || "manual"; }));
+        categories = Array.from(names, function (name) {
+          return { id: name, label: name === "manual" ? "Manual" : name };
+        });
+        return categories;
       }, searchText: function (row) {
         return [row.values.name, row.values.manufacturer, row.values.brand, row.values.product_code,
           row.values.notes].join(" ");

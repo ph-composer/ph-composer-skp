@@ -171,3 +171,29 @@ test("retainCells paints newly created rows while preserving unchanged existing 
   assert.deepStrictEqual(valueCalls, ["f1:name"]);
   assert.strictEqual(parentNameCell.textContent, "Living Zone");
 });
+
+test("column alignment uses mounted cell references in paint order and updates after sorting", function () {
+  var harness = createTableHarness();
+  var rows = Array.from({ length: 13 }, function (_, i) { return makeRow("r" + i, String(i)); });
+  rows.push(makeRow("text", "Text"));
+  function render() {
+    harness.table.table(harness.root, rows, { rows: rows, columns: [["value", "Value"]],
+      value: function (row) { return row.record.name; } }, true);
+  }
+  render();
+  var table = harness.root._table;
+  assert.ok(table.headers.value.classList.contains("is-end"));
+  var scans = 0;
+  Object.values(table.rows).forEach(function (entry) {
+    var query = entry.node.querySelector;
+    entry.node.querySelector = function (selector) {
+      if (selector === ".col-value") scans += 1;
+      return query.call(this, selector);
+    };
+  });
+  rows.reverse();
+  render();
+  assert.strictEqual(scans, 0);
+  assert.ok(!table.headers.value.classList.contains("is-end"));
+  assert.ok(table.rows.r0.cells.value.classList.contains("is-start"));
+});

@@ -306,7 +306,7 @@ PhComposerUI.define("features/windows/cards", ["panel", "unit_field", "units", "
     // Selecting an element promotes its card and hides the others: pulse the card so the change is visible.
     if (selected && !card.wasSelected) ui.pulse(card.root);
     card.wasSelected = selected;
-    var entry = this.entries.filter(function (e) { return e.record.id === self.active; })[0],
+    var entry = this.entryById.get(this.active),
       detail = (entry.calculation.elements || []).filter(function (d) { return d.id === cell.id; })[0] || {};
 
     card.content.hidden = cell.kind === "empty"; card.empty.hidden = cell.kind !== "empty";

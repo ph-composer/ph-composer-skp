@@ -33,6 +33,7 @@ function (panel, snapshot, ui, fields, inventories, forms, Sidebar, library, Mat
     this.sidebar = new Sidebar({ session: state.session, send: send, changed: changed, besideTable: true,
       busy: function () { return Boolean(self.inventory && self.inventory.guard()); },
       adapter: { title: "Material Library", localLabel: "Materials in this file", wireKind: "materials",
+        localSection: MATERIALS,
         name: materialName, read: function (live) {
         return (snapshot.value(live, MATERIALS) || {}).records || [];
       }, sameRow: function (a, b, same) {
@@ -96,7 +97,7 @@ function (panel, snapshot, ui, fields, inventories, forms, Sidebar, library, Mat
   };
   Surface.prototype.create = function () { this.newMaterial.open(); };
   Surface.prototype.canCreate = function () { return this.payload && !this.inventory.busy(); };
-  Surface.prototype.render = function (state) {
+  Surface.prototype.render = function (state, shown) {
     var payload = snapshot.value(state, MATERIALS);
     this.payload = Boolean(payload);
     this.records = payload ? payload.records : [];
@@ -110,8 +111,8 @@ function (panel, snapshot, ui, fields, inventories, forms, Sidebar, library, Mat
     this.inventory.externalBusy = Boolean(this.sidebar.guard()) || this.forms.some(function (form) {
       return form.busy ? form.busy() : form.requests.busy();
     });
-    this.sidebar.refresh(state, {}, Boolean(payload));
-    this.inventory.render(state);
+    this.sidebar.refresh(state, {}, Boolean(payload), shown);
+    this.inventory.render(state, shown);
   };
   Surface.prototype.dispose = function () {
     this.forms.forEach(function (form) { form.dispose(); });
