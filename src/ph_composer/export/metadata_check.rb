@@ -107,7 +107,8 @@ module PhComposer
       # The readable records `store` keeps on entities extraction reads (GeometrySnapshot.walk), through Groups
       # and component contents, each entity once however many placements show it: a Face or Edge inside a
       # cutting component is not captured, so its record is not read. An unreadable record is the owner's own
-      # preflight finding already. Nothing inside the containers `skip` names is read, so a contributor that
+      # preflight finding already. Nothing inside the containers `skip` names, or any container every walk passes by
+      # (Records::EntityStore.skips_walk?), is read, so a contributor that
       # leaves out what a container holds checks none of it.
       def entity_records(scope_or_model, store, skip: [])
         scope = Scope.coerce(scope_or_model)
@@ -120,7 +121,7 @@ module PhComposer
             geometry = entity.is_a?(Sketchup::Face) || entity.is_a?(Sketchup::Edge)
             next if seen[[entity.object_id, captured]] || (geometry && !captured)
             next if !scope.file? && BuildingVersions.version_entity?(entity)
-            next if skip.any? { |container| container == entity }
+            next if skip.any? { |container| container == entity } || Records::EntityStore.skips_walk?(entity)
 
             seen[[entity.object_id, captured]] = true
             record = readable(store, entity)

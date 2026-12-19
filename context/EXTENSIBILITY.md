@@ -1552,6 +1552,13 @@ commit ([CONTRACTS.md](CONTRACTS.md#geometry-records-and-occurrence-references),
 that reads geometry without a record, as Shading does below a marked Group, does not ask. Write records through
 `Records::EntityStore`, never with `set_attribute`: SketchUp reports no dictionary write, and the store does.
 
+A feature whose Group no other walk may enter, whatever it holds, builds its store with `skips_walks: true`, as
+Underlays does. `record_free?` then answers true for it, with or without a session, and a walk that reads geometry
+without a record, or descends by its own queue, asks `Records::EntityStore.skips_walk?(entity)` before it enters a
+Group or component. A new walk asks one of the two; the underlay skip test, which runs every query, preflight,
+Colour-by mode, Make Zone and export beside a Group whose contents refuse every read, fails a walk that forgets
+([CONTRACTS.md](CONTRACTS.md#geometry-records-and-occurrence-references), "Groups every walk passes by").
+
 A feature that erases or explodes one of its own Groups calls
 `Records::EntityStore.check_subtree_removal!(entity, path, owned:)` first, naming its own stores: a record of
 any other `Records::EntityStore` on that Group or below it, valid or not (a Zone record on a component

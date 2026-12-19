@@ -144308,6 +144308,19 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `thermal_bridge.unreadable_skipped` | Edges hold thermal-bridge text that is not a JSON object; an edges.clear or Thermal Bridge Type delete left them as they are and did not read them for references. edges.repair removes them. |
 | `thermal_bridge.zone_left_out` | An assigned Edge is in a Zone in no Building Segment, so export leaves it out with its Zone. |
 
+### `ph_composer.underlays`
+
+| Code | Meaning |
+| --- | --- |
+| `underlay.empty` | The drawing holds no Edges once Faces, text and the file's layers are removed. |
+| `underlay.file_changed` | The file changed after it was chosen; choose it again. |
+| `underlay.file_unsupported` | The file is not a DXF or DWG drawing. |
+| `underlay.group_open` | A Group is open for editing. Close the open Group first. |
+| `underlay.holds_other` | The Group holds Faces or PH-Composer records, so it cannot be marked as an underlay. |
+| `underlay.import_failed` | SketchUp could not read the drawing. Nothing was added. |
+| `underlay.points_coincide` | The two points are under 10 mm apart in the drawing or in the Model, so they fix no scale or direction. |
+| `underlay.points_not_level` | An elevation or section's two drawing points rise more than 5% of the distance between them; pick two points at one height. |
+
 ### `ph_composer.view`
 
 | Code | Meaning |
@@ -144618,3 +144631,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.175 | 2026-12-18 | ph_composer.climate.site.apply_to_sketchup_preview and ph_composer.climate.site.apply_to_sketchup are new: preview and apply the Site's location, hours from UTC (when set) and true north (converted from CCW to SketchUp's clockwise NorthAngle) to SketchUp's ShadowInfo and GeoReference in one self-restoring Undo step. |
 | 1.176 | 2026-12-18 | ph_composer.zones.faces.geometry is new: Face geometry, classification, Zone volumes and Assembly usage without reading Assembly or Material catalogs. |
 | 1.177 | 2026-12-18 | ph_composer.zones.draw and ph_composer.spaces.draw are new: draw up to 100 Zone prisms or Space floors from simple 2D plan outlines in one Undo step, all or none, creating the first Building Version when zones.draw runs on an unversioned Model. |
+| 1.178 | 2026-12-19 | The ph_composer.underlays feature declares the underlay.* codes. A Group carrying its mark is passed by, unread, by every scan, export and copy watch; context.children lists it with its record and solid false; a grade surface on one refuses grade.surface_invalid. |

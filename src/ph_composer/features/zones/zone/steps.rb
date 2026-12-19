@@ -292,7 +292,7 @@ module PhComposer
       # original's untouched. Components are left alone: eligibility refuses member Faces inside one.
       def self.isolate_groups(entities)
         entities.to_a.grep(Sketchup::Group).each do |group|
-          next if ZONE_STORE.read(group)
+          next if Records::EntityStore.skips_walk?(group) || ZONE_STORE.read(group)
 
           group.make_unique if Occurrences.shared_storage?(group)
           isolate_groups(group.entities)
@@ -302,7 +302,7 @@ module PhComposer
       # Whether the occurrence or any Group inside it still shares its contents.
       def self.shared_storage?(entity)
         Occurrences.shared_storage?(entity) || entity.entities.to_a.grep(Sketchup::Group).any? do |group|
-          !ZONE_STORE.read(group) && shared_storage?(group)
+          !Records::EntityStore.skips_walk?(group) && !ZONE_STORE.read(group) && shared_storage?(group)
         end
       end
 

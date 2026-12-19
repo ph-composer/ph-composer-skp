@@ -36,6 +36,7 @@ module PhComposer
           entity = pending.pop
           next unless entity
           return true if claimed?([entity])
+          next if skips_walk?(entity)
 
           contents = container_contents(entity)
           next if contents.nil? || seen[contents.object_id]
@@ -107,7 +108,7 @@ module PhComposer
       #
       # @rbs (Sketchup::Entity entity, Array[Integer] path, owned: Array[EntityStore]) -> void
       def self.check_subtree_removal!(entity, path, owned:)
-        foreign = records_within(entity, path).reject { |store, _path| owned.include?(store) }
+        foreign = records_within(entity, path, owned).reject { |store, _path| owned.include?(store) }
         return if foreign.empty?
 
         dictionaries = foreign.map { |store, _path| store.dictionary }.uniq
@@ -120,10 +121,12 @@ module PhComposer
                              end)
       end
 
-      # Every [store, root-to-entity path] pair at or below `entity`, through Group and component contents.
+      # Every [store, root-to-entity path] pair at or below `entity`. A foreign opaque mark
+      # already prevents deletion. An owner removing its own mark must check for other records inside.
       #
-      # @rbs (Sketchup::Entity entity, Array[Integer] path) -> Array[[EntityStore, Array[Integer]]]
-      def self.records_within(entity, path)
+      # @rbs (Sketchup::Entity entity, Array[Integer], Array[EntityStore]) -> Array[[EntityStore, Array[Integer]]]
+      def self.records_within(entity, path, owned)
+        boundaries = walk_skipping.values - owned
         found = [] #: Array[[EntityStore, Array[Integer]]]
         pending = [[entity, path]] #: Array[[Sketchup::Entity, Array[Integer]]]
         until pending.empty?
@@ -131,6 +134,8 @@ module PhComposer
           next unless current && at
 
           stores.each_value { |store| found << [store, at] if store.marks?(current) }
+          next if boundaries.any? { |store| store.marks?(current) }
+
           contents = container_contents(current)
           contents&.each { |child| pending << [child, at + [child.persistent_id]] }
         end
@@ -159,6 +164,17 @@ module PhComposer
         stores.any? { |store| store.marks?(entity) }
       end
 
+      # Whether every walk passes `entity` by without reading inside it: it carries the record of a store built
+      # with `skips_walks: true`, readable or not, so a damaged record still skips. The store's own feature reads
+      # the entity through its record, and a resolver following an explicit path still reaches it
+      # (context/CONTRACTS.md, "Geometry records"). This check names no feature.
+      #
+      # @rbs (Sketchup::Entity entity) -> bool
+      def self.skips_walk?(entity)
+        walk_skipping.each_value { |store| return true if store.marks?(entity) }
+        false
+      end
+
       # Whether `entity` carries a Zone store counted as an outside Zone when sitting outside every Building Group.
       #
       # @rbs (Sketchup::Entity entity) -> bool
@@ -185,6 +201,11 @@ module PhComposer
       # @rbs (EntityStore store) -> EntityStore
       def self.stop_version_walk(store)
         version_boundaries[[store.dictionary, store.key]] = store
+      end
+
+      # @rbs (EntityStore store) -> EntityStore
+      def self.skip_walks(store)
+        walk_skipping[[store.dictionary, store.key]] = store
       end
 
       # @rbs (EntityStore store) -> EntityStore
@@ -217,6 +238,12 @@ module PhComposer
       private_class_method :version_boundaries
 
       # @rbs () -> Hash[[String, String], EntityStore]
+      def self.walk_skipping
+        @walk_skipping ||= {}
+      end
+      private_class_method :walk_skipping
+
+      # @rbs () -> Hash[[String, String], EntityStore]
       def self.outside_version_reporters
         @outside_version_reporters ||= {}
       end
@@ -227,11 +254,12 @@ module PhComposer
       # out of a Zone's envelope (`envelope_excluded?`).
       # `stops_version_walk`: the record stops the Building Versions index walk (all claiming stores, plus Zones).
       # `reports_outside_version`: marks Zones outside Building Groups for `outside_count`.
+      # `skips_walks`: every walk passes the Group or component carrying the record by, unread (`skips_walk?`).
       #
       # @rbs (String dictionary, ?key: String, ?claims_entity: bool, ?excludes_from_envelope: bool,
-      #       ?stops_version_walk: bool, ?reports_outside_version: bool) -> void
+      #       ?stops_version_walk: bool, ?reports_outside_version: bool, ?skips_walks: bool) -> void
       def initialize(dictionary, key: "record", claims_entity: false, excludes_from_envelope: false,
-                     stops_version_walk: claims_entity, reports_outside_version: false)
+                     stops_version_walk: claims_entity, reports_outside_version: false, skips_walks: false)
         @dictionary = Dictionaries.register(dictionary)
         @key = key
         self.class.register(self)
@@ -239,6 +267,7 @@ module PhComposer
         self.class.exclude(self) if excludes_from_envelope
         self.class.stop_version_walk(self) if stops_version_walk
         self.class.report_outside_version(self) if reports_outside_version
+        self.class.skip_walks(self) if skips_walks
       end
 
       # Whether `entity` holds a record here, readable or not.

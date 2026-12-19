@@ -446,3 +446,8 @@ The options were `preserve_origin: true` and `merge_coplanar_faces`, `orient_fac
   sample during the wait put the main thread in the native CAD importer adding geometry. Treat
   this as a lower bound for this fixture, not an estimate for every large drawing. Show the
   reading state before handing control to SketchUp.
+  With a 1,200 s timeout, a repeat took 536.52 s for import and 0.23 s to inspect and
+  reset edge tags. This fixture contained no Faces or Text to erase.
+- With a sibling Group open for edit, `InputPoint#pick` snapped to the locked drawing's vertex
+  at the target coordinates and reported "Endpoint Outside Active". This is an API probe.
+  CU05 covers the native Line tool.

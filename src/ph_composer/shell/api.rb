@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 177
+    MINOR = 178
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1040,7 +1040,11 @@ module PhComposer
       { "minor" => 177, "date" => "2026-12-18",
         "change" => "ph_composer.zones.draw and ph_composer.spaces.draw are new: draw up to 100 Zone prisms " \
                     "or Space floors from simple 2D plan outlines in one Undo step, all or none, creating " \
-                    "the first Building Version when zones.draw runs on an unversioned Model." }
+                    "the first Building Version when zones.draw runs on an unversioned Model." },
+      { "minor" => 178, "date" => "2026-12-19",
+        "change" => "The ph_composer.underlays feature declares the underlay.* codes. A Group carrying its mark is " \
+                    "passed by, unread, by every scan, export and copy watch; context.children lists it with its " \
+                    "record and solid false; a grade surface on one refuses grade.surface_invalid." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

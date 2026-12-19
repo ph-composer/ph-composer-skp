@@ -155,11 +155,13 @@ module PhComposer
             face_id = Faces::FACE_STORE.read(entity)&.fetch("id", nil)
             counts[face_id] += 1 if face_id
           elsif entity.is_a?(Sketchup::Group)
-            next if !descend_versions && BuildingVersions.version_entity?(entity)
+            next if (!descend_versions && BuildingVersions.version_entity?(entity)) ||
+                    Records::EntityStore.skips_walk?(entity)
 
             face_id_occurrence_counts(entity.entities, counts, :descend_versions => descend_versions)
           elsif entity.is_a?(Sketchup::ComponentInstance)
-            next if !descend_versions && BuildingVersions.version_entity?(entity)
+            next if (!descend_versions && BuildingVersions.version_entity?(entity)) ||
+                    Records::EntityStore.skips_walk?(entity)
 
             face_id_occurrence_counts(entity.definition.entities, counts, :descend_versions => descend_versions)
           end
@@ -181,11 +183,13 @@ module PhComposer
             entity.persistent_id == reference.fetch("entity_path").last ||
               Faces::FACE_STORE.read(entity)&.fetch("id", nil) == reference.fetch("entity_id")
           elsif entity.is_a?(Sketchup::Group)
-            next false if !descend_versions && BuildingVersions.version_entity?(entity)
+            next false if (!descend_versions && BuildingVersions.version_entity?(entity)) ||
+                          Records::EntityStore.skips_walk?(entity)
 
             endpoint_survives?(entity.entities, reference, :descend_versions => descend_versions)
           elsif entity.is_a?(Sketchup::ComponentInstance)
-            next false if !descend_versions && BuildingVersions.version_entity?(entity)
+            next false if (!descend_versions && BuildingVersions.version_entity?(entity)) ||
+                          Records::EntityStore.skips_walk?(entity)
 
             endpoint_survives?(entity.definition.entities, reference, :descend_versions => descend_versions)
           else

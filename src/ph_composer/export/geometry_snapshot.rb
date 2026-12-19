@@ -163,9 +163,11 @@ module PhComposer
         end
       end
 
-      # Whether `scope` leaves out the container `entity`: an inactive Building Version, or anything outside the
-      # one a version scope reads.
+      # Whether the walk leaves out the container `entity`: one every walk passes by
+      # (Records::EntityStore.skips_walk?), an inactive Building Version, or anything outside the one a version
+      # scope reads.
       def self.outside_scope?(entity, scope, in_version)
+        return true if Records::EntityStore.skips_walk?(entity)
         return false unless scope
         return scope.skip_outside_version?(entity) unless in_version
 

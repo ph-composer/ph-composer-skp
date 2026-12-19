@@ -1988,6 +1988,7 @@ access and never fall back to selection, display name, proximity or the active M
 | Ducting group | `ph_composer.ducting.group` | A Group at the Model root or in plain Groups, outside every Zone and Ducting group | `dcg_` id; `ventilator_id` (a core reference to `ph_composer.mechanical.ventilator`, null while unlinked). Claims its Group. A paste carries the id and the Ventilator, which reads mark `copied` (see "ERV ducting") |
 | Duct assignment | `ph_composer.ducting` | A `Sketchup::Edge` directly inside a Ducting group | `dce_` id; `duct_type_id` (a core reference to `ph_composer.ducting.duct_type`, null after a type delete with null), `direction` (`outdoor_air` or `exhaust_air`) and `quantity` (integer, at least 1). A split or copy carries the id, which reads mark `copied` |
 | Shading mark | `ph_composer.shading` | A Face, Group or ComponentInstance, inside a Zone or not | None; `{ "schema_version": 1 }` with optional `user_data` and `extension_data`. Claims nothing; excludes from the envelope (see "The shading mark") |
+| Underlay | `ph_composer.underlay` | A Group at the Model root | `und_` id. Claims its Group, does not end the Building Versions walk, and every walk passes it by unread (see "Underlays") |
 
 **Groups that hold no record.** A walk that reads only records passes by a Group or component that carries no
 `ph_composer.*` dictionary and holds none at any depth, such as an imported drawing (`Scope#record_free?`,
@@ -2001,6 +2002,20 @@ operation, opening or showing the Model, and before an export or its preflight. 
 nothing is passed by until the container watch's next pass has found every collection again. A feature writes its records through a
 `Records::EntityStore`, which reports the write. A script that writes a `ph_composer.*` dictionary straight onto
 a loose Face or Edge is not heard, and that record is first read after one of those events.
+
+**Groups every walk passes by.** A Group or component carrying the record of a store built with `skips_walks: true`
+(`Records::EntityStore.skips_walk?`), an underlay's, is never entered, whatever it holds, by any walk: the record
+walks above, `RecordFree#skip?` with or without a session, the export snapshot and the metadata check, the container
+watch (which neither observes nor enters it), the copy watches, Building Versions' index, adoption and Duplicate
+walks, the claim and removal checks (`claimed_within?`, `check_subtree_removal!`, which still report its own
+record), the identity counts in Solve and split repair, a Zone's own Faces and the Faces Create Space reads, the Colour-by
+fill, Shading's targets and preflight, and Scope's site and export walks. A grade
+surface refuses it (`grade.surface_invalid`) and passes one by inside a selected Group. A rollback check
+(`Operations::EntityScope`) fingerprints it by its own row and the count of what is directly in it unless the step
+names it as a member. `ph_composer.context.children` lists it with its records, its child count and `solid` false,
+without measuring it. A Group wrapping one is not an adoptable wrapper: adoption offers the Zones inside it and
+leaves the drawing. By presence, so a damaged record still skips. A resolver following an explicit path still
+reaches it; its owner reads it through its record.
 
 The Face values include an optional `assembly_id` reference to
 `ph_composer.assemblies.assembly`. An absent assignment and a dangling reference are distinct read
@@ -2252,6 +2267,60 @@ in the Model by `display_name`, whichever section wrote it, so a later writer of
 as shading, for one) shares a name only where it means one shading component. These reads, the menus, the Colour-by mode and the export were confirmed
 on SketchUp 2026 in Shading's integrated host run (2026-11-20). Ed opened the PHX output in WUFI-Passive and
 in METr and reported no problem; WUFI-Passive's handling of a holed Face was not observed separately.
+
+## Underlays
+
+The `ph_composer.underlays` feature owns CAD underlays (#798). This contract holds
+the mark, the grid and the pure sums; the operations that import, place and check arrive with later stages.
+
+**The mark.** Dictionary `ph_composer.underlay`, key `record`, on a Group at the Model root, outside every
+Building Version, so no version copies it:
+
+```json
+{ "schema_version": 1, "id": "und_Ab12Cd34Ef56", "kind": "plan",
+  "file_name": "first-floor.dxf", "source_sha256": "…",
+  "fit": { "drawing_m": [[0, 0], [9.144, 0]], "model_m": [[0, 0, 3.2], [9.144, 0, 3.2]], "scale": 1.0 },
+  "tag_persistent_id": 4821 }
+```
+
+`kind` is `plan` or `upright`. `fit` is null until the drawing is placed; `drawing_m` is in the Group's own
+coordinates. The fit is the Group's transformation and the name is the Group's own. `file_name` and
+`source_sha256` are null for a Group the user marked; no folder is ever stored. `Underlays::Schema::STORE` is
+built with `claims_entity: true, stops_version_walk: false, skips_walks: true`: Make Zone and Set as Shading refuse
+the Group, it is never listed as building geometry left outside a version, and every walk passes it by ("Groups every
+walk passes by").
+
+**The grid.** Dictionary `ph_composer.underlay_grid` on the Model:
+`{ "lines": [{ "label": "A", "points_m": [[0, 0], [0, 12.2]] }], "heights": [{ "label": "First floor",
+"height_m": 3.2 }] }`. A label is used once among grid lines and once among height lines; a grid line's two points
+are at least 10 mm apart (`Underlays::Schema.grid_problems`). Neither the mark nor the grid is exported, and the
+HBJSON and its report do not name underlays.
+
+**The fit** (`Underlays::Fit.solve(kind:, drawing_m:, model_m:)`), pure, in metres, plain arrays in and out. Every fit
+is one turn, one scale and one move; its determinant is positive, so nothing is mirrored.
+
+- Plan: scale is the plan distance between the Model points over the drawing distance; the turn about the blue axis
+  is the direction of `q2 − q1` less that of `p2 − p1`; `p1` lands on `q1`, at `q1`'s height.
+- Upright: the pairs are swapped when `p2` is left of `p1`. Drawing X runs along `u`, the plan unit vector from `q1`
+  to `q2`, drawing Y runs up, and the drawing faces `u × Z` (south when `u` is east). The scale uses the drawing's
+  horizontal distance. Amber over a rise of 0.5% of the run; `underlay.points_not_level` over 5%.
+- Points under 10 mm apart in the drawing or the Model refuse `underlay.points_coincide`.
+- A measured scale within 0.1% of 1, or of a unit slip, is used exactly (`Fit.settle`). The slips are the size of
+  the unit drawn in over the unit read as: ft/in (12), in/mm (25.4), ft/mm (304.8), m/mm (1000), m/in (39.37),
+  m/ft (3.2808), cm/mm (10), and each reversed. SketchUp reads an unitless DXF as inches
+  ([CAD import](SKETCHUP_HOST_BEHAVIOR.md#cad-import)), so a drawing in feet arrives at 1/12 size and settles at 12.
+- The result carries the settled scale and slip, `turn_deg`, `normal`, `rise`, `point_2_off_m` and `matrix`, the
+  Group's transformation as sixteen numbers in `Geom::Transformation#to_a` order with its translation in metres;
+  `warnings` names `scaled`, `not_level` and `point_2_off` (over 1.6 mm). `Fit.typed_model_m` turns typed values
+  (point 1, distance, angle, or "as drawn" for a plan) into the two Model points.
+
+**The grid check** (`Underlays::GridCheck.check(kind:, matrix:, edges_m:, grid:)`), pure, reports and never moves a
+drawing. Each edge goes through the matrix. A plan is checked against every grid line; an upright drawing against
+each grid line that crosses its plane, as the upright line where it meets it (one within 5° of the plane is left
+out), and against every height line as a level line. For each line, edges within 0.5° of it with both ends within
+300 mm are grouped by offset to 1 mm and their lengths added up; the group with the most is the run found. Its
+offset is the length-weighted mean of its edges', not the rounded group. A row is `agrees` within 1.6 mm, `off`
+beyond, or `none`, with the signed `offset_m` and the run as two Model points.
 
 ## Managed Zone field options
 

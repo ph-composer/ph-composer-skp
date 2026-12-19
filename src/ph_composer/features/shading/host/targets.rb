@@ -82,6 +82,8 @@ module PhComposer
         leaf = entities.last
         above = entities[0...-1]
         containers = above.each_with_index.map { |entity, index| container(entity, path[0..index], zones) }
+        # A container every walk passes by is claimed, which refuses it, and is never read inside.
+        opened = container?(leaf) && !Records::EntityStore.skips_walk?(leaf)
         Eligibility::Facts.new(
           :path => path, :kind => Mark.kind(leaf), :marked => Mark.marked?(leaf), :containers => containers,
           :locked => entities.any? { |entity| locked?(entity) }, :shared => above.any? { |entity| shared?(entity) },
@@ -89,8 +91,8 @@ module PhComposer
           :owned => containers.any?(&:owned) || owned?(leaf), :classified => classified,
           :zone => zones.key?(path),
           :zone_target => container?(leaf) && zones.keys.any? { |zone| zone[0, path.length] == path },
-          :holds_owned => container?(leaf) && Records::EntityStore.claimed_within?(contents(leaf).to_a),
-          :classified_inside => container?(leaf) && in_zone?(path, zones) ? classified_within(contents(leaf).to_a) : 0,
+          :holds_owned => opened && Records::EntityStore.claimed_within?(contents(leaf).to_a),
+          :classified_inside => opened && in_zone?(path, zones) ? classified_within(contents(leaf).to_a) : 0,
           :version_refusal => version_refusal
         )
       end

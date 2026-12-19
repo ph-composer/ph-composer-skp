@@ -48,7 +48,7 @@ class ExampleFoundationTest < PhComposerTestCase
                   PhComposer::Project,
                   PhComposer::Certification, PhComposer::FoundationInterface, PhComposer::Programs,
                   PhComposer::Mechanical, PhComposer::Piping, PhComposer::NavigatorProject,
-                  PhComposer::Ducting],
+                  PhComposer::Underlays, PhComposer::Ducting],
                  PhComposer::FEATURES,
                  "the example does not alter the shipping feature list"
   end

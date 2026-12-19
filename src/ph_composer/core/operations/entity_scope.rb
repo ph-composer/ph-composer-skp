@@ -10,17 +10,23 @@ module PhComposer
     # `members` are the persistent ids directly in the collection whose contents the step can change, for a step
     # that otherwise writes only on records. Outside them, at any depth, a Group or component holding no record
     # (Records::RecordFree) is fingerprinted as itself and the count of what is directly in it, not entity by
-    # entity, so the cost does not follow a drawing beside the building. Without `members` everything is read.
+    # entity, so the cost does not follow a drawing beside the building. Without `members` everything is read, except
+    # a container every walk passes by (Records::EntityStore.skips_walk?), which is always fingerprinted that way
+    # unless it is itself a member.
     class EntityScope
       # @rbs @counted: Hash[Integer, bool]
 
       attr_reader :path #: Array[Integer]
       attr_reader :members #: Array[Integer]?
 
-      # @rbs (Array[Integer | String]? path, ?members: Array[Integer | String]?) -> void
-      def initialize(path, members: nil)
+      # Preserve named mutation targets even when another step covers the whole collection.
+      attr_reader :targets #: Array[Integer]
+
+      # @rbs (Array[Integer | String]? path, ?members: Array[Integer | String]?, ?targets: Array[Integer]) -> void
+      def initialize(path, members: nil, targets: [])
         @path = Array(path).map { |id| Integer(id) }.freeze
         @members = members && members.map { |id| Integer(id) }.freeze
+        @targets = (@members || targets).freeze
         @counted = {}
       end
 
@@ -66,8 +72,9 @@ module PhComposer
       def merge(other)
         self_members = @members
         other_members = other.members
-        return self if self_members.nil?
-        return other if other_members.nil?
+        if self_members.nil? || other_members.nil?
+          return self.class.new(path, :targets => targets | other.targets)
+        end
 
         self.class.new(path, :members => self_members | other_members)
       end
@@ -103,7 +110,7 @@ module PhComposer
       # @rbs (Sketchup::Model model) ?{ (Sketchup::Group | Sketchup::ComponentInstance) -> bool } -> String
       def digest(model, &counted)
         whole = {} #: Hash[Integer, bool]
-        (@members || []).each { |id| whole[id] = true }
+        targets.each { |id| whole[id] = true }
         CanonicalJson.digest(fingerprint(resolve(model), @members && counted, whole))
       end
 
@@ -111,12 +118,14 @@ module PhComposer
       #
       # @rbs (Sketchup::Entities entities, Proc? counted, ?Hash[Integer, bool] whole) -> Array[Hash[String, untyped]]
       def fingerprint(entities, counted, whole = {})
-        entities.to_a.map { |entity| fingerprint_entity(entity, whole.key?(entity.persistent_id) ? nil : counted) }
-                .sort_by { |row| row.fetch("persistent_id") }
+        entities.to_a.map do |entity|
+          member = whole.key?(entity.persistent_id)
+          fingerprint_entity(entity, member ? nil : counted, :member => member)
+        end.sort_by { |row| row.fetch("persistent_id") }
       end
 
-      # @rbs (Sketchup::Drawingelement entity, Proc? counted) -> Hash[String, untyped]
-      def fingerprint_entity(entity, counted)
+      # @rbs (Sketchup::Drawingelement entity, Proc? counted, ?member: bool) -> Hash[String, untyped]
+      def fingerprint_entity(entity, counted, member: false)
         value = {
           "kind" => entity.class.name,
           "persistent_id" => entity.persistent_id,
@@ -124,7 +133,8 @@ module PhComposer
         } #: Hash[String, untyped]
         value["name"] = entity.name.to_s if entity.respond_to?(:name) # steep:ignore NoMethod
         value["transformation"] = entity.transformation.to_a if entity.respond_to?(:transformation)
-        if counted && Records::RecordFree.container?(entity) && counted.call(entity)
+        if Records::RecordFree.container?(entity) &&
+           ((!member && Records::EntityStore.skips_walk?(entity)) || counted&.call(entity))
           container = entity #: Sketchup::Group | Sketchup::ComponentInstance
           value["definition"] = container.definition.persistent_id
           value["entity_count"] = container.definition.entities.length

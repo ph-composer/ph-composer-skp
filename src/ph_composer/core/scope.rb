@@ -308,8 +308,10 @@ module PhComposer
                 :shared => false, :locked => false)]
     end
 
-    # Whether a site-wide walk starting at the Model root should descend into `entity`.
+    # Whether a site-wide walk starting at the Model root should descend into `entity`. None enters a container
+    # every walk passes by (Records::EntityStore.skips_walk?).
     def enter_site_container?(entity)
+      return false if Records::EntityStore.skips_walk?(entity)
       return true if !@versioned || file?
       return !@entry.nil? && entity.equal?(@entry.entity) if BuildingVersions.version_entity?(entity)
 
@@ -324,6 +326,7 @@ module PhComposer
 
     # Whether an export walk still outside the scoped Building Group should skip `entity` and its subtree.
     def skip_outside_version?(entity)
+      return true if Records::EntityStore.skips_walk?(entity)
       return false if !@versioned || file?
       return false if @entry && entity.equal?(@entry.entity)
 
