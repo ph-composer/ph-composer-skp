@@ -5,15 +5,13 @@ require_relative "test_helper"
 require_relative "support/assembly_record_fixtures"
 
 # Populated cross-linked blast-radius and work-count guardrails (tracked in #898).
-# Strict checks prevent regressions in fixed paths; ratchet bounds record current
-# baseline debt and must be tightened as follow-up PRs resolve each item.
+# Strict checks prevent regressions in fixed paths; ratchet bounds record the exact
+# current baseline and must be tightened as follow-up PRs resolve each item.
 class PanelBlastRadiusTest < PhComposerTestCase
   include AssemblyRecordFixtures
 
   def setup
     super
-    Sketchup.reset
-    PhComposer.reset_for_test
     @model = Sketchup.active_model
     @session = PhComposer::Sessions.for(@model)
     @ctx = PhComposer::API.connect(
@@ -37,6 +35,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
     end
     assert_equal 0, counts.fetch(:face_measures), "Assembly edit must not re-measure Face geometry"
     assert_equal 1, counts.fetch(:thermal_previews), "Assembly edit must recompute only the edited Assembly"
+    assert_equal 20, counts.fetch(:sections).size
     %w[ph_composer.windows.unit_areas ph_composer.programs.occupancy ph_composer.programs.common_areas
        ph_composer.mechanical.ventilators].each do |consumer|
       refute_includes counts.fetch(:sections), consumer
@@ -52,7 +51,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
     end
     assert_equal 0, counts.fetch(:face_measures)
     # Ratchet (#898): tighten thermal_previews to 0 once Material invalidation is per-Assembly.
-    assert_operator counts.fetch(:sections).size, :<=, 22
+    assert_operator counts.fetch(:sections).size, :<=, 20
     assert_operator counts.fetch(:thermal_previews), :<=, 2
   end
 
@@ -65,7 +64,8 @@ class PanelBlastRadiusTest < PhComposerTestCase
       })
     end
     # Ratchet (#898): tighten to drop geometry consumers and require face_measures == 0.
-    assert_operator counts.fetch(:sections).size, :<=, 29
+    assert_operator counts.fetch(:sections).size, :<=, 27
+    assert_operator counts.fetch(:face_measures), :<=, 4
   end
 
   def test_mechanical_pump_rename_blast_radius_ratchet
@@ -76,8 +76,8 @@ class PanelBlastRadiusTest < PhComposerTestCase
       })
     end
     # Ratchet (#898): tighten once Mechanical opts out of same-owner fallback and shares HP plans.
-    assert_operator counts.fetch(:sections).size, :<=, 31
-    assert_operator counts.fetch(:heat_pump_plans), :<=, 6
+    assert_operator counts.fetch(:sections).size, :<=, 29
+    assert_operator counts.fetch(:heat_pump_plans), :<=, 5
   end
 
   def test_unused_frame_rename_blast_radius_ratchet
@@ -87,9 +87,11 @@ class PanelBlastRadiusTest < PhComposerTestCase
         "expected_values" => { "name" => "Frame Unused" }
       })
     end
-    # Ratchet (#898): tighten window_thermals to 0 and sections <= 18 once Windows caches per-Type.
-    assert_operator counts.fetch(:sections).size, :<=, 25
-    assert_operator counts.fetch(:window_thermals), :<=, 2
+    # Ratchet (#898): tighten window_thermals, face_measures, and unit scans once Windows caches per-Type.
+    assert_operator counts.fetch(:sections).size, :<=, 23
+    assert_operator counts.fetch(:window_thermals), :<=, 1
+    assert_operator counts.fetch(:face_measures), :<=, 2
+    assert_operator counts.fetch(:window_unit_scans), :<=, 2
   end
 
   def test_pipe_and_duct_type_rename_blast_radius_ratchets
@@ -106,26 +108,35 @@ class PanelBlastRadiusTest < PhComposerTestCase
       })
     end
     # Ratchet (#898): tighten line_group_walks to 0 once detached edge facts are cached.
-    assert_operator pipe_counts.fetch(:sections).size, :<=, 20
-    assert_operator pipe_counts.fetch(:line_group_walks), :<=, 3
-    assert_operator duct_counts.fetch(:sections).size, :<=, 20
-    assert_operator duct_counts.fetch(:line_group_walks), :<=, 3
+    assert_operator pipe_counts.fetch(:sections).size, :<=, 18
+    assert_operator pipe_counts.fetch(:line_group_walks), :<=, 2
+    assert_operator duct_counts.fetch(:sections).size, :<=, 18
+    assert_operator duct_counts.fetch(:line_group_walks), :<=, 2
   end
 
-  def test_project_details_and_unchanged_assembly_blast_radius_ratchets
+  def test_project_details_noop_and_stale_assembly_blast_radius_ratchets
     details_counts = measure_action do
       invoke_panel_action("ph_composer.project.details.update", {
         "values" => { "project_name" => "Demo" }, "expected_values" => { "project_name" => nil }
       })
     end
+    rev_before = @session.revision
     noop_counts = measure_action do
       invoke_panel_action("ph_composer.assemblies.assemblies.update", {
         "id" => @asm_1, "values" => { "name" => "Wall 1" }, "expected_values" => { "name" => "Wall 1" }
-      })
+      }, :expected_effect => "none")
     end
-    # Ratchet (#898): tighten both well below 67 once settings steps and effect: "none" actions scope cleanly.
+    assert_equal rev_before, @session.revision, "unchanged Assembly edit must not advance revision"
+    stale_counts = measure_action do
+      invoke_panel_action("ph_composer.assemblies.assemblies.update", {
+        "id" => @asm_1, "values" => { "name" => "Should Fail" }, "expected_values" => { "name" => "Stale Name" }
+      }, :expected_status => "refused", :expected_code => "target.changed", :expected_effect => "none")
+    end
+    assert_equal rev_before, @session.revision, "refused stale edit must not advance revision"
+    # Ratchet (#898): tighten all three well below 67 once settings/no-op/refused actions scope cleanly.
     assert_operator details_counts.fetch(:sections).size, :<=, 67
     assert_operator noop_counts.fetch(:sections).size, :<=, 67
+    assert_operator stale_counts.fetch(:sections).size, :<=, 67
   end
 
   private
@@ -137,7 +148,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
 
   def seed_zones_and_assemblies
     z1 = add_zone_box(0, 0, 0)
-    z2 = add_zone_box(200, 0, 0)
+    z2 = add_zone_box(2000, 0, 0)
     invoke_api("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [z1.persistent_id] })
     invoke_api("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [z2.persistent_id] })
     @mat_used = create_material("Wool", 0.04)
@@ -155,10 +166,10 @@ class PanelBlastRadiusTest < PhComposerTestCase
       "intent" => { "face_type" => { "mode" => "set", "value" => "Wall" },
                     "boundary_condition" => { "mode" => "set", "value" => "Outdoors" } }
     })
-    ref0 = PhComposer::API.query(:context => @ctx, :name => "ph_composer.zones.faces.all")
-                          .dig("value", "faces")[0].fetch("reference")
+    @outdoor_face_ref = PhComposer::API.query(:context => @ctx, :name => "ph_composer.zones.faces.all")
+                                       .dig("value", "faces")[0].fetch("reference")
     invoke_api("ph_composer.zones.faces.assign_assembly", {
-      "targets" => [{ "reference" => ref0, "expected_values" => {} }], "assembly_id" => @asm_1
+      "targets" => [{ "reference" => @outdoor_face_ref, "expected_values" => {} }], "assembly_id" => @asm_1
     })
     @az_id = invoke_api("ph_composer.zones.faces.attached_zone.save", {
       "values" => { "name" => "Garage", "kind" => "garage", "temperature_reduction_factor" => 0.9 }
@@ -175,7 +186,15 @@ class PanelBlastRadiusTest < PhComposerTestCase
   def seed_windows_and_catalogs
     @frame_unused = invoke_api("ph_composer.windows.frames.create",
                                { "values" => { "name" => "Frame Unused" } }).dig("value", "id")
-    invoke_api("ph_composer.windows.types.create", { "values" => { "name" => "Type 1" } })
+    type_id = invoke_api("ph_composer.windows.types.create",
+                         { "values" => { "name" => "Type 1" } }).dig("value", "id")
+    invoke_api("ph_composer.windows.units.place", {
+      "placements" => [{ "host" => @outdoor_face_ref, "type_id" => type_id, "anchor" => "sill_center",
+                         "offsets" => { "x_m" => 2.0, "y_m" => 3.0 } }]
+    })
+    placed = PhComposer::API.query(:context => @ctx, :name => "ph_composer.windows.units.all")
+                            .dig("value", "units")
+    refute_nil placed.first.fetch("host"), "seeded Window Unit must be hosted on the outdoor Face"
     @pump_id = invoke_api("ph_composer.mechanical.pumps.create",
                           { "values" => { "name" => "Pump 1" } }).dig("value", "id")
     @pipe_id = invoke_api("ph_composer.piping.pipe_types.create",
@@ -188,34 +207,36 @@ class PanelBlastRadiusTest < PhComposerTestCase
 
   def measure_action
     counts = { :sections => [], :face_measures => 0, :thermal_previews => 0,
-               :heat_pump_plans => 0, :window_thermals => 0, :line_group_walks => 0 }
-    with_counter(PhComposer::Snapshot, :section_outcome, ->(_q, s) { counts[:sections] << s.name }) do
-      with_counter(PhComposer::Zones::Faces::Geometry, :measure, ->(*) { counts[:face_measures] += 1 }) do
-        with_counter(PhComposer::Assemblies::Thermal, :preview, ->(*) { counts[:thermal_previews] += 1 }) do
-          with_counter(PhComposer::Mechanical::HeatPumpPlan, :call, ->(*) { counts[:heat_pump_plans] += 1 }) do
-            with_counter(PhComposer::Windows::Thermal, :calculate, ->(*) { counts[:window_thermals] += 1 }) do
-              with_counter(PhComposer::LineGroups::Scan, :walk, ->(*) { counts[:line_group_walks] += 1 }) { yield }
-            end
-          end
-        end
-      end
-    end
+               :heat_pump_plans => 0, :window_thermals => 0, :window_unit_scans => 0, :line_group_walks => 0 }
+    counters = [
+      [PhComposer::Snapshot, :section_outcome, ->(_q, s) { counts[:sections] << s.name }],
+      [PhComposer::Zones::Faces::Geometry, :measure, ->(*) { counts[:face_measures] += 1 }],
+      [PhComposer::Assemblies::Thermal, :preview, ->(*) { counts[:thermal_previews] += 1 }],
+      [PhComposer::Mechanical::HeatPumpPlan, :call, ->(*) { counts[:heat_pump_plans] += 1 }],
+      [PhComposer::Windows::Thermal, :calculate, ->(*) { counts[:window_thermals] += 1 }],
+      [PhComposer::Windows::Units::Occurrences, :all, ->(*) { counts[:window_unit_scans] += 1 }],
+      [PhComposer::LineGroups::Scan, :walk, ->(*) { counts[:line_group_walks] += 1 }]
+    ]
+    run_with_counters(counters) { yield }
     counts
   end
 
-  def with_counter(mod, method_name, observer)
+  def run_with_counters(counters, &block)
+    return block.call if counters.empty?
+
+    mod, method_name, observer = counters.first
     orig = mod.method(method_name)
     mod.stub(method_name, lambda { |*args, **kwargs|
       observer.call(*args)
       orig.call(*args, **kwargs)
-    }) { yield }
+    }) { run_with_counters(counters.drop(1), &block) }
   end
 
   def add_zone_box(x_off, y_off, z_off)
     group = @model.entities.add_group
     group.entities.add_face([
-      Geom::Point3d.new(x_off, y_off, z_off), Geom::Point3d.new(x_off + 100, y_off, z_off),
-      Geom::Point3d.new(x_off + 100, y_off + 100, z_off), Geom::Point3d.new(x_off, y_off + 100, z_off)
+      Geom::Point3d.new(x_off, y_off, z_off), Geom::Point3d.new(x_off + 1000, y_off, z_off),
+      Geom::Point3d.new(x_off + 1000, y_off + 1000, z_off), Geom::Point3d.new(x_off, y_off + 1000, z_off)
     ])
     group
   end
@@ -266,7 +287,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
     dialog
   end
 
-  def invoke_panel_action(name, params)
+  def invoke_panel_action(name, params, expected_status: "completed", expected_effect: "committed", expected_code: nil)
     @seq += 1
     payload = { "request_id" => "req:#{@seq}", "session" => @session.id,
                 "expected_revision" => @session.revision, "name" => name, "params" => params }
@@ -276,7 +297,10 @@ class PanelBlastRadiusTest < PhComposerTestCase
     result = @dialog.scripts.map { |s| JSON.parse(s[/receive\((.*)\)\z/m, 1]) }.reverse.find do |m|
       m["type"] == "action.result" && m.dig("payload", "request_id") == "req:#{@seq}"
     end
-    assert_equal "completed", result.dig("payload", "outcome", "status"), "#{name} refused: #{result.inspect}"
+    outcome = result.dig("payload", "outcome")
+    assert_equal expected_status, outcome.fetch("status"), "#{name} unexpected status: #{outcome.inspect}"
+    assert_equal expected_effect, outcome.fetch("effect"), "#{name} unexpected effect: #{outcome.inspect}"
+    assert_equal expected_code, outcome.fetch("code"), "#{name} unexpected code: #{outcome.inspect}" if expected_code
     result
   end
 end

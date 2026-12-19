@@ -38,11 +38,6 @@ class SnapshotRegistryGuardTest < PhComposerTestCase
     ph_composer.zones.faces.attached_zone.list
   ].freeze
 
-  def setup
-    super
-    PhComposer.reset_for_test
-  end
-
   def test_no_unallowlisted_duplicate_snapshot_sections
     sections = PhComposer::Registry.current.snapshot_sections.values
     duplicates = sections.group_by { |section| [section.query, section.params] }
