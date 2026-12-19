@@ -156,11 +156,15 @@ PhComposerUI.define("view_controls", ["dom", "icons"], function (dom, icons) {
     var filters = this.columnFilters, filterCount = this.filterCount();
     var sortField = this.sortField(), sign = this.sortDirection() === "desc" ? -1 : 1;
     function id(record) { return config.id ? config.id(record) : record.id; }
+    var groupById = Object.create(null);
     function group(record) {
+      var key = id(record);
+      if (groupById[key]) return groupById[key];
       var raw = config.value(record, groupField), info = config.group(record, groupField);
       var identity = config.groupKey ? config.groupKey(record, groupField) : raw;
-      return { key: JSON.stringify([groupField, identity]), label: info.label, tone: info.tone || "neutral",
+      groupById[key] = { key: JSON.stringify([groupField, identity]), label: info.label, tone: info.tone || "neutral",
         blank: blank(raw) };
+      return groupById[key];
     }
     var byId = Object.create(null), matches = Object.create(null), retained = Object.create(null),
       groups = Object.create(null), count = 0, retainedCount = 0;

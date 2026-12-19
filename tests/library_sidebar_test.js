@@ -181,3 +181,36 @@ test("Sidebar.renderList updates Programs-style use_count decoration with defaul
   assert.strictEqual(o.sidebar.entries.pgm_1.decoration.children[0].getAttribute("title"), "Used by 2 Zones");
   o.sidebar.dispose();
 });
+
+test("Catalog age updates the status without rebuilding rows, while a new generation repaints", function () {
+  var o = setup(), sidebar = o.sidebar, store = sidebar.store;
+  var catalog = { kind: "materials", state: "failed", generation: 1, age_seconds: 12,
+    failure: { message: "Read failed." } };
+  o.state.sections["ph_composer.library.provider_catalogs"].value = [
+    { id: "p", label: "Products", kinds: ["materials"], catalogs: [catalog] }
+  ];
+  sidebar.refresh(o.state, {}, true);
+  store.select("p");
+  function answer() {
+    var id = store.queries.pending;
+    o.state.ui.queryResults[id] = { session: "s", request_id: id, outcome: { status: "completed",
+      value: { generation: catalog.generation, state: "failed", total: 1, rows: [
+        { library_id: "l", record_id: "r", snapshot: { name: "Wood", category: "framing" },
+          resolution: { candidates: [] } }
+      ] } } };
+    sidebar.refresh(o.state, {}, true);
+  }
+  answer();
+  var replaces = 0, replace = sidebar.list.replaceChildren;
+  sidebar.list.replaceChildren = function () { replaces += 1; return replace.apply(this, arguments); };
+  catalog.age_seconds += 1;
+  sidebar.refresh(o.state, {}, true);
+  assert.strictEqual(replaces, 0);
+  assert.strictEqual(store.page.age_seconds, 13);
+  catalog.generation += 1;
+  sidebar.refresh(o.state, {}, true);
+  answer();
+  assert.ok(replaces > 0);
+  assert.strictEqual(sidebar.visible[0].row.library.generation, 2);
+  sidebar.dispose();
+});

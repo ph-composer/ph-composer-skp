@@ -8,7 +8,7 @@ PhComposerUI.define("inventory_grid", ["record_edits", "workspace"], function (R
   // Stop at the table container: document.hidden means the host window is occluded, not a hidden row.
   function visible(node, stop) {
     for (; node && node !== stop; node = node.parentNode) if (node.hidden) return false;
-    return true;
+    return node === stop;
   }
   function nativeSelect(cell) { return cell.input.tagName.toLowerCase() === "select"; }
   function escapeHTML(value) {
@@ -99,13 +99,16 @@ PhComposerUI.define("inventory_grid", ["record_edits", "workspace"], function (R
     if (this.options.ensureCurrent) this.options.ensureCurrent();
     this.refresh();
   };
-  Grid.prototype.refresh = function () {
+  Grid.prototype.refresh = function (cells) {
     if (this.disposed) return;
     var self = this, options = this.options, hidden = options.hiddenColumns() || {};
-    var inputs = options.scroll.querySelectorAll("[" + options.edits.fieldAttribute + "]");
-    this.cells = Array.prototype.slice.call(inputs).filter(function (input) {
-      return visible(input, options.scroll);
-    }).map(function (input) { return input._gridCell; }).filter(Boolean);
+    // A flat inventory binds every cell in paint order. Tree views can retain cells
+    // and open descendants independently, so there the mounted order remains authoritative.
+    if (cells) this.boundCells = cells;
+    var ordered = this.boundCells || Array.prototype.map.call(
+      options.scroll.querySelectorAll("[" + options.edits.fieldAttribute + "]"),
+      function (input) { return input._gridCell; });
+    this.cells = ordered.filter(function (cell) { return cell && visible(cell.input, options.scroll); });
     this.fields = options.edits.fields.filter(function (field) { return !hidden[field]; });
     this.rows = [];
     this.positions = Object.create(null);
@@ -190,7 +193,7 @@ PhComposerUI.define("inventory_grid", ["record_edits", "workspace"], function (R
     var self = this, edits = this.options.edits, cell = edits.cells[row.key + ":" + field], input = cell.input;
     cell.gridDisabled = Boolean(disabled);
     this.paintCell(cell);
-    if (input._gridCell) return;
+    if (input._gridCell) return cell;
     input._gridCell = cell;
     input.addEventListener("mousedown", function (event) {
       // Shift extends the cell range, not the browser's text selection, which would pull focus back to the anchor.
@@ -203,6 +206,7 @@ PhComposerUI.define("inventory_grid", ["record_edits", "workspace"], function (R
       if (self.editing === cell) { self.editing = null; input.readOnly = true; }
     });
     input.addEventListener("keydown", function (event) { self.keydown(cell, event); }, true);
+    return cell;
   };
   Grid.prototype.keydown = function (cell, event) {
     if (this.disposed) return;

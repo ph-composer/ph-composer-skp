@@ -4,7 +4,7 @@
  *
  *   registerSurface({ id, label, order, recordKind, createLabel, build(root, state, send) })
  *
- * `build` returns the surface's view: `records`, `guard()`, `render(state)` and `dispose()`, plus
+ * `build` returns the surface's view: `records`, `guard()`, `render(state, shown)` and `dispose()`, plus
  * `inventory` (an html/inventory.js Inventory) when `recordKind` makes its rows exportable, and
  * `create()` and `canCreate()` when `createLabel` asks the pane for a "+ New" button, which the view's
  * `inventory`, when it has one, also offers in its empty state. A view missing
@@ -109,12 +109,11 @@ PhComposerUI.define("library/section", ["panel", "workspace", "subtabs", "librar
     }
     current = view;
     view.exportForm.refresh(state);
-    view.surfaces.forEach(function (entry) {
-      entry.view.render(state);
-      if (entry.create) entry.create.disabled = !entry.view.canCreate();
-    });
-    // Each tab counts its own records in its action bar; the header carries the shown tab's New button.
     var shown = active(view);
+    view.surfaces.forEach(function (entry) {
+      entry.view.render(state, state.ui.activeTab === "library" && entry === shown);
+    });
+    if (shown && shown.create) shown.create.disabled = !shown.view.canCreate();
     view.header.setPrimary(shown && shown.create || null);
   }
   panel.navigationGuard("library", function (next) { return next === "library" ? null : guard(current); },

@@ -114,11 +114,11 @@ function (panel, ui, RecordForm, inventories, forms, library, attachedFields) {
   };
   Surface.prototype.create = function () { this.newAttached.open(this.inventory.records); };
   Surface.prototype.canCreate = function () { return this.newAttached.enabled && !this.inventory.busy(); };
-  Surface.prototype.render = function (state) {
+  Surface.prototype.render = function (state, shown) {
     this.newAttached.refresh(state);
     this.deleteAttached.refresh(state);
     this.inventory.externalBusy = this.forms.some(function (form) { return form.busy(); });
-    this.inventory.render(state);
+    this.inventory.render(state, shown);
     this.records = this.inventory.records;
   };
   Surface.prototype.dispose = function () {

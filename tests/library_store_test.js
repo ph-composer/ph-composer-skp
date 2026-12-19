@@ -1,11 +1,11 @@
 "use strict";
 var assert = require("assert"), test = require("node:test"), source = require("./support/panel_source");
-function setup() {
+function setup(localSection) {
   var context = { Intl: Intl }; context.window = context;
   var modules = source.start(context, ["library/store"]), sent = [];
   var store = new modules["library/store"]("s", function (type, payload) {
     sent.push({ type: type, payload: payload }); },
-    "materials", function () {});
+    "materials", function () {}, localSection);
   var state = { session: "s", revision: 1,
     sections: { "ph_composer.library.provider_catalogs": { status: "completed",
     value: [{ id: "p", label: "Synthetic", kinds: ["materials"],
@@ -95,4 +95,34 @@ test("a hosted catalog that disconnects drops its shown rows instead of keeping 
   o.state.revision = 2; o.store.update(o.state);
   assert.strictEqual(o.store.rows.length, 0);
   assert.strictEqual(o.store.page.state, "unloaded");
+});
+
+test("complete local inventories retain resolved pages until a dependency changes, never a stale cursor", function () {
+  var section = "ph_composer.assemblies.materials", o = setup(section);
+  var catalog = { kind: "materials", state: "loaded", generation: 1 };
+  o.state.sections["ph_composer.library.provider_catalogs"].value[0].catalogs[0] = catalog;
+  o.state.sections[section] = { status: "completed", value: { records: [], unreadable: [] } };
+  o.store.update(o.state);
+  o.store.select("p");
+  answer(o, "queryResults", { generation: 1, state: "loaded", rows: [], total: 0 });
+  var page = o.store.page;
+  o.state.revision += 1;
+  o.store.update(o.state);
+  assert.strictEqual(o.sent.length, 1);
+  assert.strictEqual(o.store.page, page);
+  catalog.state = "stale";
+  o.store.update(o.state);
+  assert.strictEqual(o.store.page.state, "stale");
+  assert.strictEqual(o.sent.length, 1);
+  o.state.sections[section].value = { records: [{ id: "m" }] };
+  o.state.revision += 1;
+  o.store.update(o.state);
+  assert.strictEqual(o.sent.length, 2);
+  assert.strictEqual(o.store.loaded.p, undefined);
+  answer(o, "queryResults", { generation: 1, state: "stale", rows: [], total: 100, next_cursor: "cursor" });
+  o.state.revision += 1;
+  o.store.update(o.state);
+  assert.strictEqual(o.sent.length, 3);
+  assert.strictEqual(o.sent[2].payload.params.cursor, undefined);
+  o.store.dispose();
 });

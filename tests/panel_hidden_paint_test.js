@@ -21,7 +21,7 @@ function buildEnv() {
   return { doc: doc, context: context };
 }
 
-test("Windows Library adapter categories reference churn triggers list rebuild (ratchet for #898)", function () {
+test("Windows Library list survives repeated and deserialized refreshes, then updates and prunes", function () {
   var env = buildEnv();
   var modules = source.start(env.context, ["library/sidebar", "features/windows/library"]);
   var Sidebar = modules["library/sidebar"];
@@ -53,8 +53,18 @@ test("Windows Library adapter categories reference churn triggers list rebuild (
   sidebar.refresh(state, {}, true);
   sidebar.refresh(state, {}, true);
   sidebar.refresh(state, {}, true);
-  // Ratchet (#898): tighten to === 1 when Windows library categories/memoization stabilize.
-  assert.strictEqual(replaceCalls, 3, "Windows Frame sidebar rebuild count changed (tighten #898)");
+  assert.strictEqual(replaceCalls, 1);
+  state = JSON.parse(JSON.stringify(state));
+  sidebar.refresh(state, {}, true);
+  assert.strictEqual(replaceCalls, 1);
+  var frames = state.sections["ph_composer.windows.frames"].value;
+  frames.records = [{ id: "frm_1", values: { name: "Wood", manufacturer: "Beta" } }];
+  sidebar.refresh(state, {}, true);
+  assert.strictEqual(replaceCalls, 2);
+  assert.strictEqual(sidebar.category.children[1].textContent, "Beta");
+  frames.records = [];
+  sidebar.refresh(state, {}, true);
+  assert.strictEqual(sidebar.entries.frm_1, undefined);
   sidebar.dispose();
 });
 
@@ -294,4 +304,119 @@ test("Assembly usage and Locate read the Face inventory alone", function () {
   assert.strictEqual(table.value(row, "face_usage"), usage);
   assert.strictEqual(table.actions(row).find(function (item) { return item.id === "select_assembly_faces"; }).disabled,
     false);
+});
+
+test("Library paints one table per message, settles a hidden result and preserves a filtered draft", function () {
+  var env = buildEnv();
+  var modules = source.start(env.context, ["library/section", "features/assemblies/materials",
+    "features/zones/attached_zones", "features/windows/section", "table", "unit_preferences"]);
+  modules.unit_preferences.replace({ unit_system: "SI", number_format: { decimal: ".", locale: "en-US" } });
+  var root = env.doc.createElement("div"), library = modules["library/section"];
+  var paints = 0, original = modules.table.table;
+  modules.table.table = function () { paints += 1; return original.apply(this, arguments); };
+  var frames = Array.from({ length: 20 }, function (_, index) {
+    return { id: "f" + index, values: { name: "Frame " + index, manufacturer: "Factory" } };
+  });
+  var state = { session: "s", revision: 1, sections: {
+    "ph_composer.windows.frames": { status: "completed", value: { records: frames } },
+    "ph_composer.assemblies.materials": { status: "completed", value: { records: [], categories: [] } },
+    "ph_composer.library.provider_catalogs": { status: "completed", value: [] }
+  }, ui: { activeTab: "library", setupResults: {}, queryResults: {}, fileExportResults: {} } };
+  function render() { library.render(root, state, function () {}); }
+  render();
+  var view = root._view, inventory = view.surface("frames").inventory;
+  assert.strictEqual(paints, 1);
+  assert.strictEqual(inventory.scroll._table, undefined);
+  view.tabs.select("frames");
+  render();
+  assert.strictEqual(paints, 2);
+  assert.strictEqual(inventory.grid.rows.length, 20);
+  state.ui.actionResult = { session: "s", request_id: "other", outcome: { status: "completed" } };
+  render();
+  assert.strictEqual(paints, 3);
+  var request = inventory.requests.run("ph_composer.windows.frames.update", {});
+  state.ui.actionResult = { session: "s", request_id: request, outcome: { status: "completed" } };
+  state.ui.activeTab = "windows";
+  render();
+  assert.strictEqual(paints, 3);
+  assert.strictEqual(inventory.requests.busy(), false);
+  state.ui.activeTab = "library";
+  var cell = inventory.edits.cells["f3:name"];
+  cell.input.value = "Name draft";
+  cell.input.listeners.input({});
+  inventory.controls.filter.value = "unmatched";
+  var scans = 0, dirty = inventory.dirty;
+  inventory.dirty = function (id) { if (id) scans += 1; return dirty.call(this, id); };
+  var queries = 0, query = inventory.scroll.querySelectorAll;
+  inventory.scroll.querySelectorAll = function (selector) {
+    queries += 1;
+    return query.call(this, selector);
+  };
+  var groups = 0, group = inventory.config.group;
+  inventory.controls.groupBy.value = "manufacturer";
+  inventory.config.group = function () { groups += 1; return group.apply(this, arguments); };
+  render();
+  assert.strictEqual(paints, 4);
+  inventory.grid.sync();
+  assert.strictEqual(queries, 0);
+  assert.strictEqual(scans, 0);
+  assert.strictEqual(groups, frames.length);
+  assert.strictEqual(inventory.grid.rows.join(), "f3");
+  assert.strictEqual(cell.input.value, "Name draft");
+  assert.ok(inventory.guard());
+  view.dispose();
+});
+
+test("Window Types reuse unchanged projections and only assigned Frame widths affect the canvas", function () {
+  var env = buildEnv();
+  var modules = source.start(env.context, ["features/windows/editor", "unit_preferences"]);
+  modules.unit_preferences.replace({ unit_system: "SI", number_format: { decimal: ".", locale: "en-US" } });
+  var types = Array.from({ length: 80 }, function (_, index) {
+    return { id: "t" + index, values: { name: "Type " + index, rows_m: [1.5], columns_m: [1],
+      elements: [{ id: "a", name: "Pane", kind: "glazed", row_span: [0, 0], column_span: [0, 0],
+        frames: { top: "f", right: "f", bottom: "f", left: "f" } }] } };
+  });
+  var frames = { records: [{ id: "f", values: { name: "Frame", width_m: 0.1 } }] };
+  var state = { session: "s", revision: 1, sections: {
+    "ph_composer.windows.types": { status: "completed", value: { records: types } },
+    "ph_composer.windows.frames": { status: "completed", value: frames },
+    "ph_composer.windows.glazings": { status: "completed", value: { records: [] } },
+    "ph_composer.windows.place_tool": { status: "completed", value: {} },
+    "ph_composer.library.provider_catalogs": { status: "completed", value: [] }
+  }, ui: { activeTab: "windows", setupResults: {}, queryResults: {}, viewResults: {} } };
+  var View = modules["features/windows/editor"].View;
+  var view = new View(env.doc.createElement("div"), "s", function () {}, { manual: true, order: ["t7"] });
+  var draws = 0, render = view.canvas.render, searches = 0;
+  view.canvas.render = function () { draws += 1; return render.apply(this, arguments); };
+  types.filter = function () { searches += 1; return Array.prototype.filter.apply(this, arguments); };
+  view.order.indexOf = function () { searches += 1; return Array.prototype.indexOf.apply(this, arguments); };
+  view.render(state);
+  var original = view.entries, list = view.typeList;
+  assert.strictEqual(view.chooser.children[0].value, "t7");
+  state.ui.actionResult = { request_id: "other", session: "s", outcome: { status: "completed" } };
+  view.render(state);
+  assert.strictEqual(searches, 0);
+  assert.strictEqual(view.entries, original);
+  assert.strictEqual(view.typeList, list);
+  view.order.reverse();
+  view.paint();
+  assert.strictEqual(view.chooser.children[0].value, "t79");
+  var next = types.slice();
+  next[7] = JSON.parse(JSON.stringify(types[7]));
+  next[7].values.rows_m = [null];
+  state.sections["ph_composer.windows.types"].value = { records: next };
+  view.render(state);
+  assert.strictEqual(view.entries[0], original[0]);
+  assert.notStrictEqual(view.entries[7], original[7]);
+  assert.strictEqual(view.placement.available("t7"), false);
+  frames.records = frames.records.concat([{ id: "g", values: { name: "Unused", width_m: 0.2 } }]);
+  view.render(state);
+  view.render(JSON.parse(JSON.stringify(state)));
+  assert.strictEqual(draws, 1);
+  frames.records = [{ id: "f", values: { name: "Frame", width_m: 0.3 } }];
+  view.render(state);
+  assert.strictEqual(draws, 2);
+  assert.strictEqual(view.product("frames", "g"), undefined);
+  assert.strictEqual(view.product("frames", "f").width_m, 0.3);
+  view.dispose();
 });

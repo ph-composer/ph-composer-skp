@@ -80,8 +80,9 @@ PhComposerUI.define("features/windows/placement", ["request", "snapshot", "works
       self.anchors[id].setAttribute("aria-pressed", String(id === self.anchorValue));
     });
     if (this.owner.placeButton) {
-      this.owner.placeButton.disabled = !this.enabled || this.channel.busy() || !this.available(this.owner.active);
-      ui.tooltip(this.owner.placeButton, this.available(this.owner.active) ? "Place this Window Type in SketchUp" :
+      var available = this.available(this.owner.active);
+      this.owner.placeButton.disabled = !this.enabled || this.channel.busy() || !available;
+      ui.tooltip(this.owner.placeButton, available ? "Place this Window Type in SketchUp" :
         "Enter every row height and column width before placing.");
       this.owner.placeButton.setAttribute("aria-pressed", String(Boolean(tool.active &&
         tool.type_id === this.owner.active)));

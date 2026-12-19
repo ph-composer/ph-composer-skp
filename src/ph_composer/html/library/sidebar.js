@@ -103,7 +103,8 @@ PhComposerUI.define("library/sidebar", ["library/adapters", "library/drag", "lib
       this.root.appendChild(heading);
       this.root.appendChild(this.content);
       if (!options.localOnly && options.session && options.send && this.adapter.wireKind) {
-        this.store = new Store(options.session, options.send, this.adapter.wireKind, this.changed);
+        this.store = new Store(options.session, options.send, this.adapter.wireKind, this.changed,
+          this.adapter.localSection);
         this.copy = new Copy(options.session, options.send, this.adapter, function (outcome) {
           if (outcome && outcome.status === "completed" && self.store.page) {
             self.store.read(0, self.store.page.generation);
@@ -135,7 +136,7 @@ PhComposerUI.define("library/sidebar", ["library/adapters", "library/drag", "lib
       this.collapsed = !this.collapsed;
       this.paint();
     };
-    Sidebar.prototype.refresh = function (state, context, enabled) {
+    Sidebar.prototype.refresh = function (state, context, enabled, shown) {
       if (this.disposed) return;
       this.state = state;
       this.context = context;
@@ -147,17 +148,18 @@ PhComposerUI.define("library/sidebar", ["library/adapters", "library/drag", "lib
           (!held || this.store.valid(held.row.library)));
         this.setup.refresh(state);
       }
+      if (!this.enabled) this.drag.end();
+      if (shown === false) return;
       this.updateRows();
-      var live = this.records.map(function (row) { return row.id; }), self = this;
+      var live = new Set(this.records.map(function (row) { return row.id; })), self = this;
       Object.keys(this.entries).forEach(function (id) {
-        if (live.indexOf(id) !== -1) return;
+        if (live.has(id)) return;
         if (self.detail === self.entries[id]) self.closeDetails();
         delete self.entries[id];
       });
       this.renderList();
       if (this.detail) this.renderDetails();
       this.paintActions();
-      if (!this.enabled) this.drag.end();
     };
     /* A library's record is copied only from a catalog that has finished loading. */
     Sidebar.prototype.loading = function () {

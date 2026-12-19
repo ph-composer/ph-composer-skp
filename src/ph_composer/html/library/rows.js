@@ -51,12 +51,14 @@ PhComposerUI.define("library/rows", ["units", "workspace"], function (units, ui)
     var adapter = this.adapter, chosen = this.category.value, seen = Object.create(null);
     this.records.forEach(function (row) { seen[adapter.category(row)] = true; });
     var keys = Object.keys(seen).sort(function (a, b) { return adapter.compare(a, b); });
-    var signature = keys.join("\u0000");
+    var signature = JSON.stringify(keys.map(function (key) {
+      return [key, categories[key] && categories[key].label];
+    }));
     if (this.categorySignature !== signature) {
       this.categorySignature = signature;
       this.category.replaceChildren(ui.option("", "All categories"));
       keys.forEach(function (key) {
-        var info = categories.filter(function (entry) { return entry.id === key; })[0];
+        var info = categories[key];
         this.category.appendChild(ui.option(key, info ? info.label : (key || "Uncategorized")));
       }, this);
     }
@@ -76,12 +78,13 @@ PhComposerUI.define("library/rows", ["units", "workspace"], function (units, ui)
     var listKey = this.lastListKey;
     if (!force && listKey &&
         sameVisibleRecords(adapter, listKey.records, this.records) &&
-        listKey.categories === categories &&
+        sameValue(listKey.categories, categories) &&
         listKey.query === query &&
         listKey.only === only &&
         listKey.order === orderValue &&
         listKey.sourceId === sourceId &&
-        listKey.page === page &&
+        (listKey.page === page || (listKey.page && page && listKey.page.total === page.total &&
+          listKey.page.generation === page.generation && listKey.page.state === page.state)) &&
         listKey.loading === loading &&
         listKey.announcesLoading === announcesLoading &&
         listKey.repeats === repeats &&
@@ -93,6 +96,8 @@ PhComposerUI.define("library/rows", ["units", "workspace"], function (units, ui)
         if (cached) cached.row = row;
       }
       listKey.records = this.records;
+      listKey.categories = categories;
+      listKey.page = page;
       return;
     }
     this.visible = [];
@@ -107,7 +112,9 @@ PhComposerUI.define("library/rows", ["units", "workspace"], function (units, ui)
       return;
     }
     if (loading) this.list.setAttribute("aria-busy", "true");
-    this.paintCategories(categories);
+    var byCategory = Object.create(null);
+    categories.forEach(function (entry) { byCategory[entry.id] = entry; });
+    this.paintCategories(byCategory);
     only = this.category.value;
     this.lastListKey = { records: this.records, categories: categories, query: query, only: only,
       order: orderValue, sourceId: sourceId, page: page, loading: loading, announcesLoading: announcesLoading,
@@ -129,7 +136,7 @@ PhComposerUI.define("library/rows", ["units", "workspace"], function (units, ui)
         shown <= OPEN_UP_TO;
     }
     Object.keys(grouped).sort(function (a, b) { return sign * adapter.compare(a, b); }).forEach(function (key) {
-      var info = categories.filter(function (entry) { return entry.id === key; })[0];
+      var info = byCategory[key];
       var group = el("section", "library-sidebar-group");
       var heading = ui.button(info ? info.label : (key || "Uncategorized"), function () {
         self.expanded[key] = !open(key);

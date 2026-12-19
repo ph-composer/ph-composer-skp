@@ -81,9 +81,9 @@
       "sha256": "b38ac76dd7cb3bda367aa717901d78e34f0d6cee7d7867adc4e49d4491ef2e77"
     },
     "html/features/assemblies/editor.js": {
-      "bytes": 31266,
+      "bytes": 31299,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "9243bcb11bccecb06a1c71ce2efa7ba85571471a7ddde13c27e3c27ea0b7ead7"
+      "sha256": "32c310c3a728237309104982e851b616b1cf08c3fb0cf9195d2cf6e7325c54ae"
     },
     "html/features/assemblies/editor_shared.js": {
       "bytes": 2734,
@@ -121,9 +121,9 @@
       "sha256": "49e96d3994dc5ddb9da3981dbd5bdb7455bc116e3b1ad33e6ea2a6911ccdaafa"
     },
     "html/features/assemblies/materials.js": {
-      "bytes": 8144,
+      "bytes": 8198,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "105fb7cabfe7fefd6a48b422abe26dee08420be8afb3335a0d5aafa726079922"
+      "sha256": "a05f339a23b899e820c5da3520e73a1d3bb2e9012bdc562bae30c053e1d9c249"
     },
     "html/features/assemblies/section.js": {
       "bytes": 8660,
@@ -556,9 +556,9 @@
       "sha256": "ba335dce67337d7ebd8c04e837de15e2d178133c1d87a8ac7695a4b9579fb1cc"
     },
     "html/features/windows/cards.js": {
-      "bytes": 28178,
+      "bytes": 28133,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "e652706dbe1b5739f3721bf58ffb5b570d222fd61ff2f680c79c686fe4d6b19b"
+      "sha256": "74c6308770b86373580f4cede7aad839789dfdbdd5fa6003b49a6c78cc4b6613"
     },
     "html/features/windows/convert_review.js": {
       "bytes": 12030,
@@ -566,9 +566,9 @@
       "sha256": "1a6c62d4631afdf83494ff2f8b838cced260c6ffa2b9e8f3adc88ab82a832250"
     },
     "html/features/windows/editor.js": {
-      "bytes": 31182,
+      "bytes": 32316,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "39e1f439014be5e5640e02fd992483b295f130021152cb53d0993659e4f896a3"
+      "sha256": "664d9cd80cf04ac845c306db037bedc77472159a8592cf23c61bc9714d76e943"
     },
     "html/features/windows/editor_shared.pure.js": {
       "bytes": 2531,
@@ -581,19 +581,19 @@
       "sha256": "1a116aa85d4ca86526c681ffbad5d087c599ac0f22058a933dd0e7bc55859e3f"
     },
     "html/features/windows/install_editor.js": {
-      "bytes": 27332,
+      "bytes": 27312,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "4f701de29591d243b262a83d6563201306085b6dd63d3ad6f3a7d8225ad6f15f"
+      "sha256": "27f16d774916ebdb6ad8802e21386360df02425ba4b7a080e213489bdeb22895"
     },
     "html/features/windows/inventory.js": {
-      "bytes": 16990,
+      "bytes": 17044,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "4031362dfb6c768c233e53c7e1108c1e3c690c7f4f79b41c825345aac96460ff"
+      "sha256": "974745b728e74d08219ec8ec2be2dd73041ce4ae74f62ab6ca32d88bc35a1282"
     },
     "html/features/windows/library.js": {
-      "bytes": 3352,
+      "bytes": 3496,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "1d971ef3a23e5401086b9a8179cd212777c2f2110cc78534f9f15ce1522b8e3b"
+      "sha256": "f85c3dea6f84f4788b5c55c4838a726ba54d818f7397d41d184c95c6cda95efe"
     },
     "html/features/windows/library_stage.js": {
       "bytes": 1475,
@@ -601,9 +601,9 @@
       "sha256": "2312de791fe75dc6126c581c6c564729ad392143b302394529824f922f2a6149"
     },
     "html/features/windows/placement.js": {
-      "bytes": 5665,
+      "bytes": 5674,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "ece530290c6c2c7ff7bef585a110d4999d59d0389ae0a4007484791c258cb9ac"
+      "sha256": "9d593862f08f7a661187637cdd249ac744fcff01947611709e1ec1ba6506d499"
     },
     "html/features/windows/schedule.js": {
       "bytes": 22180,
@@ -616,9 +616,9 @@
       "sha256": "0c17a478658e306be2d613f762670bd51f89323e520df64262779f36b3baa5e3"
     },
     "html/features/windows/type_list.js": {
-      "bytes": 14180,
+      "bytes": 15042,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "60d9c10e295f02ac478393158427252a488567c18d75b3a0d12291b6b607b62c"
+      "sha256": "189346b3a3b60f04fbb23080a755e7d94522a80621069f4fbc5405e79a65dfbc"
     },
     "html/features/windows/windows.css": {
       "bytes": 37217,
@@ -641,9 +641,9 @@
       "sha256": "913e49d5a7c88ee14c7e76a27dfafdae7c222dc3c7a35346a1b347e468ec74fb"
     },
     "html/features/zones/attached_zones.js": {
-      "bytes": 6981,
+      "bytes": 6995,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "e1ceae6cee7c28fe3b00d227943cf4b714387c19ea1e695fe22749610a97b584"
+      "sha256": "f6e74525b2c9ac127b6261c584155a8d241daa092d1f425a80c34cc81db10d23"
     },
     "html/features/zones/checked_faces.pure.js": {
       "bytes": 5718,
@@ -736,9 +736,9 @@
       "sha256": "520366770c29c6510899cedcc3ed7e934de238420930f1213ef144a7866572c8"
     },
     "html/inventory.js": {
-      "bytes": 16104,
+      "bytes": 16342,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "e148f42000e765db6d3c01c1733dc3ec1d5254a2c674a19319524fee719f32ce"
+      "sha256": "fa6f4e927acf1e2b631e97c3ea34792569a3c2b27873578b2e7ce9898c8e7643"
     },
     "html/inventory_forms.js": {
       "bytes": 30976,
@@ -746,9 +746,9 @@
       "sha256": "e13ac79157185531cf3a8c814ee249012cf09132475e97de4468bd075020e1a5"
     },
     "html/inventory_grid.js": {
-      "bytes": 16516,
+      "bytes": 16784,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "64ee86b0fb5cccc30e2ff9d626aa6a2c0890bef3c31fdc0067c5f4a1dc4b57f9"
+      "sha256": "c2d623d37fa84de4670c1b4ecb3e5c37cc12b36968b5847cf8dcae8effb0e5c3"
     },
     "html/length_expression.js": {
       "bytes": 10503,
@@ -786,14 +786,14 @@
       "sha256": "c310f8c4ab9ad1c4e90e5bff130320ed47f0579751260965fc1ee1615adbfd6d"
     },
     "html/library/rows.js": {
-      "bytes": 14693,
+      "bytes": 15031,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "d501814bfe7bf28ce6bcaffafd8ba210e799aecd0bc65f25cbc4af4626c9738d"
+      "sha256": "8a420c65306d479d502deace29ddfcd00d7d441a5a1c0935e141cde772f90285"
     },
     "html/library/section.js": {
-      "bytes": 6399,
+      "bytes": 6361,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "605aa9d621fb0d41d632bf6f6d1a39743f3e1b73c0ec3b2b357bdd8f039821cb"
+      "sha256": "36eb6cfce997170075dd8416ad6571a2547b91af2483dc3ce0688eec209373e7"
     },
     "html/library/setup.js": {
       "bytes": 12661,
@@ -801,14 +801,14 @@
       "sha256": "ce1615975f594f5e8eaf83f7a4f74aecac9340cc461257ce15411145deb120f7"
     },
     "html/library/sidebar.js": {
-      "bytes": 17242,
+      "bytes": 17319,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "a123f7d16cbb75cc2944d0f1e1fcc27dd38b3fa21a477b1a55914b5c19af5f3d"
+      "sha256": "e913e33aca2a3e6f9999f740ba964c003fc38c352c6f29deab98c72fce9c6053"
     },
     "html/library/store.js": {
-      "bytes": 9648,
+      "bytes": 10520,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "32a94d159fec4ad46489552205e09ac3763ec0e234bb5f50cd8b5df8fa185d7d"
+      "sha256": "442d7cb3df5fd296b6b0220b96a3dba091d6fe20cd047161ee5ccf698846d965"
     },
     "html/line_groups/assign_bar.js": {
       "bytes": 10576,
@@ -986,9 +986,9 @@
       "sha256": "f78b70126db08558596c6aa2f5a9146fd3578db8eeb0affa41d7ea95b375a7dc"
     },
     "html/table.js": {
-      "bytes": 43048,
+      "bytes": 42919,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "51c21d0fd3f4e4d6b67c9e8fa7d45de2e8c8e873327f2cfa75d3848a7f7424be"
+      "sha256": "b0e0a5893be919f50505f35e11f9f642f139e68b02e4319bfd038301ee26da07"
     },
     "html/table_contributions.js": {
       "bytes": 3017,
@@ -1026,9 +1026,9 @@
       "sha256": "2545b67ad5a13249bda77edc97dc2428c130c7aaac66d04869eb892417ea13da"
     },
     "html/view_controls.js": {
-      "bytes": 13771,
+      "bytes": 13928,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "348b1ce5cdeb38b75b9012322d3889f91b43c34adea93bbc31b9ad1a313a7968"
+      "sha256": "aa112dd596df8c621e8060f5f7c36b2d44ebd0328d5405946a71a1a9c6c98ade"
     },
     "html/workspace.js": {
       "bytes": 1664,
