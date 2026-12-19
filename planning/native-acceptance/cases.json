@@ -67,7 +67,6 @@
         "tests/classify*",
         "tests/face*",
         "tests/zone*",
-        "tools/examples/authoring/adjacency*",
         "tools/examples/authoring/classify*",
         "tools/examples/authoring/repair*",
         "tools/hostkit/host_bridge*",
@@ -138,7 +137,6 @@
         "tests/zone_overlap*",
         "tests/zone_face*",
         "tests/zone*",
-        "tools/examples/authoring/adjacency*",
         "tools/examples/authoring/repair*",
         "tools/hostkit/host_bridge*",
         "tools/hostkit/host_helpers.rb"
@@ -283,7 +281,6 @@
         "tests/face*",
         "tests/panel*",
         "tests/zone*",
-        "tools/examples/authoring/adjacency*",
         "tools/examples/authoring/classify*",
         "tools/examples/authoring/repair*",
         "tools/hostkit/host_bridge*",
@@ -432,7 +429,6 @@
         "tests/face*",
         "tests/panel*",
         "tests/zone*",
-        "tools/examples/authoring/adjacency*",
         "tools/examples/authoring/classify*",
         "tools/examples/authoring/repair*",
         "tools/hostkit/host_bridge*",
@@ -509,7 +505,6 @@
         "tests/classify*",
         "tests/face*",
         "tests/zone*",
-        "tools/examples/authoring/adjacency*",
         "tools/examples/authoring/classify*",
         "tools/examples/authoring/repair*",
         "tools/hostkit/host_bridge*",
@@ -583,7 +578,6 @@
         "tests/classify*",
         "tests/face*",
         "tests/zone*",
-        "tools/examples/authoring/adjacency*",
         "tools/examples/authoring/classify*",
         "tools/examples/authoring/repair*",
         "tools/hostkit/host_bridge*",
@@ -798,7 +792,6 @@
         "tests/colour*",
         "tests/face*",
         "tests/zone*",
-        "tools/examples/authoring/adjacency*",
         "tools/examples/authoring/classify*",
         "tools/examples/authoring/colour*",
         "tools/examples/authoring/repair*",
@@ -948,7 +941,6 @@
         "tests/face*",
         "tests/panel*",
         "tests/zone*",
-        "tools/examples/authoring/adjacency*",
         "tools/examples/authoring/classify*",
         "tools/examples/authoring/repair*",
         "tools/hostkit/host_bridge*",
@@ -1032,11 +1024,9 @@
         "tests/python/*",
         "tests/runtime*",
         "tests/zone*",
-        "tools/examples/authoring/adjacency*",
         "tools/examples/authoring/classify*",
         "tools/examples/authoring/repair*",
         "tools/examples/foundation/*",
-        "tools/examples/phase_one/*",
         "tools/hostkit/host_bridge*",
         "tools/hostkit/host_helpers.rb",
         "tools/runtime/*",
@@ -1118,7 +1108,6 @@
         "tests/runtime*",
         "tools/examples/authoring/classify*",
         "tools/examples/foundation/*",
-        "tools/examples/phase_one/*",
         "tools/hostkit/host_bridge*",
         "tools/hostkit/host_helpers.rb",
         "tools/rbz/*",
@@ -1275,11 +1264,9 @@
         "tests/python/*",
         "tests/runtime*",
         "tests/zone*",
-        "tools/examples/authoring/adjacency*",
         "tools/examples/authoring/classify*",
         "tools/examples/authoring/repair*",
         "tools/examples/foundation/*",
-        "tools/examples/phase_one/*",
         "tools/hostkit/host_bridge*",
         "tools/hostkit/host_helpers.rb",
         "tools/runtime/*",
@@ -1344,7 +1331,6 @@
         "tests/python/*",
         "tests/runtime*",
         "tools/examples/foundation/*",
-        "tools/examples/phase_one/*",
         "tools/hostkit/host_bridge*",
         "tools/hostkit/host_helpers.rb",
         "tools/runtime/*",
@@ -1410,7 +1396,6 @@
         "tests/python/*",
         "tests/runtime*",
         "tools/examples/foundation/*",
-        "tools/examples/phase_one/*",
         "tools/hostkit/host_bridge*",
         "tools/hostkit/host_helpers.rb",
         "tools/hostkit/runtime_probe.rb",
@@ -1477,7 +1462,6 @@
         "tests/python/*",
         "tests/runtime*",
         "tools/examples/foundation/*",
-        "tools/examples/phase_one/*",
         "tools/hostkit/host_bridge*",
         "tools/hostkit/host_helpers.rb",
         "tools/runtime/*",
@@ -1516,12 +1500,10 @@
         "tests/runtime*",
         "tests/support/*",
         "tests/zone*",
-        "tools/examples/authoring/adjacency*",
         "tools/examples/authoring/classify*",
         "tools/examples/authoring/colour*",
         "tools/examples/authoring/repair*",
         "tools/examples/foundation/*",
-        "tools/examples/phase_one/*",
         "tools/hostkit/host_bridge*",
         "tools/hostkit/host_helpers.rb",
         "tools/hostkit/runtime_probe.rb",
@@ -2661,7 +2643,6 @@
         "src/ph_composer/shell/snapshot.rb",
         "src/ph_composer/shell/support_dialog.rb",
         "src/ph_composer/shell/support_report.rb",
-        "tools/spikes/window/*",
         "tests/zone_cutting_components_test.rb"
       ],
       "native_control_required": true
@@ -2873,7 +2854,6 @@
         "src/ph_composer/session/outcome_store.rb",
         "src/ph_composer/session/sessions.rb",
         "src/ph_composer/session/timer.rb",
-        "tools/spikes/zone-field-options/*",
         "tools/hostkit/host_bridge*"
       ],
       "native_control_required": true
@@ -2896,7 +2876,6 @@
         "src/ph_composer/session/outcome_store.rb",
         "src/ph_composer/session/sessions.rb",
         "src/ph_composer/session/timer.rb",
-        "tools/spikes/zone-field-options/*",
         "tools/hostkit/host_bridge*"
       ],
       "native_control_required": true
@@ -2919,7 +2898,6 @@
         "src/ph_composer/session/outcome_store.rb",
         "src/ph_composer/session/sessions.rb",
         "src/ph_composer/session/timer.rb",
-        "tools/spikes/zone-field-options/*",
         "tools/hostkit/host_bridge*"
       ],
       "native_control_required": true
@@ -2942,7 +2920,6 @@
         "src/ph_composer/session/outcome_store.rb",
         "src/ph_composer/session/sessions.rb",
         "src/ph_composer/session/timer.rb",
-        "tools/spikes/zone-field-options/*",
         "tools/hostkit/host_bridge*"
       ],
       "native_control_required": true
@@ -4147,7 +4124,6 @@
       "mode": "mixed",
       "authority": "planning/archive/phase-03b-thermal-bridges/ACCEPTANCE.md",
       "paths": [
-        "tools/spikes/edge/edge_spike.rb",
         "src/ph_composer/core/records/entity_store.rb",
         "tests/edge_record_contract_test.rb"
       ],
@@ -4165,7 +4141,6 @@
         "src/ph_composer/core/records/engine.rb",
         "src/ph_composer/core/records/dictionary_store.rb",
         "src/ph_composer/core/records/authoring_fields.rb",
-        "tools/examples/authoring/thermal_bridge_types_walkthrough.rb",
         "tools/examples/authoring/client.rb"
       ],
       "native_control_required": true
@@ -4182,8 +4157,6 @@
         "src/ph_composer/features/zones/zone/occurrences.rb",
         "src/ph_composer/features/zones/zone/operations.rb",
         "src/ph_composer/core/records/entity_store.rb",
-        "tools/examples/authoring/thermal_bridge_assignment_walkthrough.rb",
-        "tools/examples/authoring/thermal_bridge_reference_model.rb",
         "tools/examples/authoring/client.rb"
       ],
       "native_control_required": true
@@ -4203,9 +4176,6 @@
         "src/ph_composer/features/zones/zone/operations.rb",
         "src/ph_composer/features/zones/faces/operations.rb",
         "src/ph_composer/shell/context_commands.rb",
-        "tools/examples/authoring/thermal_bridge_schedule_walkthrough.rb",
-        "tools/examples/authoring/thermal_bridge_measurement.rb",
-        "tools/examples/authoring/thermal_bridge_reference_model.rb",
         "tools/examples/authoring/client.rb",
         "src/ph_composer/core/edge_runs.rb"
       ],
@@ -4222,8 +4192,7 @@
         "src/ph_composer/html/inventory_forms.js",
         "src/ph_composer/html/library/library.css",
         "src/ph_composer/features/thermal_bridges/declarations/menu.rb",
-        "src/ph_composer/features/thermal_bridges/assignment/selection.rb",
-        "tools/examples/authoring/thermal_bridge_reference_model.rb"
+        "src/ph_composer/features/thermal_bridges/assignment/selection.rb"
       ],
       "native_control_required": true
     },
@@ -4237,9 +4206,7 @@
         "src/ph_composer/features/thermal_bridges/colour_modes.rb",
         "src/ph_composer/features/thermal_bridges/scan/*",
         "src/ph_composer/session/host_observers.rb",
-        "src/ph_composer/shell/commands.rb",
-        "tools/examples/authoring/thermal_bridge_colour_by_walkthrough.rb",
-        "tools/examples/authoring/thermal_bridge_reference_model.rb"
+        "src/ph_composer/shell/commands.rb"
       ],
       "native_control_required": true
     },
@@ -4256,8 +4223,7 @@
         "src/ph_composer/html/features/thermal_bridges/*",
         "src/ph_composer/colour_by/lease.rb",
         "src/ph_composer/core/pick.rb",
-        "src/ph_composer/core/drag_set.rb",
-        "tools/examples/authoring/thermal_bridge_reference_model.rb"
+        "src/ph_composer/core/drag_set.rb"
       ],
       "native_control_required": true
     },
@@ -4279,7 +4245,6 @@
         "src/ph_composer/python/ph_composer_translation/thermal_bridge_sections.py",
         "src/ph_composer/python/ph_composer_translation/contract/thermal_bridge_records.py",
         "src/ph_composer/python/ph_composer_translation/assembly.py",
-        "tools/examples/authoring/thermal_bridge_schedule_walkthrough.rb",
         "src/ph_composer/core/edge_runs.rb"
       ],
       "native_control_required": false
@@ -4296,7 +4261,6 @@
         "src/ph_composer/features/zones/export.rb",
         "src/ph_composer/features/windows/units/outlines.rb",
         "src/ph_composer/colour_by/*",
-        "tools/examples/authoring/thermal_bridge_reference_model.rb",
         "src/ph_composer/core/edge_runs.rb"
       ],
       "native_control_required": true
@@ -5005,7 +4969,6 @@
       "mode": "mixed",
       "authority": "planning/archive/phase-05-shading/ACCEPTANCE.md",
       "paths": [
-        "tools/spikes/shading/shading_spike.rb",
         "src/ph_composer/export/geometry_snapshot.rb",
         "src/ph_composer/core/face_capture.rb"
       ],
@@ -5110,7 +5073,6 @@
         "src/ph_composer/features/zones/declarations/*",
         "src/ph_composer/features/zones/colour_modes.rb",
         "src/ph_composer/core/records/entity_store.rb",
-        "tools/examples/authoring/segment_membership_walkthrough.rb",
         "tools/examples/authoring/client.rb"
       ],
       "native_control_required": true
@@ -5131,8 +5093,7 @@
         "src/ph_composer/html/table.js",
         "src/ph_composer/html/table_views.js",
         "src/ph_composer/html/panel.js",
-        "tools/examples/zones/example_segment_note.rb",
-        "tools/examples/authoring/segment_membership_walkthrough.rb"
+        "tools/examples/zones/example_segment_note.rb"
       ],
       "native_control_required": true
     },
@@ -6614,8 +6575,7 @@
       "paths": [
         "src/ph_composer/features/zones/grade/*",
         "src/ph_composer/features/zones/adjacency/face_split.rb",
-        "src/ph_composer/features/zones/declarations/grade.rb",
-        "tools/examples/authoring/grade_walkthrough.rb"
+        "src/ph_composer/features/zones/declarations/grade.rb"
       ]
     },
     {
@@ -6627,8 +6587,7 @@
       "paths": [
         "src/ph_composer/features/zones/grade/*",
         "src/ph_composer/features/zones/adjacency/face_split.rb",
-        "src/ph_composer/features/zones/declarations/grade.rb",
-        "tools/examples/authoring/grade_walkthrough.rb"
+        "src/ph_composer/features/zones/declarations/grade.rb"
       ]
     },
     {
@@ -6640,8 +6599,7 @@
       "paths": [
         "src/ph_composer/features/zones/grade/*",
         "src/ph_composer/features/zones/adjacency/face_split.rb",
-        "src/ph_composer/features/zones/declarations/grade.rb",
-        "tools/examples/authoring/grade_walkthrough.rb"
+        "src/ph_composer/features/zones/declarations/grade.rb"
       ]
     },
     {
@@ -6666,8 +6624,7 @@
       "paths": [
         "src/ph_composer/features/zones/grade/*",
         "src/ph_composer/features/zones/adjacency/face_split.rb",
-        "src/ph_composer/features/zones/declarations/grade.rb",
-        "tools/examples/authoring/grade_walkthrough.rb"
+        "src/ph_composer/features/zones/declarations/grade.rb"
       ]
     },
     {
@@ -6679,8 +6636,7 @@
       "paths": [
         "src/ph_composer/features/zones/grade/*",
         "src/ph_composer/features/zones/declarations/grade.rb",
-        "src/ph_composer/html/features/zones/grade_split.js",
-        "tools/examples/authoring/grade_walkthrough.rb"
+        "src/ph_composer/html/features/zones/grade_split.js"
       ]
     },
     {
@@ -6692,8 +6648,7 @@
       "paths": [
         "src/ph_composer/features/zones/grade/*",
         "src/ph_composer/features/zones/declarations/grade.rb",
-        "src/ph_composer/html/features/zones/grade_split.js",
-        "tools/examples/authoring/grade_walkthrough.rb"
+        "src/ph_composer/html/features/zones/grade_split.js"
       ]
     },
     {
