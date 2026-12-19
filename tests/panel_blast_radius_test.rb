@@ -34,6 +34,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
       invoke_panel_action("ph_composer.assemblies.assemblies.segments.set_material", params)
     end
     assert_equal 0, counts.fetch(:face_measures), "Assembly edit must not re-measure Face geometry"
+    assert_equal 0, counts.fetch(:space_scans)
     assert_equal 1, counts.fetch(:thermal_previews), "Assembly edit must recompute only the edited Assembly"
     assert_equal 20, counts.fetch(:sections).size
     %w[ph_composer.windows.unit_areas ph_composer.programs.occupancy ph_composer.programs.common_areas
@@ -50,6 +51,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
       })
     end
     assert_equal 0, counts.fetch(:face_measures)
+    assert_equal 0, counts.fetch(:space_scans)
     # Ratchet (#898): tighten thermal_previews to 0 once Material invalidation is per-Assembly.
     assert_operator counts.fetch(:sections).size, :<=, 20
     assert_operator counts.fetch(:thermal_previews), :<=, 2
@@ -63,9 +65,14 @@ class PanelBlastRadiusTest < PhComposerTestCase
         "expected_values" => { "name" => "Garage", "kind" => "garage", "temperature_reduction_factor" => 0.9 }
       })
     end
-    # Ratchet (#898): tighten to drop geometry consumers and require face_measures == 0.
-    assert_operator counts.fetch(:sections).size, :<=, 27
-    assert_operator counts.fetch(:face_measures), :<=, 4
+    assert_equal 0, counts.fetch(:face_measures)
+    assert_equal 0, counts.fetch(:volume_calculations)
+    assert_equal 0, counts.fetch(:space_scans)
+    assert_operator counts.fetch(:sections).size, :<=, 23
+    %w[ph_composer.windows.unit_areas ph_composer.programs.occupancy ph_composer.programs.common_areas
+       ph_composer.mechanical.ventilators].each do |consumer|
+      refute_includes counts.fetch(:sections), consumer
+    end
   end
 
   def test_mechanical_pump_rename_blast_radius_ratchet
@@ -76,6 +83,8 @@ class PanelBlastRadiusTest < PhComposerTestCase
       })
     end
     # Ratchet (#898): tighten once Mechanical opts out of same-owner fallback and shares HP plans.
+    assert_equal 0, counts.fetch(:space_readouts)
+    assert_operator counts.fetch(:space_scans), :<=, 1, "only the ventilator's spaces.all query remains"
     assert_operator counts.fetch(:sections).size, :<=, 29
     assert_operator counts.fetch(:heat_pump_plans), :<=, 5
   end
@@ -88,6 +97,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
       })
     end
     # Ratchet (#898): tighten window_thermals, face_measures, and unit scans once Windows caches per-Type.
+    assert_equal 0, counts.fetch(:space_scans)
     assert_operator counts.fetch(:sections).size, :<=, 23
     assert_operator counts.fetch(:window_thermals), :<=, 1
     assert_operator counts.fetch(:face_measures), :<=, 2
@@ -207,10 +217,14 @@ class PanelBlastRadiusTest < PhComposerTestCase
 
   def measure_action
     counts = { :sections => [], :face_measures => 0, :thermal_previews => 0,
+               :space_scans => 0, :space_readouts => 0, :volume_calculations => 0,
                :heat_pump_plans => 0, :window_thermals => 0, :window_unit_scans => 0, :line_group_walks => 0 }
     counters = [
       [PhComposer::Snapshot, :section_outcome, ->(_q, s) { counts[:sections] << s.name }],
       [PhComposer::Zones::Faces::Geometry, :measure, ->(*) { counts[:face_measures] += 1 }],
+      [PhComposer::EnclosedVolume, :m3, ->(*) { counts[:volume_calculations] += 1 }],
+      [PhComposer::Spaces::Occurrences, :scan, ->(*) { counts[:space_scans] += 1 }],
+      [PhComposer::Spaces::Readouts, :show, ->(*) { counts[:space_readouts] += 1 }],
       [PhComposer::Assemblies::Thermal, :preview, ->(*) { counts[:thermal_previews] += 1 }],
       [PhComposer::Mechanical::HeatPumpPlan, :call, ->(*) { counts[:heat_pump_plans] += 1 }],
       [PhComposer::Windows::Thermal, :calculate, ->(*) { counts[:window_thermals] += 1 }],

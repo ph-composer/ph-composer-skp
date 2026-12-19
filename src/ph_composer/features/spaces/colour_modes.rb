@@ -73,14 +73,12 @@ module PhComposer
       # Every Volume in a Space, with its Floor Segments' captured metrics and prisms, read once per rebuild.
       # `read` is the projection's read request; the Spaces read says which Volumes are blocked.
       def views(read)
-        volume_views(read.scope, blocked_paths(read))
+        volume_views(Occurrences.scan(read.scope).spaces, blocked_paths(read))
       end
 
       # `blocked` is the Volume paths to mark incomplete. A caller that draws no incomplete state leaves it
       # out and is spared the whole Spaces read.
-      def volume_views(scope_or_model, blocked = {})
-        spaces = Occurrences.scan(scope_or_model).spaces
-        modes = Metrics.zone_modes(spaces.map(&:record))
+      def volume_views(spaces, blocked = {}, modes: Metrics.zone_modes(spaces.map(&:record)))
         spaces.flat_map do |space|
           mode = Metrics.space_mode(space.record, modes)
           space.volumes.map do |volume|

@@ -36,8 +36,10 @@ module PhComposer
       module_function
 
       def install(feature)
-        feature.colour_readout(SHOW, :label => "Show Spaces", :on_by_default => true) { |read| show(read) }
-        feature.colour_readout(SELECTION_TOTALS, :label => "Spaces selection totals", :selection => true) do |read|
+        feature.colour_readout(SHOW, :label => "Show Spaces", :on_by_default => true,
+                                     :record_kinds => KINDS.keys) { |read| show(read) }
+        feature.colour_readout(SELECTION_TOTALS, :label => "Spaces selection totals", :selection => true,
+                                                 :record_kinds => KINDS.keys) do |read|
           selection_totals(read)
         end
         install_options(feature)
@@ -167,9 +169,12 @@ module PhComposer
       # Every Space occurrence, summed from the same Volume views the modes draw from; a Space with no Volume
       # counts with no area, no volume and no label point.
       def totals(read)
-        views = ColourModes.volume_views(read.model).group_by { |view| view.space.path }
-        spaces = Occurrences.scan(read.model).spaces
+        read.memo(:space_totals) { space_totals(Occurrences.scan(read.scope).spaces) }
+      end
+
+      def space_totals(spaces)
         modes = Metrics.zone_modes(spaces.map(&:record))
+        views = ColourModes.volume_views(spaces, :modes => modes).group_by { |view| view.space.path }
         spaces.map do |space|
           own = views.fetch(space.path, [])
           largest = own.flat_map(&:segments).max_by { |segment| segment.metrics.fetch("floor_area_m2") }

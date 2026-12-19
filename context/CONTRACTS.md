@@ -2605,7 +2605,7 @@ unchanged. A located entity is for reading geometry and gluing to; its records s
 write (context/EXTENSIBILITY.md, "Entity-owned reference targets").
 
 A handler request is frozen. The foundation derives a nested one with `request.with(params:,
-owner:, proposal:, engine:, query_stack:)`, which shares the caller's memos. Pass values to
+owner:, proposal:, engine:, query_stack:, selection:)`, which shares the caller's memos. Pass values to
 feature operations as arguments. See [the contributor contract](EXTENSIBILITY.md) for the
 existing scope and nested move exceptions. Only the shell constructs a handler request.
 
@@ -2613,7 +2613,9 @@ existing scope and nested move exceptions. Only the shell constructs a handler r
 and callbacks the request makes. A memo is keyed by the current owner, so two features cannot
 collide, and by the current engine, so a value read through one engine is never reused under a
 projected one (a library callback's). A memo does not observe writes the request stages after
-computing it. Memos end with the request.
+computing it. Memos end with the request. During one Colour-by rebuild, a feature's
+[readouts with declared record kinds](EXTENSIBILITY.md#colour-by-readouts) derive from a single
+request. Each gets its own query stack and only selection readers receive selected paths.
 
 Within one panel snapshot build, plain section queries and their dependency reads
 share successful validated results with the same query name and canonical params. Each caller

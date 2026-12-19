@@ -340,7 +340,7 @@ module PhComposer
       Declarations::ExportContributor => %i[name owner section_version result preflight user_data_keys requires
                                             entity_projections],
       Declarations::ColourMode => %i[name owner label entity_kind group stroke],
-      Declarations::ColourReadout => %i[name owner label selection on_by_default],
+      Declarations::ColourReadout => %i[name owner label selection on_by_default record_kinds],
       Declarations::MenuItem => %i[name owner label menu separator_after],
       Declarations::ToolbarItem => %i[name owner label tooltip status_bar_text icon_mac icon_win separator_after
                                       requires_session],
@@ -687,13 +687,14 @@ module PhComposer
       # One Colour-by readout: a pure projection returning ColourBy::Readout text for the viewport, on or
       # off per Model session and shown with any mode or none. `selection: true` gives the projection
       # `read.selection` and rebuilds it when the selection changes. `on_by_default: true` starts it on in
-      # every Model session.
+      # every Model session. Only supply record_kinds when every record dependency is known.
       #
-      # @rbs (String name, label: String, ?selection: bool, ?on_by_default: bool) ?{ (*untyped) -> untyped } -> String
-      def colour_readout(name, label:, selection: false, on_by_default: false, &projection)
+      # @rbs (String name, label: String, ?selection: bool, ?on_by_default: bool,
+      #       ?record_kinds: Array[String]?) ?{ (*untyped) -> untyped } -> String
+      def colour_readout(name, label:, selection: false, on_by_default: false, record_kinds: nil, &projection)
         declaration = Declarations::ColourReadout.new(:name => name, :owner => id, :label => label,
                                                       :selection => selection, :on_by_default => on_by_default,
-                                                      :projection => projection)
+                                                      :record_kinds => record_kinds, :projection => projection)
         @staging.add(:declared_colour_readouts, id, name, declaration)
       end
 

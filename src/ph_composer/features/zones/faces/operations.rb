@@ -91,14 +91,16 @@ module PhComposer
           row = entry.fetch(:row)
           hint_found = AssemblyAssignment.hint_findings(request, record, :load_catalog => load_catalog)
           assembly_state = AssemblyAssignment.state(request, record, :load_catalog => load_catalog)
-          merged = row.merge("assembly_state" => assembly_state, "findings" => hint_found + entry.fetch(:pair_findings))
+          merged = row.merge("assembly_state" => assembly_state,
+                             "attached_zone_state" => AttachedZone.reference_state(request.engine, record),
+                             "findings" => hint_found + entry.fetch(:pair_findings))
           merged.merge("state" => row_state(merged))
         end
         { "faces" => rows, "units" => { "area_m2" => "m2" }, "zone_volumes" => base.fetch(:zone_volumes),
           "assembly_usage" => base.fetch(:assembly_usage) }
       end
 
-      # Face geometry and classification only: never reads Assemblies or Materials.
+      # Geometry consumers need the assigned ids, without resolving the records they name.
       def geometry(request)
         base = base_inventory(request)
         rows = base.fetch(:rows).map do |entry|
@@ -108,30 +110,44 @@ module PhComposer
           "assembly_usage" => base.fetch(:assembly_usage) }
       end
 
+      def inventory_key(request)
+        generation = request.snapshot_reads&.model_generation
+        return unless generation && generation == request.session.panel_generations.model_generation
+        return unless request.proposal.nil? && request.scope.kind == :active
+
+        [generation, request.scope.cache_key]
+      end
+
       def base_inventory(request)
-        generations = request.session.panel_generations
-        model_gen = generations.model_generation
-        cacheable = request.proposal.nil? && request.scope.kind == :active &&
-                    request.snapshot_reads && !request.snapshot_reads.model_generation.nil? &&
-                    request.snapshot_reads.model_generation == model_gen
-        if cacheable
-          az_gen = generations.record_kind_generations.fetch(AttachedZone::KIND_ID, 0)
-          key = [model_gen, request.scope.cache_key, az_gen]
-          cache = request.session.feature_state(:zones_faces_base) { {} }
-          if cache[:key] == key && cache[:data]
-            data = cache[:data]
-            request.snapshot_reads.record_kind_read(AttachedZone::KIND_ID) if data.fetch(:used_attached_zone)
-            return data
-          end
-        end
-        data = build_base_inventory(request)
-        if cacheable
-          frozen = DeepCopy.frozen(data)
-          cache[:key] = key
-          cache[:data] = frozen
-          return frozen
-        end
+        key = inventory_key(request)
+        return build_base_inventory(request) unless key
+
+        cache = request.session.feature_state(:zones_faces_base) { {} }
+        return cache.fetch(:data) if cache[:key] == key
+
+        data = DeepCopy.frozen(build_base_inventory(request))
+        cache.replace(:key => key, :data => data)
         data
+      end
+
+      # The Zone overview can run before Faces on a cold build. Only reuse a complete inventory,
+      # leaving a standalone Zone read independent of adjacency and other Face-only findings.
+      def cached_zone_totals(request)
+        key = inventory_key(request)
+        return unless key
+
+        cache = request.session.feature_state(:zones_faces_base) { {} }
+        return unless cache[:key] == key
+
+        cache[:zone_totals] ||= cache.fetch(:data).fetch(:rows).group_by do |entry|
+          entry.fetch(:row).fetch("reference").fetch("zone_path")
+        end.transform_values do |entries|
+          areas = entries.map do |entry|
+            row = entry.fetch(:row)
+            [row.fetch("area_m2"), row.fetch("values").empty?]
+          end
+          Zones.sum_face_areas(areas)
+        end
       end
 
       def build_base_inventory(request)
@@ -139,14 +155,12 @@ module PhComposer
         load_settings = settings_reader(request.model)
         zones = Zones::Occurrences.zones(request.scope, :index => index)
         entries = []
-        used_attached_zone = false
         volumes = zones.map do |zone|
           written = Zones::Occurrences.faces(zone, :index => index).filter_map do |face|
             request.snapshot_reads&.checkpoint
             measurements = Geometry.measure(face)
             entry = face_base_entry(request, face, :index => index, :load_settings => load_settings,
                                                    :measurements => measurements)
-            used_attached_zone ||= !entry.fetch(:row)["attached_zone_state"].nil?
             entries << entry
             measurements.loops_m if written?(entry.fetch(:row))
           end
@@ -158,8 +172,7 @@ module PhComposer
                                                          entries.map { |entry| entry.fetch(:row).fetch("reference") })
         end
         { :rows => entries, :zone_volumes => volumes,
-          :assembly_usage => AssemblyAssignment.usage(entries.map { |entry| entry.fetch(:row) }),
-          :used_attached_zone => used_attached_zone }
+          :assembly_usage => AssemblyAssignment.usage(entries.map { |entry| entry.fetch(:row) }) }
       end
 
       def face_base_entry(request, occurrence, index:, load_settings:, measurements:)
@@ -174,7 +187,6 @@ module PhComposer
           "extension_status" => record ? Records::Metadata.status_map(record, request.registry.catalog) : {},
           "suggested" => Geometry.suggested_values(occurrence, :settings => load_settings.call,
                                                                :measurements => measurements),
-          "attached_zone_state" => AttachedZone.reference_state(request.engine, record),
           "adjacency_state" => Zones::Adjacency.state(index.scope, occurrence, record, :index => index)
         }
         { :row => row, :record => record, :pair_findings => AssemblyAssignment.pair_findings(request, record, index) }

@@ -214,7 +214,41 @@ class SpacesReadoutsTest < PhComposerTestCase
     assert_equal [operations, revision], [@model.operations.length, @session.revision]
   end
 
+  def test_labels_share_one_scan_with_selection_totals_and_follow_space_inputs
+    assert_space_scans(1) { @service.invalidate!(:force => true) }
+    assert_space_scans(1) { @service.readout(TOTALS, :on => true) }
+    assert_space_scans(1) { set_label_options("airflows" => true) }
+    assert_includes label_text("101 Living", "SI"), "Sup 60"
+
+    first = @model.entities.to_a.first.entities.to_a.first
+    SPACES::SPACE_STORE.write(first, SPACES::SPACE_STORE.read(first).merge("name" => "Kitchen"))
+    @session.panel_generations.record_kinds_changed([SPACES::SPACE_KIND])
+    assert_space_scans(1) { @service.invalidate! }
+    assert_includes label_text("101 Kitchen", "SI"), "Sup 60"
+
+    assert_space_scans(1) { @service.selection_changed }
+    assert_space_scans(0) { @service.invalidate! }
+    @session.mutate(:record_kinds => [PhComposer::Assemblies::ASSEMBLY_KIND]) { true }
+    assert_space_scans(0) { @session.action_finished("example", "committed") }
+    @session.host_event(:transaction_committed)
+    %i[transaction_undone transaction_redone tags_changed section_plane_changed].each do |event|
+      assert_space_scans(1) { @session.host_event(event) }
+    end
+    assert_space_scans(1) { @model.active_path = [@model.entities.to_a.first] }
+    assert_space_scans(0) { @service.invalidate! }
+  end
+
   private
+
+  def assert_space_scans(expected)
+    count = 0
+    scan = SPACES::Occurrences.method(:scan)
+    SPACES::Occurrences.stub(:scan, lambda { |*args, **kwargs|
+      count += 1
+      scan.call(*args, **kwargs)
+    }) { yield }
+    assert_equal expected, count
+  end
 
   def set_label_options(values)
     API.view(:context => @context, :name => "ph_composer.spaces.labels.set_options", :params => values)
