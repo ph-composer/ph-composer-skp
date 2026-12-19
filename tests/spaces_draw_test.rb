@@ -296,4 +296,33 @@ class SpacesDrawTest < PhComposerTestCase
     assert_nil mixed_schema.dig("detail", "refused")
     refute_empty mixed_schema.dig("detail", "findings")
   end
+
+  def test_refuses_overflowing_height_and_invertible_transform_overflow
+    last_before = S::Settings.read(@model).fetch("last_height_m")
+    tall = [{ "outline_m" => rect(0, 0, 4, 4), "base_height_m" => 0.0, "height_m" => 1.0e308 }]
+    [draw_spaces(tall, :preview => true), draw_spaces(tall)].each do |outcome|
+      assert_equal %w[refused none geometry.invalid], outcome.values_at("status", "effect", "code"), outcome.inspect
+    end
+    assert_equal last_before, S::Settings.read(@model).fetch("last_height_m")
+    %w[ph_composer.spaces.all ph_composer.spaces.list].each do |query|
+      assert_equal "completed", API.query(:context => @context, :name => query, :params => {}).fetch("status")
+    end
+
+    draw_zones([{ "outline_m" => rect(0, 0, 4, 4), "base_height_m" => 0.0, "top_height_m" => 3.0 }])
+    version = BV.index(@model).first
+    version.entity.transformation = Geom::Transformation.scaling(1.0e-300, 1.0e150, 1.0e150)
+    ops_before = @model.operations.length
+    batch = [
+      { "outline_m" => rect(0, 0, 4, 4), "base_height_m" => 0.0 },
+      { "outline_m" => rect(1.0e7, 0, 1.0e7 + 4.0, 4), "base_height_m" => 0.0 }
+    ]
+    [draw_spaces(batch, :preview => true), draw_spaces(batch)].each do |outcome|
+      assert_equal %w[refused none geometry.invalid], outcome.values_at("status", "effect", "code"), outcome.inspect
+      refused_rows = outcome.dig("detail", "refused")
+      assert_equal [[1, "geometry.invalid"]], refused_rows.map { |row| row.values_at("index", "code") }
+      assert_includes refused_rows.dig(0, "message"), "Transformed outline coordinates"
+    end
+    assert_equal ops_before, @model.operations.length
+    assert_empty S::Occurrences.scan(PhComposer::Scope.active(@model)).spaces
+  end
 end

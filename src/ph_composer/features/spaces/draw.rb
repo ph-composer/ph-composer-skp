@@ -60,6 +60,8 @@ module PhComposer
           raise CodedError.new("validation.failed", "height_m must be greater than 0.")
         end
 
+        PlanOutline.check_host_coordinate!(height_m, "height_m")
+
         weighting_factor = row.fetch("weighting_factor", DEFAULT_FACTOR)
         { :outline_m => polygon.points_m, :base_height_m => base_m, :height_m => height_m,
           :explicit_height => explicit_height, :zone_ref => zone_ref, :name => row["name"].to_s,

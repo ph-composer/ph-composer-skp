@@ -380,4 +380,26 @@ class ZonesDrawTest < PhComposerTestCase
     assert_equal "refused", refused.fetch("status")
     assert_operator JSON.generate(refused).bytesize, :<, PhComposer::Pages::REPLY_BYTES
   end
+
+  def test_refuses_invertible_transform_overflow_for_single_row_in_batch
+    first = draw([{ "outline_m" => rect(0, 0, 4, 4), "base_height_m" => 0.0, "top_height_m" => 3.0 }])
+    assert_equal "completed", first.fetch("status"), first.inspect
+    version = BV.index(@model).first
+    version.entity.transformation = Geom::Transformation.scaling(1.0e-300, 1.0e150, 1.0e150)
+    ops_before = @model.operations.length
+    zones_before = Z::Occurrences.zones(PhComposer::Scope.active(@model)).length
+
+    batch = [
+      { "outline_m" => rect(0, 0, 4, 4), "base_height_m" => 0.0, "top_height_m" => 3.0 },
+      { "outline_m" => rect(1.0e7, 0, 1.0e7 + 4.0, 4), "base_height_m" => 0.0, "top_height_m" => 3.0 }
+    ]
+    [draw(batch, :preview => true), draw(batch)].each do |outcome|
+      assert_equal %w[refused none geometry.invalid], outcome.values_at("status", "effect", "code"), outcome.inspect
+      refused_rows = outcome.dig("detail", "refused")
+      assert_equal [[1, "geometry.invalid"]], refused_rows.map { |row| row.values_at("index", "code") }
+      assert_includes refused_rows.dig(0, "message"), "Transformed outline coordinates"
+    end
+    assert_equal ops_before, @model.operations.length
+    assert_equal zones_before, Z::Occurrences.zones(PhComposer::Scope.active(@model)).length
+  end
 end
