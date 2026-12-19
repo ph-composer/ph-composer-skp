@@ -39,6 +39,15 @@ def arguments(**overrides: object) -> argparse.Namespace:
 
 
 class AcceptanceCaseTest(unittest.TestCase):
+    def test_only_confirmed_restore_readback_survives(self) -> None:
+        result = {"evidence": ["fault.md"]}
+        for response in ({"restore": {"restored": False}}, {"restored": True}):
+            with self.assertRaisesRegex(ValueError, "restored"):
+                case_tool.attach_recovery(result, response, "normal.md")
+        case_tool.attach_recovery(result, {"restore": {"restored": True, "details": "private"}}, "normal.md")
+        self.assertEqual(result["evidence"], ["fault.md", "normal.md"])
+        self.assertEqual(result["recovery"], {"normal_run": "normal.md", "restored": True})
+
     def test_the_recipe_carries_the_live_identity_and_one_assertion_per_slug(self) -> None:
         recipe = case_tool.build_recipe(CASE, IDENTITY, arguments(), "a" * 64, "writer check t")
         self.assertEqual([row["id"] for row in recipe["assertions"]], ["A09/narrow", "A09/held"])

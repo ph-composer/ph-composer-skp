@@ -51,6 +51,21 @@ class AcceptanceLedgerTest(unittest.TestCase):
         path.parent.mkdir(parents=True)
         path.write_text(json.dumps(self.result) + "\n")
 
+    def test_fault_recovery_applies_to_new_records_and_preserves_history(self) -> None:
+        self.case["requires_restoration"] = True
+        self.assertEqual(len(ledger.read_results(self.root, self.cases)), 1)
+        with self.assertRaisesRegex(ValueError, "restored"):
+            ledger.validate_result(self.root, self.cases, self.result)
+        self.result["recovery"] = {"restored": False, "normal_run": "normal.md"}
+        with self.assertRaisesRegex(ValueError, "restored"):
+            ledger.validate_result(self.root, self.cases, self.result)
+        self.result["recovery"]["restored"] = True
+        with self.assertRaisesRegex(ValueError, "normal-run"):
+            ledger.validate_result(self.root, self.cases, self.result)
+        (self.root / "normal.md").write_text("normal run")
+        self.result["evidence"].append("normal.md")
+        ledger.validate_result(self.root, self.cases, self.result)
+
     def test_snapshot_cli_refuses_to_replace_an_existing_baseline(self) -> None:
         output = self.root / "baseline.json"
         output.write_text("original baseline")

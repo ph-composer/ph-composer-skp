@@ -64,6 +64,8 @@ Run focused tests during implementation and `make ci` on the final code diff. Re
 runtime manifest after changing shipped panel or Python files. Review any golden change against
 the intended contract. Commit with DCO sign-off and hooks enabled. See
 [Git hooks](docs/DEVELOPMENT.md#git-hooks) and the [DCO](docs/DCO.md).
+Before an automated merge, run the [read-only PR check](docs/DEVELOPMENT.md#before-an-automated-merge)
+from the trusted base checkout. Stop on failure and match the reviewed commit at merge.
 
 Run required real-host checks with the specified build, fixture and process state. Follow the
 [native acceptance skill](.agents/skills/ph-composer-native-acceptance/SKILL.md). Use

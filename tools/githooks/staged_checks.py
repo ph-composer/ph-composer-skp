@@ -44,9 +44,6 @@ TYPES_ROOT = "types/"
 RUNTIME_ROOTS = ("src/ph_composer/html/", "src/ph_composer/python/", "src/ph_composer/vendor/")
 # `make lint-citations` covers shipped code and tests.
 CITATION_ROOTS = ("src/", "tests/")
-# `make lint-paths` covers every file outside the tests, whose synthetic home paths are deliberate. The
-# Makefile's own pathspec exclusions still apply to the staged paths named here.
-PATH_UNLINTED = ("tests/", "tools/hostkit/tests/")
 # A change to a linter's configuration can change its verdict on files nobody staged, so it re-runs that
 # linter over the whole tree. The Makefile defines every target, so a change to it re-runs them all.
 PYTHON_CONFIG = ("pyproject.toml", "uv.lock", "Makefile")
@@ -119,7 +116,7 @@ def plan(present: Sequence[str], removed: Sequence[str] = ()) -> list[Check]:
     js = [p for p in present if p.endswith(JS_SUFFIXES)]
     css = [p for p in present if p.endswith(".css") and p.startswith(PANEL_ROOT)]
     cited = [p for p in present if _under(p, CITATION_ROOTS)]
-    public = [p for p in present if not _under(p, PATH_UNLINTED)]
+    public = list(present)
     checks: list[Check] = []
     if full_python or ruff:
         scope = ["tools", "tests/python", "src/ph_composer/python"] if full_python else ruff

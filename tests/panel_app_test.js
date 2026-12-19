@@ -1383,3 +1383,18 @@ test("a refused first table_view preference rolls back to null when no snapshot 
   assert.strictEqual(preferences.tableView("host.table"), null);
   assert.strictEqual(p.panel.state.ui.notice.tone, "error");
 });
+
+test("a mounted inactive pane skips a fresh delta and the active pane's result", function () {
+  var p = page(), paints = 0;
+  p.panel.section("test.overview", function () { paints += 1; }, { pane: "overview" });
+  p.receive("panel.snapshot", snapshot("session-a", 5, { presentation_sequence: 1 }));
+  p.panel.showTab("assemblies");
+  assert.strictEqual(paints, 1);
+  p.receive("panel.delta", { session: "session-a", revision: 6, presentation_sequence: 2, base_sequence: 1,
+    edit_path: [], authoritative: true, sections: {} });
+  assert.strictEqual(p.panel.state.revision, 6);
+  assert.strictEqual(paints, 1);
+  p.receive("action.result", { request_id: "edit", session: "session-a", presentation_sequence: 2,
+    outcome: { status: "completed", revision: 6 } });
+  assert.strictEqual(paints, 1);
+});

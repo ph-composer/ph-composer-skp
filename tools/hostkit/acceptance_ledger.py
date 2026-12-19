@@ -127,6 +127,22 @@ def snapshot(root: Path, case: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def validate_recovery(case: dict[str, Any], result: dict[str, Any]) -> None:
+    """A fault run needs restore readback and a separate normal-run evidence file."""
+    if not case.get("requires_restoration") and "recovery" not in result:
+        return
+    recovery = result.get("recovery")
+    if (
+        not isinstance(recovery, dict)
+        or set(recovery) != {"restored", "normal_run"}
+        or recovery["restored"] is not True
+    ):
+        raise ValueError("fault case requires restored: true and a normal_run reference")
+    evidence = result.get("evidence", [])
+    if not evidence or recovery["normal_run"] not in evidence[1:] or recovery["normal_run"] == evidence[0]:
+        raise ValueError("include separate normal-run evidence after the fault evidence")
+
+
 def validate_result(
     root: Path, cases: dict[str, dict[str, Any]], result: dict[str, Any], *, current: bool = True
 ) -> None:
@@ -145,6 +161,7 @@ def validate_result(
         "assertions",
         "evidence",
         "control",
+        "recovery",
         "host",
     }
     if set(result) - allowed:
@@ -170,6 +187,8 @@ def validate_result(
             raise ValueError("evidence must be an existing repository-relative file")
     if not result.get("evidence"):
         raise ValueError("result requires evidence")
+    if current or "recovery" in result:
+        validate_recovery(case, result)
     if current and (
         result.get("dependency_paths") != case["paths"]
         or result.get("source_fingerprint") != source_fingerprint(root, case["paths"])
@@ -209,6 +228,9 @@ def read_results(root: Path, cases: dict[str, dict[str, Any]]) -> list[dict[str,
     for line in (root / RESULTS).read_text().splitlines():
         result = json.loads(line)
         result["evidence"] = [locations.get(path, path) for path in result.get("evidence", [])]
+        if isinstance(result.get("recovery"), dict):
+            normal = result["recovery"].get("normal_run")
+            result["recovery"]["normal_run"] = locations.get(normal, normal)
         if result["case_id"] not in cases or result.get("schema_version") != 1:
             raise ValueError("unknown result case or schema")
         if result.get("evidence_kind") == "observed":

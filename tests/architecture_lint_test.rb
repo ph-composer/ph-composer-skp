@@ -112,17 +112,143 @@ class ArchitectureLintTest < PhComposerTestCase
         # frozen_string_literal: true
         model.start_operation("Safe", true)
         model.commit_operation
+        model.abort_operation if started && !committed
       RUBY
       write(root, "src/ph_composer/features/spaces/bad_op.rb", <<~RUBY)
         # frozen_string_literal: true
         model.start_operation("Direct", true)
+        model.abort_operation
       RUBY
 
       findings = ArchitectureLint.scan(root)
-      assert_equal 1, findings.length
-      assert_equal "transaction-boundary", findings.first.check
+      assert_equal [2, 3], findings.map(&:line)
+      assert_equal %w[transaction-boundary transaction-boundary], findings.map(&:check)
       assert_includes findings.first.message, "PhComposer::ModelOperation"
       assert_includes findings.first.message, "context/SKETCHUP_HOST_BEHAVIOR.md"
+    end
+  end
+
+  ADAPTERS = ArchitectureLint::TRANSPARENT_ADAPTERS.to_a.freeze
+
+  def test_transparent_adapters_start_and_commit_but_never_abort
+    with_synthetic_tree do |root|
+      ADAPTERS.each do |rel|
+        write(root, rel, <<~RUBY)
+          # frozen_string_literal: true
+          started = !busy && model.start_operation("Repair \#{name}", true, false, true)
+          model.commit_operation if started
+          model.abort_operation
+        RUBY
+      end
+
+      findings = ArchitectureLint.scan(root)
+      assert_equal ADAPTERS.sort, findings.map(&:file).sort
+      assert_equal [4], findings.map(&:line).uniq
+      assert(findings.all? { |finding| finding.message.include?("never call `abort_operation`") })
+    end
+  end
+
+  def test_transparent_adapters_start_only_with_literal_transparent_flags
+    with_synthetic_tree do |root|
+      write(root, ADAPTERS.first, <<~RUBY)
+        # frozen_string_literal: true
+        model.start_operation(name.to_s, true, false, true)
+        model.start_operation("Named", true)
+        model.start_operation("Flagged", true, false, transparent)
+        model.start_operation "Bare", true, false, true
+      RUBY
+
+      findings = ArchitectureLint.scan(root)
+      assert_equal [3, 4, 5], findings.map(&:line)
+      assert_includes findings.first.message, "start_operation(name, true, false, true)"
+    end
+  end
+
+  def test_edit_path_writes_belong_to_edit_context
+    with_synthetic_tree do |root|
+      write(root, "src/ph_composer/session/edit_context.rb", "model.active_path = path\n")
+      write(root, "src/ph_composer/features/zones/ok_path.rb", <<~RUBY)
+        # frozen_string_literal: true
+        # model.active_path = nil in a comment
+        active_path = Array(model.active_path).map(&:persistent_id)
+        same = model.active_path == active_path
+        "model.active_path = nil"
+      RUBY
+      write(root, "src/ph_composer/features/zones/bad_path.rb", "model.active_path = nil\n")
+
+      findings = ArchitectureLint.scan(root)
+      assert_equal %w[src/ph_composer/features/zones/bad_path.rb], findings.map(&:file)
+      assert_equal "host-ownership", findings.first.check
+      assert_includes findings.first.message, "session/edit_context.rb"
+    end
+  end
+
+  def test_model_only_calls_flag_model_receivers_and_keep_entity_deletion
+    with_synthetic_tree do |root|
+      write(root, "src/ph_composer/core/records/store_like.rb", <<~RUBY)
+        # frozen_string_literal: true
+        entity.delete_attribute(dictionary, key)
+        tools.active_tool_name
+        tools.active_tool
+      RUBY
+      write(root, "src/ph_composer/shell/bad_model.rb", <<~RUBY)
+        # frozen_string_literal: true
+        model.active_tool
+        @model&.delete_attribute("ph_composer.settings", "key")
+        Sketchup.active_model.delete_attribute("ph_composer.settings")
+      RUBY
+
+      findings = ArchitectureLint.scan(root)
+      assert_equal [2, 3, 4], findings.map(&:line)
+      assert(findings.all? { |finding| finding.file == "src/ph_composer/shell/bad_model.rb" })
+      assert_includes findings[0].message, "offline stub"
+      assert_includes findings[1].message, "delete_key"
+    end
+  end
+
+  def test_pure_core_paths_reject_host_constants
+    ArchitectureLint::PURE_CORE_PATHS.each { |rel| assert File.file?(File.join(ROOT, rel)), "#{rel} is missing" }
+    with_synthetic_tree do |root|
+      write(root, "src/ph_composer/core/vector3.rb", "Sketchup.active_model\n")
+      write(root, "src/ph_composer/core/records/fields.rb", "Geom::Point3d\n")
+      write(root, "src/ph_composer/core/face_capture.rb", "Sketchup.active_model\n")
+
+      findings = ArchitectureLint.scan(root)
+      assert_equal %w[src/ph_composer/core/records/fields.rb src/ph_composer/core/vector3.rb], findings.map(&:file).sort
+      assert_includes findings.first.message, "Pure core file"
+    end
+  end
+
+  def test_features_leave_panel_handler_requests_and_record_writes_to_the_shell_and_store
+    with_synthetic_tree do |root|
+      write(root, "src/ph_composer/features/spaces/schema.rb",
+            "SPACE_STORE = Records::EntityStore.new(\"ph_composer.space\", :claims_entity => true)\n")
+      write(root, "src/ph_composer/core/records/entity_store.rb", "entity.set_attribute(\"ph_composer.space\", k, v)\n")
+      write(root, "src/ph_composer/shell/requests.rb", "HandlerRequest.for(session, :owner => o)\nPanel.publish(x)\n")
+      write(root, "src/ph_composer/features/spaces/ok.rb", <<~RUBY)
+        # frozen_string_literal: true
+        model.set_attribute(GEOREF_DICT, key, value)
+        copy.set_attribute(name, key, DeepCopy.call(value))
+        group.set_attribute("ph_composer.not_a_store", "k", 1)
+        Spaces::Panel
+        value.with(:name => "other")
+        # Panel.publish in a comment
+      RUBY
+      write(root, "src/ph_composer/features/spaces/bad.rb", <<~RUBY)
+        # frozen_string_literal: true
+        Panel.publish(message)
+        PhComposer::Panel.publish(message)
+        HandlerRequest.for(session, :owner => owner)
+        HandlerRequest.new(session)
+        group.set_attribute("ph_composer.space", "record", json)
+        group.set_attribute "ph_composer.space", "record", json
+        group&.set_attribute("ph_composer.zone", "record", json)
+      RUBY
+
+      findings = ArchitectureLint.scan(root)
+      assert_equal %w[src/ph_composer/features/spaces/bad.rb], findings.map(&:file).uniq
+      assert_equal [2, 3, 4, 5, 6, 7, 8], findings.map(&:line).sort
+      assert(findings.all? { |finding| finding.check == "feature-shortcut" })
     end
   end
 

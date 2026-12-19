@@ -121,6 +121,8 @@ def shipping_problems(entries: Mapping[str, bytes], allowed: list[AllowedLine]) 
             problems.append(f"{name}: outside the extension folder")
         if development := sorted(DEVELOPMENT_PARTS.intersection(parts)):
             problems.append(f"{name}: development material ({', '.join(development)})")
+        if parts[-1].casefold() in {"agents.md", "claude.md", "review.md"}:
+            problems.append(f"{name}: repository instructions cannot ship")
         if Path(name).suffix not in SHIPPED_SUFFIXES:
             problems.append(f"{name}: file type {Path(name).suffix or '(none)'} does not ship")
         text = entries[name].decode("utf-8", errors="replace")

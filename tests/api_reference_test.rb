@@ -171,6 +171,7 @@ class ApiReferenceTest < PhComposerTestCase
   end
 
   def write_text(path, text)
+    FixtureFiles.claim(path, self)
     File.write(path, text) unless File.exist?(path) && File.read(path) == text
     assert true
   end

@@ -53,3 +53,13 @@ test("checks #hex color literals in declaration values only and enforces per-fil
   assert.strictEqual(over.length, 1);
   assert.match(over[0], /budget 1/);
 });
+
+test("interaction and drawing tokens belong to one root declaration in base.css", function () {
+  var base = "base.css";
+  var root = ":root { --interaction-highlight: red; --drawing-highlight-tint: orange }";
+  assert.deepStrictEqual(lintCss.checkCssContent(base, root), []);
+  assert.strictEqual(lintCss.checkCssContent(base, root + root).length, 2);
+  assert.strictEqual(lintCss.checkCssContent(base, root.replace(":root", ".card")).length, 2);
+  assert.strictEqual(lintCss.checkCssContent("feature.css", root).length, 2);
+  assert.deepStrictEqual(lintCss.checkCssContent("feature.css", ".card {color: var(--drawing-highlight)}"), []);
+});

@@ -33,8 +33,8 @@ def test_a_docs_only_commit_runs_only_the_home_path_check() -> None:
     )
 
 
-def test_tests_keep_their_synthetic_home_paths_unlinted() -> None:
-    assert "home paths" not in names(["tests/diagnostics_test.rb", "tools/hostkit/tests/fault_controls_test.rb"])
+def test_test_paths_are_checked_too() -> None:
+    assert "home paths" in names(["tests/diagnostics_test.rb", "tools/hostkit/tests/fault_controls_test.rb"])
     assert "home paths" in names(["starter-library/materials.json", ".agents/skills/x/SKILL.md"])
 
 
@@ -258,7 +258,7 @@ def test_commit_msg_lets_a_merge_conclude_unsigned(tmp_path: Path, monkeypatch: 
 
 
 def test_pre_commit_runs_nothing_for_a_commit_no_check_covers(monkeypatch: pytest.MonkeyPatch) -> None:
-    staged = {"--diff-filter=ACM": ["tools/hostkit/tests/notes.md"], "--diff-filter=D": []}
+    staged = {"--diff-filter=ACM": [], "--diff-filter=D": ["tools/hostkit/tests/notes.md"]}
     monkeypatch.setattr(staged_checks, "_git", lambda *a: staged.get(a[-1], []))
 
     def refuse(*_args: object, **_kwargs: object) -> None:
@@ -329,3 +329,25 @@ def test_make_syntax_checks_valid_broken_and_missing_ruby_files(tmp_path: Path) 
     assert failed.returncode != 0
     for path in (bad, bad_enc, missing, subdir):
         assert str(path) in failed.stderr
+
+
+def test_grep_errors_do_not_pass_citation_lint(tmp_path: Path) -> None:
+    run = ["make", "-s", "-f", str(MAKEFILE), "lint-citations", "CITATION_FLAGS=--no-such-grep-option"]
+    assert subprocess.run(run, cwd=tmp_path, capture_output=True, check=False).returncode != 0
+
+
+@pytest.mark.parametrize("target", ["lint-ruby", "lint-js", "typecheck-js"])
+def test_ci_requires_development_tools(tmp_path: Path, target: str) -> None:
+    run = ["make", "-s", "-f", str(MAKEFILE), target, "BUNDLE=/missing", "ESLINT=/missing", "TSC=/missing"]
+    result = subprocess.run([*run, "CI=1"], cwd=tmp_path, capture_output=True, check=False)
+    assert result.returncode != 0 and b"not found" in result.stdout
+    assert subprocess.run([*run, "CI="], cwd=tmp_path, capture_output=True, check=False).returncode == 0
+
+
+def test_preview_requires_playwright_in_ci(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("NODE_OPTIONS", "--no-global-search-paths")
+    run = ["make", "-s", "-f", str(MAKEFILE), "ui-checks", "UI_DEPS=empty", "UI_CHECKS=example.cjs"]
+    result = subprocess.run([*run, "CI=1"], cwd=tmp_path, capture_output=True, check=False)
+    assert result.returncode != 0 and b"missing Playwright" in result.stdout
+    local = subprocess.run([*run, "CI="], cwd=tmp_path, capture_output=True, check=False)
+    assert local.returncode == 0 and b"skipped" in local.stdout

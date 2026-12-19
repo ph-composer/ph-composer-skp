@@ -52,3 +52,31 @@ test("fuzz_rng produces identical sequences for the same seed and diverges acros
     fuzzRng.parseConfig({ UI_FUZZ_FIXTURES: "emty" }, [[1280, 800]]);
   }, /unknown UI_FUZZ_FIXTURES emty/);
 });
+
+test("preview checks invoke the collector rather than only importing it", function (t) {
+  var eslint = process.env.ESLINT || path.join(ROOT, "node_modules", ".bin", "eslint");
+  if (!fs.existsSync(eslint)) return t.skip("eslint is not installed");
+  var invoke = function (code) {
+    return require("child_process").spawnSync(eslint,
+      ["--stdin", "--stdin-filename", "tools/ui-preview/probe_checks.cjs"],
+      { cwd: ROOT, input: code, encoding: "utf8" });
+  };
+  var header = 'const { check } = require("./support/browser_evidence.cjs");\n';
+  var result = invoke(header + "// check({}, body);");
+  assert.strictEqual(result.status, 1);
+  assert.match(result.stdout, /preview\/use-evidence/);
+  assert.strictEqual(invoke(header + "check({}, body);").status, 0);
+});
+
+test("the panel diff separates comments, runtime edits and same-line siblings", function (t) {
+  var inspect;
+  try { inspect = require("../tools/panel_changes.cjs").inspect; } catch (error) {
+    if (error.code === "MODULE_NOT_FOUND" && !process.env.CI) return t.skip("eslint is not installed");
+    throw error;
+  }
+  var inline = "function label() { return 1; }";
+  assert.deepStrictEqual(inspect(inline).lines, []);
+  assert.deepStrictEqual(inspect("a(); b();").lines, [1]);
+  assert.strictEqual(inspect("// @ts-check\n" + inline).signature, inspect(inline).signature);
+  assert.notStrictEqual(inspect(inline).signature, inspect(inline.replace("1", "2")).signature);
+});

@@ -287,7 +287,15 @@ function countDeclarationHexColors(rules) {
 function checkCssContent(relPath, css) {
   var errors = [];
   var rules = parseRuleBlocks(css);
+  var tokens = new Set();
   rules.forEach(function (rule) {
+    rule.declarations.forEach(function (decl) {
+      if (!/^--(interaction|drawing)-highlight(-|$)/.test(decl.prop)) return;
+      if (relPath !== TOKEN_STYLESHEET || rule.selector !== ":root" || tokens.has(decl.prop)) {
+        errors.push(relPath + ":" + rule.line + ": define " + decl.prop + " only once on :root in base.css");
+      }
+      tokens.add(decl.prop);
+    });
     var partialSides = analyzeBorderRule(rule);
     if (partialSides.length > 0) {
       errors.push(relPath + ":" + rule.line + ": rounded selector \"" + rule.selector + "\" sets partial " +

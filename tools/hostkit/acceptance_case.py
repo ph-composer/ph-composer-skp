@@ -215,6 +215,14 @@ def begin(args: argparse.Namespace) -> None:
         print(f"warning: {warning}")
 
 
+def attach_recovery(result: dict[str, Any], response: dict[str, Any], normal_run: str) -> None:
+    """Keep only the bridge readback and the public reference, never the private fault response."""
+    if response.get("status") == "refused" or (response.get("restore") or {}).get("restored") is not True:
+        raise ValueError("fault restore did not confirm restored: true")
+    result["recovery"] = {"restored": True, "normal_run": normal_run}
+    result["evidence"].append(normal_run)
+
+
 def finish(args: argparse.Namespace) -> None:
     """Validates the result before writing anything, so a refused `finish` can be corrected and rerun."""
     root = args.root.resolve()
@@ -229,6 +237,11 @@ def finish(args: argparse.Namespace) -> None:
         observations["assertions"],
         args.evidence,
     )
+    if args.fault_restore or args.normal_run:
+        if not args.fault_restore or not args.normal_run:
+            raise ValueError("supply both --fault-restore and --normal-run")
+        response = json.loads(args.fault_restore.read_text())
+        attach_recovery(result, response, args.normal_run)
     validate_result(root, read_catalog(root), result)
     write_once(folder / "observed.json", observed)
     (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
@@ -264,6 +277,8 @@ def main() -> None:
     end = commands.add_parser("finish")
     end.add_argument("case")
     end.add_argument("--run-dir", type=Path, required=True)
+    end.add_argument("--fault-restore", type=Path, help="private JSON response from fault restore")
+    end.add_argument("--normal-run", help="repository-relative evidence of the subsequent normal run")
     end.add_argument("--evidence", required=True, help="the committed evidence document, repository-relative")
     args = parser.parse_args()
     {"begin": begin, "finish": finish}[args.command](args)

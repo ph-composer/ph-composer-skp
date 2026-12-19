@@ -7,6 +7,14 @@ module FixtureFiles
   UUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/.freeze
   WRITING = ENV["PHC_WRITE_FIXTURES"] == "1"
 
+  # Direct text and binary generators also register before checking whether the bytes changed.
+  def self.claim(path, test)
+    log = ENV["PHC_FIXTURE_OWNERS"]
+    return unless log
+
+    File.open(log, "a") { |io| io.puts("#{File.expand_path(path)}\t#{test.class}##{test.name}") }
+  end
+
   # Writes when the run is a `make fixtures` run, compares otherwise. The owning test names the
   # golden; exactly one test may own each file (`make fixtures` lists the owners).
   def write_or_compare(path, value)
@@ -16,6 +24,7 @@ module FixtureFiles
   # Only an actual change is written: `make fixtures` is a change-detection target, and rewriting
   # every golden on every run moves ten mtimes on a synced working tree for nothing.
   def write_fixture(path, value)
+    FixtureFiles.claim(path, self)
     contents = fixture_contents(value)
     if !File.exist?(path) || File.read(path) != contents
       FileUtils.mkdir_p(File.dirname(path))

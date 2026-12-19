@@ -191,3 +191,13 @@ def test_the_build_record_lists_the_shipped_ruby_files_and_the_check_refuses_a_m
     assert build.identity_problems({**entries, build.BUILD_IDENTITY: stale}) == [
         "archive build record does not list exactly its Ruby files; run make rbz"
     ]
+
+
+@pytest.mark.parametrize("name", ["AGENTS.md", "claude.md", "Review.MD"])
+def test_nested_review_instructions_cannot_ship(name: str) -> None:
+    path = f"ph_composer/nested/{name}"
+    assert f"{path}: repository instructions cannot ship" in problems({path: b""})
+
+
+def test_runtime_documentation_is_allowed() -> None:
+    assert not problems({"ph_composer/agent_access/guide.md": b"", "ph_composer/vendor/THIRD_PARTY_NOTICES.md": b""})

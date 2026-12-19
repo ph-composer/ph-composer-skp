@@ -55,7 +55,25 @@ ci:
 	@python3 tools/gate_lock.py $(MAKE) --no-print-directory ci-run
 
 ci-run: hooks-auto syntax lint test fixtures-check panel-manifest-check typecheck-js typecheck-ruby help-check runtime-check runtime-pin-check \
-    hostkit-test python-check rbz rbz-check
+    hostkit-test python-check rbz rbz-check ledger-check
+
+# Comparison checks use committed revisions. CI calls this on the tested merge or main push.
+.PHONY: ci-diff
+ci-diff:
+	@test -n "$(BASE)" || { echo "ci-diff needs BASE=<base revision>"; exit 1; }
+	@$(RUBY) tools/api_reference/check_shapes.rb "$(BASE)"
+	@changes=$$(git diff --name-only "$(BASE)" HEAD -- src/ph_composer/export src/ph_composer/python \
+	    src/ph_composer/features tests/fixtures tests/python pyproject.toml uv.lock) || exit 1; \
+	  if [ -n "$$changes" ]; then $(MAKE) phx-check; fi
+	@route=$$(node tools/panel_changes.cjs "$(BASE)") || exit 1; \
+	  if [ "$$route" = run ]; then $(MAKE) preview-check; fi
+
+.PHONY: phx-check preview-check
+phx-check:
+	@uv run --frozen --group phx pytest tests/python/test_*_phx_round_trip.py
+
+preview-check: $(if $(CI),ui-deps)
+	@$(MAKE) ui-checks
 
 # Local check for prose, planning and skill commits. Changes to code or generated docs
 # (docs/AGENT_GUIDE.md, docs/API_REFERENCE.md) still gate with `make fixtures-check` or `make ci`.
@@ -74,7 +92,10 @@ syntax:
 # (5 of 30 runs); tools/js_test_stdout.js, preloaded into every test process, makes that pipe blocking.
 JS_TEST_MAX_RSS_MB ?= 4096
 NODE_TEST_TIMEOUT_MS ?= 60000
-export JS_TEST_MAX_RSS_MB
+export JS_TEST_MAX_RSS_MB ESLINT
+ifdef IN_WORKTREE
+test ci-diff: export NODE_PATH := $(MAIN_CHECKOUT)/node_modules$(if $(NODE_PATH),:$(NODE_PATH))
+endif
 
 # One run reports every language's failures instead of stopping at the first. The JavaScript files
 # are found by glob, including the standalone feedback relay’s tests. The Ruby suite runs as one process
@@ -96,8 +117,8 @@ lint: hooks-auto lint-ruby lint-architecture lint-js lint-css lint-python lint-c
 lint-ruby:
 	@if [ -x "$(BUNDLE)" ] && $(BUNDLE) check >/dev/null 2>&1; then \
 	  $(BUNDLE) exec rubocop $(RUBOCOP_ARGS); \
-	elif [ -n "$(IN_WORKTREE)" ]; then \
-	  echo "lint-ruby: rubocop not found in the main checkout's vendor/bundle (run 'bundle install' there)"; exit 1; \
+	elif [ -n "$(IN_WORKTREE)$(CI)" ]; then \
+	  echo "lint-ruby: rubocop not found in the development checkout's vendor/bundle (run 'bundle install' there)"; exit 1; \
 	else \
 	  echo "lint-ruby: skipped, rubocop is not installed (run 'bundle install')"; \
 	fi
@@ -108,8 +129,8 @@ lint-architecture:
 lint-js:
 	@if [ -x "$(ESLINT)" ]; then \
 	  "$(ESLINT)" $(ESLINT_ARGS); \
-	elif [ -n "$(IN_WORKTREE)" ]; then \
-	  echo "lint-js: eslint not found in the main checkout's node_modules (run 'pnpm install' there)"; exit 1; \
+	elif [ -n "$(IN_WORKTREE)$(CI)" ]; then \
+	  echo "lint-js: eslint not found in the development checkout's node_modules (run 'pnpm install' there)"; exit 1; \
 	else \
 	  echo "lint-js: skipped, eslint is not installed (run 'pnpm install')"; \
 	fi
@@ -130,26 +151,18 @@ PLANNING_IDS := \b(P\d-[A-F]\d?|P\d+[a-z]\d*-\d+|P\d+-\d+[a-z]?|M\d\d[a-z]?|Q\d{
 SVG_PATH_DATA := (?<=<path |%3Cpath )d\s*=\s*([\x22\x27])\s*[Mm]\s*(?>[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)(?:[\s,]+|(?=[-+.]))[-+]?[\d.][-+\d\s,.eEMmLlHhVvCcSsQqTtAaZz]*\1(*SKIP)(*FAIL)|
 # Planning moves when it is archived; a citation into it breaks. The vendored payload is exempt.
 lint-citations:
-	@if git grep $(CITATION_FLAGS) -nP '$(SVG_PATH_DATA)planning/|\bPRD\b|CONTRACTS\.md C\d|$(PLANNING_IDS)' -- $(CITATION_PATHS) \
+	@git grep $(CITATION_FLAGS) -nP '$(SVG_PATH_DATA)planning/|\bPRD\b|CONTRACTS\.md C\d|$(PLANNING_IDS)' -- $(CITATION_PATHS) \
 	    ':!src/ph_composer/vendor' \
-	    ':!tests/fixtures'; then \
+	    ':!tests/fixtures'; status=$$?; \
+	if [ $$status -eq 0 ]; then \
 	  echo "lint-citations: cite context/ instead of planning (context/CODING_STANDARDS.md)"; exit 1; \
-	else \
-	  echo "lint-citations: ok"; \
+	elif [ $$status -eq 1 ]; then echo "lint-citations: ok"; \
+	else echo "lint-citations: git grep failed ($$status)"; exit 1; \
 	fi
 
-# A home path names a person and a machine; neither belongs in a public tree. /Users/example is the
-# synthetic account evidence uses. tests/ and the host kit's tests are not linted: their synthetic home
-# paths are what the redaction they test removes. git grep answers 1 for no match; anything else but a
-# match (0) is an error, which fails the lint rather than passing it.
 lint-paths:
-	@git grep $(PATH_LINT_FLAGS) -InP '(?i)(?:/Users/|[a-z]:\\+Users\\+)(?!example(?![\w-]))[a-z0-9_]' -- \
-	    $(PATH_LINT_PATHS) ':!tests' ':!tools/hostkit/tests' ':!src/ph_composer/vendor'; status=$$?; \
-	if [ $$status -eq 1 ]; then echo "lint-paths: ok"; \
-	elif [ $$status -eq 0 ]; then echo "lint-paths: replace the home path with ~ or <repo>"; exit 1; \
-	else echo "lint-paths: git grep failed ($$status)"; exit 1; fi
+	@python3 tools/lint_paths.py $(PATH_LINT_FLAGS) -- $(PATH_LINT_PATHS)
 
-# No skip: `test` and `python-check` already require `uv`.
 lint-python:
 	@uv run ruff check $(RUFF_ARGS)
 	@uv run ruff format --check $(RUFF_ARGS)
@@ -162,9 +175,12 @@ PYTHON_FIXTURE_OWNERS := tests/python/test_site_sections.py::test_board_18_reloa
 FIXTURE_PATHS := tests/fixtures tests/python/fixtures docs/API_REFERENCE.md src/ph_composer/agent_access/guide.md
 
 fixtures:
-	@if [ -z "$(strip $(FIXTURE_OWNERS))" ]; then echo "fixtures: no generated goldens yet"; else \
-	  PHC_WRITE_FIXTURES=1 $(RUBY) -Itests $(addprefix -r,$(addsuffix _test,$(FIXTURE_OWNERS))) -e ""; fi
-	@PHC_WRITE_FIXTURES=1 uv run pytest -q $(PYTHON_FIXTURE_OWNERS) >/dev/null
+	@owners=$$(mktemp) || exit 1; trap 'rm -f "$$owners"' EXIT; \
+	 export PHC_FIXTURE_OWNERS="$$owners" PHC_WRITE_FIXTURES=1; \
+	 if [ -z "$(strip $(FIXTURE_OWNERS))" ]; then echo "fixtures: no generated goldens yet"; else \
+	  $(RUBY) -Itests $(addprefix -r,$(addsuffix _test,$(FIXTURE_OWNERS))) -e "" || exit 1; fi; \
+	 uv run pytest -q $(PYTHON_FIXTURE_OWNERS) || exit 1; \
+	 python3 tools/fixture_owners.py "$$owners"
 
 # Regenerate, then fail if that changed any golden on disk. The comparison is by content, not against
 # the last commit, so a golden regenerated and not yet committed passes and `make ci && git commit -s`
@@ -210,8 +226,8 @@ panel-manifest-check:
 typecheck-js:
 	@if [ -x "$(TSC)" ]; then \
 	  "$(TSC)" -p tsconfig.json --noEmit; \
-	elif [ -n "$(IN_WORKTREE)" ]; then \
-	  echo "typecheck-js: tsc not found in the main checkout's node_modules (run 'pnpm install' there)"; exit 1; \
+	elif [ -n "$(IN_WORKTREE)$(CI)" ]; then \
+	  echo "typecheck-js: tsc not found in the development checkout's node_modules (run 'pnpm install' there)"; exit 1; \
 	else \
 	  echo "typecheck-js: skipped, typescript is not installed (run 'pnpm install')"; \
 	fi
@@ -267,9 +283,10 @@ ui-deps:
 # not host acceptance.
 UI_CHECKS ?= $(filter-out tools/ui-preview/fuzz_checks.cjs,$(sort $(wildcard tools/ui-preview/*.cjs)))
 ui-checks:
-	@export NODE_PATH="$${NODE_PATH:-$(UI_DEPS)/node_modules}"; \
+	@export NODE_PATH="$${NODE_PATH:+$$NODE_PATH:}$(UI_DEPS)/node_modules"; \
 	if [ -z "$(strip $(UI_CHECKS))" ]; then echo "ui-checks: UI_CHECKS names no check"; exit 1; fi; \
 	if ! node -e "require.resolve('playwright')" >/dev/null 2>&1; then \
+	  if [ -n "$(CI)" ]; then echo "ui-checks: missing Playwright, run make ui-deps"; exit 1; fi; \
 	  echo "ui-checks: skipped, Playwright is not resolvable from NODE_PATH=$$NODE_PATH; run 'make ui-deps' (tools/ui-preview/.index.md)"; exit 0; \
 	fi; \
 	port=$(UI_PREVIEW_PORT); \
@@ -314,6 +331,10 @@ mockup-new:
 	@echo "mockup-new: $(MOCKUP_DIR)/mockup.html; capture with make ui-gallery MOCKUP=$(MOCKUP_DIR)/mockup.html"
 
 # The development host bridge and helpers: Ruby tests against the stub, then the Python client.
+.PHONY: ledger-check
+ledger-check:
+	@uv run tools/hostkit/acceptance_ledger.py validate >/dev/null
+
 hostkit-test:
 	@$(RUBY) -Itests -Itools/hostkit/tests tools/hostkit/tests/all.rb
 	@uv run pytest -q tools/hostkit/tests

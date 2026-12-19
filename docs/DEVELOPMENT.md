@@ -27,8 +27,10 @@ use a DOM double. See [test support](../tests/support/.index.md) for what each s
 `make ci` holds a machine-wide lock, so a second gate started elsewhere waits until the first finishes.
 In a linked worktree it lints with the main checkout's RuboCop and ESLint and fails if either is missing.
 On pull requests and pushes to `main`, [CI selects checks from the Git diff](../tools/ci_scope.py).
-Edits and additions to prose and skill instructions use the fast path. It checks home paths, new
-inline relative links to files, and skill entry points or symlinks when touched. Changes to Help, the
+Both routes validate new inline local Markdown links, including heading fragments, and check
+inbound links when a target or heading disappears. Older broken links stay outside the diff.
+Each PR commit other than merges needs a DCO sign-off. Edits and additions to prose and skill
+instructions use the fast path, which checks home paths and changed skill entry points or symlinks. Changes to Help, the
 Agent Guide, the generated API reference, core contracts or the native acceptance ledger use the full
 suite. Deletions, renames and paths outside the allowlist also use the full suite. The required `CI gate`
 reports the result of the selected checks. Use `make ci-docs` locally for prose and planning commits
@@ -38,6 +40,20 @@ code or generated docs (`docs/AGENT_GUIDE.md`, `docs/API_REFERENCE.md`).
 From a clean checkout, run `uv run python tools/ci_scope.py HEAD^1` to preview the latest commit's
 route. For a change spanning several commits, pass its base commit. On GitHub, the **Select CI
 checks** job logs the selected route.
+
+The full route also runs `make ci-diff BASE=origin/main` (use the first parent on a merge).
+It compares offline API declarations in separate Ruby processes, runs the pinned PHX round trips
+for changes to features, translation, export, test inputs or Python dependencies, and runs
+`make ui-checks` for panel assets and executable JS edits. JS token comparisons retain line
+breaks between tokens. New modules get advisory checks for role suffixes and same-line statements.
+CI installs the pinned Playwright dependency for preview runs. Run `make ui-deps` locally first.
+Missing Playwright during a CI preview, or missing RuboCop, ESLint or TypeScript in CI, fails the job.
+Native SketchUp acceptance remains separate.
+
+`make ledger-check` validates the tracked native results. CI compares the log with its base to
+prevent rewriting earlier rows. See the [fault evidence procedure](../tools/hostkit/ACCEPTANCE_RUN.md).
+`make fixtures-check` records each generating test even if its output is unchanged. Use
+the fixture helper or explicitly register a direct writer with `PHC_FIXTURE_OWNERS`.
 
 Use `make lint` and `make test` for focused work. Ruby tests run in shards and print their seeds.
 Set `RUBY_TEST_JOBS=1` or use `ruby -Itests tests/all_tests.rb` to investigate order-dependent
@@ -70,7 +86,18 @@ DOM/UI-dependency boundaries. `make typecheck-js` runs dev-only `tsc --noEmit` o
 and panel JS files opted in with `// @ts-check`. `make lint-citations` checks that shipped code and
 tests cite durable engineering
 contracts. `make lint-paths` checks tracked files for personal home paths, with exceptions for synthetic
-test paths. Write `~` or `<repo>` in public instructions.
+test accounts listed in `tools/lint_paths.py`. It also rejects tracked `_private/` components.
+Use `~` or `<repo>` in public instructions. CI flags possible model and workbook files for human review.
+
+## Before an automated merge
+
+From the current trusted base checkout, fetch the PR head and run
+`python3 tools/pr_guard.py --pr <number> --head <reviewed-sha>`. The read-only check compares both
+sides of renames with the base [human-merge list](../REVIEW.md#always-require-human-merge)
+and checks the PR body and issue comments for an embedded image on panel changes. Inspect the
+actual image and its synthetic content. Use `--reviewed-nonvisual` only after reviewing a change
+that leaves the UI and UX unchanged. Stop on failure. Use `--match-head-commit <reviewed-sha>`
+when merging to guard against a later push.
 
 ## Git hooks
 

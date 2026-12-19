@@ -2604,9 +2604,9 @@ unchanged. A located entity is for reading geometry and gluing to; its records s
 write (context/EXTENSIBILITY.md, "Entity-owned reference targets").
 
 A handler request is frozen. The foundation derives a nested one with `request.with(params:,
-owner:, proposal:, engine:, query_stack:)`, which shares the caller's memos; feature code passes
-values to its operations as arguments and never derives a request (context/EXTENSIBILITY.md,
-"Organization and dependencies").
+owner:, proposal:, engine:, query_stack:)`, which shares the caller's memos. Pass values to
+feature operations as arguments. See [the contributor contract](EXTENSIBILITY.md) for the
+existing scope and nested move exceptions. Only the shell constructs a handler request.
 
 `request.memo(key) { ... }` computes a value once per request and shares it with the nested reads
 and callbacks the request makes. A memo is keyed by the current owner, so two features cannot

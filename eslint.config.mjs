@@ -1,3 +1,5 @@
+import browserEvidence from "./tools/preview_rule.cjs";
+
 // The panel is plain script files loaded by an HtmlDialog, not ES modules, and the runtime floor is
 // Chromium 137 (SketchUp 2026, the compatibility floor). `ecmaVersion: 2025` is the newest syntax level
 // that engine parses. context/CODING_STANDARDS.md "JavaScript" owns the rules a linter cannot express.
@@ -100,6 +102,11 @@ export default [
     linterOptions: {
       reportUnusedDisableDirectives: "error",
     },
+  },
+  {
+    files: ["tools/ui-preview/*_checks.cjs"],
+    plugins: { preview: { rules: { "use-evidence": browserEvidence } } },
+    rules: { "preview/use-evidence": "error" },
   },
   {
     // The shipped panel.

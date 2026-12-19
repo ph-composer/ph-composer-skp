@@ -92,9 +92,12 @@ engine, Model, session and revision. The declaration block unpacks `request.para
 the operation, for example
 `Materials::Operations.update(request, proposal, id:, values:, expected_values:)`. Anything
 else that needs the same change, such as a library kind's assignment, calls the same operation with
-its own values. A handler request is frozen. Only the foundation derives one (`request.with`), for a
-nested read, a retargeter or a library callback; feature code never copies or alters a request, and
-never reads another declaration's handler out of registration. Paged list queries are the
+its own values. A handler request is frozen. The foundation derives one (`request.with`) for a
+nested read, a retargeter or a library callback. Keep new feature code on named arguments.
+Existing scope adaptations in Thermal Bridge assignment, Window Unit changes, repairs and type
+retargeting, and Zone Face steps preserve the caller's request. Thermal Bridge Run Locate clears
+params for its nested move. Review these exceptions individually. Never read another declaration's
+handler out of registration. Paged list queries are the
 exception: they keep reading the request, because the shell's paging reads the cursor and the
 filter from it.
 
