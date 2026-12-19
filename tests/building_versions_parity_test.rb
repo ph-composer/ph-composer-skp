@@ -263,6 +263,26 @@ class BuildingVersionsParityTest < PhComposerTestCase
     assert_unreadable_v2_zone_does_not_suppress_v1_copies(fixture)
   end
 
+  def test_warm_line_inventories_match_live_reads_with_edges_in_two_versions
+    seed_two_version_identical_building
+    names = %w[ph_composer.piping.pipe_types ph_composer.piping.piping_systems
+               ph_composer.ducting.duct_types ph_composer.ducting.ducting_ventilators
+               ph_composer.thermal_bridges.types]
+    sections = PhComposer::Registry.current.snapshot_sections.values_at(*names)
+    live = sections.to_h { |section| [section.name, query_value(section.query)] }
+    PhComposer::Snapshot.build(@context, :sections => sections)
+    no_walk = ->(*) { flunk "repeated an Edge walk with unchanged geometry" }
+    warm = PhComposer::LineGroups::Scan.stub(:walk, no_walk) do
+      PhComposer::ThermalBridges::Assignment::Target.stub(:each_tagged, no_walk) do
+        PhComposer::Snapshot.build(@context, :sections => sections.reverse)
+      end
+    end
+    live.each { |name, rows| assert_equal rows, warm.dig("sections", name, "value"), name }
+    assert_panel_occurrence_counts_populated
+    counts = @session.feature_state([:panel_occurrence_counts, PhComposer::ThermalBridges::EDGE_KIND]) { nil }
+    assert_equal({ "tbe_AAAAAAAAAAAA" => 1 }, counts.current(["tbe_AAAAAAAAAAAA"]))
+  end
+
   def test_file_wide_usage_and_locked_wrapper_line_group_refusals
     fixture = seed_two_version_identical_building
 

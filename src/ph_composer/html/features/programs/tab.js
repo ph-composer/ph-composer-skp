@@ -164,9 +164,8 @@ function (panel, Subtabs, ui, requests, snapshot, RecordPage, ProgramEditor, Sch
     var occupancy = snapshot.value(state, OCCUPANCY) || { zones: [], choices: {} };
     var schedules = {};
     sections.schedules.forEach(function (row) { schedules[row.id] = row; });
-    var enabled = !missing && !this.busy();
     return {
-      enabled: enabled, available: !missing, unavailable: missing,
+      available: !missing, unavailable: missing,
       hasSchedule: function (id) { return Boolean(schedules[id]); },
       records: function (kind) {
         return sections[kind.id].slice().sort(function (a, b) { return ui.compareText(a.values.name, b.values.name); });

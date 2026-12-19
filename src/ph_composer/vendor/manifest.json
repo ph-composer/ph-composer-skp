@@ -441,9 +441,9 @@
       "sha256": "0f8a5f6df86e51e84aea76f2442a52190dbc833e84113010e35a8670aa69cee3"
     },
     "html/features/programs/record_page.js": {
-      "bytes": 16783,
+      "bytes": 16867,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "39db25b51e22a7e6c83304511a88cea024dbf445b5660e8f4ad41bdb2d023fe2"
+      "sha256": "95a6182ace76c5ec99c6ca99e10727cd5df5bbe9346008d5ea3def90c8dd146b"
     },
     "html/features/programs/schedule_editor.js": {
       "bytes": 18983,
@@ -451,9 +451,9 @@
       "sha256": "808a62533c5ec9b9dbdd3511b1349208e99581a39ca881a37724b4f4ca7c58eb"
     },
     "html/features/programs/tab.js": {
-      "bytes": 12132,
+      "bytes": 12070,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "37a8f272bd72d76e2a03fb1ba47a3baef0a573cada23acf1e0a390135e79ba8c"
+      "sha256": "bd3fde349c7c821ca63b9cba55f6cfd7be00236c84907a6a81879632e0e132c2"
     },
     "html/features/programs/zones_cells.js": {
       "bytes": 31818,

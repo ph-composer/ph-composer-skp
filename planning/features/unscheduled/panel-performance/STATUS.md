@@ -39,3 +39,8 @@ and Assembly usage, bringing the full snapshot to 66 sections. A Pump rename sen
 record and reconstructed the full snapshot. Schedule creation read occupancy and room
 geometry once each. The hidden Equipment Set settled a device query without painting
 its grid. Native SketchUp acceptance remains untested.
+
+Stage 4 review found one stale enabled flag after a device save. The browser check
+reproduced the disabled Rename action, then passed after both Add and Edit with all
+four record controls enabled. The two-version fixture also matched all five warm
+line inventories against live queries without walking Edges again.
