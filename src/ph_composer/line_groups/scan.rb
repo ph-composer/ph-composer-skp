@@ -71,16 +71,25 @@ module PhComposer
         found.to_a
       end
 
-      # Type inventory and copied-selection flags share one traversal. Count readable records even
-      # on stranded Edges or in an invalid group: they still participate in the copy check.
-      def walk_for_type_inventory(spec, request)
-        counts = PanelOccurrenceCounts.for(request, spec.edge_kind)
-        return walk(spec, request.scope) unless counts
+      # The Type and linked equipment inventories use the same detached facts. The block
+      # discards native Groups, Edges and transforms before the result crosses generations.
+      # Count even stranded Edges and those in invalid groups for copied-selection flags.
+      def inventory(spec, request)
+        generation = request.snapshot_reads&.model_generation
+        return yield walk(spec, request.scope) unless generation && request.scope.kind == :active
+        return yield walk(spec, request.scope) unless generation == request.session.panel_generations.model_generation
+
+        cache = request.session.feature_state([:line_inventory, spec.edge_kind]) { {} }
+        key = [generation, request.scope.cache_key]
+        return cache.fetch(:projection) if cache[:key] == key
 
         edge_ids = Hash.new(0)
-        result = walk(spec, request.scope, :edge_ids => edge_ids)
-        counts.remember(request.snapshot_reads.model_generation, edge_ids)
-        result
+        projection = yield walk(spec, request.scope, :edge_ids => edge_ids)
+        if generation == request.session.panel_generations.model_generation
+          PanelOccurrenceCounts.for(request, spec.edge_kind).remember(generation, edge_ids)
+          cache.replace(:key => key, :projection => projection)
+        end
+        projection
       end
 
       def count_edge_id(spec, entity, edge_ids)

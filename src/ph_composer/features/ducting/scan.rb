@@ -34,10 +34,9 @@ module PhComposer
       # unlinked unless a replacement takes them; and the groups whose record fails its schema but still names it,
       # which refuse its delete until they are repaired. One walk reads all three.
       def ventilators(request)
-        walked = LineGroups::Scan.walk(LINE_GROUP, request.scope)
-        facts, = call(request, :zones => false, :walked => walked)
-        rows = Schedule.ventilator_rows(Runs.call(facts), records(request.engine, Mechanical::VENTILATOR_KIND))
-        linked = LineGroups::GroupOperations.names_by_link(LINE_GROUP, walked)
+        data = inventory(request)
+        rows = Schedule.ventilator_rows(Runs.call(data.facts), records(request.engine, Mechanical::VENTILATOR_KIND))
+        linked = data.linked
         { "ventilators" => rows.map do |row|
           names = linked.fetch(row.fetch("ventilator_id"), NO_GROUPS)
           row.merge(OccurrencePath.bounded_names(row.slice("name")))
@@ -53,9 +52,21 @@ module PhComposer
 
       # Each Duct Type id's used length, quantity applied, as the schedule's types rows give it.
       def used_lengths(request)
-        walked = LineGroups::Scan.walk_for_type_inventory(LINE_GROUP, request)
-        facts, = call(request, :zones => false, :walked => walked)
+        facts = if request.snapshot_reads&.model_generation
+                  inventory(request).facts
+                else
+                  call(request, :zones => false).first
+                end
         Schedule.used_lengths(Runs.call(facts))
+      end
+
+      Inventory = Data.define(:facts, :linked)
+
+      def inventory(request)
+        LineGroups::Scan.inventory(LINE_GROUP, request) do |walked|
+          facts, = call(request, :zones => false, :walked => walked)
+          Inventory.new(facts, LineGroups::GroupOperations.names_by_link(LINE_GROUP, walked))
+        end
       end
 
       # File-wide usage of one Duct Type across every version for Delete confirmation.

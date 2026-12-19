@@ -74,7 +74,7 @@ class AssemblyAssignmentRegistrationTest < PhComposerTestCase
     choices = sections.fetch("#{FACE_PREFIX}.assemblies")
     assert_equal "ok", choices.fetch("code")
     assert_equal id, choices.fetch("value").fetch("assemblies").first.fetch("id")
-    assert_equal "ok", sections.fetch("#{FACE_PREFIX}.usage").fetch("code")
+    assert_equal "ok", sections.fetch("#{FACE_PREFIX}.faces").fetch("code")
   end
 
   def test_assigned_faces_share_the_panel_inventory_and_keep_the_public_rows
@@ -102,7 +102,7 @@ class AssemblyAssignmentRegistrationTest < PhComposerTestCase
     end
     sections = faces.stub(:all, counted) { PhComposer::Snapshot.build(@context).fetch("sections") }
     assert_equal expected, sections.dig("#{FACE_PREFIX}.faces", "value")
-    assert_equal expected, sections.dig("#{FACE_PREFIX}.usage", "value")
+    refute sections.key?("#{FACE_PREFIX}.usage")
     assert_equal expected_areas, sections.dig(areas::SECTION, "value")
     assert_equal 1, runs
   end

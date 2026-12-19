@@ -22,10 +22,10 @@ module PhComposer
 
       def context(request, kind, records)
         return { "programs" => Store.all(request, PROGRAM_KIND).first } if kind == SCHEDULE_KIND
-        return { "zones" => OccupancyState.read(request).zones } if kind == DWELLING_KIND
+        return { "zones" => OccupancyState.for_inventory(request).zones } if kind == DWELLING_KIND
 
         context = { "default_id" => Settings.default_id(request.model, kind), "records" => records,
-                    "occupancy" => OccupancyState.read(request) }
+                    "occupancy" => OccupancyState.for_inventory(request) }
         return context unless kind == PROGRAM_KIND
 
         context.merge("schedules" => Store.all(request, SCHEDULE_KIND).first.to_h { |row| [row.fetch("id"), row] })

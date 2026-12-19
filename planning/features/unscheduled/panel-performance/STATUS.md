@@ -9,8 +9,8 @@ ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/898
 | --- | --- | --- |
 | 1 | H1, H7. Skip hidden Windows Schedule and Mechanical tables. Paint visible inventory once per message. | Merged to main in [#905](https://github.com/ph-composer/ph-composer-skp/pull/905). 88 focused JS tests passed. Windows, Mechanical, Piping and Ducting preview checks passed. |
 | 2 | H2, H4. No Face measurements on Attached Zone edits or unrelated Space label scans. | Merged to main in [#906](https://github.com/ph-composer/ph-composer-skp/pull/906). 322 focused Ruby tests passed. |
-| 3 | H3, H5, H6. Scope equipment, product, settings and no-effect invalidation. | Implemented on branch. 1,749 focused Ruby tests passed, one private climate corpus test skipped. |
-| 4 | M1–M6. Share projections and splice stable record rows. | Planned |
+| 3 | H3, H5, H6. Scope equipment, product, settings and no-effect invalidation. | Merged to main in [#907](https://github.com/ph-composer/ph-composer-skp/pull/907). 1,749 focused Ruby tests passed, one private climate corpus test skipped. |
+| 4 | M1–M6. Share projections and splice stable record rows. | Implemented on branch. 379 focused Ruby tests, 78 JS tests and seven preview checks passed. |
 | 5 | M7–M10. Reuse Library, table and Type projections. | Planned |
 | 6 | L1–L7. Address measured costs and document remaining profiling. | Planned |
 
@@ -30,3 +30,12 @@ and Window defaults read 16, 18, 18 and 20 sections respectively. Unchanged and 
 Assembly edits each read 15 sections. A no-op following Undo read all 67. Tests also
 cover updated Zone suggestions, file scope and native copies with the SketchUp double.
 Native SketchUp acceptance remains untested.
+
+Stage 4 measured two Faces once each and one walk each for Piping, Ducting and Thermal
+Bridges on a cold snapshot after Undo. The warm snapshot repeated none of that work.
+An unused Material rename ran zero Assembly thermal previews. Changing conductivity
+recomputed just the Assembly using that Material. One Face inventory serves the table
+and Assembly usage, bringing the full snapshot to 66 sections. A Pump rename sent one
+record and reconstructed the full snapshot. Schedule creation read occupancy and room
+geometry once each. The hidden Equipment Set settled a device query without painting
+its grid. Native SketchUp acceptance remains untested.

@@ -99,9 +99,19 @@ function (ui, Sidebar, Store) {
     return this.records.filter(function (row) { return row.id === active; })[0] || null;
   };
 
+  /* Hidden pages can receive a late library or device response. Copy and Setup keep the
+     page visible through guard(), and only the shown page starts new catalog reads. */
+  RecordPage.prototype.settle = function (state) {
+    if (this.body.settle) this.body.settle(state);
+    [this.schedules, this.sidebar.store].forEach(function (store) {
+      if (store && (store.busy() || store.cancelling())) store.update(state);
+    });
+  };
+
   /* Each paint: the records from the snapshot, the one shown (the asked-for one, else the first), its header and
      body, and the sidebar. */
   RecordPage.prototype.render = function (state, context) {
+    if (this.body.settle) this.body.settle(state);
     this.state = state; this.context = context;
     this.records = context.records(this.kind);
     if (!this.record()) {

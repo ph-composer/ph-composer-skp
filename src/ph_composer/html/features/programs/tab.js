@@ -201,9 +201,11 @@ function (panel, Subtabs, ui, requests, snapshot, RecordPage, ProgramEditor, Sch
 
   View.prototype.render = function (state) {
     this.channel.consume(state);
-    var context = this.context(state), self = this;
+    var shown = state.ui.activeTab === TAB && this.tabs.active, self = this;
+    var context = shown || this.after ? this.context(state) : null;
     Object.keys(this.pages).forEach(function (id) {
-      self.pages[id].render(state, context);
+      if (shown === id) self.pages[id].render(state, context);
+      else self.pages[id].settle(state);
     });
     if (this.after && !this.channel.busy() && context.hasSchedule(this.after.id)) {
       var next = this.after; this.after = null; next.run();

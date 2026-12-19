@@ -239,3 +239,59 @@ test("Blended result defers its first DOM update until shown", function () {
   assert.strictEqual(view.body.children.length, 1);
   view.dispose();
 });
+
+test("Programs paints one page and settles late device types with the grid hidden", function () {
+  var env = buildEnv(), name = "features/programs/tab";
+  var modules = source.start(env.context, [name, "features/programs/record_page", "table", "unit_preferences"]);
+  modules.unit_preferences.replace({ unit_system: "SI", number_format: { decimal: ".", locale: "en-US" } });
+  var page = modules["features/programs/record_page"].prototype, render = page.render;
+  var pages = [], tables = modules.table, paints = 0, grid = tables.table, sent = [];
+  page.render = function () { pages.push(this.kind.id); return render.apply(this, arguments); };
+  tables.table = function () { paints += 1; return grid.apply(this, arguments); };
+  var root = env.doc.createElement("div");
+  var state = { session: "s", revision: 1, ui: { activeTab: "programs", queryResults: {} }, sections: {
+    "ph_composer.programs.programs": { status: "completed", value: { records: [] } },
+    "ph_composer.programs.schedules": { status: "completed", value: { records: [] } },
+    "ph_composer.programs.equipment_sets": { status: "completed",
+      value: { records: [{ id: "set", values: { name: "Set", devices: [] } }] } }
+  } };
+  function paint() { modules[name].render(root, state, function (_, payload) { sent.push(payload); }); }
+  paint();
+  assert.deepStrictEqual(pages, ["programs"]);
+  assert.strictEqual(sent.length, 0);
+  assert.strictEqual(paints, 0);
+  var view = root._view;
+  view.tabs.select("equipment_sets");
+  paint();
+  assert.strictEqual(paints, 1);
+  assert.strictEqual(sent[0].name, "ph_composer.programs.equipment_sets.device_types");
+  var id = sent[0].request_id;
+  view.tabs.select("schedules");
+  state.ui.queryResults[id] = { session: "s", request_id: id, outcome: { status: "completed", value: { types: [] } } };
+  paint();
+  assert.strictEqual(view.pages.equipment_sets.body.reads.busy(), false);
+  state.ui.queryResults = {};
+  state.ui.activeTab = "mechanical";
+  paint();
+  assert.deepStrictEqual(pages, ["programs", "equipment_sets", "schedules"]);
+  assert.strictEqual(paints, 1);
+  state.ui.activeTab = "programs";
+  view.tabs.select("equipment_sets");
+  paint();
+  assert.strictEqual(paints, 2);
+  assert.strictEqual(sent.length, 1);
+  view.dispose();
+});
+
+test("Assembly usage and Locate read the Face inventory alone", function () {
+  var env = buildEnv(), modules = source.start(env.context, ["workspace", "features/zones/assembly_assignment"]);
+  var section = "ph_composer.assemblies.assemblies", row = { record: { id: "wall", values: { name: "Wall" } } };
+  var usage = { assembly_id: "wall", face_count: 1, gross_area_m2: 12, faces: [{}] };
+  var state = { session: "s", sections: {
+    "ph_composer.zones.faces.faces": { status: "completed", value: { faces: [], assembly_usage: [usage] } }
+  } };
+  var table = modules.workspace.composeTable(section, { columns: [], value: function () {} }, state);
+  assert.strictEqual(table.value(row, "face_usage"), usage);
+  assert.strictEqual(table.actions(row).find(function (item) { return item.id === "select_assembly_faces"; }).disabled,
+    false);
+});

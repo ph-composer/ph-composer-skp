@@ -151,7 +151,8 @@ module PhComposer
                                        :examples => [{}]) do |request|
           HeatPumps::Reads.all(request, kind.id, :extra => HeatPumpReads.extra(request, kind.id))
         end
-        feature.snapshot_section(prefix, :query => "#{prefix}.all", :dependencies => [:model], :tracked_only => true)
+        feature.snapshot_section(prefix, :query => "#{prefix}.all", :dependencies => [:model],
+                                         :tracked_only => true, :row_field => "records")
       end
 
       def install_create_and_update(feature, kind)

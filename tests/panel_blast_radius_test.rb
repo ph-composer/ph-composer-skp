@@ -36,7 +36,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
     assert_equal 0, counts.fetch(:face_measures), "Assembly edit must not re-measure Face geometry"
     assert_equal 0, counts.fetch(:space_scans)
     assert_equal 1, counts.fetch(:thermal_previews), "Assembly edit must recompute only the edited Assembly"
-    assert_equal 20, counts.fetch(:sections).size
+    assert_equal 19, counts.fetch(:sections).size
     %w[ph_composer.windows.unit_areas ph_composer.programs.occupancy ph_composer.programs.common_areas
        ph_composer.mechanical.ventilators].each do |consumer|
       refute_includes counts.fetch(:sections), consumer
@@ -52,9 +52,56 @@ class PanelBlastRadiusTest < PhComposerTestCase
     end
     assert_equal 0, counts.fetch(:face_measures)
     assert_equal 0, counts.fetch(:space_scans)
-    # Ratchet (#898): tighten thermal_previews to 0 once Material invalidation is per-Assembly.
-    assert_operator counts.fetch(:sections).size, :<=, 20
-    assert_operator counts.fetch(:thermal_previews), :<=, 2
+    assert_operator counts.fetch(:sections).size, :<=, 19
+    assert_equal 0, counts.fetch(:thermal_previews)
+  end
+
+  def test_only_the_assembly_using_a_changed_material_rebuilds
+    counts = measure_action do
+      invoke_panel_action("ph_composer.assemblies.materials.update", {
+        "id" => @mat_used, "values" => { "conductivity_w_mk" => 0.05 },
+        "expected_values" => { "conductivity_w_mk" => 0.04 }
+      })
+    end
+    assert_equal 1, counts.fetch(:thermal_previews)
+    assert_section_matches_uncached("ph_composer.assemblies.assemblies")
+  end
+
+  def test_cold_and_warm_panel_share_geometric_reads_and_replay_occupancy_inputs
+    @session.host_event(:transaction_undone)
+    2.times do |pass|
+      observed = {}
+      counts = measure_action do
+        result = PhComposer::Snapshot.build(@ctx, :record_kinds => observed)
+        result.fetch("sections").each do |name, outcome|
+          if name == "ph_composer.zones.faces.selected"
+            assert_equal "selection.invalid", outcome.fetch("code"), "no selected Face"
+          else
+            assert_equal "completed", outcome.fetch("status"), name
+          end
+        end
+      end
+      assert_equal pass.zero? ? 2 : 0, counts.fetch(:face_measures), "one measurement per Face"
+      assert_equal pass.zero? ? 2 : 0, counts.fetch(:line_group_walks), "one walk per line feature"
+      assert_equal pass.zero? ? 1 : 0, counts.fetch(:tagged_walks)
+      assert_equal 1, counts.fetch(:occupancy_reads)
+      assert_equal 1, counts.fetch(:room_reads)
+      %w[programs equipment_sets occupancy common_areas].each do |name|
+        kinds = observed.fetch("ph_composer.programs.#{name}")
+        assert_includes kinds, PhComposer::Programs::DWELLING_KIND, name
+        assert_includes kinds, PhComposer::Programs::Occupancy::SEGMENT_KIND, name
+      end
+    end
+  end
+
+  def test_schedule_create_shares_occupancy_and_room_geometry
+    counts = measure_action do
+      invoke_panel_action("ph_composer.programs.schedules.create", { "values" => { "type" => "fractional" } })
+    end
+    assert_equal 1, counts.fetch(:occupancy_reads)
+    assert_equal 1, counts.fetch(:room_reads)
+    assert_includes counts.fetch(:sections), "ph_composer.programs.occupancy"
+    assert_includes counts.fetch(:sections), "ph_composer.programs.common_areas"
   end
 
   def test_attached_zone_update_blast_radius_ratchet
@@ -68,7 +115,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
     assert_equal 0, counts.fetch(:face_measures)
     assert_equal 0, counts.fetch(:volume_calculations)
     assert_equal 0, counts.fetch(:space_scans)
-    assert_operator counts.fetch(:sections).size, :<=, 23
+    assert_operator counts.fetch(:sections).size, :<=, 22
     %w[ph_composer.windows.unit_areas ph_composer.programs.occupancy ph_composer.programs.common_areas
        ph_composer.mechanical.ventilators].each do |consumer|
       refute_includes counts.fetch(:sections), consumer
@@ -163,7 +210,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
     assert_equal 1, counts.fetch(:window_thermals)
     assert_equal 0, counts.fetch(:window_unit_scans)
     assert_equal 0, counts.fetch(:face_measures)
-    assert_window_types_match_uncached
+    assert_section_matches_uncached("ph_composer.windows.types")
   end
 
   def test_site_zone_and_window_settings_skip_unrelated_sections
@@ -177,7 +224,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
     windows = settings_edit("windows.settings", defaults, "default_psi_install_w_mk" => 0.06)
     assert_includes windows, "ph_composer.windows.types"
     refute_includes windows, "ph_composer.windows.unit_areas"
-    assert_window_types_match_uncached
+    assert_section_matches_uncached("ph_composer.windows.types")
   end
 
   def test_no_effect_action_after_undo_requires_the_full_model
@@ -203,11 +250,16 @@ class PanelBlastRadiusTest < PhComposerTestCase
         "expected_values" => { "name" => "Duct 1" }
       })
     end
-    # Ratchet (#898): tighten line_group_walks to 0 once detached edge facts are cached.
+    thermal_counts = measure_action do
+      invoke_panel_action("ph_composer.thermal_bridges.types.update", {
+        "id" => @bridge_id, "values" => { "name" => "Sill Renamed" }, "expected_values" => { "name" => "Sill" }
+      })
+    end
+    assert_equal 0, thermal_counts.fetch(:tagged_walks)
     assert_operator pipe_counts.fetch(:sections).size, :<=, 18
-    assert_operator pipe_counts.fetch(:line_group_walks), :<=, 2
+    assert_equal 0, pipe_counts.fetch(:line_group_walks)
     assert_operator duct_counts.fetch(:sections).size, :<=, 18
-    assert_operator duct_counts.fetch(:line_group_walks), :<=, 2
+    assert_equal 0, duct_counts.fetch(:line_group_walks)
   end
 
   def test_project_details_noop_and_stale_assembly_blast_radius_ratchets
@@ -254,9 +306,9 @@ class PanelBlastRadiusTest < PhComposerTestCase
     counts.fetch(:sections)
   end
 
-  def assert_window_types_match_uncached
-    uncached = PhComposer::API.query(:context => @ctx, :name => "ph_composer.windows.types.all")
-    section = PhComposer::Registry.current.snapshot_sections.fetch("ph_composer.windows.types")
+  def assert_section_matches_uncached(name)
+    section = PhComposer::Registry.current.snapshot_sections.fetch(name)
+    uncached = PhComposer::API.query(:context => @ctx, :name => section.query)
     cached = PhComposer::Snapshot.build(@ctx, :sections => [section])
     assert_equal "completed", uncached.fetch("status")
     assert_equal uncached, cached.dig("sections", section.name)
@@ -322,15 +374,15 @@ class PanelBlastRadiusTest < PhComposerTestCase
                           { "values" => { "name" => "PEX" } }).dig("value", "id")
     @duct_id = invoke_api("ph_composer.ducting.duct_types.create",
                           { "values" => { "name" => "Duct 1" } }).dig("value", "id")
-    invoke_api("ph_composer.thermal_bridges.types.create",
-               { "values" => { "name" => "Sill", "group" => "15-Ambient" } })
+    @bridge_id = invoke_api("ph_composer.thermal_bridges.types.create",
+                            { "values" => { "name" => "Sill", "group" => "15-Ambient" } }).dig("value", "id")
   end
 
   def measure_action
     counts = { :sections => [], :face_measures => 0, :thermal_previews => 0,
                :space_scans => 0, :space_readouts => 0, :volume_calculations => 0,
                :product_uses => 0, :heat_pump_plans => 0, :window_thermals => 0, :window_unit_scans => 0,
-               :line_group_walks => 0 }
+               :line_group_walks => 0, :tagged_walks => 0, :occupancy_reads => 0, :room_reads => 0 }
     counters = [
       [PhComposer::Snapshot, :section_outcome, ->(_q, s) { counts[:sections] << s.name }],
       [PhComposer::Zones::Faces::Geometry, :measure, ->(*) { counts[:face_measures] += 1 }],
@@ -342,6 +394,9 @@ class PanelBlastRadiusTest < PhComposerTestCase
       [PhComposer::Windows::Graph, :uses, ->(*) { counts[:product_uses] += 1 }],
       [PhComposer::Windows::Thermal, :calculate, ->(*) { counts[:window_thermals] += 1 }],
       [PhComposer::Windows::Units::Occurrences, :all, ->(*) { counts[:window_unit_scans] += 1 }],
+      [PhComposer::Programs::OccupancyState, :read, ->(*) { counts[:occupancy_reads] += 1 }],
+      [PhComposer::Programs::RoomGeometry, :read, ->(*) { counts[:room_reads] += 1 }],
+      [PhComposer::ThermalBridges::Assignment::Target, :each_tagged, ->(*) { counts[:tagged_walks] += 1 }],
       [PhComposer::LineGroups::Scan, :walk, ->(*) { counts[:line_group_walks] += 1 }]
     ]
     run_with_counters(counters) { yield }
@@ -353,9 +408,9 @@ class PanelBlastRadiusTest < PhComposerTestCase
 
     mod, method_name, observer = counters.first
     orig = mod.method(method_name)
-    mod.stub(method_name, lambda { |*args, **kwargs|
+    mod.stub(method_name, lambda { |*args, **kwargs, &nested|
       observer.call(*args)
-      orig.call(*args, **kwargs)
+      orig.call(*args, **kwargs, &nested)
     }) { run_with_counters(counters.drop(1), &block) }
   end
 

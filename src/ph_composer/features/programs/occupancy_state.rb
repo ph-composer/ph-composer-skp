@@ -45,6 +45,14 @@ module PhComposer
 
       module_function
 
+      # Share only stored inputs within this snapshot. Replaying the read also records
+      # the Segment and Dwelling dependencies of each consuming inventory.
+      def for_inventory(request)
+        return read(request) unless request.snapshot_reads&.model_generation
+
+        request.snapshot_reads.read(request.query_stack, [self, request.scope.cache_key]) { read(request) }
+      end
+
       def read(request, proposal: nil)
         catalog = request.registry.catalog
         zones = request.query(ZONES).fetch("zones").map do |row|

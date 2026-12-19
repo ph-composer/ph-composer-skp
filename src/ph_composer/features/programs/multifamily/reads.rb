@@ -19,8 +19,7 @@ module PhComposer
         def gather(request)
           catalog = request.registry.catalog
           spaces = request.query(SPACES)
-          sums = spaces.fetch("zones").to_h { |row| [row.fetch("zone_id"), row] }
-          rows = OccupancyReads.build(request, :sums => sums)
+          rows = OccupancyReads.inventory(request, :spaces => spaces)
           segments = request.engine.ids(SEGMENT_KIND).sort.map do |id|
             segment(request.engine.find(SEGMENT_KIND, id), catalog)
           end
