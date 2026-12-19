@@ -29,6 +29,7 @@ class ClimateFolderScanTest < PhComposerTestCase
         if FixtureFiles::WRITING
           files.each do |path, bytes|
             target = File.join(dir, path)
+            FixtureFiles.claim(target, self)
             ClimateStationFiles.write(target, bytes) unless File.exist?(target) && File.binread(target) == bytes
           end
         end

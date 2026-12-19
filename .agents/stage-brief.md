@@ -82,9 +82,11 @@ where they differ.
   resumes you with the evidence paths; commit the evidence and ledger rows (docs-only, no second review).
   When the brief says a full sitting on the final head is scheduled, do not stop for the host case: record
   the stage's native rows as owed and arm the merge on the bridge-only checks.
-- Under `--merge`, if the diff touches any path under `## Always require human merge` in `REVIEW.md`, do not
+- Under `--merge`, run `python3 tools/pr_guard.py --pr <N> --head <reviewed-sha>` from the trusted
+  base checkout before arming the merge. Pass `--reviewed-nonvisual` only after verifying the panel
+  change has no visual or UX effect. Stop on failure. If the diff touches any path under `## Always require human merge` in `REVIEW.md`, do not
   arm auto-merge; stop and hand over to Ed. Otherwise, once every thread is answered and any host case is
-  recorded, run `gh pr merge <N> --auto --squash --delete-branch` and stop. Never poll CI. The conductor
+  recorded, run `gh pr merge <N> --auto --squash --delete-branch --match-head-commit <reviewed-sha>` and stop. Never poll CI. The conductor
   starts the next stage without waiting for this merge.
 
 ## Host and control

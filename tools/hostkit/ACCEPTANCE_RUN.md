@@ -172,5 +172,13 @@ an obligation to stop or create a chat.
 - Handoff: for each human action, starting state, exact action, release/stop condition, expected
   visual cue and tool-collected readback. A dotted Group boundary is an edit-context cue, not a dialog.
 
+List each required fault in the case catalog, e.g. `"faults": ["silent_runtime"]`. Save the JSON response
+from `host_bridge.py fault restore <fault> --json` privately. After a fresh normal run, pass
+`--fault-restore <private-response.json> --normal-run <public-evidence.md>` to `finish`.
+Repeat `--fault-restore` for each catalog fault. The recorder checks the receipt type, fault,
+session, armed state and `restore.restored`. Supply a separate repository-relative file for
+the normal observation. Only the fault names, boolean and evidence reference are public.
+Review the actual run order and outcome. Existing results keep their original format.
+
 Required native and final gates remain mandatory. Private fault probes require independently
 observed normal-build restoration. Missing or invalid preconditions yield unknown, never an inferred pass.

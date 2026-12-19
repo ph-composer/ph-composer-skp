@@ -33,6 +33,7 @@ jobs:
           base="$PUSH_BEFORE"
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             base=HEAD^1
+            python3 tools/pr_guard.py --dco-base "$base" --head HEAD^2
           fi
           route=$(python3 tools/ci_scope.py "$base")
           if [[ "$route" == docs ]]; then
@@ -58,12 +59,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: ${{ matrix.ruby-version }}
-          # Installs the `Gemfile.lock` so `make lint` runs rubocop rather than taking its skip
-          # path. A skipped linter in CI is a rule that is not enforced.
           bundler-cache: true
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -75,7 +75,6 @@ jobs:
           node-version: "22"
           cache: "pnpm"
 
-      # Same reason as `bundler-cache`: without it `make lint` skips eslint.
       - run: pnpm install --frozen-lockfile
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -84,6 +83,21 @@ jobs:
 
       - name: make ci
         run: make ci RUBY="$(command -v ruby)"
+
+      - name: Compare API declarations and run affected integration suites
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          base="$PUSH_BEFORE"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            base=HEAD^1
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == push ]] && ! git rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
+            echo "::warning::No previous push available for API comparison. Running both optional suites."
+            make phx-check preview-check
+          else
+            make ci-diff BASE="$base" RUBY="$(command -v ruby)"
+          fi
 
   gate:
     name: CI gate

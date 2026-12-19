@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -51,37 +53,102 @@ def docs_changes(base: str) -> dict[Path, str] | None:
     return changes or None
 
 
-def local_links(markdown: str) -> set[str]:
-    """Find file paths in inline Markdown links outside code examples."""
-    paths = set()
+def prose(markdown: str) -> Iterator[tuple[int, str]]:
     fence = ""
-    for line in markdown.splitlines():
+    for number, line in enumerate(markdown.splitlines(), 1):
         marker = FENCE.match(line)
         if fence:
             if marker and marker[1].startswith(fence) and not line[marker.end() :].strip():
                 fence = ""
-            continue
-        if marker:
+        elif marker:
             fence = marker[1]
-            continue
-        if line.startswith(("    ", "\t")):
-            continue
+        elif not line.startswith(("    ", "\t")):
+            yield number, line
+
+
+def anchors(markdown: str) -> set[str]:
+    seen: set[str] = set()
+    for _, line in prose(markdown):
+        match = re.match(r"^ {0,3}#{1,6}\s+(.+)", line)
+        if match:
+            title = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", match[1]).strip()
+            slug = re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-")
+            candidate, suffix = slug, 0
+            while candidate in seen:
+                suffix += 1
+                candidate = f"{slug}-{suffix}"
+            seen.add(candidate)
+        seen.update(re.findall(r"""<a\s+(?:id|name)=["']([^"']+)["']""", line))
+    return seen
+
+
+def local_links(markdown: str) -> dict[tuple[str, str], int]:
+    links = {}
+    for number, line in prose(markdown):
         for angle, plain in INLINE_LINK.findall(INLINE_CODE.sub("", line)):
             target = angle or plain
-            # Raw brackets in a filename are valid paths, but not valid URL authorities.
-            if target.startswith(("/", "#")) or re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", target):
+            if target.startswith("/") or re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", target):
                 continue
-            path = unquote(urlsplit(target).path)
-            if path:
-                paths.add(path)
-    return paths
+            url = urlsplit(target)
+            if url.path or url.fragment:
+                links[unquote(url.path), unquote(url.fragment)] = number
+    return links
 
 
-def check_docs(base: str, changes: dict[Path, str]) -> list[str]:
-    """Check new local file links and the entry point behind changed skill metadata or mirrors."""
-    errors = []
+def check_links(base: str, changed: set[str]) -> list[str]:
+    """Check new links and broken incoming references, leaving legacy failures alone."""
     root = Path.cwd()
-    for path, status in changes.items():
+    tracked = set(os.fsdecode(git("ls-files", "-z")).split("\0"))
+    tracked.discard("")
+    tracked.update(str(parent) for name in list(tracked) for parent in Path(name).parents)
+    prior = set(os.fsdecode(git("ls-tree", "-rz", "--name-only", base)).split("\0"))
+    prior.discard("")
+    removed = (prior | {str(parent) for name in prior for parent in Path(name).parents}) - tracked
+    changed_docs = {name for name in changed if name.endswith(".md")}
+    if not (removed or changed_docs):
+        return []
+    old_anchors: dict[str, set[str]] = {}
+    current: dict[str, set[str]] = {}
+    for name in changed_docs & prior:
+        old_anchors[name] = anchors(git("show", f"{base}:{name}").decode())
+    # A same-directory rename retains relative destinations and any pre-existing broken links.
+    renames = iter(os.fsdecode(git("diff", "--name-status", "-z", "-M", "--diff-filter=R", base, "HEAD")).split("\0"))
+    previous = {
+        new: old for _, old, new in zip(renames, renames, renames, strict=False) if Path(old).parent == Path(new).parent
+    }
+    for new, old in previous.items():
+        if old in old_anchors:
+            old_anchors[new] = old_anchors[old]
+    errors = []
+    for name in sorted(tracked):
+        path = Path(name)
+        if path.suffix != ".md" or path.is_symlink() or not path.is_file():
+            continue
+        links = local_links(path.read_text(encoding="utf-8"))
+        before = links
+        if name in changed:
+            original = previous.get(name, name)
+            before = local_links(git("show", f"{base}:{original}").decode()) if original in prior else {}
+        for (link, fragment), number in links.items():
+            target = os.path.normpath(path.parent / link) if link else name
+            added = (link, fragment) not in before
+            if not added and target not in removed and fragment not in old_anchors.get(target, set()):
+                continue
+            destination = Path(target)
+            if target not in tracked or not destination.exists() or not destination.resolve().is_relative_to(root):
+                errors.append(f"{name}:{number}: missing local link target {target}")
+            elif fragment and destination.suffix == ".md" and destination.is_file():
+                if target not in current:
+                    current[target] = anchors(destination.read_text(encoding="utf-8"))
+                if fragment not in current[target]:
+                    errors.append(f"{name}:{number}: missing heading {target}#{fragment}")
+    return errors
+
+
+def check_docs(changes: dict[Path, str]) -> list[str]:
+    """Check the entry point behind changed skill metadata or mirrors."""
+    errors = []
+    for path in changes:
         if mirror := MIRROR.fullmatch(path.as_posix()):
             name = mirror[1]
             target = Path(".agents/skills") / name / "SKILL.md"
@@ -91,26 +158,48 @@ def check_docs(base: str, changes: dict[Path, str]) -> list[str]:
             entry = path.parent.parent / "SKILL.md"
             if not entry.is_file() or entry.is_symlink():
                 errors.append(f"{path}: missing skill entry point {entry}")
-        else:
-            newer = local_links(path.read_text(encoding="utf-8"))
-            older = local_links(git("show", f"{base}:{path.as_posix()}").decode("utf-8")) if status == "M" else set()
-            for link in sorted(newer - older):
-                destination = (path.parent / link).resolve()
-                if not destination.is_relative_to(root) or not destination.exists():
-                    errors.append(f"{path}: missing local link target {link}")
     return errors
 
 
 def main(base: str) -> int:
     changes = docs_changes(base)
-    if changes is None:
+    if (
+        not base
+        or base.startswith("-")
+        or subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", base + "^{commit}"], stdout=subprocess.DEVNULL, check=False
+        ).returncode
+    ):
         print("full")
         return 0
-    errors = check_docs(base, changes)
+    paths = set(os.fsdecode(git("diff", "--name-only", "--no-renames", "-z", base, "HEAD")).split("\0"))
+    errors = check_links(base, paths)
+    if changes:
+        errors.extend(check_docs(changes))
+    ledger = "planning/native-acceptance/results.jsonl"
+    if ledger in paths and git("ls-tree", base, "--", ledger):
+        original = git("show", f"{base}:{ledger}")
+        if not Path(ledger).is_file() or not Path(ledger).read_bytes().startswith(original):
+            errors.append(f"{ledger}: results are append-only")
+        else:
+            from hostkit.acceptance_ledger import read_catalog, validate_recovery
+
+            cases = read_catalog(Path.cwd())
+            for line in Path(ledger).read_bytes()[len(original) :].splitlines():
+                row = json.loads(line)
+                try:
+                    validate_recovery(cases[row["case_id"]], row)
+                except ValueError as error:
+                    errors.append(f"{ledger}: {row['case_id']}: {error}")
+    for name in sorted(paths):
+        if not Path(name).is_file():
+            continue
+        if name.lower().endswith((".skp", ".xls", ".xlsx", ".xlsm", ".xlsb", ".3dm", ".phpp", ".metr.json")):
+            print(f"Review source and licensing before publication: {name!r}", file=sys.stderr)
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
-    print("docs")
+    print("docs" if changes else "full")
     return 0
 
 

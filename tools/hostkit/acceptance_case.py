@@ -33,6 +33,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import host_faults  # ty: ignore[unresolved-import]
+
 # ty checks a PEP 723 script in its own environment, without the script's directory that Python puts on
 # sys.path at run time, so these sibling imports resolve when run and not for ty.
 from acceptance_ledger import RESULTS, read_catalog, snapshot, validate_result  # ty: ignore[unresolved-import]
@@ -215,6 +217,31 @@ def begin(args: argparse.Namespace) -> None:
         print(f"warning: {warning}")
 
 
+def attach_recovery(result: dict[str, Any], faults: list[str], receipts: list[dict[str, Any]], normal_run: str) -> None:
+    """Match every required fault to this session before dropping private receipt data."""
+    restored = []
+    for response in receipts:
+        restore = response.get("restore") or {}
+        if (
+            response.get("schema") != 1
+            or response.get("kind") != host_faults.KIND
+            or response.get("revision") != host_faults.REVISION
+            or response.get("status") != "inert"
+            or (response.get("target") or {}).get("session") != result["host"]["session_id"]
+            or restore.get("was_armed") is not True
+            or restore.get("restored") is not True
+        ):
+            raise ValueError("expected confirmed fault restore in the recorded session")
+        fault = response.get("fault")
+        if not isinstance(fault, str):
+            raise ValueError("missing fault name on receipt")
+        restored.append(fault)
+    if not faults or sorted(restored) != sorted(faults):
+        raise ValueError("supply one restore receipt for each catalog fault")
+    result["recovery"] = {"restored": True, "faults": faults, "normal_run": normal_run}
+    result["evidence"].append(normal_run)
+
+
 def finish(args: argparse.Namespace) -> None:
     """Validates the result before writing anything, so a refused `finish` can be corrected and rerun."""
     root = args.root.resolve()
@@ -229,7 +256,13 @@ def finish(args: argparse.Namespace) -> None:
         observations["assertions"],
         args.evidence,
     )
-    validate_result(root, read_catalog(root), result)
+    cases = read_catalog(root)
+    if args.fault_restore or args.normal_run:
+        if not args.fault_restore or not args.normal_run:
+            raise ValueError("supply both --fault-restore and --normal-run")
+        receipts = [json.loads(path.read_text()) for path in args.fault_restore]
+        attach_recovery(result, cases[result["case_id"]].get("faults", []), receipts, args.normal_run)
+    validate_result(root, cases, result)
     write_once(folder / "observed.json", observed)
     (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     with (root / RESULTS).open("a") as stream:
@@ -264,6 +297,8 @@ def main() -> None:
     end = commands.add_parser("finish")
     end.add_argument("case")
     end.add_argument("--run-dir", type=Path, required=True)
+    end.add_argument("--fault-restore", action="append", type=Path, help="private JSON response from fault restore")
+    end.add_argument("--normal-run", help="repository-relative evidence of the subsequent normal run")
     end.add_argument("--evidence", required=True, help="the committed evidence document, repository-relative")
     args = parser.parse_args()
     {"begin": begin, "finish": finish}[args.command](args)

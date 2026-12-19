@@ -35,14 +35,14 @@ addopts = "-q"
 # the development example's sections are imported the same way.
 pythonpath = [
     "tools/rbz", "tools/help", "tools/hostkit", "tools/runtime", "tools/map_data", "src/ph_composer/python", "tests/python", "tools/examples/foundation",
-    "tools/githooks",
+    "tools/githooks", "tools",
 ]
 
 [tool.ruff]
 line-length = 120
 src = [
     ".", "tools/rbz", "tools/help", "tools/hostkit", "tools/runtime", "tools/map_data", "src/ph_composer/python", "tests/python", "tools/examples/foundation",
-    "tools/githooks",
+    "tools/githooks", "tools",
 ]
 
 # The pycodestyle/pyflakes core, import order, the modernizations 3.11 makes free, and four
@@ -88,13 +88,13 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 python-version = "3.11"
 root = [
     "src/ph_composer/python", "tools/examples/foundation", "tools/rbz", "tools/help", "tools/hostkit", "tools/runtime", "tools/map_data", "tests/python",
-    "tools/githooks",
+    "tools/githooks", "tools",
 ]
 
 [tool.ty.src]
 include = [
     "src/ph_composer/python", "tools/examples/foundation", "tools/rbz", "tools/help", "tools/hostkit", "tools/runtime", "tools/map_data", "tests/python",
-    "tools/githooks", "tools/ci_scope.py", "tools/release.py",
+    "tools/githooks", "tools/ci_scope.py", "tools/pr_guard.py", "tools/fixture_owners.py", "tools/lint_paths.py", "tools/release.py",
 ]
 
 # A suppression that no longer suppresses anything fails the check, so none outlives its reason.

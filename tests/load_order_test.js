@@ -135,7 +135,7 @@ test("panel manifest forbids *.pure modules from depending on DOM, UI kit, or ho
 
 test("eslint strips browser, timer, globalThis, and sketchup globals from *.pure.js modules", function (t) {
   var root = path.resolve(__dirname, "..");
-  var eslint = path.join(root, "node_modules", ".bin", "eslint");
+  var eslint = process.env.ESLINT || path.join(root, "node_modules", ".bin", "eslint");
   if (!fs.existsSync(eslint)) {
     t.skip("eslint is not installed");
     return;
@@ -170,7 +170,7 @@ test("types/panel-modules.d.ts matches the declared panel module graph", functio
 
 test("tsc rejects swapped PhComposerUI.define dependency order and bad payload types", function (t) {
   var root = path.resolve(__dirname, "..");
-  var tsc = path.join(root, "node_modules", ".bin", "tsc");
+  var tsc = process.env.TSC || path.join(root, "node_modules", ".bin", "tsc");
   if (!fs.existsSync(tsc)) {
     t.skip("typescript is not installed");
     return;

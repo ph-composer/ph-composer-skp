@@ -63,6 +63,15 @@ class SnapshotRegistryGuardTest < PhComposerTestCase
                  "remove fixed section(s) from UNBUNDLED_RECORDS_ALLOWLIST: #{resolved.join(', ')}"
   end
 
+  # A built-in section names what it reads (context/EXTENSIBILITY.md, "Snapshot section work"): its sources, or
+  # `:always` for tool, session or machine state. An omitted declaration re-reads on every refresh. Another
+  # extension's section may still omit it; registry_test.rb and panel_test.rb keep that legacy path.
+  def test_every_built_in_section_declares_its_refresh_dependencies
+    undeclared = PhComposer::Registry.current.snapshot_sections.values.reject(&:dependencies).map(&:name).sort
+
+    assert_empty undeclared, "declare dependencies: on each built-in snapshot_section"
+  end
+
   private
 
   def records_array_query?(query)

@@ -13,7 +13,7 @@ class DiagnosticsTest < PhComposerTestCase
       Diagnostics.strict = false
       Diagnostics.log(
         "test",
-        "status" => "/Users/ed/secret/model.skp",
+        "status" => "/Users/example/secret/model.skp",
         "sketchup_version" => "22.0.353"
       )
       payload = JSON.parse(File.read(path))

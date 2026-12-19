@@ -103,7 +103,9 @@ def default(part: str) -> Any:
     return {**value, "display_name": ""} if part == "Climate" else value
 
 
-def test_board_18_reloads_with_its_site_on_the_building_segment_and_owns_the_result_golden() -> None:
+def test_board_18_reloads_with_its_site_on_the_building_segment_and_owns_the_result_golden(
+    request: pytest.FixtureRequest,
+) -> None:
     record = site_record()
     result = run(document())
 
@@ -151,8 +153,12 @@ def test_board_18_reloads_with_its_site_on_the_building_segment_and_owns_the_res
         "user_defined",
     )
     golden = json.dumps({SITE_SECTION_ID: fields}, indent=2, sort_keys=True) + "\n"
-    if os.environ.get("PHC_WRITE_FIXTURES") == "1" and (not RESULT.exists() or RESULT.read_text() != golden):
-        RESULT.write_text(golden)
+    if os.environ.get("PHC_WRITE_FIXTURES") == "1":
+        if log := os.environ.get("PHC_FIXTURE_OWNERS"):
+            with Path(log).open("a") as stream:
+                print(RESULT.resolve(), request.node.nodeid, sep="\t", file=stream)
+        if not RESULT.exists() or RESULT.read_text() != golden:
+            RESULT.write_text(golden)
     assert RESULT.read_text() == golden, "tests/fixtures/climate/result.json is stale; run `make fixtures`"
     hbjson = json.loads(result["canonical_model"]["hbjson"])
     texts = strings(fields) + strings(hbjson["properties"]["ph"]["bldg_segments"])

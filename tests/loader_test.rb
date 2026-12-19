@@ -49,6 +49,22 @@ class LoaderTest < PhComposerTestCase
     refute PhComposer::Registry.installed?("ph_composer.face_assignment")
   end
 
+  # Composition read in both directions (context/CONTRACTS.md, "Registration"): every shipped installer is
+  # required by name, loaded, composed and registered, and every composed feature comes from a shipped
+  # installer. Loading stays explicit; this compares what extension.rb lists with what ships.
+  def test_every_shipped_feature_installer_is_required_composed_and_registered
+    assert_empty composition_gaps(shipped_installers)
+  end
+
+  # An installer added beside the others but left out of extension.rb fails, though FEATURES is unchanged.
+  def test_an_orphan_installer_is_a_composition_gap
+    orphan = File.join(File.realpath(EXTENSION_ROOT), "features", "orphan", "install.rb")
+
+    assert_equal ["#{orphan} is not required by extension.rb", "#{orphan} is not loaded",
+                  "#{orphan} is not composed", "ph_composer.orphan is not registered"],
+                 composition_gaps(shipped_installers + [orphan])
+  end
+
   # The Model already open at load gets its session only after every feature has subscribed, so a
   # `session_created` subscriber hears it: Spaces protects the Volumes a file holds unlocked.
   def test_the_active_models_session_is_created_after_the_features_compose
@@ -103,5 +119,32 @@ class LoaderTest < PhComposerTestCase
       assert_equal %w[extension_load_failed LoadError failed], record.values_at("event", "error_class", "status")
       refute_includes File.read(log), "/Users/"
     end
+  end
+
+  private
+
+  def shipped_installers
+    Dir[File.join(EXTENSION_ROOT, "features", "*", "install.rb")].map { |path| File.realpath(path) }.sort
+  end
+
+  # Each installer is required by name, loaded, composed through FEATURES and registered as
+  # `ph_composer.<directory>`; each composed feature's `install` lives in one of `installers`.
+  def composition_gaps(installers)
+    root = File.read(File.join(EXTENSION_ROOT, "extension.rb"))
+    required = root.scan(%r{^\s*require_relative "(features/[a-z_]+/install)"$}).flatten.map do |path|
+      File.expand_path("#{path}.rb", File.realpath(EXTENSION_ROOT))
+    end
+    composed = PhComposer::FEATURES.map { |feature| File.realpath(feature.method(:install).source_location.first) }
+    registered = PhComposer::Registry.current.features.keys
+    gaps = installers.flat_map do |path|
+      id = "ph_composer.#{File.basename(File.dirname(path))}"
+      [("#{path} is not required by extension.rb" unless required.include?(path)),
+       ("#{path} is not loaded" unless File.exist?(path) && $LOADED_FEATURES.include?(File.realpath(path))),
+       ("#{path} is not composed" unless composed.include?(path)),
+       ("#{id} is not registered" unless registered.include?(id))]
+    end
+    unshipped = (required | composed).reject { |path| installers.include?(path) }
+    gaps.concat(unshipped.map { |path| "#{path} is not shipped" })
+    gaps.compact
   end
 end

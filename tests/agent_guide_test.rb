@@ -27,6 +27,7 @@ class AgentGuideTest < PhComposerTestCase
   # other run compares the copy.
   def test_the_extension_ships_the_guide_as_written
     if FixtureFiles::WRITING
+      FixtureFiles.claim(SHIPPED, self)
       File.write(SHIPPED, GUIDE) unless File.exist?(SHIPPED) && File.read(SHIPPED) == GUIDE
       assert true
     else

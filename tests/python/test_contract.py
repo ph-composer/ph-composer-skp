@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ast
 import math
+from pathlib import Path
 
 import pytest
 
@@ -27,3 +29,19 @@ def test_blank_or_missing_text_is_refused(value: object) -> None:
 
 def test_text_is_trimmed() -> None:
     assert as_text("  Sill ", "label") == "Sill"
+
+
+def uses_future_annotations(text: str) -> bool:
+    return any(
+        isinstance(node, ast.ImportFrom)
+        and node.module == "__future__"
+        and any(a.name == "annotations" for a in node.names)
+        for node in ast.parse(text).body
+    )
+
+
+def test_shipping_translation_files_postpone_annotations() -> None:
+    root = Path(__file__).resolve().parents[2] / "src/ph_composer/python"
+    assert not uses_future_annotations("# from __future__ import annotations")
+    for path in root.rglob("*.py"):
+        assert uses_future_annotations(path.read_text()), f"{path.name}: add from __future__ import annotations"

@@ -319,7 +319,77 @@ class PanelRecordInvalidationTest < PhComposerTestCase
     assert_assemblies_match_uncached("with mismatched dictionary key and corrupt assembly record")
   end
 
+  # Zones' Face inventory reads Assemblies' records (context/EXTENSIBILITY.md, "Snapshot section work"): it
+  # observes that kind on a cold and a warm read, re-reads once for an Assembly type edit and not at all for an
+  # unrelated Window Frame, and neither edit re-measures Face geometry.
+  def test_a_cross_feature_read_observes_its_kinds_and_rereads_only_for_a_related_edit
+    asm_id, dialog = setup_assigned_face_panel("Wall", "Outdoors")
+    faces = "ph_composer.zones.faces.faces"
+    @session.panel_generations.model_changed
+    cold = count_geometry_measures { assert_observed_record_kind(faces, PhComposer::Assemblies::ASSEMBLY_KIND) }
+    warm = count_geometry_measures { assert_observed_record_kind(faces, PhComposer::Assemblies::ASSEMBLY_KIND) }
+    assert_operator cold, :>, 0, "a cold read measures Face geometry"
+    assert_equal 0, warm, "a warm read reuses the measured Faces"
+    @session.request_refresh
+    UI.run_timers
+
+    related = edit_counts(dialog, "ph_composer.assemblies.assemblies.update", {
+      "id" => asm_id, "values" => { "type" => "RoofCeiling" }, "expected_values" => { "type" => "Wall" }
+    })
+    unrelated = edit_counts(dialog, "ph_composer.windows.frames.create", { "values" => { "name" => "Frame" } })
+
+    assert_equal [true, 1, 0], related.values_at(:delta, :queries, :geometry), "Assembly edit"
+    assert_equal [false, 0, 0], unrelated.values_at(:delta, :queries, :geometry), "Window Frame create"
+    assert_full_snapshot_parity(dialog, "related and unrelated edits")
+  end
+
+  # A warm read reports the record kinds its cold read observed, so a cache hit never narrows invalidation.
+  def test_every_model_section_observes_the_same_kinds_cold_and_warm
+    setup_assigned_face_panel("Wall", "Outdoors")
+    sections = PhComposer::Registry.current.snapshot_sections.values.select do |section|
+      section.dependencies.is_a?(Array) && section.dependencies.include?(:model)
+    end
+    @session.panel_generations.model_changed
+    cold = {}
+    warm = {}
+    PhComposer::Snapshot.build(@ctx, :sections => sections, :record_kinds => cold)
+    PhComposer::Snapshot.build(@ctx, :sections => sections, :record_kinds => warm)
+
+    assert_equal cold, warm
+    concrete = cold.values.select { |kinds| kinds.is_a?(Enumerable) && !kinds.to_a.empty? }
+    refute_empty concrete, "at least one section observes a named record kind"
+  end
+
   private
+
+  # Whether the edit's panel.delta carries the Face inventory, how often its query ran across the action
+  # result and the delta, and how many Faces it measured.
+  def edit_counts(dialog, name, params)
+    faces = PhComposer::Registry.current.snapshot_sections.fetch("ph_composer.zones.faces.faces")
+    before = dialog.scripts.size
+    queries = nil
+    geometry = count_geometry_measures { queries = count_query_calls { invoke_panel_action(dialog, name, params) } }
+    deltas = dialog.scripts.drop(before).map { |script| decode(script) }.select { |m| m["type"] == "panel.delta" }
+    refute_empty deltas, "#{name} publishes a panel.delta"
+    { :delta => deltas.any? { |delta| delta.dig("payload", "sections").key?(faces.name) },
+      :queries => queries[faces.query], :geometry => geometry }
+  end
+
+  def count_query_calls
+    registry = PhComposer::Registry.current
+    calls = Hash.new(0)
+    counted = registry.queries.transform_values do |declaration|
+      handler = declaration.handler
+      declaration.dup.tap do |query|
+        query.handler = lambda do |request|
+          calls[declaration.name] += 1
+          handler.call(request)
+        end
+      end
+    end
+    registry.stub(:queries, counted) { yield }
+    calls
+  end
 
   def assign_attached_zone(_dialog)
     az_id = invoke_api("ph_composer.zones.faces.attached_zone.save", {
@@ -417,11 +487,15 @@ class PanelRecordInvalidationTest < PhComposerTestCase
   end
 
   def assert_warm_record_kind(section_name, expected_kind)
+    assert_observed_record_kind(section_name, expected_kind, "warm read")
+  end
+
+  def assert_observed_record_kind(section_name, expected_kind, label = "read")
     sec = PhComposer::Registry.current.snapshot_sections.fetch(section_name)
     observed = {}
     PhComposer::Snapshot.build(@ctx, :sections => [sec], :record_kinds => observed)
     assert_includes observed.fetch(section_name), expected_kind,
-                    "warm read of #{section_name} must record #{expected_kind}"
+                    "#{label} of #{section_name} must record #{expected_kind}"
   end
 
   def count_geometry_measures

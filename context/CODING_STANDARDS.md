@@ -80,10 +80,11 @@ both contributors and path-targeted linters see what a file may reference withou
   read structured `detail`, and `InternalError` for what belongs in the log. Never raise a bare
   `Error` at a user-facing edge.
 - **Transactions go through `PhComposer::ModelOperation`.** Raw `start_operation`, `commit_operation`
-  and `abort_operation` calls outside `core/model_operation.rb` and the four documented transparent
-  host-observer adapters are rejected by `make lint-architecture`.
-- **A refusal that wrote nothing says so**, with the sentence ending `Nothing was written.` The
-  user's next question is always whether the Model changed.
+  and `abort_operation` calls belong in `core/model_operation.rb`. The four transparent observer
+  adapters may start with `(name, true, false, true)` and commit. Only the transaction owner can
+  abort. Only `EditContext` writes the active path.
+- **A refused mutation that wrote nothing says so** exactly once at the end with
+  `Nothing was written.` Omit this sentence on reads and when rollback is unverified.
 - **Value objects at module boundaries.** A module that hands another module a bare Hash hands it
   a shape nothing declares. `Records::RecordKind` and its `Records::Descriptor` are the pattern.
 
@@ -170,8 +171,9 @@ mechanical fragmentation or a golden update.
 - **CSS guardrails (`make lint-css`, `tools/lint_css.js`).** Rounded rules (`border-radius != 0`)
   may not combine with visible partial side borders (`border-top`/`bottom`/`left`/`right`/logical
   sides). New raw `#hex` color literals belong in `src/ph_composer/html/base.css` tokens.
-- **Sequenced statements do not share a line.** eslint cannot express this. A one-line function
-  expression is fine. `a(); b();` is not.
+  Declare each interaction highlight token once on `:root` in `base.css` and use `var(...)` elsewhere.
+- **Sequenced statements do not share a line.** The diff check flags adjacent statements in new
+  modules for review. A one-line function expression with a single return is fine.
 - **Panel files are found by glob, never by a list.** A file left off a list is a file that
   nothing verifies.
 

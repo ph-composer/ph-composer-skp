@@ -10,6 +10,10 @@ require "set"
 #   4. Pure-vs-host path classifiers (`reads.rb`, `eligibility.rb`, `codes.rb`, `thermal.rb`, `schema.rb`,
 #      `*_pure.rb`, `pure/`, and `DEFAULT_PURE_FEATURES` vs `host/`, `*_host.rb`, `*_tool.rb`, `*_menu.rb`, `menu.rb`)
 #   5. Agent escape-hatch comment guard (`TODO`/`FIXME`/`HACK`/`XXX` and unexplained `rubocop:disable`)
+#   6. Host ownership: `active_path=` only in `session/edit_context.rb`; no `active_tool` or `delete_attribute`
+#      on an identifiable Model
+#   7. Feature shortcuts: no `Panel` or direct `HandlerRequest.for/new` in features, and no literal
+#      `set_attribute` on a record dictionary outside `Records::EntityStore`
 #
 # Usage:
 #   ruby tools/lint_architecture.rb [path ...]
@@ -19,13 +23,44 @@ module ArchitectureLint
   HOST_FILE_PATTERN = /(?:_host|_tool|_menu)\.rb\z|\Amenu\.rb\z/
   DEFAULT_PURE_FEATURES = Set.new(%w[shading]).freeze
   TRANSACTION_METHODS = %w[start_operation commit_operation abort_operation].freeze
-  TRANSACTION_ALLOWLIST = Set.new(%w[
-    src/ph_composer/core/model_operation.rb
+  TRANSACTION_OWNER = "src/ph_composer/core/model_operation.rb"
+  # Observer adapters that open transparent operations themselves. They may start and commit, never abort:
+  # aborting transparent work undoes the native step it joined (context/SKETCHUP_HOST_BEHAVIOR.md).
+  TRANSPARENT_ADAPTERS = Set.new(%w[
     src/ph_composer/shell/host_follow_up.rb
     src/ph_composer/features/building_versions/copy_watch.rb
     src/ph_composer/features/zones/zone/names.rb
     src/ph_composer/features/spaces/context/protection.rb
   ]).freeze
+  TRANSPARENT_START_FLAGS = %w[true false true].freeze
+  # Pure core files from the role table in context/EXTENSIBILITY.md ("Pure values and rules").
+  PURE_CORE_PATHS = Set.new(%w[
+    json_value json_walk json_schema canonical_json deep_copy vector3 face_geometry schema_shapes
+    records/record_kind records/fields records/authoring_fields
+  ].map { |name| "src/ph_composer/core/#{name}.rb" }).freeze
+  EDIT_CONTEXT_PATH = "src/ph_composer/session/edit_context.rb"
+  ENTITY_STORE_PATH = "src/ph_composer/core/records/entity_store.rb"
+  # The named scope adaptations and nested move in context/EXTENSIBILITY.md. One call per file.
+  REQUEST_ADAPTATIONS = {
+    "thermal_bridges/assignment/operations.rb" => "scope",
+    "thermal_bridges/run_locate.rb" => "params",
+    "windows/units/changes.rb" => "scope",
+    "windows/units/repairs.rb" => "scope",
+    "windows/units/type_retargeter.rb" => "scope",
+    "zones/faces/steps.rb" => "scope"
+  }.freeze
+  MODEL_RECEIVERS = Set.new(%w[model @model active_model]).freeze
+  MODEL_ONLY_CALLS = {
+    "active_tool" => "`Model#active_tool` exists only in the offline stub; ask the tool whether it is active",
+    "delete_attribute" => "`Model#delete_attribute` returns nil without deleting; use " \
+                          "`model.attribute_dictionary(name, false)&.delete_key(key)`"
+  }.freeze
+  # Stores whose constructors take a constant instead of a literal dictionary name.
+  STORE_DICTIONARIES = Set.new(%w[
+    ph_composer.building_version ph_composer.zone ph_composer.zone_stamp ph_composer.face_assignment
+    ph_composer.shading ph_composer.ducting ph_composer.ducting.group ph_composer.piping ph_composer.piping.group
+  ]).freeze
+  RECORD_STORE_LITERAL = /^[^#\n]*EntityStore\.new\(\s*['"](ph_composer\.[^'"]+)['"]/
   IGNORED_TOKENS = Set.new(%i[on_sp on_nl on_ignored_nl]).freeze
   PLACEHOLDER_MARKER = /\b(?:TODO|FIXME|HACK|XXX)\b/
   RUBOCOP_DISABLE = /\brubocop:disable\b/
@@ -34,7 +69,7 @@ module ArchitectureLint
 
   Config = Struct.new(
     :root, :foundation_dirs, :feature_modules, :dir_to_module, :module_to_id,
-    :core_bv_consts, :core_bv_methods, :feature_requires,
+    :core_bv_consts, :core_bv_methods, :feature_requires, :record_dictionaries,
     :keyword_init => true
   )
 
@@ -58,8 +93,15 @@ module ArchitectureLint
       :root => root, :foundation_dirs => foundation_dirs, :feature_modules => feature_modules,
       :dir_to_module => dir_to_module, :module_to_id => module_to_id,
       :core_bv_consts => core_bv_consts, :core_bv_methods => core_bv_methods,
-      :feature_requires => feature_requires
+      :feature_requires => feature_requires, :record_dictionaries => parse_record_dictionaries(root)
     )
+  end
+
+  # Dictionary names passed as string literals to `Records::EntityStore.new` anywhere under `src/`.
+  def parse_record_dictionaries(root)
+    Dir.glob("src/ph_composer/**/*.rb", :base => root).each_with_object(STORE_DICTIONARIES.dup) do |rel, names|
+      File.read(File.join(root, rel), :encoding => "UTF-8").scan(RECORD_STORE_LITERAL) { |(name)| names.add(name) }
+    end
   end
 
   def discover_features(root, feature_modules)
@@ -200,7 +242,11 @@ module ArchitectureLint
       findings.concat(check_foundation_isolation(config, rel_path, sig))
       findings.concat(check_feature_requires(config, rel_path, sig))
       findings.concat(check_pure_host_boundary(rel_path, sig))
-      findings.concat(check_transaction_boundary(rel_path, sig))
+      host = HostSyntax.new(text)
+      host.parse if text.include?("active_path") || TRANSPARENT_ADAPTERS.include?(rel_path)
+      findings.concat(check_transaction_boundary(rel_path, sig, host))
+      findings.concat(check_host_ownership(rel_path, sig, host))
+      findings.concat(check_feature_shortcuts(config, rel_path, sig))
       findings.concat(check_escape_hatches(rel_path, tokens))
     end
     findings
@@ -325,18 +371,28 @@ module ArchitectureLint
   end
 
   def check_pure_host_boundary(rel_path, sig)
-    return [] unless pure_feature_file?(rel_path)
+    core = PURE_CORE_PATHS.include?(rel_path)
+    return [] unless core || pure_feature_file?(rel_path)
 
     sig.each_with_index.filter_map do |tok, idx|
       next unless host_constant_token?(sig, idx, tok)
 
       Finding.new(
         :file => rel_path, :line => tok[0][0], :check => "pure-host-boundary",
-        :message => "Pure feature file references SketchUp host constant `#{tok[2]}` " \
-                    "(context/CODING_STANDARDS.md, \"Pure vs host path classifiers\"). " \
-                    "Move host-touching code to `host/*.rb` or `*_host.rb` / `*_tool.rb` / `*_menu.rb`."
+        :message => core ? pure_core_message(tok[2]) : pure_feature_message(tok[2])
       )
     end
+  end
+
+  def pure_feature_message(const)
+    "Pure feature file references SketchUp host constant `#{const}` " \
+      "(context/CODING_STANDARDS.md, \"Pure vs host path classifiers\"). " \
+      "Move host-touching code to `host/*.rb` or `*_host.rb` / `*_tool.rb` / `*_menu.rb`."
+  end
+
+  def pure_core_message(const)
+    "Pure core file references SketchUp host constant `#{const}` (context/EXTENSIBILITY.md, core role table). " \
+      "Keep it host-free and reach the Model through a native adapter."
   end
 
   def pure_feature_file?(rel_path)
@@ -362,22 +418,197 @@ module ArchitectureLint
     true
   end
 
-  def check_transaction_boundary(rel_path, sig)
-    return [] if TRANSACTION_ALLOWLIST.include?(rel_path)
+  # Ripper distinguishes a setter in a multiple assignment from a read, and knows where
+  # the arguments of a command without parentheses end.
+  class HostSyntax < Ripper::SexpBuilderPP
+    def path_writes
+      @path_writes ||= Set.new
+    end
 
+    def transparent_commands
+      @transparent_commands ||= Set.new
+    end
+
+    def on_field(receiver, operator, name)
+      path_writes.add(name.last) if name[1] == "active_path"
+      super
+    end
+
+    def on_command_call(receiver, operator, method, arguments)
+      if method[1] == "start_operation" && arguments[0] == :args_add_block
+        args = arguments[1]
+        flags = args.last(3).map { |arg| arg[1][1] if arg[0] == :var_ref && arg[1][0] == :@kw }
+        transparent_commands.add(method.last) if args.length == 4 && flags == TRANSPARENT_START_FLAGS
+      end
+      super
+    end
+  end
+
+  def check_transaction_boundary(rel_path, sig, host)
+    return [] if rel_path == TRANSACTION_OWNER
+
+    adapter = TRANSPARENT_ADAPTERS.include?(rel_path)
     sig.each_with_index.filter_map do |tok, idx|
       next unless tok[1] == :on_ident && TRANSACTION_METHODS.include?(tok[2])
 
       prev = idx.positive? ? sig[idx - 1] : nil
       next if prev && ((prev[1] == :on_kw && prev[2] == "def") || prev[1] == :on_symbeg)
 
-      Finding.new(
-        :file => rel_path, :line => tok[0][0], :check => "transaction-boundary",
-        :message => "Direct `#{tok[2]}` outside `PhComposer::ModelOperation` and documented transparent " \
-                    "observers. Wrap native mutations with `PhComposer::ModelOperation.run` " \
-                    "(context/SKETCHUP_HOST_BEHAVIOR.md)."
+      next if adapter && host.transparent_commands.include?(tok[0])
+
+      message = adapter ? adapter_transaction_message(sig, idx, tok[2]) : direct_transaction_message(tok[2])
+      next unless message
+
+      Finding.new(:file => rel_path, :line => tok[0][0], :check => "transaction-boundary", :message => message)
+    end
+  end
+
+  def direct_transaction_message(method)
+    "Direct `#{method}` outside `PhComposer::ModelOperation` and documented transparent " \
+      "observers. Wrap native mutations with `PhComposer::ModelOperation.run` " \
+      "(context/SKETCHUP_HOST_BEHAVIOR.md)."
+  end
+
+  def adapter_transaction_message(sig, idx, method)
+    if method == "abort_operation"
+      "Transparent observer adapters never call `abort_operation`: aborting transparent work undoes the " \
+        "native step it joined (context/SKETCHUP_HOST_BEHAVIOR.md). Write back what changed and commit."
+    elsif method == "start_operation" && !transparent_start?(sig, idx)
+      "Transparent observer adapters open operations as `start_operation(name, true, false, true)` " \
+        "(context/TECH_STACK.md, \"Join the user's Undo step\")."
+    end
+  end
+
+  # Whether the call at `idx` passes exactly four arguments ending in the literal flags `true, false, true`.
+  def transparent_start?(sig, idx)
+    return false unless sig[idx + 1]&.[](1) == :on_lparen
+
+    args = call_arguments(sig, idx + 1)
+    args.length == 4 && args.last(3).map { |arg| arg.length == 1 ? arg[0][2] : nil } == TRANSPARENT_START_FLAGS
+  end
+
+  # Top-level argument token lists of the call whose `(` is at `open_idx`.
+  def call_arguments(sig, open_idx)
+    args = [[]]
+    depth = 0
+    sig[open_idx..].each do |tok|
+      depth -= 1 if %i[on_rparen on_rbracket on_rbrace].include?(tok[1])
+      break if depth.zero? && tok[1] != :on_lparen
+
+      if depth == 1 && tok[1] == :on_comma
+        args << []
+      elsif depth.positive?
+        args.last << tok
+      end
+      depth += 1 if %i[on_lparen on_lbracket on_lbrace on_tlambeg].include?(tok[1])
+    end
+    args.reject(&:empty?)
+  end
+
+  def check_host_ownership(rel_path, sig, host)
+    sig.each_with_index.filter_map do |tok, idx|
+      next unless idx > 1 && tok[1] == :on_ident && %w[. &.].include?(sig[idx - 1][2])
+
+      message = host_ownership_message(rel_path, sig, idx, host)
+      next unless message
+
+      Finding.new(:file => rel_path, :line => tok[0][0], :check => "host-ownership", :message => message)
+    end
+  end
+
+  def host_ownership_message(rel_path, sig, idx, host)
+    name = sig[idx][2]
+    if name == "active_path" && host.path_writes.include?(sig[idx][0])
+      return if rel_path == EDIT_CONTEXT_PATH
+
+      "Only `PhComposer::EditContext` (`session/edit_context.rb`) writes `model.active_path` " \
+        "(context/TECH_STACK.md, \"SketchUp Model and transaction rules\")."
+    elsif MODEL_ONLY_CALLS.key?(name) && model_receiver?(sig[idx - 2])
+      "#{MODEL_ONLY_CALLS[name]} (context/SKETCHUP_HOST_BEHAVIOR.md)."
+    end
+  end
+
+  def model_receiver?(tok)
+    %i[on_ident on_ivar].include?(tok[1]) && MODEL_RECEIVERS.include?(tok[2])
+  end
+
+  def check_feature_shortcuts(config, rel_path, sig)
+    findings = record_write_findings(config, rel_path, sig)
+    return findings unless rel_path.split("/")[2] == "features"
+
+    allowed = REQUEST_ADAPTATIONS[rel_path.delete_prefix("src/ph_composer/features/")]
+    sig.each_with_index do |tok, idx|
+      next unless tok[1] == :on_ident && tok[2] == "with" && idx >= 2
+      next unless %w[. &.].include?(sig[idx - 1][2]) && %w[request @request].include?(sig[idx - 2][2])
+
+      if allowed && request_adaptation?(sig, idx, allowed)
+        allowed = nil
+        next
+      end
+
+      findings << Finding.new(
+        :file => rel_path, :line => tok[0][0], :check => "feature-shortcut",
+        :message => "Pass named values instead of deriving a handler request (context/EXTENSIBILITY.md)."
       )
     end
+    const_refs(sig).each do |line, mod, _sub, method|
+      shortcut = if mod == "Panel"
+                   "Feature code never references the shell's `Panel`; end a mutation with " \
+                     "`session.changed` and report background failures through `session.notice`"
+                 elsif mod == "HandlerRequest" && %w[for new].include?(method)
+                   "Feature code never builds `HandlerRequest.#{method}`; the shell creates handler requests"
+                 end
+      next unless shortcut
+
+      findings << Finding.new(
+        :file => rel_path, :line => line, :check => "feature-shortcut",
+        :message => "#{shortcut} (context/TECH_STACK.md, \"Durable delivery rules\"; context/CONTRACTS.md)."
+      )
+    end
+    findings
+  end
+
+  def request_adaptation?(sig, idx, allowed)
+    return false unless sig[idx + 1]&.[](1) == :on_lparen
+
+    args = call_arguments(sig, idx + 1)
+    args.size == 1 && args.first.take(3).map { |tok| tok[2] } == [":", allowed, "=>"]
+  end
+
+  def record_write_findings(config, rel_path, sig)
+    return [] if rel_path == ENTITY_STORE_PATH
+
+    sig.each_with_index.filter_map do |tok, idx|
+      next unless idx.positive? && tok[1] == :on_ident && tok[2] == "set_attribute"
+      next unless %w[. &.].include?(sig[idx - 1][2])
+
+      name = record_dictionary(config, sig, idx)
+      next unless name
+
+      Finding.new(
+        :file => rel_path, :line => tok[0][0], :check => "feature-shortcut",
+        :message => "Direct `set_attribute` on record dictionary `#{name}`; write records through " \
+                    "`Records::EntityStore` (context/EXTENSIBILITY.md)."
+      )
+    end
+  end
+
+  def record_dictionary(config, sig, idx)
+    cursor = sig[idx + 1]&.[](1) == :on_lparen ? idx + 2 : idx + 1
+    kinds = sig[cursor, 3]&.map { |tok| tok[1] }
+    if kinds == %i[on_tstring_beg on_tstring_content on_tstring_end]
+      name = sig[cursor + 1][2]
+      return name if config.record_dictionaries.include?(name)
+    end
+
+    cursor += 2 while sig[cursor]&.[](1) == :on_const && sig[cursor + 1]&.[](2) == "::"
+    return unless sig[cursor]&.[](1) == :on_const
+
+    name = sig[cursor][2]
+    return name if %w[ZONE_DICTIONARY FACE_DICTIONARY STAMP_DICTIONARY VERSION_DICTIONARY].include?(name)
+    return unless name.end_with?("_STORE") && sig[cursor + 1, 2].map { |tok| tok[2] } == %w[. dictionary]
+
+    "#{name}.dictionary"
   end
 
   def check_escape_hatches(rel_path, tokens)
