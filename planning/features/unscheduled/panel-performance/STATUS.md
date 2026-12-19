@@ -45,3 +45,10 @@ Stage 4 review found one stale enabled flag after a device save. The browser che
 reproduced the disabled Rename action, then passed after both Add and Edit with all
 four record controls enabled. The two-version fixture also matched all five warm
 line inventories against live queries without walking Edges again.
+
+The API comparison caught the removed usage name. The retained compact section now
+uses the existing file-wide usage query. In the two-version fixture the cold snapshot
+measured six active and six inactive assigned Faces. A warm usage refresh built no
+Zone index and repeated no measurements. Changing assignments invalidated the totals.
+Inactive reads yield between versions, Zones and Faces. Active painting and selection
+continue to use only the active version.
