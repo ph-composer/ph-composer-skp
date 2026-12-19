@@ -99,7 +99,7 @@ class ZoneOverlapTest < PhComposerTestCase
 
   def test_straight_subdivisions_do_not_add_depth_checks
     subdivided = L_SHAPE.dup.insert(3, *(1..96).map { |i| [8 - (i / 20.0), 4] })
-    neighbour = flat(box(3, 3.99999, 8, 8))
+    neighbour = box(3, 3.99999, 8, 8)
     depth = PhComposer::Zones::ContactDepth
     original = depth.method(:shallow?)
     sizes = []
@@ -108,9 +108,10 @@ class ZoneOverlapTest < PhComposerTestCase
       original.call(left, right, *limits, &roundoff)
     end
     depth.stub(:shallow?, measure) do
-      assert_equal :none, between(flat(subdivided), neighbour).kind
+      assert_equal :none, between(flat(subdivided), flat(neighbour)).kind
+      assert_equal :none, between(flat(rotate_plan(subdivided)), flat(rotate_plan(neighbour))).kind
     end
-    assert_equal [[6, 4]], sizes
+    assert_equal [[6, 4], [6, 4]], sizes
   end
 
   def test_a_local_peak_counts_even_when_the_rest_of_the_strip_is_shallow
@@ -133,6 +134,12 @@ class ZoneOverlapTest < PhComposerTestCase
     assert_contact true, box(0, 0, 10, 10), box(3.99997, 3, 6, 7), :hole => COURTYARD
   end
 
+  def test_a_tip_just_beside_a_distant_corner_is_still_over_the_limit
+    y = 5_000_000.0
+    left = L_SHAPE.map { |x, height| [x, height + y] }
+    assert_contact true, left, [[2.9999745975, y + 4.0000001], [6, y + 5], [4, y + 7]]
+  end
+
   def test_diagonal_penetration_at_a_translated_inside_corner
     y = 2_000_000.0
     left = L_SHAPE.map { |x, height| [x, height + y] }
@@ -144,9 +151,11 @@ class ZoneOverlapTest < PhComposerTestCase
   end
 
   def test_bends_smaller_than_overlay_roundoff_can_together_exceed_point_tolerance
-    left = box(-4, 0, 0, 3).insert(2, [0.9e-9, 1.5])
-    right = box(-0.0000254, 0, 4, 3) + [[-0.0000254009, 1.5]]
-    assert_contact true, left, right
+    [0, 2_000_000.0].each do |y|
+      left = box(-4, y, 0, y + 3).insert(2, [0.9e-9, y + 1.5])
+      right = box(-0.0000254, y, 4, y + 3) + [[-0.0000254009, y + 1.5]]
+      assert_contact true, left, right
+    end
   end
 
   def test_one_deeper_region_keeps_the_finding_for_the_pair
@@ -155,10 +164,9 @@ class ZoneOverlapTest < PhComposerTestCase
   end
 
   def test_the_cutoff_follows_a_rotated_edge
-    rotate = ->(loop) { loop.map { |x, y| [1_000 + (0.6 * x) - (0.8 * y), (0.8 * x) + (0.6 * y)] } }
-    left = rotate.call(box(-4, 0, 0, 3))
-    assert_contact false, left, rotate.call(box(-TOLERANCES.fetch(:point_tolerance_m), 0, 4, 3))
-    assert_contact true, left, rotate.call(box(-0.00002541, 0, 4, 3))
+    left = rotate_plan(box(-4, 0, 0, 3))
+    assert_contact false, left, rotate_plan(box(-TOLERANCES.fetch(:point_tolerance_m), 0, 4, 3))
+    assert_contact true, left, rotate_plan(box(-0.00002541, 0, 4, 3))
   end
 
   def test_a_touch_at_overlay_roundoff_is_quiet_even_when_the_overlay_cannot_join_the_loops
@@ -456,6 +464,10 @@ class ZoneOverlapTest < PhComposerTestCase
   end
 
   private
+
+  def rotate_plan(loop)
+    loop.map { |x, y| [1_000 + (0.6 * x) - (0.8 * y), (0.8 * x) + (0.6 * y)] }
+  end
 
   def assert_contact(deep, left, right, hole: nil)
     { :down => :sliver, :up => :same_normal }.each do |facing, finding|

@@ -105,16 +105,22 @@ module PhComposer
         points = (left.loops_m + right.loops_m).flatten(1)
         basis = plane_basis(normal, points.min)
 
-        a, b = [left, right].map do |face|
-          face.loops_m.map { |loop| straight_runs(project(loop, basis)) }
-        end
-
         # Allow two floating-point steps per endpoint for placement and unit conversion.
         # Project their uncertainty along each edge normal. At a corner, where the
         # direction varies, the diagonal of the uncertainty box bounds every direction.
         errors = points.transpose.map do |axis|
           value = axis.map(&:abs).max.to_f
           4 * (value.next_float - value)
+        end
+        # Keep genuine bends smaller than overlay roundoff, while dropping straight
+        # subdivisions that differ only by capture precision after a rotation.
+        precision = lambda do |span|
+          across = cross3(normal, span)
+          length = Vector3.length(across)
+          length.zero? ? 0.0 : [dot3(errors, across.map(&:abs)) / length, ROUNDOFF_M].min
+        end
+        a, b = [left, right].map do |face|
+          face.loops_m.map { |loop| project(FaceGeometry.outline_corners(loop, &precision), basis) }
         end
         _, u, v = basis
         extent = (a + b).flatten.map(&:abs).max
@@ -124,15 +130,6 @@ module PhComposer
           direction = u.zip(v).map { |x, y| ((x * dx) + (y * dy)).abs }
           dot3(errors, direction)
         end
-      end
-
-      # Only exact subdivisions can be dropped here. Two bends smaller than the
-      # overlay's corner tolerance can together take a strip over the cutoff.
-      def straight_runs(loop)
-        corners = loop.each_index.reject do |i|
-          cross(loop[i - 1], loop[i], loop[(i + 1) % loop.size]).zero?
-        end
-        corners.size < 3 ? loop : loop.values_at(*corners)
       end
 
       def clipped(subject, clip, basis)
@@ -533,7 +530,7 @@ module PhComposer
         Result.new(:kind => :unsupported, :area_m2 => area, :reason => reason)
       end
 
-      private_class_method :shared_region, :shallow_contact?, :straight_runs, :clipped, :laid_over,
+      private_class_method :shared_region, :shallow_contact?, :clipped, :laid_over,
                            :part_too_small?, :outlines_to_draw, :outline_partition, :without, :convex_partition,
                            :convex_shape?, :cut, :remainder_too_small?, :connected, :adjacent?, :too_small?,
                            :counter_clockwise, :clip_against_edge, :inside?, :intersection, :cross,

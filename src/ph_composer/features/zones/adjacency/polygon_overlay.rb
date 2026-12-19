@@ -230,7 +230,10 @@ module PhComposer
         return from if length_squared.zero?
 
         along = (((point[0] - from[0]) * run[0]) + ((point[1] - from[1]) * run[1])) / length_squared
-        along = along.clamp(0.0, 1.0)
+        # Preserve an endpoint exactly when both incident edges name the same corner.
+        return from if along <= 0.0
+        return to if along >= 1.0
+
         [from[0] + (run[0] * along), from[1] + (run[1] * along)]
       end
 

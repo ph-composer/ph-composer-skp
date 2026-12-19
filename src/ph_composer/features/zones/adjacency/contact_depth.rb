@@ -19,7 +19,7 @@ module PhComposer
       # a narrow cell can straddle the cutoff and its midpoint can miss a deeper tip.
       def penetrates?(face, other, radius, corner_radius, &roundoff)
         centres = face.map(&:first)
-        offsets, limits = offset_edges(face, radius, &roundoff)
+        offsets, limits = offset_edges(face, radius, corner_radius, &roundoff)
         cuts = divisions(face + other + offsets, centres, corner_radius)
         cuts.each_cons(2).any? do |west, east|
           x = (west + east) / 2.0
@@ -38,8 +38,9 @@ module PhComposer
         end
       end
 
-      # One inward segment for each nonzero edge and a distance limit per original edge.
-      def offset_edges(face, radius)
+      # Split at the ends of each offset where the nearest point changes between
+      # the edge and its corner. The corner allowance stops at that transition.
+      def offset_edges(face, radius, corner_radius)
         offsets = []
         limits = face.map do |from, to|
           dx = to[0] - from[0]
@@ -49,18 +50,27 @@ module PhComposer
 
           # Inside is on the left, including at hole edges.
           limit = radius + yield(-dy / length, dx / length)
-          offsets << [from, to].map { |x, y| [x - (limit * dy / length), y + (limit * dx / length)] }
+          line = [from, to].map { |x, y| [x - (limit * dy / length), y + (limit * dx / length)] }
+          offsets << line
+          [from, to].each_with_index do |(x, y), i|
+            offsets << [line[i], [x - (corner_radius * dy / length), y + (corner_radius * dx / length)]]
+          end
           limit
         end
         [offsets, limits]
       end
 
       def deep?(point, face, limits, corner_radius)
+        # A corner is nearest only when the point projects past both incident edges.
+        ends = {}
         face.each_with_index.all? do |(from, to), i|
-          next false if Math.hypot(point[0] - from[0], point[1] - from[1]) <= corner_radius
-
           near = PolygonOverlay.nearest_on(point, from, to)
-          Math.hypot(point[0] - near[0], point[1] - near[1]) > limits[i]
+          distance = Math.hypot(point[0] - near[0], point[1] - near[1])
+          next true if distance > corner_radius
+          next distance > limits[i] unless near == from || near == to
+          next false if ends[near]
+
+          ends[near] = true
         end
       end
 
