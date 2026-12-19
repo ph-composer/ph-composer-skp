@@ -1,7 +1,7 @@
 # Foundation interface: decisions
 
-DATE: 2026-12-16
-STATUS: Taken for Ed under his go of 2026-12-16. Each row is open to his veto.
+DATE: 2026-12-19
+STATUS: Complete and archived; PHX 1.61.29 vendored after FI05 Run 1 ([evidence](../../native-acceptance/evidence/foundation-interface-2026-12-19.md)).
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#782](https://github.com/ph-composer/ph-composer-skp/issues/782)
 
@@ -54,7 +54,6 @@ FI-01, 2026-12-16. None changes a decision above; each is the nearest working fo
 | FI-C7 | Each foundation warning carries a `locate` that runs a new view command, `ph_composer.foundation_interface.locate`, which opens the Zones tab and that Segment's settings dialog. The messages say "under Foundation in the Segment's settings" | The warning's Open Zones only opened the tab. The Programs checks open a Segment's settings the same way (`programs.locate`) |
 | FI-C8 | The dark captures show the section unchanged under a dark colour scheme; nothing is themed | The panel has no dark theme (Design System, "Source and limits"); the plan asked for light and dark checks |
 
-## Not settled
+## Settled at acceptance (2026-12-19)
 
-- What METr does today with the copy on an attached zone. SketchUp and METr were not available for this plan.
-  FI-U1 removes the copy either way, and row FI05 checks the result.
+- FI05 Run 1 on PHX 1.61.28 confirmed that METr v1.98/2.75 rejected legacy `{sel, val, iV}` dicts and `idZrel: 1` (11 foundation errors, `Heated basement` marked `Detected`). Vendoring PHX 1.61.29 (`PH-Tools/PHX#250`, `typFoundSel: 6`, `idZrel: -1`, native ArDF `[[[val, 1, 0, 0]], 0]`) passed FI05 Run 2 with 0 errors and no foundation tab on `Unheated Garage`.

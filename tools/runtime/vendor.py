@@ -134,10 +134,10 @@ PACKAGE_PINS: tuple[PackagePin, ...] = (
     # wheels onto sys.path, and the HBJSON-to-METr path does not import pydantic.
     PackagePin(
         name="phx",
-        version="1.61.28",
-        filename="phx-1.61.28-py3-none-any.whl",
-        url_path="5c/e3/b23aed6255853c88e444cc571f205078723567822eabe0653455879f92ed",
-        sha256="a4bac60e5c7db6092efa5bb7c853cff959453d207358e818e00392678442db25",
+        version="1.61.29",
+        filename="phx-1.61.29-py3-none-any.whl",
+        url_path="41/2d/9afe4ab8e3ddd19f3f9d1113c9d1821affe3059c422f2936a7b384fcc304",
+        sha256="49dce5fac17a7c75fb60b66fc764cc65a4468ecdce7864ef4105dbec31f29d30",
         license="GPL-3.0-or-later",
         holder="PH-Tools",
     ),

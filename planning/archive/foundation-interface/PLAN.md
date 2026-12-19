@@ -1,7 +1,7 @@
 # Foundation interface: build plan
 
-DATE: 2026-12-16
-STATUS: FI-U1 released, FI-01, FI-02 and FI-02b merged, FI-03 implemented
+DATE: 2026-12-19
+STATUS: Complete and archived (FI-U1 released, FI-01 to FI-03 merged, PHX 1.61.29 vendored, FI01 to FI05 passed 2026-12-19)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#782](https://github.com/ph-composer/ph-composer-skp/issues/782)
 
@@ -155,7 +155,7 @@ As built (2026-12-16, [PR #835](https://github.com/ph-composer/ph-composer-skp/p
 Timing, offline only (Ruby 3.2.2, Apple M1 Max), on a synthetic copy of the 200-Zone layout with every floor Ground
 in one Segment (1,200 Faces): `segment.suggest` 126 to 149 ms, `Suggestion.call` alone 63 ms. The host number is
 row FI01. The host's export walk of the 200-Zone file alone measured 1.7 to 1.9 s
-([building-versions MEASUREMENT.md](../building-versions/MEASUREMENT.md)), so the call may pass 1 s there; reading
+([building-versions MEASUREMENT.md](../../features/unscheduled/building-versions/MEASUREMENT.md)), so the call may pass 1 s there; reading
 only the Segment's Zones and their neighbours needs a partial snapshot capture, which is new core API, and waits for
 that number.
 
@@ -192,14 +192,16 @@ and dark, at the three panel sizes; the preview host answers `segment.suggest` w
 
 Proposed ids; the stage adds them to `planning/native-acceptance/cases.json`. All need SketchUp.
 
-| Id | Stage | Check | Needs |
-| --- | --- | --- | --- |
-| FI01 | FI-02 | Bridge: `segment.suggest` on a two-Zone basement box matches the hand calculation | SketchUp, bridge only |
-| FI02 | FI-03 | Add Heated basement, type a depth, Save, reopen, one Undo, Redo | SketchUp, panel |
-| FI03 | FI-03 | Change a Wall from Ground to Outdoors; the blank depth follows and the typed one stays | SketchUp, panel |
-| FI04 | FI-03 | `foundation_interface.missing` on the Export tab, gone after adding one | SketchUp, panel |
-| FI05 | FI-03 | Import the METr file with an attached zone: types, values and one set of interfaces; it calculates | SketchUp, METr |
+| Id | Stage | Check | Needs | Result (2026-12-19) |
+| --- | --- | --- | --- | --- |
+| FI01 | FI-02 | Bridge: `segment.suggest` on a two-Zone basement box matches the hand calculation | SketchUp, bridge only | Pass (`e80e4accd0c1`; bare 200-Zone medians 193.51 / 97.14 / 97.56 ms) |
+| FI02 | FI-03 | Add Heated basement, type a depth, Save, reopen, one Undo, Redo | SketchUp, panel | Pass (`e80e4accd0c1`) |
+| FI03 | FI-03 | Change a Wall from Ground to Outdoors; the blank depth follows and the typed one stays | SketchUp, panel | Pass (`e80e4accd0c1`) |
+| FI04 | FI-03 | `foundation_interface.missing` on the Export tab, gone after adding one | SketchUp, panel | Pass (`e80e4accd0c1`) |
+| FI05 | FI-03 | Import the METr file with an attached zone: types, values and one set of interfaces; it calculates | SketchUp, METr | Pass on PHX 1.61.29 (`37e953da3121` / `d94fce2a8a68`); Run 1 failed on PHX 1.61.28 |
+
+See [evidence](../../native-acceptance/evidence/foundation-interface-2026-12-19.md).
 
 ## Done when
 
-#782's four wants hold, FI01 to FI05 pass or are listed as owed, and `context/CONTRACTS.md` holds the contract.
+#782's four wants hold, FI01 to FI05 pass, and `context/CONTRACTS.md` holds the contract (updated for PHX 1.61.29).

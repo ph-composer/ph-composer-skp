@@ -6354,7 +6354,7 @@
       "id": "FI01",
       "label": "Foundation interface values from the Model: ph_composer.foundation_interface.segment.suggest on a two-Zone basement box (10 m by 8 m, 2.5 m deep, 0.3 m Walls, a Surface party wall) gives 69.56 m2, 33.6 m, depth 2.5 m and the U-values from the Assembly's construction resistance with the inside film; a blank Heated basement exports those values to METr; timed three times on the 200-Zone building-versions file",
       "mode": "bridge",
-      "authority": "planning/features/unscheduled/foundation-interface/PLAN.md",
+      "authority": "planning/archive/foundation-interface/PLAN.md",
       "native_control_required": false,
       "paths": [
         "src/ph_composer/features/foundation_interface/*",
@@ -6369,7 +6369,7 @@
       "id": "FI02",
       "label": "Foundation section: on a Segment with Ground Faces, Add foundation interface starts a Heated basement where a Wall is Ground, its blank values show the Model's numbers; type a depth, Save, reopen shows it, one Undo removes the interface and Redo restores it",
       "mode": "mixed",
-      "authority": "planning/features/unscheduled/foundation-interface/PLAN.md",
+      "authority": "planning/archive/foundation-interface/PLAN.md",
       "native_control_required": true,
       "paths": [
         "src/ph_composer/features/foundation_interface/*",
@@ -6382,7 +6382,7 @@
       "id": "FI03",
       "label": "Foundation section follows the Model: change a Ground Wall to Outdoors, reopen the Segment's settings; a blank depth follows the Model and a typed one stays as typed",
       "mode": "mixed",
-      "authority": "planning/features/unscheduled/foundation-interface/PLAN.md",
+      "authority": "planning/archive/foundation-interface/PLAN.md",
       "native_control_required": true,
       "paths": [
         "src/ph_composer/features/foundation_interface/*",
@@ -6395,7 +6395,7 @@
       "id": "FI04",
       "label": "foundation_interface.missing shows on the Export tab for a Segment with Ground Faces and no interface; its Locate opens that Segment's settings dialog; after adding one in the Foundation section the warning is gone",
       "mode": "mixed",
-      "authority": "planning/features/unscheduled/foundation-interface/PLAN.md",
+      "authority": "planning/archive/foundation-interface/PLAN.md",
       "native_control_required": true,
       "paths": [
         "src/ph_composer/features/foundation_interface/*",
@@ -6409,7 +6409,7 @@
       "id": "FI05",
       "label": "METr import of an export with an attached zone and foundation interfaces: the types and values arrive once, on the heated zone only, and METr calculates",
       "mode": "native",
-      "authority": "planning/features/unscheduled/foundation-interface/PLAN.md",
+      "authority": "planning/archive/foundation-interface/PLAN.md",
       "native_control_required": true,
       "paths": [
         "src/ph_composer/features/foundation_interface/*",

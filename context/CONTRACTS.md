@@ -3387,10 +3387,11 @@ perimeter insulation as `1-UNDEFINED` with zeros: edge losses go in as thermal b
 interface with its values and sources; the export report's Foundation table gives each value in the user's units
 and whether it was entered, from the Model or a default.
 
-PHX 1.61.22 writes each interface to METr's `lFoundPH` on the Variant's heated zone only, with `flSlabTs` 6
-(user defined), `posPerIns` 1 (undefined) and every U-value as a number, never "detect automatically"; an attached
-zone gets none. The keys, for example `flSArea`, `bmentFlU`, `slabFlU`, `flPer`, `bmentDepth`, `bmentWU`,
-`ceToUCU`, `hcsWAG`, `wallUcsAG`, `crawlFlU` and `crowlSVentO`, are checked in
+PHX 1.61.29 writes each interface to METr's `lFoundPH` on the Variant's heated zone only, with `typFoundSel` 6
+on the zone, `idZrel` `-1` (not related to zone), `flSlabTs` 6 (user defined), `posPerIns` 1 (undefined) and
+every value encoded as a native METr ArDF user-defined list (`[[[val, 1, 0, 0]], 0]`), never "detect
+automatically"; an attached zone gets none. The keys, for example `flSArea`, `bmentFlU`, `slabFlU`, `flPer`,
+`bmentDepth`, `bmentWU`, `ceToUCU`, `hcsWAG`, `wallUcsAG`, `crawlFlU` and `crowlSVentO`, are checked in
 `tests/python/test_foundation_phx_round_trip.py`. The WUFI XML carries the same interfaces.
 
 ## Translation sections and artifacts

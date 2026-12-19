@@ -26,5 +26,5 @@ in one Undo step. Walls on an open areaway can be left out. Running it again mov
 
 ## Related
 
-- [#782](https://github.com/ph-composer/ph-composer-skp/issues/782), [foundation interface](../foundation-interface/README.md):
+- [#782](https://github.com/ph-composer/ph-composer-skp/issues/782), [foundation interface](../../../archive/foundation-interface/README.md):
   it reads the result as Ground Wall area. Nothing more is needed (GS-D13).
