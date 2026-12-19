@@ -38,7 +38,7 @@ Every finding must cite `file:line` in source and trace the actual call, read, o
 - Contribution boundaries (`context/EXTENSIBILITY.md`): built-in features use the same public contracts as outside extensions.
 - Separation of concerns: pure Ruby domain logic isolated from SketchUp API calls; read operations free of mutation or UI side effects.
 - Ruby 3.2.2 floor and Chromium 137 classic-script floor; `Data.define` is admitted for immutable value objects, and other syntax newer than Ruby 2.7 only where `context/CODING_STANDARDS.md` admits it.
-- Error taxonomy (`src/ph_composer/core/errors.rb`: `UserError`, `CodedError`, `InternalError`; no bare `Error` at user edges) and refusals that wrote nothing ending with `Nothing was written.`
+- Error taxonomy (`src/ph_composer/core/errors.rb`: `UserError`, `CodedError`, `InternalError`; no bare `Error` at user edges) and refusal messages. Refused mutations end with `Nothing was written.` exactly once. Queries and previews omit it.
 - SketchUp host invariants (`context/SKETCHUP_HOST_BEHAVIOR.md`): Undo/Redo, observer ordering, active edit paths, and per-Model state.
 - Zero licensed PHI/Phius/client material or personal home paths in tracked files.
 - Performance end-to-end trace on interactive changes: follow initiating action → proposal steps → generation changes → snapshot section selection → nested queries → publication → panel render. Exercise populated relationships (assigned Faces, hosted Window Units, `AttachedZone`, linked equipment, referenced catalog records) plus unchanged and refused actions. Distinguish sections evaluated, geometry/projection calls, bytes transmitted, and DOM paints.

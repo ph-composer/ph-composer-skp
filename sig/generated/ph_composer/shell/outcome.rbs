@@ -30,8 +30,8 @@ module PhComposer
     #       ?findings: Array[untyped], ?proposal_digest: String?, ?message: String) -> Hash[String, untyped]
     def self?.completed: (revision: Integer?, ?value: untyped, ?effect: String, ?affected: Array[Hash[String, untyped]], ?findings: Array[untyped], ?proposal_digest: String?, ?message: String) -> Hash[String, untyped]
 
-    # A request turned away before anything was written. `mutation` adds the sentence that tells a
-    # user the Model did not change, once: a message that already ends with it keeps one.
+    # A preview and an invocation can raise the same refusal. Only the mutation reports that
+    # nothing was written, even when a shared handler already supplied that sentence.
     #
     # @rbs (String code, String message, revision: Integer?, ?status: String, ?mutation: bool,
     #       ?findings: Array[untyped], ?detail: Hash[String, untyped]?) -> Hash[String, untyped]

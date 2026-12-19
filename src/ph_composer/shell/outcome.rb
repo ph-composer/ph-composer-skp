@@ -51,13 +51,17 @@ module PhComposer
                                                           :findings => findings, :proposal_digest => proposal_digest)
     end
 
-    # A request turned away before anything was written. `mutation` adds the sentence that tells a
-    # user the Model did not change, once: a message that already ends with it keeps one.
+    # A preview and an invocation can raise the same refusal. Only the mutation reports that
+    # nothing was written, even when a shared handler already supplied that sentence.
     #
     # @rbs (String code, String message, revision: Integer?, ?status: String, ?mutation: bool,
     #       ?findings: Array[untyped], ?detail: Hash[String, untyped]?) -> Hash[String, untyped]
     def refused(code, message, revision:, status: "refused", mutation: false, findings: [], detail: nil)
-      text = mutation && !message.end_with?(NOTHING_WRITTEN) ? "#{message} #{NOTHING_WRITTEN}" : message
+      text = if mutation
+               message.end_with?(NOTHING_WRITTEN) ? message : "#{message} #{NOTHING_WRITTEN}"
+             else
+               message.delete_suffix(" #{NOTHING_WRITTEN}")
+             end
       build(status, code, text, "none", revision, :findings => findings, :detail => detail)
     end
 
