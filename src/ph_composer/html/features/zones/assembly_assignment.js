@@ -150,14 +150,14 @@ PhComposerUI.define("features/zones/assembly_assignment", ["panel", "snapshot", 
     return true;
   }
   function usage(state, id) {
-    var rows = (snapshot.value(state, PREFIX + ".usage") || {}).assembly_usage || [];
+    var rows = (snapshot.value(state, PREFIX + ".faces") || {}).assembly_usage || [];
     return rows.filter(function (row) { return row.assembly_id === id; })[0] ||
       { face_count: 0, gross_area_m2: 0, faces: [] };
   }
   /* The Faces an Assembly is on, called what the Faces view calls them: a long list names its first and counts the
      rest. */
   function useNames(state, id) {
-    var wanted = usage(state, id), read = (snapshot.value(state, PREFIX + ".usage") || {}).faces || [];
+    var wanted = usage(state, id), read = (snapshot.value(state, PREFIX + ".faces") || {}).faces || [];
     var byReference = Object.create(null), byZone = Object.create(null);
     read.forEach(function (face) {
       var zone = JSON.stringify(face.reference.zone_path);
@@ -183,7 +183,7 @@ PhComposerUI.define("features/zones/assembly_assignment", ["panel", "snapshot", 
     return Boolean(state.ui && state.ui.activeTab === "assemblies" && painting(state));
   }
   function settleContributions(state) {
-    var available = Boolean(snapshot.value(state, PREFIX + ".usage"));
+    var available = Boolean(snapshot.value(state, PREFIX + ".faces"));
     if (contributionSession !== state.session || !available) {
       if (usageView) usageView.reset();
       if (replacement) {
@@ -220,7 +220,7 @@ PhComposerUI.define("features/zones/assembly_assignment", ["panel", "snapshot", 
         unavailable: others ? null : name + " is the only Assembly, so there is nothing to replace it with." }];
     }, action: function (row, action, control, state, send) {
       var live = panel.state || state;
-      if (live.session !== state.session || !snapshot.value(live, TABLE) || !snapshot.value(live, PREFIX + ".usage") ||
+      if (live.session !== state.session || !snapshot.value(live, TABLE) || !snapshot.value(live, PREFIX + ".faces") ||
           (control && !control.isConnected)) return;
       var id = row.record.id;
       if (action.id === "replace_assembly") {

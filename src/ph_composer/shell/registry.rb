@@ -49,6 +49,13 @@ module PhComposer
     attr_reader :reference_targets #: Hash[String, Records::ReferenceTarget]
     attr_reader :extensions #: Hash[String, Records::Extension]
     attr_reader :snapshot_sections #: Hash[String, untyped]
+
+    # Compatibility names are discoverable and queryable, but the panel sends each inventory once.
+    # @rbs () -> Array[untyped]
+    def panel_sections
+      snapshot_sections.values.reject(&:alias_of)
+    end
+
     attr_reader :export_contributors #: Hash[String, untyped]
     attr_reader :reference_retargeters #: Hash[String, untyped]
     attr_reader :transition_contributors #: Hash[String, untyped]
@@ -336,7 +343,7 @@ module PhComposer
                                       preconditions],
       Declarations::SetupCommand => %i[name owner description params result examples refuses preconditions],
       Declarations::FileExport => %i[name owner description params result examples refuses preconditions],
-      Declarations::SnapshotSection => %i[name owner query params dependencies row_field tracked_only],
+      Declarations::SnapshotSection => %i[name owner query params dependencies row_field tracked_only alias_of],
       Declarations::ExportContributor => %i[name owner section_version result preflight user_data_keys requires
                                             entity_projections],
       Declarations::ColourMode => %i[name owner label entity_kind group stroke],
@@ -633,12 +640,20 @@ module PhComposer
       end
 
       # @rbs (String name, query: String, ?params: Hash[String, untyped], ?dependencies: Array[String]?,
-      #       ?row_field: String?, ?tracked_only: bool) -> String
-      def snapshot_section(name, query:, params: {}, dependencies: nil, row_field: nil, tracked_only: false)
+      #       ?row_field: String?, ?tracked_only: bool, ?aliases: Array[String]) -> String
+      def snapshot_section(name, query:, params: {}, dependencies: nil, row_field: nil, tracked_only: false,
+                           aliases: [])
         declaration = Declarations::SnapshotSection.new(:name => name, :owner => id, :query => query, :params => params,
                                                         :dependencies => dependencies, :row_field => row_field,
                                                         :tracked_only => tracked_only)
         @staging.add(:declared_snapshot_sections, id, name, declaration)
+        aliases.each do |other|
+          copy = declaration.dup
+          copy.name = other
+          copy.alias_of = name
+          @staging.add(:declared_snapshot_sections, id, other, copy)
+        end
+        name
       end
 
       # @rbs (String name, description: String, params: Hash[String, untyped], result: Hash[String, untyped],

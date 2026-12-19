@@ -54,7 +54,7 @@ module PhComposer
 
     OUTBOUND = {
       "panel.snapshot" => %w[product version build session revision file_name edit_path preferences sections
-                             presentation_sequence],
+                             section_aliases presentation_sequence],
       "panel.delta" => %w[session revision edit_path sections authoritative row_splices base_sequence
                           presentation_sequence],
       "action.result" => %w[request_id session outcome presentation_sequence],

@@ -200,13 +200,15 @@ and ERV ducting reuse these rules.
   read and registers no snapshot section: at 5,000 assigned Edges in a Model of 50,000 it costs about
   two seconds, so the panel asks for it on opening the Schedule and on Refresh, never on every refresh
   (D3b-13, measured in P3b-04). Piping's schedule is read the same way. Its Systems read and the Pipe
-  Types' used length walk the Model on every refresh, as snapshot sections: they skip the findings and
-  Zones, and at 2,000 pipes in twenty groups in a stub Model of 50,000 Edges each costs about 55 ms
+  Types' used length share detached run inputs from one walk per active scope and Model generation.
+  Ducting shares its inputs and linked group names on the same terms. A Type rename can reuse those
+  facts and the Thermal Bridge Type inventory can reuse its tagged Edge counts. The schedules still
+  read live geometry. The Piping snapshot sections skip the findings and Zones. Before sharing, at
+  2,000 pipes in twenty groups in a stub Model of 50,000 Edges each cost about 55 ms
   on Ruby 3.2 and 70 ms on 2.7, offline (P4-13c); the host figure is owed to its host case, and over
-  the 200 ms refresh target they leave the snapshot. Ducting's schedule is read the same way, and its
-  Ventilators' lengths and the Duct Types' used length are snapshot sections on the same terms (the
-  Ventilators' section names each one's linked groups from the same one walk): at 200
-  ducts in forty groups in a stub Model of 50,000 Edges each costs about 12 ms on Ruby 3.2 and 15 ms on
+  the 200 ms refresh target they leave the snapshot. For Ducting, the Ventilators' lengths and the
+  Duct Types' used length were measured at 200 ducts in forty groups in a stub Model of 50,000
+  Edges. Each cost about 12 ms on Ruby 3.2 and 15 ms on
   2.7, offline (P4-14d). Ducting's runs do not use the chain rule below: only a run's sum matters.
 - Runs are derived, never stored. The chain rule is the foundation's, `core/edge_runs.rb` (`EdgeRuns`): it
   joins Edges of one caller's key where they share a vertex, keyed on the Edge's container path plus the

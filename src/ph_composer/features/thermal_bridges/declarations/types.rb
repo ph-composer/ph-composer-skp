@@ -54,11 +54,13 @@ module PhComposer
                                        :result => DefinitionLists.result(ROW, :paged => false),
                                        :examples => [{}]) do |request|
           counts = PanelOccurrenceCounts.for(request, EDGE_KIND)
-          counts&.remember(request.snapshot_reads.model_generation,
-                           Assignment::Target.readable_ids(request.scope).tally)
+          if counts && !counts.current([])
+            ids = Assignment::Target.readable_ids(request.scope)
+            counts.remember(request.snapshot_reads.model_generation, ids.tally)
+          end
           Type::Reads.all(request)
         end
-        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all", :dependencies => [:model])
+        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all", :dependencies => [:model], :row_field => "records")
       end
 
       def install_create_and_update(feature)

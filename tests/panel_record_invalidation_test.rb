@@ -36,6 +36,24 @@ class PanelRecordInvalidationTest < PhComposerTestCase
     end
   end
 
+  def test_renaming_a_pump_transfers_only_its_row_and_reconstructs_the_full_snapshot
+    section = "ph_composer.mechanical.pumps"
+    ids = %w[East West].map do |name|
+      invoke_api("#{section}.create", { "values" => { "name" => name } }).dig("value", "id")
+    end
+    dialog = open_shipped_panel
+    before = dialog.scripts.size
+    invoke_panel_action(dialog, "#{section}.update", {
+      "id" => ids.first, "values" => { "name" => "East revised" }, "expected_values" => { "name" => "East" }
+    })
+    delta = dialog.scripts.drop(before).map { |s| decode(s) }.find { |m| m["type"] == "panel.delta" }
+    refute delta.dig("payload", "sections").key?(section)
+    splice = delta.dig("payload", "row_splices", section)
+    assert_equal "records", splice.fetch("field")
+    assert_equal [ids.first], splice.fetch("rows").map { |row| row.fetch("id") }
+    assert_full_snapshot_parity(dialog, "after Pump rename")
+  end
+
   def test_context_delta_followed_by_record_edit_maintains_full_snapshot_parity
     Sketchup.version_value = "26.1.188"
     group = @model.entities.add_group
@@ -240,7 +258,7 @@ class PanelRecordInvalidationTest < PhComposerTestCase
         UI.run_timers
       end
     end
-    assert_equal PhComposer::Registry.current.snapshot_sections.size, reads.size
+    assert_equal PhComposer::Registry.current.panel_sections.size, reads.size
     assert_equal "failed", decode(dialog.scripts.last).dig("payload", "outcome", "status")
   end
 
@@ -548,7 +566,7 @@ class PanelRecordInvalidationTest < PhComposerTestCase
     end
     assert_includes mat_read, "ph_composer.assemblies.assemblies",
                     "warm cache hit must still record material dependency"
-    assert_equal 2, mat_edit_previews, "material edit must recompute both cached assemblies"
+    assert_equal 1, mat_edit_previews, "only Wall 1 uses this Material"
     asm_1_after = projected_sections(dialog).dig("ph_composer.assemblies.assemblies", "value", "records")
                                             .find { |r| r["id"] == asm_1 }
     refute_equal asm_1_before.dig("display", "thermal"), asm_1_after.dig("display", "thermal")
@@ -830,7 +848,13 @@ class PanelRecordInvalidationTest < PhComposerTestCase
 
   def assert_full_snapshot_parity(dialog, label)
     incremental = projected_sections(dialog)
+    aliases = dialog.scripts.map { |script| decode(script) }.reverse.find do |message|
+      message.fetch("type") == "panel.snapshot"
+    end.fetch("payload").fetch("section_aliases", {})
+    aliases.each { |name, source| incremental[name] = incremental.fetch(source) }
     full = PhComposer::Snapshot.build(@ctx).fetch("sections")
+    assert_equal full.keys.sort, incremental.keys.sort
+    incremental = full.keys.to_h { |name| [name, incremental.fetch(name)] }
     assert_equal Digest::SHA256.hexdigest(JSON.generate(full)),
                  Digest::SHA256.hexdigest(JSON.generate(incremental)),
                  "SHA-256 mismatch vs full Snapshot.build after #{label}"

@@ -219,7 +219,11 @@
           value: { zones: this.zoneRows(), make_zone: this.makeZone, building_segments: this.segmentSums(),
             units: { ground_depth_mm: "mm", face_area_m2: "m2", unclassified_face_area_m2: "m2" } } },
         [FACES]: { status: "completed", code: "ok", revision: this.revision,
-          value: { faces: JSON.parse(JSON.stringify(this.faces)), units: { area_m2: "m2" } } },
+          value: { units: { area_m2: "m2" },
+            faces: JSON.parse(JSON.stringify(this.faces)).map(function (face) {
+              var zone = this.zones.filter(function (candidate) { return candidate.id === face.reference.zone_id; })[0];
+              return Object.assign({}, face, { zone_name: zone ? zone.values.name : "Zone" });
+            }, this), assembly_usage: this.usage() } },
         ["ph_composer.zones.faces.selected"]: { status: "completed", value: {
           faces: this.selectedFaces, targets: this.faces.filter(function (face) {
             return this.selectedFaces.some(function (reference) {
@@ -229,11 +233,6 @@
         ["ph_composer.zones.faces.assemblies"]: { status: "completed", value: {
           assemblies: this.assemblies.records.map(function (record) { return { id: record.id,
             name: record.values.name, type: record.values.type || null, color: record.values.color }; }) } },
-        ["ph_composer.zones.faces.usage"]: { status: "completed", value: {
-          faces: this.faces.map(function (face) {
-            var zone = this.zones.filter(function (candidate) { return candidate.id === face.reference.zone_id; })[0];
-            return Object.assign({}, face, { zone_name: zone ? zone.values.name : "Zone" });
-          }, this), assembly_usage: this.usage() } },
         [LEGEND]: { status: "completed", code: "ok", revision: this.revision, value: this.legend() },
         [PALETTE]: { status: "completed", code: "ok", revision: this.revision,
           value: JSON.parse(JSON.stringify(this.palette)) },

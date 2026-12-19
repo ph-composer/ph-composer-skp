@@ -99,16 +99,27 @@ function (ui, Sidebar, Store) {
     return this.records.filter(function (row) { return row.id === active; })[0] || null;
   };
 
+  /* Hidden pages can receive a late library or device response. Copy and Setup keep the
+     page visible through guard(), and only the shown page starts new catalog reads. */
+  RecordPage.prototype.settle = function (state) {
+    if (this.body.settle) this.body.settle(state);
+    [this.schedules, this.sidebar.store].forEach(function (store) {
+      if (store && (store.busy() || store.cancelling())) store.update(state);
+    });
+  };
+
   /* Each paint: the records from the snapshot, the one shown (the asked-for one, else the first), its header and
      body, and the sidebar. */
   RecordPage.prototype.render = function (state, context) {
+    if (this.body.settle) this.body.settle(state);
     this.state = state; this.context = context;
     this.records = context.records(this.kind);
     if (!this.record()) {
       var first = this.records.filter(function (row) { return row.default; })[0] || this.records[0];
       this.active = first ? first.id : null;
     }
-    var row = this.record(), enabled = context.enabled && !this.host.busy();
+    // A device result may have closed its dialog above. Read busy once after settlement.
+    var row = this.record(), enabled = context.available && !this.host.busy();
     this.head.hidden = !row; this.body.root.hidden = !row; this.empty.hidden = Boolean(row);
     this.empty.textContent = context.available ? "No " + this.kind.plural + " in this file yet. Choose + New " +
       this.kind.label + "." : context.unavailable || "";
@@ -130,7 +141,7 @@ function (ui, Sidebar, Store) {
       var selected = this.sidebar.store && this.sidebar.store.selected;
       if (selected && this.schedules.selected !== selected) this.schedules.select(selected);
     }
-    this.sidebar.refresh(state, {}, context.enabled);
+    this.sidebar.refresh(state, {}, enabled);
     if (row && this.renameAfter === row.id) { this.renameAfter = null; this.rename(); }
   };
 

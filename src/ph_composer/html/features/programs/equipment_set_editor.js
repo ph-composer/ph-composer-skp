@@ -41,10 +41,9 @@ function (ui, tables, requests, DeviceDialog) {
 
   SetEditor.prototype.render = function (row, context) {
     this.row = row; this.context = context;
-    this.settleTypes(context.state);
+    if (!this.types && !this.typesError && !this.reads.busy()) this.reads.run(PREFIX + "device_types", {});
     // No device opens while a write is out, the page's or the dialog's, or before the device types arrive.
     this.enabled = context.enabled && !this.host.busy() && Boolean(this.types);
-    if (this.dialog) this.dialog.refresh(context.state);
     var devices = row.values.devices || [];
     var metrics = [["Used by", context.zones === 1 ? "1 Zone" : context.zones + " Zones"],
       ["Devices", String(devices.length)]];
@@ -65,13 +64,13 @@ function (ui, tables, requests, DeviceDialog) {
   };
 
   /* The device types, read once per panel session; Add waits for them. */
-  SetEditor.prototype.settleTypes = function (state) {
+  SetEditor.prototype.settle = function (state) {
     var outcome = this.reads.consume(state);
     if (outcome) {
       if (outcome.status === "completed") { this.types = outcome.value.types; this.typesError = null; }
       else this.typesError = outcome.message || "The device types could not be read.";
     }
-    if (!this.types && !this.typesError && !this.reads.busy()) this.reads.run(PREFIX + "device_types", {});
+    if (this.dialog) this.dialog.refresh(state);
   };
 
   SetEditor.prototype.type = function (name) {

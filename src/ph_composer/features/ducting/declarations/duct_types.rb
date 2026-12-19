@@ -88,7 +88,7 @@ module PhComposer
         LineGroups::ScheduleShapes.install_type_usage(feature, LINE_GROUP, KIND, Shapes, PREFIX) do |request, id|
           Scan.file_usage(request, id)
         end
-        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all", :dependencies => [:model])
+        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all", :dependencies => [:model], :row_field => "records")
       end
 
       def install_create_and_update(feature)

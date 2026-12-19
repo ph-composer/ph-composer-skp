@@ -34,7 +34,7 @@ module PhComposer
       module_function
 
       def zones(request)
-        rows = build(request)
+        rows = inventory(request)
         { "zones" => rows.zones, "building_segments" => rows.segments,
           "dwellings" => rows.dwellings, "choices" => choices(request) }
       end
@@ -54,9 +54,20 @@ module PhComposer
         { "dwellings" => build(request).dwellings }
       end
 
+      # A shared read must observe Spaces itself to replay that dependency on a hit.
+      # A standalone Common Areas query already has the same sums.
+      def inventory(request, spaces: nil)
+        if request.snapshot_reads&.model_generation
+          return request.snapshot_reads.read(request.query_stack, [self, request.scope.cache_key]) { build(request) }
+        end
+
+        sums = spaces.fetch("zones").to_h { |row| [row.fetch("zone_id"), row] } if spaces
+        build(request, :sums => sums)
+      end
+
       # Every row the two reads answer, from one pass over the Model.
       def build(request, state: nil, sums: nil, rooms: nil)
-        state ||= OccupancyState.read(request)
+        state ||= OccupancyState.for_inventory(request)
         inputs = Inputs.new(request, state, :sums => sums, :rooms => rooms)
         zones = state.zones.map { |zone| inputs.zone(zone) }
         groups = zones.select(&:dwelling).group_by(&:dwelling_key)

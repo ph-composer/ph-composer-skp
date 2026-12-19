@@ -54,9 +54,10 @@ module PhComposer
         material_ids = engine.ids(MATERIAL_KIND).sort
         assembly_ids = engine.ids(ASSEMBLY_KIND).sort
         gens = request.session.panel_generations
-        key = [request.scope.cache_key, gens.model_generation, gens.record_kind_generations.fetch(MATERIAL_KIND, 0)]
+        key = [request.scope.cache_key, gens.model_generation]
+        mat_key = [key, gens.record_kind_generations.fetch(MATERIAL_KIND, 0)]
         cache = request.session.feature_state(:assemblies_snapshot_cache) { {} }
-        mats = cached_materials(cache, key, engine, material_ids)
+        mats = cached_materials(cache, mat_key, engine, material_ids)
         entries = cached_assemblies(cache, key, engine, assembly_ids, mats)
         [mats, entries]
       end
@@ -72,9 +73,20 @@ module PhComposer
         end
         mats = DeepCopy.frozen(:by_id => by_id, :findings_by_id => findings_by_id,
                                :base_views => base_views, :unreadable => unreadable)
+        invalidate_material_users(cache, by_id) if cache[:materials]
         cache[:mat_key] = key
         cache[:materials] = mats
         mats
+      end
+
+      # Compare each Material once per catalog change, including newly resolved or missing
+      # references. The Assembly entries retain only their ids, even for shared Materials.
+      def invalidate_material_users(cache, by_id)
+        previous = cache.fetch(:materials).fetch(:by_id)
+        changed = (previous.keys | by_id.keys).select { |id| previous[id] != by_id[id] }.to_set
+        cache[:asm_entries]&.delete_if do |_id, entry|
+          entry.fetch(:ok) && entry.fetch(:material_ids).any? { |id| changed.include?(id) }
+        end
       end
 
       def cached_assemblies(cache, key, engine, assembly_ids, mats)

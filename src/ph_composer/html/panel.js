@@ -128,6 +128,16 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   /** @param {any} value */
   function presentationSequence(value) { return Number.isSafeInteger(value) && value > 0; }
 
+  // Resolve old names after each splice or replacement so no alias holds a stale inventory.
+  /** @param {PanelState} next */
+  function resolveAliases(next) {
+    if (!next.section_aliases) return;
+    var aliases = next.section_aliases;
+    var sections = Object.assign(Object.create(null), next.sections);
+    Object.keys(aliases).forEach(function (name) { sections[name] = sections[aliases[name]]; });
+    next.sections = sections;
+  }
+
   /* A snapshot for another Model drops the previous Model's result and notice; the tab stays. */
   /**
    * @param {PanelState} previous
@@ -147,6 +157,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     }
     /** @type {PanelState} */
     var next = Object.assign({}, payload, { ui: copy(previous.ui) });
+    resolveAliases(next);
     if (previous.session !== next.session) {
       actionPanes = Object.create(null);
       actionPanesOverflowed = false;
@@ -198,6 +209,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     next.revision = payload.revision;
     next.edit_path = payload.edit_path;
     next.sections = sections;
+    resolveAliases(next);
     return next;
   }
 

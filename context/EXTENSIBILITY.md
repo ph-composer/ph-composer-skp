@@ -283,8 +283,10 @@ removes the contribution. An absent contributor leaves the owner's table intact.
 
 During one snapshot build, section reads and handler-side dependency reads can share a successful
 plain query with the same name and canonical parameters. Each consumer receives a detached result.
-Results and indexes end with the build. The shell can therefore reuse the Face inventory for the
-Face table, Assembly usage and Window area calculations through their declared query dependencies.
+The shell drops its query results when the build ends. Feature-owned caches may retain detached
+geometry keyed by scope and Model generation. For example, the Face inventory runs before the
+Zone overview so both reuse measured areas. Assembly usage reads the same panel section as the
+Face table, while Window areas query the geometry projection.
 
 ### Snapshot section work
 
@@ -306,6 +308,15 @@ of that section's query result. The panel can send a contiguous changed range fr
 on a full background refresh when its other fields match the previous delivery. The page still
 receives the same complete query result. This option reduces serialized data and leaves the query,
 its complete read and the public API intact. Zones and Faces use it for their Geometry inventories.
+Built-in record inventories declare `row_field: "records"`. The shell sends the complete section
+when other fields change or no prefix or suffix survives.
+
+When two discovered names must keep the same outcome, declare `aliases: [old_name]`
+on the source `snapshot_section`. The names share the query, owner and dependencies.
+A full Ruby snapshot still answers both names. Panel delivery reads the source once and
+lists its aliases in the replacement header. The reducer resolves them after replacements
+and deltas, including row splices. Treat section outcomes as read-only. The Assembly usage
+column uses the active Face inventory. File-wide usage stays an explicit query.
 
 Declare `snapshot_section` dependencies as an array of `:model`, `:selection` and `:edit_path`
 symbols. Include each source the query reads directly or through a dependency. For example,

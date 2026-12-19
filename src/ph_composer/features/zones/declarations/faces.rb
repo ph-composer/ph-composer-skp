@@ -281,7 +281,7 @@ module PhComposer
           declare_attached_zones(feature)
           declare_attached_zone_offer(feature)
           feature.snapshot_section("#{PREFIX}.faces", :query => "#{PREFIX}.all", :dependencies => [:model],
-                                                      :row_field => "faces")
+                                                      :row_field => "faces", :aliases => ["#{PREFIX}.usage"])
           ExportProjection.install(feature)
         end
 
@@ -438,9 +438,9 @@ module PhComposer
         def declare_attached_zones(feature)
           feature.record_kind(AttachedZone::RECORD_KIND)
           # Read through the foundation's own records query, so the picker needs no reader of its own.
-          feature.snapshot_section("#{AttachedZone::KIND_ID}.list", :query => RecordQueries::LIST,
-                                                                    :params => { "kind" => AttachedZone::KIND_ID },
-                                                                    :dependencies => [:model])
+          feature.snapshot_section("#{AttachedZone::KIND_ID}.list",
+                                   :query => RecordQueries::LIST, :params => { "kind" => AttachedZone::KIND_ID },
+                                   :row_field => "records", :dependencies => [:model])
           feature.action("#{AttachedZone::KIND_ID}.save",
                          :description => "Create or edit one Attached zone.",
                          :refuses => Refuses::RECORD_EDIT,

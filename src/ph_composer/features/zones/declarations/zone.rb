@@ -398,6 +398,10 @@ module PhComposer
           Draw.call(request, proposal, :zones => request.params.fetch("zones"))
         end
         declare_edits(feature)
+      end
+
+      # Install after the Face inventory so a cold panel can reuse its measured areas.
+      def install_overview(feature)
         feature.snapshot_section("#{FEATURE_ID}.overview", :query => Zones::INVENTORY_READ, :dependencies => [:model],
                                                            :row_field => "zones")
       end

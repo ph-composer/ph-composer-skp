@@ -24,17 +24,22 @@ module PhComposer
       # Each Hot Water System's distribution length by role and recirculation sum, for the panel's Systems table:
       # the walk and the tree without the findings.
       def systems(request)
-        facts, = call(request, :zones => false)
+        facts = inventory(request)
         { "systems" => Runs::Schedule.system_rows(Runs::Tree.call(facts),
                                                   records(request.engine, Mechanical::HOT_WATER_SYSTEM_KIND)) }
       end
 
       # Each Pipe Type id's used length, the drawn length of its runs, as the schedule's types rows add it.
       def used_lengths(request)
-        walked = LineGroups::Scan.walk_for_type_inventory(LINE_GROUP, request)
-        facts, = call(request, :zones => false, :walked => walked)
+        facts = inventory(request)
         Runs::Tree.call(facts).group_by(&:pipe_type_id).transform_values do |runs|
           runs.sum(0.0, &:length_m)
+        end
+      end
+
+      def inventory(request)
+        LineGroups::Scan.inventory(LINE_GROUP, request) do |walked|
+          call(request, :zones => false, :walked => walked).first
         end
       end
 

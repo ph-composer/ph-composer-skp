@@ -263,6 +263,26 @@ class BuildingVersionsParityTest < PhComposerTestCase
     assert_unreadable_v2_zone_does_not_suppress_v1_copies(fixture)
   end
 
+  def test_warm_line_inventories_match_live_reads_with_edges_in_two_versions
+    seed_two_version_identical_building
+    names = %w[ph_composer.piping.pipe_types ph_composer.piping.piping_systems
+               ph_composer.ducting.duct_types ph_composer.ducting.ducting_ventilators
+               ph_composer.thermal_bridges.types]
+    sections = PhComposer::Registry.current.snapshot_sections.values_at(*names)
+    live = sections.to_h { |section| [section.name, query_value(section.query)] }
+    PhComposer::Snapshot.build(@context, :sections => sections)
+    no_walk = ->(*) { flunk "repeated an Edge walk with unchanged geometry" }
+    warm = PhComposer::LineGroups::Scan.stub(:walk, no_walk) do
+      PhComposer::ThermalBridges::Assignment::Target.stub(:each_tagged, no_walk) do
+        PhComposer::Snapshot.build(@context, :sections => sections.reverse)
+      end
+    end
+    live.each { |name, rows| assert_equal rows, warm.dig("sections", name, "value"), name }
+    assert_panel_occurrence_counts_populated
+    counts = @session.feature_state([:panel_occurrence_counts, PhComposer::ThermalBridges::EDGE_KIND]) { nil }
+    assert_equal({ "tbe_AAAAAAAAAAAA" => 1 }, counts.current(["tbe_AAAAAAAAAAAA"]))
+  end
+
   def test_file_wide_usage_and_locked_wrapper_line_group_refusals
     fixture = seed_two_version_identical_building
 
@@ -665,6 +685,29 @@ class BuildingVersionsParityTest < PhComposerTestCase
                         "expected_name" => v1_unit.entity.name).values_at("status", "code")
     assert_empty PhComposer::Export::Collection.build(Scope.active(@model), :run_id => "locked-flag")
                                                .findings.select { |row| row["blocks_export"] }
+  end
+
+  def test_panel_face_inventory_never_measures_inactive_versions
+    fixture = seed_two_version_identical_building
+    unlock_fixture_volumes!(fixture)
+    faces = PhComposer::Zones::Faces
+    measure = faces::Geometry.method(:measure)
+    count = 0
+    counted = lambda do |face|
+      count += 1
+      measure.call(face)
+    end
+    no_walk = ->(*) { flunk "the panel walked an inactive version" }
+    sections = PhComposer::Registry.current.panel_sections
+    2.times do |pass|
+      count = 0
+      faces.stub(:inactive_assembly_rows, no_walk) do
+        result = faces::Geometry.stub(:measure, counted) { PhComposer::Snapshot.build(@context, :sections => sections) }
+        assert_equal 6, result.dig("sections", "ph_composer.zones.faces.faces", "value", "faces").length
+      end
+      assert_equal 6, count
+      clear_v1_assembly(fixture.fetch(:v1_zone), fixture.fetch(:asm_id)) if pass.zero?
+    end
   end
 
   def test_file_wide_assembly_usage_reports_inactive_and_incomplete_versions

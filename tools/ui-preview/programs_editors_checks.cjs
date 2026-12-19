@@ -131,6 +131,13 @@ check({ name: "programs_editors", output }, async ({ newPage, step }) => {
   const add = page.locator(`${shown} .pgm-add-device`);
   await page.waitForFunction(() => !document.querySelector("[data-pane='programs'] .pgm-layout:not([hidden]) " +
     ".pgm-add-device").disabled);
+  async function assertSetControlsEnabled() {
+    for (const name of ["Rename Equipment Set", "Duplicate Equipment Set", "Equipment Set actions",
+      "+ New Equipment Set"]) {
+      const button = page.locator(shown).getByRole("button", { name, exact: true });
+      assert.equal(await button.isEnabled(), true, name + " enabled when the device dialog closes");
+    }
+  }
   const grid = page.locator(`${shown} .pgm-devices tbody tr`);
   assert.equal(await grid.count(), 4);
   assert.match(await grid.filter({ hasText: "Phius MEL" }).locator(".col-energy").textContent(), /Phius rule/);
@@ -161,6 +168,7 @@ check({ name: "programs_editors", output }, async ({ newPage, step }) => {
   await page.screenshot({ path: path.join(output, "device-add-gas-dryer.png") });
   await keyed("gas_consumption").press("Enter");
   await dialog.waitFor({ state: "hidden" });
+  await assertSetControlsEnabled();
   const added = (await sent(page, "ph_composer.programs.equipment_sets.add_device")).pop();
   assert.equal(added.type, "clothes_dryer");
   assert.deepEqual([added.values.dryer_type, added.values.gas_consumption], ["gas_exhaust_air", 1.5]);
@@ -174,6 +182,7 @@ check({ name: "programs_editors", output }, async ({ newPage, step }) => {
   await keyed("quantity").fill("2");
   await dialog.getByRole("button", { name: "Save" }).click();
   await dialog.waitFor({ state: "hidden" });
+  await assertSetControlsEnabled();
   assert.deepEqual((await sent(page, "ph_composer.programs.equipment_sets.update_device")).pop(),
     { id: "eqs_PHCDEFAULT01", device_id: "dev_PHCDEFAULT02", values: { quantity: 2 },
       expected_values: { quantity: 1 } });

@@ -1503,7 +1503,7 @@ class PanelTest < PhComposerTestCase
     count_snapshot_builds do |builds|
       @model.save_copy(File.join(Dir.tmpdir, "panel-recovery.skp"))
       UI.run_timers
-      assert_equal [PhComposer::Registry.current.snapshot_sections.keys], builds
+      assert_equal [PhComposer::Registry.current.panel_sections.map(&:name)], builds
     end
 
     assert_equal generation + 1, @session.panel_generations.model_generation
