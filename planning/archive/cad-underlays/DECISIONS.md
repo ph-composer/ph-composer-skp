@@ -1,7 +1,7 @@
 # CAD underlays: decisions
 
 DATE: 2026-12-16
-STATUS: Taken for Ed under his go of 2026-12-16. Each row is open to his veto.
+STATUS: Implemented. The CU02 performance investigation continues in [#912](https://github.com/ph-composer/ph-composer-skp/issues/912). See [stage results](README.md#stages).
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#798](https://github.com/ph-composer/ph-composer-skp/issues/798)
 
@@ -25,8 +25,7 @@ ISSUE: [#798](https://github.com/ph-composer/ph-composer-skp/issues/798)
 | CU-D16 | The check reports and never moves a drawing | Snapping to the grid | The nearest line may be a wall. The user decides |
 | CU-D17 | A dialog from the Zones page | A tab of its own; the Setup tab | It is used for an hour at the start of a project. Setup is for this computer, not the Model |
 
-## Not settled
+## Import route
 
-- Whether an import can join one Undo step with the Group that holds it. During the multifamily build an import ended the
-  open operation. CU-S1 measures it, and the plan holds both routes.
-- Whether DWG behaves as DXF does on macOS, how the file's units are read, and how long 100,000 edges take. CU-S1.
+CU-S1 selected **A**. The definition import joins the action's Undo step. Use a temporary copy to
+keep the source directory private. See [measurements](README.md#importer-measurement).

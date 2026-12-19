@@ -13,7 +13,8 @@ module PhComposer
         module_function
 
         # The Surface the paths select. Refuses `grade.surface_invalid` for nothing selected, a selection inside
-        # or holding a Zone, or one with only upright Faces, and `grade.surface_too_large` past TRIANGLE_LIMIT.
+        # or holding a Zone, an underlay or a selection inside one, or one with only upright Faces, and
+        # `grade.surface_too_large` past TRIANGLE_LIMIT.
         def read(scope, paths)
           invalid!("Select the grade surface: nothing is selected.") if paths.empty?
 
@@ -85,7 +86,7 @@ module PhComposer
         end
 
         # Every Face the path names, with its world transform: the Face itself, or every Face inside the Group or
-        # component, at any depth.
+        # component, at any depth, passing by a container every walk passes by (Records::EntityStore.skips_walk?).
         def faces_at(scope, path)
           entities = OccurrencePath.along(scope, path)
           unless entities
@@ -100,6 +101,9 @@ module PhComposer
           end
 
           invalid!("The grade surface is inside a Zone.") if entities.any? { |entity| Occurrences.zone_record?(entity) }
+          if entities.any? { |entity| Records::EntityStore.skips_walk?(entity) }
+            invalid!("The grade surface is a CAD underlay, which is never read. Draw the grade or select its Faces.")
+          end
 
           above = entities[0...-1].reduce(Geom::Transformation.new) do |carried, entity|
             carried * entity.transformation
@@ -119,6 +123,8 @@ module PhComposer
           entities.each do |entity|
             if entity.is_a?(Sketchup::Face)
               found << [entity, transform]
+            elsif Records::EntityStore.skips_walk?(entity)
+              next
             elsif (contents = OccurrencePath.contents(entity))
               invalid!("The grade surface holds a Zone or a Building Version.") if zone?(entity)
               walk(contents, transform * entity.transformation, found)

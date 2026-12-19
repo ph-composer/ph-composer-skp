@@ -9,7 +9,9 @@ module PhComposer
     # `members` are the persistent ids directly in the collection whose contents the step can change, for a step
     # that otherwise writes only on records. Outside them, at any depth, a Group or component holding no record
     # (Records::RecordFree) is fingerprinted as itself and the count of what is directly in it, not entity by
-    # entity, so the cost does not follow a drawing beside the building. Without `members` everything is read.
+    # entity, so the cost does not follow a drawing beside the building. Without `members` everything is read, except
+    # a container every walk passes by (Records::EntityStore.skips_walk?), which is always fingerprinted that way
+    # unless it is itself a member.
     class EntityScope
       @counted: Hash[Integer, bool]
 
@@ -17,8 +19,11 @@ module PhComposer
 
       attr_reader members: Array[Integer]?
 
-      # @rbs (Array[Integer | String]? path, ?members: Array[Integer | String]?) -> void
-      def initialize: (Array[Integer | String]? path, ?members: Array[Integer | String]?) -> void
+      # Preserve named mutation targets even when another step covers the whole collection.
+      attr_reader targets: Array[Integer]
+
+      # @rbs (Array[Integer | String]? path, ?members: Array[Integer | String]?, ?targets: Array[Integer]) -> void
+      def initialize: (Array[Integer | String]? path, ?members: Array[Integer | String]?, ?targets: Array[Integer]) -> void
 
       # A step that can change one existing member, including anything inside it.
       #
@@ -62,8 +67,8 @@ module PhComposer
       # @rbs (Sketchup::Entities entities, Proc? counted, ?Hash[Integer, bool] whole) -> Array[Hash[String, untyped]]
       def fingerprint: (Sketchup::Entities entities, Proc? counted, ?Hash[Integer, bool] whole) -> Array[Hash[String, untyped]]
 
-      # @rbs (Sketchup::Drawingelement entity, Proc? counted) -> Hash[String, untyped]
-      def fingerprint_entity: (Sketchup::Drawingelement entity, Proc? counted) -> Hash[String, untyped]
+      # @rbs (Sketchup::Drawingelement entity, Proc? counted, ?member: bool) -> Hash[String, untyped]
+      def fingerprint_entity: (Sketchup::Drawingelement entity, Proc? counted, ?member: bool) -> Hash[String, untyped]
 
       # @rbs (Sketchup::Entity entity) -> Hash[String, Hash[String, untyped]]
       def dictionaries: (Sketchup::Entity entity) -> Hash[String, Hash[String, untyped]]

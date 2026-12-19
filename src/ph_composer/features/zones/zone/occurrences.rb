@@ -612,7 +612,8 @@ module PhComposer
             found << FaceOccurrence.new(:entity => entity, :zone => zone, :path => child_path,
                                         :transform => transform, :entities => entities)
           elsif entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
-            next if BuildingVersions.version_entity?(entity) || ZONE_STORE.read(entity) || cutting_component?(entity)
+            next if BuildingVersions.version_entity?(entity) || Records::EntityStore.skips_walk?(entity) ||
+                    ZONE_STORE.read(entity) || cutting_component?(entity)
 
             child_entities = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
             walk_faces(child_entities, child_path, containers + [entity], transform * entity.transformation, zone,

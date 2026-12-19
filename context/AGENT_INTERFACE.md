@@ -628,6 +628,12 @@ destination", "Library file" or "Library folder" and a number. `.rename` and `.r
 and no dialog; revoking only takes access away. Approvals belong to this machine and this SketchUp
 version.
 
+`ph_composer.underlays.files.choose` takes the same `open_file` approval for a CAD drawing. The user
+approves one with `.approve_file`, whose picker offers library files and DXF and DWG drawings. From a
+location it reads the file's name, size and SHA-256 and returns a session `file_id`; the import step
+copies the file into a private temporary folder before SketchUp reads it, so the Model never holds
+the approved file's folder ([CONTRACTS.md](CONTRACTS.md#underlays)).
+
 Registration adds an optional `location` param to every operation whose approval is not itself an
 approve command: `{ "id" }`, and for a save destination also `replace` and `expected_destination`.
 Any caller holding the operation's grant (`export` for a file export, `setup` for a setup command)

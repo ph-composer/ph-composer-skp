@@ -225,7 +225,9 @@ tools, the ones that change the Model, for the page header's toolbar; the work s
 with `panel.region(pane, "actions")`. A pane that offers either must place it; until it does it
 leads the main region. A feature adds an inspector section, a tool or an action to a pane it does
 not own without naming that pane's owner, which is how Classify faces (an
-action, with its palette in the Zones / Geometry selection bar) shares that pane. A pane whose sections all
+action, with its palette in the Zones / Geometry selection bar) shares that pane. CAD Underlays adds its dialog's
+icon to the Zones page header the same way (`features/underlays/underlays.section.js`, `region: "actions"`); a
+section there puts one `ui.iconButton` in its root, which `.phc-pane-actions` lays into the toolbar. A pane whose sections all
 use `main` is laid out as before.
 
 A feature that owns a tab says so once with `panel.workedOn(prefix, tab)`, where `prefix` is its
@@ -1345,7 +1347,9 @@ Classify, Window Place, Spaces' Mark floor (`features/spaces/mark_tool.rb`, star
 Volume's prism is drawn, not modelled, so it tests the pointer ray against the prisms it read for the revision, `PrismPick`, instead of `Pick`) and the
 thermal-bridge edge tool (`features/thermal_bridges/edge_tool.rb`, armed by
 `ph_composer.thermal_bridges.edge_tool.choose` with a type and quantity; it picks with `Pick.edge_path` and asks
-`zones.containment` per hovered path) use this contract. A feature that authors by pointing writes a `Sketchup::Tool` and starts it from a menu item or a
+`zones.containment` per hovered path) and the underlay point tool (`features/underlays/point_tool.rb`, started by
+`ph_composer.underlays.point_tool.start`; it writes nothing and hands two points to the panel through its snapshot
+section, each run numbered so a client never takes an earlier run's points) use this contract. A feature that authors by pointing writes a `Sketchup::Tool` and starts it from a menu item or a
 registered view command. The rules below come from Classify's host gate
 ([evidence](../planning/archive/phase-01-faces-and-zones/evidence/p1-d-classify-tool.md)).
 
@@ -1551,6 +1555,13 @@ Group or component and passes by one that answers true: a drawing of 100,000 Edg
 commit ([CONTRACTS.md](CONTRACTS.md#geometry-records-and-occurrence-references), "Groups that hold no record"). A walk
 that reads geometry without a record, as Shading does below a marked Group, does not ask. Write records through
 `Records::EntityStore`, never with `set_attribute`: SketchUp reports no dictionary write, and the store does.
+
+A feature whose Group no other walk may enter, whatever it holds, builds its store with `skips_walks: true`, as
+Underlays does. `record_free?` then answers true for it, with or without a session, and a walk that reads geometry
+without a record, or descends by its own queue, asks `Records::EntityStore.skips_walk?(entity)` before it enters a
+Group or component. A new walk asks one of the two; the underlay skip test, which runs every query, preflight,
+Colour-by mode, Make Zone and export beside a Group whose contents refuse every read, fails a walk that forgets
+([CONTRACTS.md](CONTRACTS.md#geometry-records-and-occurrence-references), "Groups every walk passes by").
 
 A feature that erases or explodes one of its own Groups calls
 `Records::EntityStore.check_subtree_removal!(entity, path, owned:)` first, naming its own stores: a record of

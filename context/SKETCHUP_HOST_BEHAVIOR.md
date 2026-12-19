@@ -423,3 +423,50 @@ through 2026) and matching the extension's cursor assets (`features/zones/faces/
 | --- | --- |
 | SketchUp accepts vector toolbar icons as PDF on macOS (`Sketchup.platform == :platform_osx`) and SVG on Windows. | `Commands.install_toolbar` assigns `icon_mac` (`.pdf`) on macOS and `icon_win` (`.svg`) on Windows to both `small_icon` and `large_icon`. Native macOS visual appearance and toggle persistence are verified in the Track 1 host sitting. |
 | `UI::Toolbar#get_last_state` returns `TB_NEVER_SHOWN` on first load and `TB_VISIBLE` / `TB_HIDDEN` thereafter. | `Commands.install_toolbar` calls `show` only on `TB_NEVER_SHOWN` and `restore` otherwise, preserving whether the user hid or showed the toolbar. |
+
+## CAD import
+
+On macOS, SketchUp 26.1.188, 2026-12-19, in a disposable Model through the development bridge.
+The options were `preserve_origin: true` and `merge_coplanar_faces`, `orient_faces`,
+`import_materials` and `show_summary` all false.
+
+- `DefinitionList#import` returned an unplaced definition without a dialog for a synthetic DXF
+  and a DWG exported by SketchUp. One Undo removed the DXF definition, its locked wrapper Group,
+  tag, tag folder and a sentinel attribute written before import. Aborting invalidated the new
+  definition for both formats. Use this route inside the action. With `Model#import` the inserted
+  instance and sentinel survived abort.
+- The DXF's 360 inches, 30 feet and 9144 mm each gave a 360-inch Edge. Unitless 360 gave
+  360 inches in this setup. The polyline and arc arrived as Edges, the block and solid hatch as
+  instances, with a Face inside the hatch. No Text arrived. The import added tags. A malformed
+  DXF raised `IOError`.
+- The definition exposes the input path through `path` and has no `path=`. Stage the bytes in
+  a private temporary directory before import to keep the source folder out of the Model and
+  importer side files out of the source directory.
+- The 100,000 parallel LINE stress fixture exceeded the bridge's 300 s reply timeout. A process
+  sample during the wait put the main thread in the native CAD importer adding geometry. Treat
+  this as a lower bound for this fixture, not an estimate for every large drawing. Show the
+  reading state before handing control to SketchUp.
+  With a 1,200 s timeout, a repeat took 536.52 s for import and 0.23 s to inspect and
+  reset edge tags. This fixture contained no Faces or Text to erase.
+- With a sibling Group open for edit, `InputPoint#pick` snapped to the locked drawing's vertex
+  at the target coordinates and reported "Endpoint Outside Active". This is an API probe.
+  CU05 covers the native Line tool.
+- In a native operation, `layer.folder = folder` attached a new tag to a new tag folder and
+  `Layers#remove(tag)` returned true. A single Undo after committing the import removed both.
+- In the native picker fixture, a 10-pixel aperture at the origin returned three Edges.
+  The first started at (3, 3) inches. The third started at the pointer. Compare projected
+  endpoints across the picked paths belonging to the requested drawing.
+- In a subsequent synthetic Group, four of 100,000 new Edges had `typename` "Edge" but Ruby
+  class `Sketchup::Layer`. Mark refused this Group. Removing five temporary tags and drawing
+  1,000 Edges in that session reproduced five mismatches. Further attempts did not reproduce
+  them. In a fresh process the block and solid hatch in the inch DXF also contained
+  mismatched wrappers. A second instance in the new Group followed by `make_unique`
+  yielded a copy with real Edge wrappers. On the only instance it did nothing. The
+  importer redirects the new definition's instances to the checked copy before removing
+  the unused original. If the copy still disagrees, abort before erasing geometry.
+  Erasing the solid hatch Face also removed its three boundary Edges in this fixture.
+- On build `ccb97178b28c`, after reopening the synthetic Model, a public `grid.check` query
+  on one marked plan with 100,000 Edges and eight parallel reference lines took 0.749,
+  0.748 and 0.743 s. This excludes import and panel paint. A 24 mm shift gave a 24 mm
+  offset. Moving a Group manually or editing its contents changed `drawing_state` even
+  when the stored fit did not change. The Rename action preserved `drawing_state`.

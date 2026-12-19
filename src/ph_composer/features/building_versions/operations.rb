@@ -51,6 +51,22 @@ module PhComposer
         }
       end
 
+      # A site-only object moved into a Building Group would otherwise acquire a duplicate record id.
+      def check_copy_contents!(root)
+        pending = [root]
+        seen = {}
+        until pending.empty?
+          entity = pending.pop
+          if Records::EntityStore.skips_walk?(entity)
+            raise CodedError.new("validation.failed", "Move site-only drawings out of the Building Group first.")
+          end
+          next if seen[entity.definition]
+
+          seen[entity.definition] = true
+          entity.definition.entities.each { |child| pending << child if Records::RecordFree.container?(child) }
+        end
+      end
+
       def duplicate(request, proposal, name:, source_id: nil)
         model = request.model
         entries = BuildingVersions.ordered_entries(model)
@@ -58,6 +74,7 @@ module PhComposer
         source = find_editable_entry!(entries, target_id)
         EditContext.shown!(model) if Steps.will_close_for_duplicate?(model)
         trimmed = checked_unique_name!(entries, name)
+        check_copy_contents!(source.entity)
 
         source_engine = Records::Engine.new(Scope.for_entry(model, source), request.registry.catalog)
         existing_ids = entries.filter_map(&:id)

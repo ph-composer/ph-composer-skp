@@ -6695,6 +6695,95 @@
         "src/ph_composer/html/features/zones/grade_split.js",
         "tools/examples/authoring/grade_walkthrough.rb"
       ]
+    },
+    {
+      "id": "CU01",
+      "label": "Import synthetic DXF and DWG drawings. Place a plan and two opposite elevations within 1 mm. Check one Undo and Redo, save and reopen.",
+      "mode": "bridge",
+      "authority": "planning/archive/cad-underlays/PLAN.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/features/underlays/*",
+        "src/ph_composer/session/container_watch.rb",
+        "src/ph_composer/core/records/entity_store.rb",
+        "src/ph_composer/core/records/record_free.rb"
+      ]
+    },
+    {
+      "id": "CU02",
+      "label": "Compare edit, Make Zone and HBJSON export times and artifacts on the same synthetic model with and without a marked 100,000-edge underlay. Times within 10 percent and identical HBJSON.",
+      "mode": "bridge",
+      "authority": "planning/archive/cad-underlays/PLAN.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/features/underlays/*",
+        "src/ph_composer/session/container_watch.rb",
+        "src/ph_composer/core/records/entity_store.rb",
+        "src/ph_composer/core/records/record_free.rb",
+        "src/ph_composer/export/geometry_snapshot.rb",
+        "src/ph_composer/core/operations/entity_scope.rb",
+        "tools/hostkit/underlay_fixture.rb"
+      ]
+    },
+    {
+      "id": "CU03",
+      "label": "Choose a file in the native picker, pick two drawing points, type the remaining placement and verify the locked plan.",
+      "mode": "native",
+      "authority": "planning/archive/cad-underlays/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/features/underlays/*",
+        "src/ph_composer/session/container_watch.rb",
+        "src/ph_composer/core/records/entity_store.rb",
+        "src/ph_composer/core/records/record_free.rb",
+        "src/ph_composer/html/features/underlays/*",
+        "src/ph_composer/html/features/zones/overview.js"
+      ]
+    },
+    {
+      "id": "CU04",
+      "label": "Match two elevation points to the plan and check that the elevation reads correctly from outside.",
+      "mode": "native",
+      "authority": "planning/archive/cad-underlays/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/features/underlays/*",
+        "src/ph_composer/session/container_watch.rb",
+        "src/ph_composer/core/records/entity_store.rb",
+        "src/ph_composer/core/records/record_free.rb",
+        "src/ph_composer/html/features/underlays/*",
+        "src/ph_composer/html/features/zones/overview.js"
+      ]
+    },
+    {
+      "id": "CU05",
+      "label": "Snap a Zone floor to a locked plan with a Building Group open and closed.",
+      "mode": "native",
+      "authority": "planning/archive/cad-underlays/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/features/underlays/*",
+        "src/ph_composer/session/container_watch.rb",
+        "src/ph_composer/core/records/entity_store.rb",
+        "src/ph_composer/core/records/record_free.rb",
+        "src/ph_composer/html/features/underlays/*",
+        "src/ph_composer/html/features/zones/overview.js"
+      ]
+    },
+    {
+      "id": "CU06",
+      "label": "Pick two grid lines and check a drawing. Place it again 24 mm off, check and Locate both lines.",
+      "mode": "native",
+      "authority": "planning/archive/cad-underlays/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/features/underlays/*",
+        "src/ph_composer/session/container_watch.rb",
+        "src/ph_composer/core/records/entity_store.rb",
+        "src/ph_composer/core/records/record_free.rb",
+        "src/ph_composer/html/features/underlays/*",
+        "src/ph_composer/html/features/zones/overview.js"
+      ]
     }
   ]
 }

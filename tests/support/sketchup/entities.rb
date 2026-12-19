@@ -171,18 +171,54 @@ module Sketchup
       super()
       @model = model
       @values = [Tag.new("Layer0", true)]
+      @folders = []
     end
 
+    # By index, or by name as the host also answers.
     def [](index)
-      @values[index]
+      index.is_a?(String) ? @values.find { |tag| tag.name == index } : @values[index]
     end
 
     def each(&block)
       @values.each(&block)
     end
 
+    def to_a
+      @values.dup
+    end
+
+    def length
+      @values.length
+    end
+
+    # The host returns the tag already holding that name rather than adding a second one.
     def add(name)
-      Tag.new(name, true).tap { |tag| @values << tag }
+      self[name] || Tag.new(name, true).tap { |tag| @values << tag }
+    end
+
+    # Untagged cannot be removed. The host moves what used the tag to Untagged; nothing here uses one removed.
+    def remove(tag, _remove_geometry = false)
+      return false if tag.equal?(@values.first)
+
+      !@values.delete(tag).nil?
+    end
+
+    def folders
+      @folders.dup
+    end
+
+    def add_folder(name)
+      LayerFolder.new(name, true).tap { |folder| @folders << folder }
+    end
+
+    # The tags and folders as one value, so a transaction snapshot keeps them in the same graph as the
+    # entities using them.
+    def state
+      [@values, @folders]
+    end
+
+    def restore(state)
+      @values, @folders = state
     end
   end
 
@@ -397,6 +433,12 @@ module Sketchup
       pixels * @model_units_per_pixel
     end
 
+    # Looking straight down at one model unit a pixel: a point's pixel is its own x and y, so a test puts the
+    # pointer where a point stands.
+    def screen_coords(point)
+      Geom::Point3d.new(point.x, point.y, 0)
+    end
+
     def pick_helper
       @pick_helper ||= PickHelper.new(self)
     end
@@ -424,9 +466,21 @@ module Sketchup
   end
 
   # `folder` is the LayerFolder holding the tag, nil at the top level, as on the host since SketchUp 2021.
+  # A tag's persistent id is allocated on first read from its own sequence, as a Vertex's is.
   Tag = Struct.new(:name, :visible, :folder) do
     def visible?
       visible != false
+    end
+
+    def persistent_id
+      @persistent_id ||= (Tag.next_persistent_id += 1)
+    end
+  end
+  class << Tag
+    attr_writer :next_persistent_id
+
+    def next_persistent_id
+      @next_persistent_id ||= 700_000_000
     end
   end
 
@@ -535,6 +589,11 @@ module Sketchup
       def persistent_id
         entities&.definition_id
       end
+
+      # A Group's definition answers the Groups drawn from it, as the host's definition does.
+      def instances
+        entities ? entities.group_instances.dup : []
+      end
     end
 
     # The host's type name: "Group", "Face", "ComponentInstance".
@@ -617,6 +676,10 @@ module Sketchup
   # The host's base for everything an entities collection holds: Faces, Edges, Groups, instances. An
   # Entity that is not one, as a test plants to stand for a non-geometric child, is not.
   class Drawingelement < Entity; end
+
+  # A text label. The measured CAD import brought none (context/SKETCHUP_HOST_BEHAVIOR.md, "CAD import"); a
+  # fixture plants one to stand for text another importer or a script leaves.
+  class Text < Drawingelement; end
 
   class Face < Drawingelement
     attr_reader :loops, :outer_loop, :normal, :edges
@@ -1223,7 +1286,9 @@ module Sketchup
   end
 
   class ComponentDefinition
-    attr_reader :entities, :guid, :persistent_id, :behavior
+    # `path` is the file an import read, with no writer, as on the host (context/SKETCHUP_HOST_BEHAVIOR.md,
+    # "CAD import"); DefinitionList#import sets it.
+    attr_reader :entities, :guid, :persistent_id, :behavior, :path
     attr_accessor :name
 
     def initialize(entities = Entities.new, guid: nil, name: "Definition", dictionaries: {})

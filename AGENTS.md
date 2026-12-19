@@ -19,6 +19,7 @@ HBJSON is the canonical export.
 | Site, climate and station files | [Station reader](context/CONTRACTS.md#the-phius-station-reader), [this computer's settings file](context/CONTRACTS.md#this-computers-settings-file) and [climate operations](docs/AGENT_GUIDE.md#climate) |
 | Programs, Dwellings, Equipment Sets and Building Segment settings | [Programs records](context/CONTRACTS.md#programs-schedules-and-equipment-sets), [occupancy](context/CONTRACTS.md#occupancy), [Program export](context/CONTRACTS.md#program-export), [Building Segments at export](context/CONTRACTS.md#building-segments-at-export), [Segment settings sections](context/EXTENSIBILITY.md#building-segment-settings), [Programs operations](docs/AGENT_GUIDE.md#programs-schedules-and-equipment-sets) and [the user guide](docs/PRODUCT.md#assign-programs-dwellings-and-equipment-sets) |
 | Shading surfaces | [Shading mark](context/CONTRACTS.md#the-shading-mark), [reading shading from another feature](context/CONTRACTS.md#reading-shading-from-another-feature), [shading operations](docs/AGENT_GUIDE.md#shading) and [the user guide](docs/SHADING.md) |
+| CAD underlays | [Drawing and grid contracts](context/CONTRACTS.md#underlays), [measured import behavior](context/SKETCHUP_HOST_BEHAVIOR.md#cad-import), [placement and checks](docs/PRODUCT.md#bring-in-cad-drawings), [operations](docs/AGENT_GUIDE.md#cad-underlays) and [synthetic host fixture](tools/hostkit/underlay_fixture.rb) |
 | HBJSON and METr export, exporters and exporter-scoped findings | [Exporter seam](context/TECH_STACK.md#the-exporter-seam), [exporter names](context/CONTRACTS.md#exporter-names), [the Export tab](docs/PRODUCT.md) and [agent export](docs/AGENT_GUIDE.md) |
 | Panel look, tokens, kit-part guidelines and brand assets | [PH-Composer Design System](https://github.com/ph-composer/ph-composer-design-system) (start at its `AGENTS.md`), then the [UI polish skill](.agents/skills/ph-composer-ui-polish/SKILL.md) |
 | Host and preview tools | [Host kit](tools/hostkit/.index.md), [UI preview](tools/ui-preview/.index.md), [UI feature map](tools/ui-preview/feature_map.json) and [outline map data](tools/map_data/README.md) |
@@ -41,6 +42,7 @@ Path classifiers (see [coding standards](context/CODING_STANDARDS.md#pure-vs-hos
   each contribution explicitly at the composition root or through its documented registration entry point.
 - Preserve native transactions and Undo/Redo, observer ordering, active edit paths and
   per-Model state. Cite the [measured host behavior](context/SKETCHUP_HOST_BEHAVIOR.md) for host assumptions.
+- Keep a pending gesture tied to the Model revision and tool run that started it. Test a replacement run and a concurrent edit.
 - Target Ruby 3.2 and Chromium 137, the SketchUp 2026 compatibility floor. Use the owning
   acceptance record for tested hosts and the [security policy](docs/SECURITY.md) for supported builds.
 - Keep public fixtures synthetic. Put client files, licensed PHI and Phius material, real

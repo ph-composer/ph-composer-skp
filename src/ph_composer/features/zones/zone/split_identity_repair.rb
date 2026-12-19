@@ -171,11 +171,13 @@ module PhComposer
             counts[:ids] += 1 if Faces::FACE_STORE.read(entity)&.fetch("id", nil) == id
             counts[:original_pid] += 1 if original_pid && entity.persistent_id == original_pid
           elsif entity.is_a?(Sketchup::Group)
-            next if !descend_versions && BuildingVersions.version_entity?(entity)
+            next if (!descend_versions && BuildingVersions.version_entity?(entity)) ||
+                    Records::EntityStore.skips_walk?(entity)
 
             walk_identity_counts(entity.entities, id, original_pid, counts, :descend_versions => descend_versions)
           elsif entity.is_a?(Sketchup::ComponentInstance)
-            next if !descend_versions && BuildingVersions.version_entity?(entity)
+            next if (!descend_versions && BuildingVersions.version_entity?(entity)) ||
+                    Records::EntityStore.skips_walk?(entity)
 
             walk_identity_counts(entity.definition.entities, id, original_pid, counts,
                                  :descend_versions => descend_versions)

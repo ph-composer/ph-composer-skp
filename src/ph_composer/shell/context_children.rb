@@ -59,7 +59,7 @@ module PhComposer
     end
 
     # One child as the read names it. A Group's or component's own lock, storage, solidity, definition name
-    # and child count; null for what holds nothing.
+    # and child count; null for what holds nothing. Nothing inside a child is read but its count.
     def row(parent_path, entity)
       contents = OccurrencePath.contents(entity)
       container = !contents.nil?
@@ -70,10 +70,16 @@ module PhComposer
               "hidden" => OccurrencePath.hidden?(entity),
               "locked" => container ? entity.locked? : nil,
               "shared" => container ? OccurrencePath.shared?(entity) : nil,
-              "solid" => container ? entity.volume.to_f.positive? : nil,
+              "solid" => container ? solid?(entity) : nil,
               "child_count" => container ? contents.length : nil,
               "records" => Records::EntityStore.records_on(entity) }
       row.merge(OccurrencePath.bounded_names(row.slice("name", "definition_name")))
+    end
+
+    # A container every walk passes by (Records::EntityStore.skips_walk?) reads as not solid without SketchUp
+    # measuring what it holds.
+    def solid?(entity)
+      !Records::EntityStore.skips_walk?(entity) && entity.volume.to_f.positive?
     end
 
     def definition_name(entity)

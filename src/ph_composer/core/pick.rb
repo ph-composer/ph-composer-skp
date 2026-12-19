@@ -47,6 +47,14 @@ module PhComposer
       first_path(view, x, y, Sketchup::Edge, aperture)
     end
 
+    # Every picked path ending in an Edge, best first, each with the active path prepended; empty when the
+    # pointer is over none. With an aperture the host reports several Edges in one pick, and its order is not
+    # nearness: a pick at a drawing's origin listed first an Edge starting 3 in away (context/SKETCHUP_HOST_BEHAVIOR.md,
+    # the CAD import notes). A tool that wants the end under the pointer measures each candidate itself.
+    def edge_paths(view, x, y, aperture: 0)
+      kind_paths(view, x, y, Sketchup::Edge, aperture)
+    end
+
     # The same single native pick, plus the camera ray's intersection with that Face's world
     # plane. This answers which Face the pointer is over; an InputPoint does a second pick that can
     # choose a nearby edge or another occurrence, so a tool that wants inference takes only the point
@@ -80,17 +88,26 @@ module PhComposer
     end
 
     def first_path(view, x, y, kind, aperture = 0)
+      kind_paths(view, x, y, kind, aperture, :first => true).first
+    end
+
+    # Picked paths whose leaf is a `kind`, best first, each with the active path prepended.
+    def kind_paths(view, x, y, kind, aperture, first: false)
       helper = view.respond_to?(:pick_helper) ? view.pick_helper : nil
-      return nil unless helper
+      return [] unless helper
 
       count = (aperture.positive? ? helper.do_pick(x, y, aperture) : helper.do_pick(x, y)).to_i
       context = view.respond_to?(:model) ? Array(view.model.active_path) : []
+      found = []
       (0...count).each do |index|
         path = Array(helper.path_at(index))
-        return context + path if path.last.is_a?(kind)
+        next unless path.last.is_a?(kind)
+
+        found << (context + path)
+        break if first
       end
-      nil
+      found
     end
-    private_class_method :coordinates, :first_path
+    private_class_method :coordinates, :first_path, :kind_paths
   end
 end

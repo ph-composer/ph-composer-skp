@@ -11,6 +11,12 @@ tracking scripts, nor cookies. GitHub logs visitors' IP addresses for security.
 PH-Composer stores the building model in your `.skp` file. The bundled Pyodide runtime translates
 the model on your computer. PH-Composer has no background telemetry or automatic update checks.
 
+When you [import a CAD underlay](PRODUCT.md#bring-in-cad-drawings), the `.skp` holds the drawing
+geometry, file name, checksum and placement. PH-Composer gives SketchUp a temporary copy to keep
+the source folder private. An agent with read access can read the drawing's edges and grid.
+Underlays stay out of HBJSON. Removing an underlay can leave unused component definitions in the
+`.skp`. Review the Model and use SketchUp's **Purge Unused** before sharing it if needed.
+
 Names, addresses, phone numbers and emails you enter under **Project details** are saved in the `.skp`
 file. They leave your computer only in a file you share: the `.skp`, the HBJSON, or a METr or
 WUFI-Passive file made from it. The Export report beside the HBJSON lists which fields were written and

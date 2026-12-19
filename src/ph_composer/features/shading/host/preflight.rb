@@ -102,7 +102,7 @@ module PhComposer
 
       def cutting_within?(entities)
         entities.any? do |entity|
-          next false unless Targets.container?(entity)
+          next false unless Targets.container?(entity) && !Records::EntityStore.skips_walk?(entity)
 
           Targets.cutting?(entity) || cutting_within?(Targets.contents(entity).to_a)
         end

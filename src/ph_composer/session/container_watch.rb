@@ -87,6 +87,13 @@ module PhComposer
     def element_added(entity)
       container_key = collection_key(entity)
       kept = @record_free.changed(container_key)
+      # A mark can precede deferred observer removal. A shared definition still has live callers.
+      parent = entity.parent
+      if parent.respond_to?(:instances) && Records::RecordFree.container?(entity)
+        placements = parent.instances
+        return if !placements.empty? && placements.all? { |instance| Records::EntityStore.skips_walk?(instance) }
+      end
+
       @doubted[container_key] = true if kept && !kept.loose_record && container_key != Records::RecordFree::ROOT
       added(entity)
       return if !@doubted.key?(container_key) || @session.mutating? || !carries_record?(entity)
@@ -98,6 +105,8 @@ module PhComposer
 
     def added(entity)
       return unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+
+      return if Records::EntityStore.skips_walk?(entity)
 
       observe_within(key(entity), contents(entity), {})
       @session.host_event(:container_added, entity)
@@ -120,6 +129,7 @@ module PhComposer
     # (context/SKETCHUP_HOST_BEHAVIOR.md, "Observers and edit contexts"): a definition several placements
     # share is walked and observed once, and an unchanged one is not observed again. A collection unchanged since
     # it was read is not enumerated again, so loose geometry costs nothing here until something is added beside it.
+    # A container every walk passes by (Records::EntityStore.skips_walk?) is neither entered nor observed.
     def discover
       @timer.cancel
       @doubted.clear
@@ -163,6 +173,8 @@ module PhComposer
       found[container_key] = true
       observe(container_key, entities)
       @record_free.containers(container_key, entities).each do |container|
+        next if Records::EntityStore.skips_walk?(container)
+
         observe_within(key(container), contents(container), found)
       end
     end

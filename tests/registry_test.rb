@@ -673,7 +673,7 @@ class RegistryTest < PhComposerTestCase
 
     assert_equal [PhComposer::EXTENSION_NAME, "Set Face Type", "Set Face Boundary", "Place Windows", "Thermal bridge",
                   "Setup"], menus.keys
-    assert_equal ["Make Zone"], labels.call(PhComposer::EXTENSION_NAME)
+    assert_equal ["Make Zone", "CAD Underlays…"], labels.call(PhComposer::EXTENSION_NAME)
     assert_equal ["Place Window…", "Stop Place"], labels.call("Place Windows")
     assert_equal ["Add Library File…", "Add Library Folder…", "Approve Export Destination…", "Approve Library File…",
                   "Approve Library Folder…", :separator, "Agent Access…", :separator,

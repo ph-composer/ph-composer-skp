@@ -69,6 +69,10 @@ module PhComposer
           raise CodedError.new("target.wrong_kind", "Entity #{id} is not a Group or component, so it holds nothing.")
         end
 
+        if Records::EntityStore.skips_walk?(entity)
+          raise CodedError.new("target.wrong_kind", "This object has no browsable children.")
+        end
+
         entities = contents(entity) || raise(
           CodedError.new("target.wrong_kind", "Entity #{id} is not a Group or component, so it holds nothing.")
         )

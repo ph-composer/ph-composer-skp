@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 177
+    MINOR = 181
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1040,7 +1040,29 @@ module PhComposer
       { "minor" => 177, "date" => "2026-12-18",
         "change" => "ph_composer.zones.draw and ph_composer.spaces.draw are new: draw up to 100 Zone prisms " \
                     "or Space floors from simple 2D plan outlines in one Undo step, all or none, creating " \
-                    "the first Building Version when zones.draw runs on an unversioned Model." }
+                    "the first Building Version when zones.draw runs on an unversioned Model." },
+      { "minor" => 178, "date" => "2026-12-19",
+        "change" => "The ph_composer.underlays feature declares the underlay.* codes. A Group carrying its mark is " \
+                    "passed by, unread, by every scan, export and copy watch; context.children lists it with its " \
+                    "record and solid false; a grade surface on one refuses grade.surface_invalid." },
+      { "minor" => 179, "date" => "2026-12-19",
+        "change" => "ph_composer.underlays.files.choose, import, mark, fit, place, rename, remove, list, " \
+                    "edges.list, selection, set_visible and locate are new: import a chosen DXF or DWG as a " \
+                    "locked, tagged underlay in one Undo step, or mark a Group of Edges as one, then place it by " \
+                    "two points. ph_composer.locations.approve_file's picker also offers DXF and DWG drawings." },
+      { "minor" => 180, "date" => "2026-12-19",
+        "change" => "ph_composer.underlays.point_tool.start and point_tool.stop are new view commands, with " \
+                    "point_tool.state and the point_tool snapshot section: the two points the Place step picks on " \
+                    "a drawing or in the Model; point_tool.stop takes the run it ends. A placed row of " \
+                    "ph_composer.underlays.list gives placement.point_2_off_m when point 2 landed over 1.6 mm " \
+                    "from its target. The CAD Underlays… menu item opens the panel's dialog." },
+      { "minor" => 181, "date" => "2026-12-19",
+        "change" => "ph_composer.underlays.grid.get, grid.update, grid.check, grid.locate and grid.clear_locate " \
+                    "are new: read and replace the project's grid lines and height lines in one Undo step, check " \
+                    "placed underlays against them, worst result per drawing, and draw one line of the result in " \
+                    "the viewport. Each ph_composer.underlays.list row and grid.check entry gives drawing_state, " \
+                    "which changes when the drawing may have moved or changed. The underlays feature now " \
+                    "requires ph_composer.zones." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

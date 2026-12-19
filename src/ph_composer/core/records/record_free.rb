@@ -4,9 +4,10 @@
 module PhComposer
   module Records
     # The one test a walk that reads only records asks before it enters a Group or component: does it hold no
-    # PH-Composer record at any depth? Such a container, a CAD underlay for one, is passed by (context/CONTRACTS.md,
-    # "Geometry records"). A walk that reads geometry without a record, such as a Zone's Faces or the export
-    # snapshot, never asks it, and neither does a resolver following a path.
+    # PH-Composer record at any depth? Such a container is passed by, and so is one whose record says every walk
+    # passes it by, a CAD underlay's (context/CONTRACTS.md, "Geometry records"). A walk that reads geometry without
+    # a record, such as a Zone's Faces or the export snapshot, never asks it, and neither does a resolver following
+    # a path.
     #
     # One per open Model. What is kept is local to each definition's collection: its length, the Groups and
     # components directly in it, and whether a loose entity in it carries a record. Everything else is read live on
@@ -92,10 +93,13 @@ module PhComposer
         @readings = {}
       end
 
-      # Whether `container` carries no record and holds none at any depth.
+      # Whether `container` carries no record and holds none at any depth, or carries a record that every walk
+      # passes by unread (EntityStore.skips_walk?), which holds with or without a session.
       #
       # @rbs (Sketchup::Group | Sketchup::ComponentInstance container) -> bool
       def skip?(container)
+        return true if EntityStore.skips_walk?(container)
+
         known = {} #: Hash[Integer, bool]
         free?(container, known)
       end
@@ -129,6 +133,7 @@ module PhComposer
       #
       # @rbs (Sketchup::Group | Sketchup::ComponentInstance container, Hash[Integer, bool] known) -> bool
       def free?(container, known)
+        return true if EntityStore.skips_walk?(container)
         return false if RecordFree.recorded?(container)
 
         definition = container.definition

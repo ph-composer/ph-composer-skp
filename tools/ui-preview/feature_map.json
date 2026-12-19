@@ -218,7 +218,16 @@
         "features/certification/section.js",
         "features/programs/multifamily_section.js",
         "features/mechanical/segment_settings.js",
-        "features/mechanical/segment_heat_pump.js"
+        "features/mechanical/segment_heat_pump.js",
+        "features/underlays/underlays.section.js",
+        "features/underlays/underlays.dialog.js",
+        "features/underlays/place_step.view.js",
+        "features/underlays/rows.view.js",
+        "features/underlays/point_tool.js",
+        "features/underlays/words.pure.js",
+        "features/underlays/grid.view.js",
+        "features/underlays/grid_step.view.js",
+        "features/underlays/grid.pure.js"
       ],
       "ruby_features": [
         "ph_composer.zones",
@@ -226,7 +235,8 @@
         "ph_composer.programs",
         "ph_composer.foundation_interface",
         "ph_composer.certification",
-        "ph_composer.mechanical"
+        "ph_composer.mechanical",
+        "ph_composer.underlays"
       ],
       "ruby_operations": [
         "ph_composer.zones.list",
@@ -264,6 +274,9 @@
         "tools/ui-preview/segment_rows_checks.cjs",
         "tools/ui-preview/selected_solve_checks.cjs",
         "tools/ui-preview/spaces_checks.cjs",
+        "tools/ui-preview/underlays_checks.cjs",
+        "tools/ui-preview/underlays_grid_checks.cjs",
+        "tools/ui-preview/underlays_review_checks.cjs",
         "tools/ui-preview/zone_options_checks.cjs"
       ],
       "subtabs": [
@@ -1391,6 +1404,49 @@
       ],
       "ui_checks": [
         "tools/ui-preview/grade_split_checks.cjs"
+      ]
+    },
+    {
+      "id": "underlays",
+      "label": "CAD underlays",
+      "js_modules": [
+        "features/underlays/underlays.section.js",
+        "features/underlays/underlays.dialog.js",
+        "features/underlays/place_step.view.js",
+        "features/underlays/rows.view.js",
+        "features/underlays/point_tool.js",
+        "features/underlays/words.pure.js",
+        "features/underlays/grid.view.js",
+        "features/underlays/grid_step.view.js",
+        "features/underlays/grid.pure.js"
+      ],
+      "ruby_features": [
+        "ph_composer.underlays"
+      ],
+      "ruby_operations": [
+        "ph_composer.underlays.files.choose",
+        "ph_composer.underlays.import",
+        "ph_composer.underlays.mark",
+        "ph_composer.underlays.fit",
+        "ph_composer.underlays.place",
+        "ph_composer.underlays.rename",
+        "ph_composer.underlays.remove",
+        "ph_composer.underlays.list",
+        "ph_composer.underlays.selection",
+        "ph_composer.underlays.set_visible",
+        "ph_composer.underlays.locate",
+        "ph_composer.underlays.point_tool.start",
+        "ph_composer.underlays.point_tool.stop",
+        "ph_composer.underlays.grid.get",
+        "ph_composer.underlays.grid.update",
+        "ph_composer.underlays.grid.check",
+        "ph_composer.underlays.grid.locate",
+        "ph_composer.underlays.grid.clear_locate"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/underlays_checks.cjs",
+        "tools/ui-preview/underlays_grid_checks.cjs",
+        "tools/ui-preview/underlays_review_checks.cjs"
       ]
     },
     {

@@ -68,10 +68,11 @@ module PhComposer
       # @rbs (Sketchup::Entity entity, Array[Integer] path, owned: Array[EntityStore]) -> void
       def self.check_subtree_removal!: (Sketchup::Entity entity, Array[Integer] path, owned: Array[EntityStore]) -> void
 
-      # Every [store, root-to-entity path] pair at or below `entity`, through Group and component contents.
+      # Every [store, root-to-entity path] pair at or below `entity`. A foreign opaque mark
+      # already prevents deletion. An owner removing its own mark must check for other records inside.
       #
-      # @rbs (Sketchup::Entity entity, Array[Integer] path) -> Array[[EntityStore, Array[Integer]]]
-      def self.records_within: (Sketchup::Entity entity, Array[Integer] path) -> Array[[ EntityStore, Array[Integer] ]]
+      # @rbs (Sketchup::Entity entity, Array[Integer], Array[EntityStore]) -> Array[[EntityStore, Array[Integer]]]
+      def self.records_within: (Sketchup::Entity entity, Array[Integer], Array[EntityStore]) -> Array[[ EntityStore, Array[Integer] ]]
 
       # The registered stores whose record is on `entity`, readable or not, each as `dictionary`, `key` and
       # `claims` (whether the record makes the entity its feature's own object). By presence, so a damaged
@@ -85,6 +86,14 @@ module PhComposer
       #
       # @rbs (Sketchup::Entity entity) -> bool
       def self.stops_version_walk?: (Sketchup::Entity entity) -> bool
+
+      # Whether every walk passes `entity` by without reading inside it: it carries the record of a store built
+      # with `skips_walks: true`, readable or not, so a damaged record still skips. The store's own feature reads
+      # the entity through its record, and a resolver following an explicit path still reaches it
+      # (context/CONTRACTS.md, "Geometry records"). This check names no feature.
+      #
+      # @rbs (Sketchup::Entity entity) -> bool
+      def self.skips_walk?: (Sketchup::Entity entity) -> bool
 
       # Whether `entity` carries a Zone store counted as an outside Zone when sitting outside every Building Group.
       #
@@ -104,6 +113,9 @@ module PhComposer
       def self.stop_version_walk: (EntityStore store) -> EntityStore
 
       # @rbs (EntityStore store) -> EntityStore
+      def self.skip_walks: (EntityStore store) -> EntityStore
+
+      # @rbs (EntityStore store) -> EntityStore
       def self.report_outside_version: (EntityStore store) -> EntityStore
 
       # @rbs () -> Hash[[String, String], EntityStore]
@@ -119,6 +131,9 @@ module PhComposer
       def self.version_boundaries: () -> Hash[[ String, String ], EntityStore]
 
       # @rbs () -> Hash[[String, String], EntityStore]
+      def self.walk_skipping: () -> Hash[[ String, String ], EntityStore]
+
+      # @rbs () -> Hash[[String, String], EntityStore]
       def self.outside_version_reporters: () -> Hash[[ String, String ], EntityStore]
 
       # `claims_entity`: the record makes its entity the feature's own object (`claimed?`).
@@ -126,10 +141,11 @@ module PhComposer
       # out of a Zone's envelope (`envelope_excluded?`).
       # `stops_version_walk`: the record stops the Building Versions index walk (all claiming stores, plus Zones).
       # `reports_outside_version`: marks Zones outside Building Groups for `outside_count`.
+      # `skips_walks`: every walk passes the Group or component carrying the record by, unread (`skips_walk?`).
       #
       # @rbs (String dictionary, ?key: String, ?claims_entity: bool, ?excludes_from_envelope: bool,
-      #       ?stops_version_walk: bool, ?reports_outside_version: bool) -> void
-      def initialize: (String dictionary, ?key: String, ?claims_entity: bool, ?excludes_from_envelope: bool, ?stops_version_walk: bool, ?reports_outside_version: bool) -> void
+      #       ?stops_version_walk: bool, ?reports_outside_version: bool, ?skips_walks: bool) -> void
+      def initialize: (String dictionary, ?key: String, ?claims_entity: bool, ?excludes_from_envelope: bool, ?stops_version_walk: bool, ?reports_outside_version: bool, ?skips_walks: bool) -> void
 
       # Whether `entity` holds a record here, readable or not.
       #

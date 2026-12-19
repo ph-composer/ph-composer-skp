@@ -144,9 +144,11 @@ module PhComposer
 
       # Hidden geometry and geometry on a hidden tag are not painted; a tag shows only while it and every
       # tag folder holding it are visible. Tag visibility does not advance the session revision, so the
-      # service also invalidates on `tags_changed`.
+      # service also invalidates on `tags_changed`. Nothing inside a container every walk passes by is painted
+      # (Records::EntityStore.skips_walk?).
       def skipped?(entity)
         return true if entity.respond_to?(:hidden?) && entity.hidden?
+        return true if Records::EntityStore.skips_walk?(entity)
 
         tag = entity.respond_to?(:layer) ? entity.layer : nil
         while tag

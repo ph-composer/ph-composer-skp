@@ -6,7 +6,7 @@ ISSUE: none (local tooling work)
 
 [`cases.json`](cases.json) holds case identities, owning authorities, deferred scope and source
 dependency patterns. [`results.jsonl`](results.jsonl) is an append-only result index with
-15 historical evidence pointers and 357 observed results. Historical pointers are not reconstructed host runs. Detailed case requirements
+15 historical evidence pointers and 369 observed results. Historical pointers are not reconstructed host runs. Detailed case requirements
 and closure remain in [the owning acceptance register](../archive/phase-01-faces-and-zones/ACCEPTANCE.md). Add finer case IDs
 when a gate needs independent reruns; a partial subcase does not close its parent.
 
@@ -38,6 +38,7 @@ not make them disposable.
 
 | Summary | Purpose |
 | --- | --- |
+| [CAD underlays](evidence/cad-underlays-2026-12-19.md) | CU01 and CU03 through CU06 passed on the branch. CU02 exceeded the 10% Make Zone timing limit. See [#912](https://github.com/ph-composer/ph-composer-skp/issues/912). |
 | [In-app feedback](evidence/in-app-feedback-2026-12-07.md) | Header and native menu entry, live delivery, exact diagnostic bytes, offline recovery, and the Help & Diagnostics incident handoff (`FB01` to `FB06`) |
 | [METr export](evidence/metr-export-2026-12-05.md) | METr export S7: the three files, HBJSON beside a METr file, the replace question, a forced conversion failure, Cancel while converting and the Export tab states on the installed build (`MX01` to `MX06`, `MXT2` to `MXT4`; `MXT1` and `MXT5` pass in the summary with no ledger row), and the METr consumer import |
 | [METr piping method](evidence/metr-piping-method-2026-12-06.md) | Issue #677: the real project re-exported on PHX 1.61.9 writes `cmpW` 3, and METr shows "Hot water piping calculator (unit method)" where it showed blank; consumer check only, no ledger row |

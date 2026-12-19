@@ -214,6 +214,8 @@ module PhComposer
       # `containers` are the Groups and components from inside the Zone down to `entities`.
       def zone_faces(entities, transform, containers)
         entities.to_a.flat_map do |entity|
+          next [] if Records::EntityStore.skips_walk?(entity)
+
           if entity.is_a?(Sketchup::Face)
             next [] if Zones::Occurrences.envelope_excluded?(containers + [entity])
 

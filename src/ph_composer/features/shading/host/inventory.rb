@@ -99,6 +99,8 @@ module PhComposer
         queue = [source.entity]
         until queue.empty?
           current = queue.shift
+          next if Records::EntityStore.skips_walk?(current)
+
           check_shading_mark_copy_references!(current, catalog, source_id) if Mark::STORE.marks?(current)
           contents = OccurrencePath.contents(current)
           next unless contents

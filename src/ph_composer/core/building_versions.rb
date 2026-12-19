@@ -395,6 +395,8 @@ module PhComposer
       queue = group.entities.to_a.grep(Sketchup::Group)
       until queue.empty?
         child = queue.shift
+        next if Records::EntityStore.skips_walk?(child)
+
         if shared?(child)
           child.make_unique
           made += 1
@@ -445,6 +447,7 @@ module PhComposer
       until queue.empty?
         entity = queue.shift
         return true if version_entity?(entity)
+        next if Records::EntityStore.skips_walk?(entity)
 
         contents = OccurrencePath.contents(entity)
         queue.concat(contents.to_a) if contents
@@ -649,7 +652,7 @@ module PhComposer
       until queue.empty?
         child = queue.shift
         next unless child.is_a?(Sketchup::Group) || child.is_a?(Sketchup::ComponentInstance)
-        next if VERSION_STORE.marks?(child)
+        next if VERSION_STORE.marks?(child) || Records::EntityStore.skips_walk?(child)
         next if child.is_a?(Sketchup::ComponentInstance) && child.definition.behavior.cuts_opening?
         return true if child.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(child)
 
@@ -665,7 +668,7 @@ module PhComposer
       queue = root.entities.to_a.map { |child| [child, Records::EntityStore.stops_version_walk?(root)] }
       until queue.empty?
         child, inside_claimed = queue.shift
-        next if VERSION_STORE.marks?(child)
+        next if VERSION_STORE.marks?(child) || Records::EntityStore.skips_walk?(child)
         next if child.is_a?(Sketchup::ComponentInstance) && child.definition.behavior.cuts_opening?
 
         claimed = child.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(child)
@@ -709,7 +712,8 @@ module PhComposer
       queue = group.entities.to_a
       until queue.empty?
         child = queue.shift
-        return false if VERSION_STORE.marks?(child)
+        # A wrapper holding an underlay is entered instead, so adoption moves its Zones and leaves the drawing.
+        return false if VERSION_STORE.marks?(child) || Records::EntityStore.skips_walk?(child)
         next if child.is_a?(Sketchup::ComponentInstance) && child.definition.behavior.cuts_opening?
 
         if child.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(child)

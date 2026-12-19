@@ -1988,6 +1988,7 @@ access and never fall back to selection, display name, proximity or the active M
 | Ducting group | `ph_composer.ducting.group` | A Group at the Model root or in plain Groups, outside every Zone and Ducting group | `dcg_` id; `ventilator_id` (a core reference to `ph_composer.mechanical.ventilator`, null while unlinked). Claims its Group. A paste carries the id and the Ventilator, which reads mark `copied` (see "ERV ducting") |
 | Duct assignment | `ph_composer.ducting` | A `Sketchup::Edge` directly inside a Ducting group | `dce_` id; `duct_type_id` (a core reference to `ph_composer.ducting.duct_type`, null after a type delete with null), `direction` (`outdoor_air` or `exhaust_air`) and `quantity` (integer, at least 1). A split or copy carries the id, which reads mark `copied` |
 | Shading mark | `ph_composer.shading` | A Face, Group or ComponentInstance, inside a Zone or not | None; `{ "schema_version": 1 }` with optional `user_data` and `extension_data`. Claims nothing; excludes from the envelope (see "The shading mark") |
+| Underlay | `ph_composer.underlay` | A Group at the Model root | `und_` id. Claims its Group, does not end the Building Versions walk, and every walk passes it by unread (see "Underlays") |
 
 **Groups that hold no record.** A walk that reads only records passes by a Group or component that carries no
 `ph_composer.*` dictionary and holds none at any depth, such as an imported drawing (`Scope#record_free?`,
@@ -2001,6 +2002,20 @@ operation, opening or showing the Model, and before an export or its preflight. 
 nothing is passed by until the container watch's next pass has found every collection again. A feature writes its records through a
 `Records::EntityStore`, which reports the write. A script that writes a `ph_composer.*` dictionary straight onto
 a loose Face or Edge is not heard, and that record is first read after one of those events.
+
+**Groups every walk passes by.** A Group or component carrying the record of a store built with `skips_walks: true`
+(`Records::EntityStore.skips_walk?`), an underlay's, is never entered, whatever it holds, by any walk: the record
+walks above, `RecordFree#skip?` with or without a session, the export snapshot and the metadata check, the container
+watch (which neither observes nor enters it), the copy watches, Building Versions' index, adoption and Duplicate
+walks, the claim and removal checks (`claimed_within?`, `check_subtree_removal!`, which still report its own
+record), the identity counts in Solve and split repair, a Zone's own Faces and the Faces Create Space reads, the Colour-by
+fill, Shading's targets and preflight, and Scope's site and export walks. A grade
+surface refuses it (`grade.surface_invalid`) and passes one by inside a selected Group. A rollback check
+(`Operations::EntityScope`) fingerprints it by its own row and the count of what is directly in it unless the step
+names it as a member. `ph_composer.context.children` lists it with its records, its child count and `solid` false,
+without measuring it. A Group wrapping one is not an adoptable wrapper: adoption offers the Zones inside it and
+leaves the drawing. By presence, so a damaged record still skips. A resolver following an explicit path still
+reaches it; its owner reads it through its record.
 
 The Face values include an optional `assembly_id` reference to
 `ph_composer.assemblies.assembly`. An absent assignment and a dangling reference are distinct read
@@ -2252,6 +2267,216 @@ in the Model by `display_name`, whichever section wrote it, so a later writer of
 as shading, for one) shares a name only where it means one shading component. These reads, the menus, the Colour-by mode and the export were confirmed
 on SketchUp 2026 in Shading's integrated host run (2026-11-20). Ed opened the PHX output in WUFI-Passive and
 in METr and reported no problem; WUFI-Passive's handling of a holed Face was not observed separately.
+
+## Underlays
+
+The `ph_composer.underlays` feature owns CAD underlays (#798). This contract holds
+the mark, the grid, the pure sums, the import and placing operations, and the grid's operations and check.
+
+**The mark.** Dictionary `ph_composer.underlay`, key `record`, on a Group at the Model root, outside every
+Building Version, so no version copies it:
+
+```json
+{ "schema_version": 1, "id": "und_Ab12Cd34Ef56", "kind": "plan",
+  "file_name": "first-floor.dxf", "source_sha256": "…",
+  "fit": { "drawing_m": [[0, 0], [9.144, 0]], "model_m": [[0, 0, 3.2], [9.144, 0, 3.2]], "scale": 1.0 },
+  "tag_persistent_id": 4821 }
+```
+
+`kind` is `plan` or `upright`. `fit` is null until the drawing is placed; `drawing_m` is in the Group's own
+coordinates. The fit is the Group's transformation and the name is the Group's own. `file_name` and
+`source_sha256` are null for a Group the user marked; no folder is ever stored. `Underlays::Schema::STORE` is
+built with `claims_entity: true, stops_version_walk: false, skips_walks: true`: Make Zone and Set as Shading refuse
+the Group, it is never listed as building geometry left outside a version, and every walk passes it by ("Groups every
+walk passes by").
+
+**The grid.** Dictionary `ph_composer.underlay_grid` on the Model:
+`{ "lines": [{ "label": "A", "points_m": [[0, 0], [0, 12.2]] }], "heights": [{ "label": "First floor",
+"height_m": 3.2 }] }`. A label is used once among grid lines and once among height lines; a grid line's two points
+are at least 10 mm apart (`Underlays::Schema.grid_problems`). `Underlays::Grid::SETTINGS` is its `ModelSettings`:
+absent, it reads as no lines and no heights; stored and invalid, a stored JSON `null` included, every read refuses
+`record.unreadable`, the write's own read too, so no write replaces it unseen. A grid write is panel-scoped
+(`panel_scoped: true`): the revision advances and the Model generation does not. Neither the mark nor the grid is exported, and the
+HBJSON and its report do not name underlays.
+
+**The fit** (`Underlays::Fit.solve(kind:, drawing_m:, model_m:)`), pure, in metres, plain arrays in and out. Every fit
+is one turn, one scale and one move; its determinant is positive, so nothing is mirrored.
+
+- Plan: scale is the plan distance between the Model points over the drawing distance; the turn about the blue axis
+  is the direction of `q2 − q1` less that of `p2 − p1`; `p1` lands on `q1`, at `q1`'s height.
+- Upright: the pairs are swapped when `p2` is left of `p1`. Drawing X runs along `u`, the plan unit vector from `q1`
+  to `q2`, drawing Y runs up, and the drawing faces `u × Z` (south when `u` is east). The scale uses the drawing's
+  horizontal distance. Amber over a rise of 0.5% of the run; `underlay.points_not_level` over 5%.
+- Points under 10 mm apart in the drawing or the Model refuse `underlay.points_coincide`.
+- A measured scale within 0.1% of 1, or of a unit slip, is used exactly (`Fit.settle`). The slips are the size of
+  the unit drawn in over the unit read as: ft/in (12), in/mm (25.4), ft/mm (304.8), m/mm (1000), m/in (39.37),
+  m/ft (3.2808), cm/mm (10), and each reversed. SketchUp reads an unitless DXF as inches
+  ([CAD import](SKETCHUP_HOST_BEHAVIOR.md#cad-import)), so a drawing in feet arrives at 1/12 size and settles at 12.
+- The result carries the settled scale and slip, `turn_deg`, `normal`, `rise`, `point_2_off_m` and `matrix`, the
+  Group's transformation as sixteen numbers in `Geom::Transformation#to_a` order with its translation in metres;
+  `warnings` names `scaled`, `not_level` and `point_2_off` (over 1.6 mm). `Fit.typed_model_m` turns typed values
+  (point 1, distance, angle, or "as drawn" for a plan) into the two Model points.
+
+**The grid check** (`Underlays::GridCheck.check(kind:, matrix:, edges_m:, grid:)`), pure, reports and never moves a
+drawing. Each edge goes through the matrix. A plan is checked against every grid line; an upright drawing against
+each grid line that crosses its plane, as the upright line where it meets it (one within 5° of the plane is left
+out), and against every height line as a level line. For each line, edges within 0.5° of it with both ends within
+300 mm are grouped by offset to 1 mm and their lengths added up; the group with the most is the run found. Its
+offset is the length-weighted mean of its edges', not the rounded group. A row is `agrees` within 1.6 mm, `off`
+beyond, or `none`, with the signed `offset_m`, the run as two Model points (`run_m`) and the reference line over
+the same stretch (`line_m`). `edges_m` only needs `each`, read once, so a caller streams a drawing into it.
+`GridCheck.summary` gives a drawing's result, the worst of its rows: `off` (the row furthest off), then `none` (the
+first), then `agrees`; `no_lines` when no row applies. `GridCheck.lines?` says whether any line applies to a kind
+before anything is read.
+
+**Choosing a file** (`ph_composer.underlays.files.choose`, a setup command with an `open_file` approval). The
+user picks one `.dxf` or `.dwg` (any case) in the native picker, or an agent with the `setup` grant passes an
+approved location; `ph_composer.locations.approve_file`'s picker offers library files and CAD drawings. It reads the name, size and SHA-256 and keeps them, with the path, for this session under a
+`file_id` (`Underlays::Files`). A result, the Model, a step descriptor and the log carry the name and checksum,
+never the folder. Other extensions refuse `underlay.file_unsupported`.
+
+**Import** (`ph_composer.underlays.import`, "Import Underlay"). Planning checks the file's SHA-256 against the one
+read at choosing (`underlay.file_changed`). The step then runs inside the action's operation (Route A,
+[CAD import](SKETCHUP_HOST_BEHAVIOR.md#cad-import)), so a failure there aborts everything and the outcome is
+`failed` with the code as `detail.cause`. These causes are not declared refusals, and their messages make no claim
+about the rollback: the outcome's effect, `rolled_back` or `unknown`, does.
+
+1. Copy the bytes into a new `Dir.mktmpdir` folder as `underlay.dxf` or `underlay.dwg` and check the copy's
+   SHA-256 again. The definition's read-only `path` names that copy, and the importer's side files land beside
+   it; the folder is removed after the import.
+2. `DefinitionList#import` with `preserve_origin: true` and `merge_coplanar_faces`, `orient_faces`,
+   `import_materials` and `show_summary` false. An `IOError`, `ArgumentError` or anything but a definition refuses
+   `underlay.import_failed` with a fixed message.
+3. Add an empty Group at the root and write the mark before it holds anything, so the container watch passes it
+   by, then place one instance of the definition in it, not exploded, on Untagged rather than the active tag.
+4. In each definition the import made, at every depth: erase everything but Edges, Groups and components, and put
+   everything on Untagged. A definition already in the Model before the import is never changed, inside or out.
+5. Remove the tags the import added, and no others and never the active tag; a tag the user already had keeps its
+   name and what is on it. A definition already in the Model that the drawing uses and that holds more than Edges,
+   Groups and components fails `underlay.holds_other`; no Edge left fails `underlay.empty`.
+6. Put the Group on a new tag named after the underlay (`name (2)` and on when the name is taken) in the
+   **CAD Underlays** tag folder, and lock it. The record has `kind` `plan` and `fit` null.
+
+**Mark** (`ph_composer.underlays.mark`, "Mark as Underlay"). A root Group (`entity_path` of one id) that holds only
+Edges, Groups and components at any depth, at least one Edge, and no `ph_composer.*` dictionary anywhere in it, is
+named, tagged, locked and marked where it stands, with null `file_name`, `source_sha256` and `fit`. Its contents
+are not changed. The step descriptor carries the name, and Place's the stored fit, so a preview of other values
+does not match.
+`ph_composer.underlays.selection` lists the selected root Groups and components with what mark would do; it reads
+no marked Group's contents.
+
+**Fit and place.** `ph_composer.underlays.fit` (a query) and `.place` ("Place Underlay") take `kind`,
+`drawing_m` and either `model_m` or `typed` (`point_1_m`, `distance_m`, optional `angle_deg`, through
+`Fit.typed_model_m`); giving both or neither refuses `validation.failed`. A client gives numbers and Ruby does the
+sums. Place sets the Group's transformation to the fit's matrix with the translation in inches and writes `kind`
+and `fit` (the points in the order used and the scale used). Place again sends the stored `drawing_m`.
+
+**The underlay's own tag** (`Drawing.own_tag`) is the tag whose persistent id the mark names, and only while the
+Group is still on it and it is not Untagged. A stale id or a Group the user moved to another tag owns none: rename
+renames the Group alone, `.set_visible` refuses `target.not_found`, and remove keeps every tag.
+
+**Rename and remove.** `.rename` renames the Group and its own tag together, the tag taking `name (2)` and on
+rather than another tag's name. `.remove` refuses `target.foreign_records` when another store's record is anywhere inside
+the Group (`Records::EntityStore.check_subtree_removal!` with the underlay store owned), at planning and again at
+apply; it unlocks and erases the Group, then removes its own tag only when that is not the active tag and nothing
+else is on it: from the root at any depth, inside other underlays, and in every definition, placed or not
+(`TagUse.exclusive?`).
+
+Every write refuses `underlay.group_open` while a Group or component is open for editing, re-reads its underlay by
+record id and refuses `target.changed` when the record differs from planning. Each is one Undo step and declares
+two rollback scopes. The Model root with no member fingerprints a drawing by its name, transformation, mark and
+count rather than Edge by Edge. `Underlays::MutationScope` covers what that does not read: the definitions by id,
+name and direct count, so an unused one is seen; the tags by id, name, visibility and folder; the tag folders; the
+active tag; each root entity's tag, lock and visibility; and, by persistent id, the existing Group the step
+changes.
+
+**Reads and view commands.** `.list` returns each marked root Group's id, name, kind, file name, fit, placement
+(height, for an upright drawing its line in plan and normal, and `point_2_off_m`, how far point 2 landed from its
+target when over 1.6 mm, else null), tag and whether it is shown, without reading
+any drawing's contents; an unreadable mark is a row with `readable` false. `.edges.list` returns one drawing's
+Edges in its own coordinates, metres, optionally only those with an end inside `box_m`, in bounded pages
+(`Pages.bounded`, `limit` up to 500). Rows are ordered by occurrence key, the persistent ids from the drawing's
+Group down to the Edge; only the page's Edges are converted when there is no box, and a cursor is refused after
+the filter or the revision changes. The view commands `.set_visible` (the underlay's own tag) and `.locate` (frame it, and select it
+when nothing is open) never read inside the drawing.
+
+**The point tool** (`features/underlays/point_tool.rb`, a viewport tool; [EXTENSIBILITY.md](EXTENSIBILITY.md),
+"Viewport tools"). `.point_tool.start` takes `purpose` (`drawing` with the underlay's `id`, or `model`) and gives the
+viewport to the tool for a new run; `.point_tool.stop` ends it, and with `run` ends only that run, so a late stop
+never ends a run another client started since. Both are view commands: the tool writes nothing and
+calls no action. Start refuses `underlay.group_open` while a Group is open and `target.not_found` for an underlay
+that is gone. A drawing run takes only ends of lines whose picked path starts at that underlay's Group: of every
+path `Pick.edge_paths` finds with `Pick::LINE_APERTURE` on that Group, the end nearest the pointer by
+`view.screen_coords`, and only within `SNAP_PX` (10 logical pixels) of it, so a click on the middle of a long line
+takes nothing. The host's order of picked paths is not nearness ([measured host behavior](SKETCHUP_HOST_BEHAVIOR.md)
+has the origin case). The point is [x, y] in the Group's own
+coordinates in metres: every container below the Group, not the Group's own transformation, so the numbers equal
+`.edges.list`'s and Place again reads the same points however the drawing is placed. A click first checks the
+underlay is still at the root, and ends the run when it is not. A model run takes the inference point as
+[x, y, height]. Escape takes point 1 back while it is the only point, then ends the tool; the tool ends by itself at
+point 2. Any other cancel, a suspension and a callback that raised drop point 1 and leave the tool picking; point 2
+is refused, with point 1, when the session revision or the open edit context moved after point 1.
+`.point_tool.state` and the `point_tool` snapshot section (dependencies `:always`) give `active`, `run`,
+`purpose`, `id` and `points_m`, each coordinate list a copy. `run` counts the runs in the session, so a client takes
+only the points of the run its own start answered.
+
+**The panel.** The CAD Underlays dialog (`html/features/underlays/`) opens from an icon the feature contributes to the
+Zones page header through the pane's `actions` region, and from the `ph_composer.underlays.open` menu item
+(**Extensions > PH-Composer > CAD Underlays…**), whose handler calls `open_in_panel` with `{ "open" => "underlays" }`.
+It calls only the operations above. Its Place step sends `fit` on each complete change and `place` with exactly one of
+`model_m` or `typed`; a plan matched in the Model takes the typed height in place of the picked points' heights.
+Only **Cancel import**, on the drawing the step was opened for straight after importing it, sends `remove`; every
+other way out of the step leaves the drawing as it is, so an abandoned one lists as not placed. Every write names the
+revision of what it acts on: `place` and that `remove` the revision the step last read its drawing at, a row's
+`rename` and `remove` the list's, and `mark` the revision `selection` was read at, so a change made meanwhile refuses
+the write as `revision.stale`. A list read after a change that shows the drawing placed by another caller restarts
+the step from that placement and turns Cancel import into a Cancel that removes nothing. A new pick drops the fit of
+the points it would replace and holds Place until it ends; stopped or refused, the earlier points are fitted again.
+The panel's stop names its run and the run stays the panel's until the host answers; a dispose stops a run the
+panel still owns.
+
+**The grid's operations.** `ph_composer.underlays.grid.get` reads the grid. `.grid.update` ("Change Grid") takes
+the whole `grid` and `expected_grid`, trims each label, and writes it in one step and one Undo entry through
+`Grid::SETTINGS.propose`: a grid other than `expected_grid` refuses `target.changed`, an invalid one
+`validation.failed`, and an unchanged one writes nothing. It leaves geometry caches keyed by the Model generation
+in place.
+
+`.grid.check` (`Underlays::GridRun`), a query, takes optional `ids` and reads the grid once. Without `ids` it lists
+every underlay at the root whose mark reads, refusing `target.ambiguous` when two Groups carry one id; with them,
+each named one (`target.not_found`, `target.ambiguous`). It
+decides before reading any drawing: one not placed is an entry with `result` `not_placed` and no lines, and one
+with no applicable line (`GridCheck.lines?`) is `no_lines`, both unread; a mark that cannot be read is not listed.
+A placed drawing is read where its Group stands, by its transformation, and its Edges are streamed once through
+`Drawing.each_edge_m` into `GridCheck.check`, with nothing collected or sorted. Each entry gives `id`, `name`,
+`kind`, the stored `fit` it was checked at, `drawing_state`, `result`, `worst` (`kind`, `label`, `offset_m`) and
+`lines`; the answer repeats the `grid` used. A client compares those with a later `list` and `grid.get` to tell
+whether a result still holds.
+
+`drawing_state` (`GridRun.drawing_state`), also on each `list` row, is an opaque digest of the Group's actual
+transformation and a per-session count of commits, Undos and Redos made outside PH-Composer's own operations
+(`GridRun::OUTSIDE_EDITS`, counted unless `session.operating?`). It reads no drawing's contents, so an edit inside
+a drawing is caught only as an outside change, and any outside change puts every check out of date. A rename, Show
+or Hide and PH-Composer's own writes leave it. A host that delivers its commit callback after the operation
+returns counts PH-Composer's own write as outside, which only makes a check read out of date sooner.
+Checking 100,000 Edges against eight lines took [under 0.8 s in SketchUp](SKETCHUP_HOST_BEHAVIOR.md#cad-import).
+
+`.grid.locate`, a view command, takes a row's `line_m` and optional `run_m` and draws the line solid and the run
+dashed with a `Zones::Faces::LocateHighlight` under its own overlay id (`Underlays::GridLocate`; the feature requires
+`ph_composer.zones` for it), framing both. It selects nothing and changes nothing. `.grid.clear_locate`, a selection
+change, a committed change, an Undo, a Redo, another Model shown and the next Locate clear it, and it goes with the
+session.
+
+The dialog's **Grid** tab, beside **Drawings** under the shared subtabs, lists the grid, adds, edits and removes one
+line at a time through `grid.update` against the grid and revision it read (picked grid lines through the point
+tool's `model` purpose, keeping [x, y]), and sends `grid.check` with no `ids`. Each drawing's row shows its worst
+result, or Check again once its kind, its fit, its `drawing_state` or the grid differs from those the check
+repeated; Locate is then disabled and refuses to send. Picked points carry the revision they were picked at: Save
+sends that revision while any picked value stands, and a later revision asks for a fresh pick. A picked value
+cancels a draft typed in its field. A refused point-tool stop keeps the step picking. A grid read that refuses drops
+the grid and the last check and offers Read again; a refused check drops the last check. Only the tab shown is
+painted. Closing the dialog and a dispose send `grid.clear_locate` after a Locate. Closing the whole panel runs no
+underlay cleanup: a Locate stays until the next selection or Model change, and a running pick until Escape or
+another tool.
 
 ## Managed Zone field options
 

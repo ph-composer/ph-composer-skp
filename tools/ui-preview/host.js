@@ -50,6 +50,8 @@
     this.windows = JSON.parse(JSON.stringify(settings.windows || {}));
     this.session = "preview-session";
     this.revision = 1;
+    // CAD underlays answer from their own stand-in (underlays_host.js), when the page loads it.
+    this.underlays = global.PhComposerPreviewUnderlays ? global.PhComposerPreviewUnderlays.create(this) : null;
     this.sequence = 0;
     this.parts = (settings.parts || []).map(function (part) { return JSON.parse(JSON.stringify(part)); });
     this.zones = JSON.parse(JSON.stringify(settings.zones || []));
@@ -198,7 +200,7 @@
     this.publish("panel.snapshot", {
       product: "PH-Composer", version: "preview", session: this.session, revision: this.revision,
       file_name: "preview.skp", edit_path: [], preferences: JSON.parse(JSON.stringify(this.preferences)),
-      sections: {
+      sections: Object.assign({
         ["ph_composer.library.provider_catalogs"]: { status: "completed", value: this.libraryMetadata() },
         ["ph_composer.library.provider_setup"]: { status: "completed", value: { state: this.librarySetupState } },
         ["ph_composer.locations.approved"]: { status: "completed",
@@ -321,7 +323,7 @@
         [ATTACHED]: { status: "completed", code: "ok", revision: this.revision,
           value: { records: JSON.parse(JSON.stringify(this.attachedZones)), next_cursor: null,
             total: this.attachedZones.length } }
-      }
+      }, this.underlays ? this.underlays.sections() : {})
     });
   };
 
@@ -389,6 +391,7 @@
 
   Host.prototype.receive = function (message) {
     this.sent.push(message);
+    if (this.underlays && this.underlays.receive(message)) return;
     if (message.type === "panel.ready") this.snapshot();
     if (message.type === "feedback.context") this.feedbackContext(message.payload);
     if (message.type === "feedback.submit") this.feedbackSubmit(message.payload);

@@ -359,12 +359,15 @@ module Sketchup
       self
     end
 
+    # Tags and tag folders are in the same graph as the entities using them; one Undo removed a tag and tag folder
+    # made in the operation (context/SKETCHUP_HOST_BEHAVIOR.md, "CAD import").
     def transaction_snapshot
-      Marshal.dump([@dictionaries, @entities, @definitions, @materials])
+      Marshal.dump([@dictionaries, @entities, @definitions, @materials, @layers.state])
     end
 
     def restore_transaction_snapshot(snapshot)
-      @dictionaries, @entities, @definitions, @materials = Marshal.load(snapshot)
+      @dictionaries, @entities, @definitions, @materials, layers = Marshal.load(snapshot)
+      @layers.restore(layers)
     end
     private :transaction_snapshot, :restore_transaction_snapshot
   end

@@ -127,6 +127,9 @@ Face types and boundary conditions follow Honeybee. A Zone owns its Face assignm
 | Shading mark | The record that says a Face, Group or ComponentInstance is shading. It carries no values and no id |
 | Shading Face | A Face that carries the shading mark, or sits at any depth inside a marked Group or ComponentInstance with no Zone or claimed entity between. It leaves its Zone's envelope and is meant to export as one orphaned honeybee `Shade` per occurrence |
 | Shading component | The Shading Faces that export under one name, derived from the nearest named container. One component in WUFI-Passive and METr |
+| Underlay | A DXF or DWG drawing, Edges only, placed as a locked, tagged Group at the Model root and marked so that no scan or export reads inside it. Plan or upright (an elevation or section). Never exported |
+| Grid line | One of the project's own reference lines in plan, a label and two points, kept in the Model. An upright underlay meets it as an upright line |
+| Height line | One of the project's own level reference lines, a label and a height, kept in the Model |
 | Thermal bridge group | Ambient, Perimeter or Basement floor, METr's words for its three groups. Stored as honeybee-ph's `15-Ambient`, `16-Perimeter` and `17-FS/BC`; shown in METr's words |
 
 ## Windows
