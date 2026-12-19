@@ -23,8 +23,8 @@ module PhComposer
       # tolerance.
       MINIMUM_AREA_M2 = 0.01
       MINIMUM_WIDTH_M = 0.01
-      # Laid-over outlines coincide only within roundoff, as clipped ones do. A wider strip is a real
-      # one: it is reported as a sliver, never closed up by moving a corner.
+      # Overlay uses roundoff only. Applying the point tolerance to corners would change
+      # cut geometry and could erase a local projection into the other Face.
       ROUNDOFF_M = FaceGeometry::COLLINEAR_TOLERANCE_M
 
       # `regions_m` holds each separate shared region as its loops, the outer loop first. `partition`
@@ -64,11 +64,9 @@ module PhComposer
           return Result.new(:kind => :full, :regions_m => [left.loops_m], :area_m2 => left.area_m2)
         end
 
-        shared = shared_region(left, right)
-        # Two coplanar Faces pointing the same way are overlapping Zones whatever the size of the
-        # region they share. Judging the size first would report a real modelling error as an ordinary
-        # skip, and "skipped" implies the solver would otherwise have paired them. A result with no
-        # area is left alone: there the solver never learned whether they overlap.
+        shared = shared_region(left, right, point_tolerance_m)
+        # Beyond point tolerance, a same-normal overlap is a modelling error even when
+        # too small to cut. Without an area the overlay could not establish an overlap.
         if aligned == :same && shared.area_m2
           return Result.new(:kind => :same_normal, :area_m2 => shared.area_m2)
         end
@@ -86,13 +84,23 @@ module PhComposer
       # The two outlines clipped against each other in their shared plane, with what each Face would
       # be left holding. The clip needs two convex polygons to run at all; every other shape is laid
       # over instead.
-      def shared_region(left, right)
+      def shared_region(left, right, point_tolerance_m)
         basis = plane_basis(left.normal, left.outer_loop.first)
         subject, clip = [left, right].map { |face| face.loops_m.map { |loop| project(loop, basis) } }
-        return laid_over(subject, clip, basis) unless convex_shape?(subject) && convex_shape?(clip)
+        result = if convex_shape?(subject) && convex_shape?(clip)
+                   clipped(subject.first, clip.first, basis)
+                 else
+                   laid_over(subject, clip, basis)
+                 end
+        return result unless [:sliver, :unsupported].include?(result.kind)
 
-        subject = subject.first
-        clip = clip.first
+        # Allow for capture and projection at the magnitude of the original coordinates.
+        scale = [left, right].flat_map(&:loops_m).flatten.map(&:abs).max
+        limit = point_tolerance_m + (4 * Float::EPSILON * scale)
+        ContactDepth.shallow?(subject, clip, limit) ? none : result
+      end
+
+      def clipped(subject, clip, basis)
         # Sutherland-Hodgman reads "inside" from one winding. Projecting a Face onto its own plane
         # can yield either, depending on which way the plane's frame happens to fall, so the clip
         # polygon is turned counter-clockwise before it is used as a set of half-planes.
@@ -490,9 +498,9 @@ module PhComposer
         Result.new(:kind => :unsupported, :area_m2 => area, :reason => reason)
       end
 
-      private_class_method :shared_region, :laid_over, :part_too_small?, :outlines_to_draw, :outline_partition,
-                           :without, :convex_partition, :convex_shape?, :cut, :remainder_too_small?, :connected,
-                           :adjacent?, :too_small?,
+      private_class_method :shared_region, :clipped, :laid_over, :part_too_small?, :outlines_to_draw,
+                           :outline_partition, :without, :convex_partition, :convex_shape?, :cut,
+                           :remainder_too_small?, :connected, :adjacent?, :too_small?,
                            :counter_clockwise, :clip_against_edge, :inside?, :intersection, :cross,
                            :polygon_area, :minimum_width, :distance_to_segment, :distance,
                            :same_point?, :dedupe, :plane_basis, :project, :unproject, :coplanar?,

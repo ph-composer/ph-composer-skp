@@ -72,6 +72,60 @@ class ZoneOverlapTest < PhComposerTestCase
     assert_equal :sliver, result.kind
   end
 
+  def test_the_point_tolerance_is_inclusive_even_with_staggered_corners_and_a_world_offset
+    tolerance = TOLERANCES.fetch(:point_tolerance_m)
+    [-10_000.0, 0.0, 4.0, 123_456.0].each do |x|
+      left = box(x - 4, 0, x, 3)
+      assert_contact false, left, box(x - 0.00002, 0.00002, x + 4, 3)
+      assert_contact false, left, box(x - tolerance, 0.00002, x + 4, 3)
+      assert_contact true, left, box(x - tolerance - 1.0e-9, 0.00002, x + 4, 3)
+    end
+  end
+
+  def test_a_local_peak_counts_even_when_the_rest_of_the_strip_is_shallow
+    left = box(0, 0, 10, 10)
+    assert_contact true, left, [[9.99996, 0], [20, 0], [20, 10], [10, 10]]
+    assert_contact true, left, [[9.99999, 0], [20, 0], [20, 10], [9.99999, 10],
+                                [9.99999, 5.01], [9.99, 5.01], [9.99, 5], [9.99999, 5]]
+  end
+
+  def test_an_angled_tip_is_measured_to_the_edge_it_crosses
+    left = box(-4, -4, 0, 4)
+    assert_contact false, left, [[-0.00002, 0], [2, -3], [2, 3]]
+    assert_contact true, left, [[-0.000033, 0], [2, -3], [2, 3]]
+  end
+
+  def test_depth_at_a_reentrant_corner_is_the_distance_to_the_corner
+    assert_contact false, L_SHAPE, box(2.99999, 3.99999, 8, 8)
+    assert_contact true, L_SHAPE, box(2.99998, 3.99998, 8, 8)
+    assert_contact false, box(0, 0, 10, 10), box(3.99999, 2.99999, 6.00001, 7.00001), :hole => COURTYARD
+    assert_contact true, box(0, 0, 10, 10), box(3.99997, 3, 6, 7), :hole => COURTYARD
+  end
+
+  def test_one_deeper_region_keeps_the_finding_for_the_pair
+    assert_contact false, U_SHAPE, box(0, 7.99999, 10, 11)
+    assert_contact true, U_SHAPE, [[0, 7.99999], [10, 7.99997], [10, 11], [0, 11]]
+  end
+
+  def test_the_cutoff_follows_a_rotated_edge
+    rotate = ->(loop) { loop.map { |x, y| [1_000 + (0.6 * x) - (0.8 * y), (0.8 * x) + (0.6 * y)] } }
+    left = rotate.call(box(-4, 0, 0, 3))
+    assert_contact false, left, rotate.call(box(-TOLERANCES.fetch(:point_tolerance_m), 0, 4, 3))
+    assert_contact true, left, rotate.call(box(-0.00002541, 0, 4, 3))
+  end
+
+  def test_a_touch_at_overlay_roundoff_is_quiet_even_when_the_overlay_cannot_join_the_loops
+    beside = [[2.9999999991, 3.9999999991], [7.9999999992, 3.9999999993],
+              [8.0000000001, 7.9999999998], [2.9999999991, 8.0]]
+    assert_nil PhComposer::Zones::PolygonOverlay.call([L_SHAPE], [beside], OVERLAP::ROUNDOFF_M)
+    assert_contact false, L_SHAPE, beside
+  end
+
+  # Every edge is near the other outline, but the middle of the common area is metres deep.
+  def test_the_interior_counts_even_when_both_boundaries_are_close
+    assert_contact true, box(0, 0, 4, 3), [[0, 0], [2, 0.00001], [4, 0], [4, 3], [0, 3]]
+  end
+
   def test_coplanar_overlapping_faces_pointing_the_same_way_are_overlapping_zones
     result = between(wall(0, 4, 0, 3), wall(2, 6, 0, 3))
 
@@ -344,6 +398,15 @@ class ZoneOverlapTest < PhComposerTestCase
   end
 
   private
+
+  def assert_contact(deep, left, right, hole: nil)
+    { :down => :sliver, :up => :same_normal }.each do |facing, finding|
+      faces = [flat(left, :hole => hole), flat(right, :facing => facing)]
+      faces.permutation.each do |first, second|
+        assert_equal(deep ? finding : :none, between(first, second).kind, [left, right, facing].inspect)
+      end
+    end
+  end
 
   def between(left, right)
     OVERLAP.between(left, right, **TOLERANCES)

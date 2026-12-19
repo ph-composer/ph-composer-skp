@@ -251,9 +251,9 @@ module PhComposer
         Math.hypot(to[0] - from[0], to[1] - from[1])
       end
 
-      private_class_method :apart, :boxes_meet?, :directed_edges, :meeting_points, :crossing, :stretches,
+      private_class_method :apart, :boxes_meet?, :meeting_points, :stretches,
                            :sort_stretches, :apart_by_side, :reversed, :join, :trace, :clockwise, :simple_loops,
-                           :nest, :conserves_area?, :inside?, :nearest_on, :turn, :signed_area,
+                           :nest, :conserves_area?, :inside?, :turn, :signed_area,
                            :midpoint, :distance
     end
   end
