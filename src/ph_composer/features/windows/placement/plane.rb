@@ -40,8 +40,27 @@ module PhComposer
 
         # Orthogonal projection, measured from the captured outer loop's first vertex. Distance is checked separately.
         def project(point_m)
-          relative = subtract(vector(point_m), origin_m)
-          vector([Vector3.dot(relative, x_axis), Vector3.dot(relative, y_axis), 0]).take(2).freeze
+          unless point_m.is_a?(Array) && point_m.length == 3
+            invalid!("Plane vectors and points must contain three finite coordinates.")
+          end
+          px = point_m[0]
+          py = point_m[1]
+          pz = point_m[2]
+          unless numeric?(px) && numeric?(py) && numeric?(pz)
+            invalid!("Plane vectors and points must contain three finite coordinates.")
+          end
+          dx = px.to_f - @origin_m[0]
+          dy = py.to_f - @origin_m[1]
+          dz = pz.to_f - @origin_m[2]
+          unless dx.finite? && dy.finite? && dz.finite?
+            invalid!("Plane vectors and points must contain three finite coordinates.")
+          end
+          x = dx * @x_axis[0] + dy * @x_axis[1] + dz * @x_axis[2]
+          y = dx * @y_axis[0] + dy * @y_axis[1] + dz * @y_axis[2]
+          unless x.finite? && y.finite?
+            invalid!("Plane vectors and points must contain three finite coordinates.")
+          end
+          [x, y].freeze
         end
 
         # The world point (metres) at in-plane coordinates measured from the origin, as `project` returns them.
@@ -50,7 +69,22 @@ module PhComposer
         end
 
         def signed_distance_m(point_m)
-          distance = Vector3.dot(subtract(vector(point_m), origin_m), normal)
+          unless point_m.is_a?(Array) && point_m.length == 3
+            invalid!("Plane vectors and points must contain three finite coordinates.")
+          end
+          px = point_m[0]
+          py = point_m[1]
+          pz = point_m[2]
+          unless numeric?(px) && numeric?(py) && numeric?(pz)
+            invalid!("Plane vectors and points must contain three finite coordinates.")
+          end
+          dx = px.to_f - @origin_m[0]
+          dy = py.to_f - @origin_m[1]
+          dz = pz.to_f - @origin_m[2]
+          unless dx.finite? && dy.finite? && dz.finite?
+            invalid!("Plane vectors and points must contain three finite coordinates.")
+          end
+          distance = dx * @normal[0] + dy * @normal[1] + dz * @normal[2]
           invalid!("The point has no finite plane distance.") unless distance.finite?
           distance
         end

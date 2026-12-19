@@ -97,6 +97,20 @@ class WindowPlacementOutlineIndexTest < PhComposerTestCase
     assert_equal [huge, plane.rectangle(0.0, 0.0, 1.0, 1.0)], index.near(huge)
   end
 
+  def test_negative_large_coordinates_preserve_insertion_order_and_empty_queries
+    plane = plane([0.0, -1.0, 0.0], [0.0, 0.0, 0.0])
+    a = plane.rectangle(-1000.5, -20.5, -998.0, -18.0)
+    b = plane.rectangle(-999.0, -19.5, -996.5, -17.0)
+    c = plane.rectangle(-998.5, -19.0, -996.0, -16.5)
+    far = plane.rectangle(1000.0, 50.0, 1001.0, 51.0)
+    index = P::OutlineIndex.new(:first => a, :second => b, :third => c, :far => far)
+
+    assert_equal [a, b, c], index.near(b)
+    assert_equal [a, c], index.near(b, :except => :second)
+    assert_equal %i[first third], index.keys_near(b, :except => :second)
+    assert_empty index.near(plane.rectangle(500.0, 500.0, 501.0, 501.0))
+  end
+
   def test_an_outline_without_finite_points_refuses
     error = assert_raises(PhComposer::CodedError) do
       P::OutlineIndex.new(:bad => [[0.0, Float::NAN, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0]])
