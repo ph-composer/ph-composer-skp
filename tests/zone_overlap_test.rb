@@ -74,12 +74,43 @@ class ZoneOverlapTest < PhComposerTestCase
 
   def test_the_point_tolerance_is_inclusive_even_with_staggered_corners_and_a_world_offset
     tolerance = TOLERANCES.fetch(:point_tolerance_m)
-    [-10_000.0, 0.0, 4.0, 123_456.0].each do |x|
+    [-10_000.0, 0.0, 4.0, 123_456.0, 2_000_000.0].each do |x|
       left = box(x - 4, 0, x, 3)
       assert_contact false, left, box(x - 0.00002, 0.00002, x + 4, 3)
       assert_contact false, left, box(x - tolerance, 0.00002, x + 4, 3)
       assert_contact true, left, box(x - tolerance - 1.0e-9, 0.00002, x + 4, 3)
     end
+  end
+
+  def test_a_large_translation_along_the_edge_does_not_change_the_measured_depth
+    y = 2_000_000.0
+    assert_contact true, box(-4, y, 0, y + 3), box(-0.000025401, y, 4, y + 3)
+  end
+
+  def test_nearly_parallel_faces_use_the_same_depth_plane_in_either_order
+    level = capture(box(-4, 0, 0, 3).map { |x, y| [x, y, 0] }, [0, 0, 1])
+    slope = 0.000003
+    normal = PhComposer::Vector3.normalize([slope, 0, 1])
+    points = box(-0.0000254, 0, 4, 3).map { |x, y| [x, y, 0.00001 - (slope * x)] }
+    [capture(points, normal), capture(points.reverse, normal.map(&:-@))].each do |tilted|
+      assert_equal between(level, tilted).kind, between(tilted, level).kind
+    end
+  end
+
+  def test_straight_subdivisions_do_not_add_depth_checks
+    subdivided = L_SHAPE.dup.insert(3, *(1..96).map { |i| [8 - (i / 20.0), 4] })
+    neighbour = flat(box(3, 3.99999, 8, 8))
+    depth = PhComposer::Zones::ContactDepth
+    original = depth.method(:shallow?)
+    sizes = []
+    measure = lambda do |left, right, limit, &roundoff|
+      sizes << [left.first.size, right.first.size]
+      original.call(left, right, limit, &roundoff)
+    end
+    depth.stub(:shallow?, measure) do
+      assert_equal :none, between(flat(subdivided), neighbour).kind
+    end
+    assert_equal [[6, 4]], sizes
   end
 
   def test_a_local_peak_counts_even_when_the_rest_of_the_strip_is_shallow
@@ -119,6 +150,17 @@ class ZoneOverlapTest < PhComposerTestCase
               [8.0000000001, 7.9999999998], [2.9999999991, 8.0]]
     assert_nil PhComposer::Zones::PolygonOverlay.call([L_SHAPE], [beside], OVERLAP::ROUNDOFF_M)
     assert_contact false, L_SHAPE, beside
+  end
+
+  def test_an_indeterminate_overlay_with_a_deep_tip_still_refuses
+    beside = [[2.9999999991, 3.9999999991], [7.9999999992, 3.9999999993],
+              [8.0000000001, 7.9999999998], [2.999967, 8.0]]
+    assert_nil PhComposer::Zones::PolygonOverlay.call([L_SHAPE], [beside], OVERLAP::ROUNDOFF_M)
+    [:up, :down].each do |facing|
+      [flat(L_SHAPE), flat(beside, :facing => facing)].permutation.each do |a, b|
+        assert_equal :unsupported, between(a, b).kind
+      end
+    end
   end
 
   # Every edge is near the other outline, but the middle of the common area is metres deep.

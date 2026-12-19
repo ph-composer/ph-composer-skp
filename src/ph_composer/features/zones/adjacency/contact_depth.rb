@@ -8,16 +8,19 @@ module PhComposer
     module ContactDepth
       module_function
 
-      def shallow?(left, right, depth_m)
+      # The block gives the capture uncertainty in metres along a unit direction in the plane.
+      def shallow?(left, right, depth_m, &roundoff)
         a, b = [left, right].map { |shape| PolygonOverlay.directed_edges(shape) }
-        !penetrates?(a, b, depth_m) && !penetrates?(b, a, depth_m)
+        extent = (a + b).flatten(2).map(&:abs).max
+        radius = depth_m + (4 * Float::EPSILON * extent)
+        !penetrates?(a, b, radius, &roundoff) && !penetrates?(b, a, radius, &roundoff)
       end
 
       # The boundary at a fixed distance inside a Face consists of parallel segments
       # and arcs about corners. Keep the complete segments and circles. Extra cuts only
       # subdivide a cell, and the distance test below decides which side is deep.
-      def penetrates?(face, other, radius)
-        offsets = face.filter_map { |edge| inward(edge, radius) }
+      def penetrates?(face, other, radius, &roundoff)
+        offsets = face.filter_map { |edge| inward(edge, radius, &roundoff) }
         centres = face.map(&:first)
         cuts = divisions(face + other + offsets, centres, radius)
         cuts.each_cons(2).any? do |west, east|
@@ -28,17 +31,20 @@ module PhComposer
           next false if shared.empty?
 
           heights = crossings_y(offsets, x) + centres.flat_map { |cx, cy| chord(cy, x - cx, radius) }
-          shared.any? { |low, high| deep_span?(face, radius, x, low, high, heights) }
+          shared.any? { |low, high| deep_span?(face, radius, x, low, high, heights, &roundoff) }
         end
       end
 
-      def deep_span?(face, radius, x, low, high, heights)
+      def deep_span?(face, radius, x, low, high, heights, &roundoff)
         inside = heights.select { |y| low < y && y < high }
         [low, *inside.sort, high].each_cons(2).any? do |bottom, top|
           point = [x, (bottom + top) / 2.0]
           face.all? do |from, to|
             near = PolygonOverlay.nearest_on(point, from, to)
-            Math.hypot(point[0] - near[0], point[1] - near[1]) > radius
+            dx = point[0] - near[0]
+            dy = point[1] - near[1]
+            distance = Math.hypot(dx, dy)
+            distance > radius && distance > radius + roundoff.call(dx / distance, dy / distance)
           end
         end
       end
@@ -50,7 +56,8 @@ module PhComposer
         length = Math.hypot(dx, dy)
         return if length.zero?
 
-        [from, to].map { |x, y| [x - (radius * dy / length), y + (radius * dx / length)] }
+        offset = radius + yield(-dy / length, dx / length)
+        [from, to].map { |x, y| [x - (offset * dy / length), y + (offset * dx / length)] }
       end
 
       # Cut at every start, end and crossing. Between consecutive x values the curves

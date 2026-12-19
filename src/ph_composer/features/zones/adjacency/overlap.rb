@@ -48,7 +48,8 @@ module PhComposer
 
       module_function
 
-      def between(left, right, plane_tolerance_m:, angle_tolerance_degrees:, point_tolerance_m:)
+      def between(left, right, plane_tolerance_m:, angle_tolerance_degrees:, point_tolerance_m:,
+                  ignore_shallow: true)
         return none unless coplanar?(left, right, plane_tolerance_m)
 
         aligned = alignment(left.normal, right.normal, angle_tolerance_degrees)
@@ -64,7 +65,11 @@ module PhComposer
           return Result.new(:kind => :full, :regions_m => [left.loops_m], :area_m2 => left.area_m2)
         end
 
-        shared = shared_region(left, right, point_tolerance_m)
+        shared = shared_region(left, right)
+        if ignore_shallow && [:sliver, :unsupported].include?(shared.kind)
+          return none if shallow_contact?(left, right, point_tolerance_m)
+        end
+
         # Beyond point tolerance, a same-normal overlap is a modelling error even when
         # too small to cut. Without an area the overlay could not establish an overlap.
         if aligned == :same && shared.area_m2
@@ -84,20 +89,36 @@ module PhComposer
       # The two outlines clipped against each other in their shared plane, with what each Face would
       # be left holding. The clip needs two convex polygons to run at all; every other shape is laid
       # over instead.
-      def shared_region(left, right, point_tolerance_m)
+      def shared_region(left, right)
         basis = plane_basis(left.normal, left.outer_loop.first)
         subject, clip = [left, right].map { |face| face.loops_m.map { |loop| project(loop, basis) } }
-        result = if convex_shape?(subject) && convex_shape?(clip)
-                   clipped(subject.first, clip.first, basis)
-                 else
-                   laid_over(subject, clip, basis)
-                 end
-        return result unless [:sliver, :unsupported].include?(result.kind)
+        return laid_over(subject, clip, basis) unless convex_shape?(subject) && convex_shape?(clip)
 
-        # Allow for capture and projection at the magnitude of the original coordinates.
-        scale = [left, right].flat_map(&:loops_m).flatten.map(&:abs).max
-        limit = point_tolerance_m + (4 * Float::EPSILON * scale)
-        ContactDepth.shallow?(subject, clip, limit) ? none : result
+        clipped(subject.first, clip.first, basis)
+      end
+
+      # A pair may be very slightly out of parallel. Measure on the plane halfway
+      # between the two normals, independent of which Face supplied the cut plane.
+      def shallow_contact?(left, right, tolerance)
+        sign = dot3(left.normal, right.normal).negative? ? -1 : 1
+        normal = normalize(left.normal.zip(right.normal).map { |a, b| a + (sign * b) })
+        loops = [left, right].map { |face| face.loops_m.map { |loop| FaceGeometry.outline_corners(loop) } }
+        points = loops.flatten(2)
+        basis = plane_basis(normal, points.min)
+        a, b = loops.map { |shape| shape.map { |loop| project(loop, basis) } }
+
+        # Capture loses precision at large world offsets. Only the component of
+        # that error along the measured distance can change the depth.
+        # Allow two floating-point steps per endpoint for placement and unit conversion.
+        steps = points.transpose.map do |axis|
+          value = axis.map(&:abs).max.to_f
+          value.next_float - value
+        end
+        _, u, v = basis
+        ContactDepth.shallow?(a, b, tolerance) do |dx, dy|
+          direction = u.zip(v).map { |x, y| ((x * dx) + (y * dy)).abs }
+          4 * dot3(steps, direction)
+        end
       end
 
       def clipped(subject, clip, basis)
@@ -498,9 +519,9 @@ module PhComposer
         Result.new(:kind => :unsupported, :area_m2 => area, :reason => reason)
       end
 
-      private_class_method :shared_region, :clipped, :laid_over, :part_too_small?, :outlines_to_draw,
-                           :outline_partition, :without, :convex_partition, :convex_shape?, :cut,
-                           :remainder_too_small?, :connected, :adjacent?, :too_small?,
+      private_class_method :shared_region, :shallow_contact?, :clipped, :laid_over, :part_too_small?,
+                           :outlines_to_draw, :outline_partition, :without, :convex_partition, :convex_shape?,
+                           :cut, :remainder_too_small?, :connected, :adjacent?, :too_small?,
                            :counter_clockwise, :clip_against_edge, :inside?, :intersection, :cross,
                            :polygon_area, :minimum_width, :distance_to_segment, :distance,
                            :same_point?, :dedupe, :plane_basis, :project, :unproject, :coplanar?,

@@ -2588,11 +2588,13 @@ matched to its planned outline by the same corners, because cutting a neighbouri
 edge adds a vertex to it. Geometry stamps use the corners for the same reason.
 
 **When Zones only touch.** For a potential sliver or an undecided overlay, Solve checks the original
-outlines in their shared plane. At each point of the common area, measure the shortest distance to
+outlines in their shared plane. For nearly parallel Faces it uses the plane halfway between their
+directions. At each point of the common area, measure the shortest distance to
 each Face's boundary, including holes. The largest distance found on either side is the depth.
 At or below the point tolerance (0.0254 mm), Solve treats the contact as a touch and reports nothing.
 A deeper tip counts even if the rest is narrower. At a reentrant corner the distance may be diagonal.
-This check never moves a corner or changes the pieces of a cut.
+This check never moves a corner or changes the pieces of a cut. Split walls at grade keeps its
+stricter rule and leaves a wall whole even for a contact too shallow for Solve to report.
 
 **What Solve cuts.** Two Faces may have any outline without a self-crossing, concave or with holes, and may
 share several separate regions. Each region becomes one Surface pair. The first region's `pair_id`
