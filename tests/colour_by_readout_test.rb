@@ -199,15 +199,19 @@ class ColourByReadoutTest < PhComposerTestCase
     assert_equal before + 1, @calls[READOUT]
   end
 
-  def test_registration_refuses_unknown_readout_kinds
-    unknown = Module.new do
-      define_singleton_method(:install) do |registry|
-        registry.feature("outside.unknown", :contract_version => 1)
-                .colour_readout("outside.unknown.show", :label => "Labels", :record_kinds => ["outside.no.such"]) {}
+  def test_registration_refuses_unknown_and_malformed_readout_kinds
+    { ["outside.no.such"] => "registration.missing_dependency",
+      "ph_composer.spaces.space" => "registration.schema_invalid",
+      [123] => "registration.schema_invalid" }.each do |kinds, code|
+      invalid = Module.new do
+        define_singleton_method(:install) do |registry|
+          registry.feature("outside.invalid", :contract_version => 1)
+                  .colour_readout("outside.invalid.show", :label => "Labels", :record_kinds => kinds) {}
+        end
       end
+      error = assert_raises(PhComposer::RegistrationError) { Registry.install([invalid]) }
+      assert_includes error.message, code
     end
-    error = assert_raises(PhComposer::RegistrationError) { Registry.install([unknown]) }
-    assert_match(/registration.missing_dependency/, error.message)
   end
 
   def test_scoped_readouts_share_only_the_current_pass_and_keep_selection_private
