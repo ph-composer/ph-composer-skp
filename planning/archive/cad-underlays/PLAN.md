@@ -1,7 +1,7 @@
 # CAD underlays: build plan
 
 DATE: 2026-12-16
-STATUS: Complete on branch. Native acceptance owed. Unmerged and unreleased. See [stage results](README.md#stages).
+STATUS: Implemented. The CU02 performance investigation continues in [#912](https://github.com/ph-composer/ph-composer-skp/issues/912). See [stage results](README.md#stages).
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#798](https://github.com/ph-composer/ph-composer-skp/issues/798)
 
@@ -182,6 +182,9 @@ Record the answers in `context/SKETCHUP_HOST_BEHAVIOR.md` and this packet. The r
 - Time the check on 100,000 edges in one drawing. Over 2 s, read the edges in slices as the export snapshot does.
 
 ## SketchUp rows
+
+On 2026-12-19 Ed separated CU02 from the merge decision for #798. The original
+criterion below remains the baseline for [#912](https://github.com/ph-composer/ph-composer-skp/issues/912).
 
 Proposed ids; the stage adds them to `planning/native-acceptance/cases.json`. All need SketchUp.
 
