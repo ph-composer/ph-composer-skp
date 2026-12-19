@@ -26,14 +26,18 @@ ATTACHED = Path(__file__).resolve().parents[1] / "fixtures" / "segments" / "extr
 HEATED_BASEMENT, SLAB_ON_GRADE, VENTED_CRAWLSPACE = 1, 3, 4
 #: METr's floor slab setting for user-defined values, and the undefined perimeter insulation position.
 USER_DEFINED, UNDEFINED = 6, 1
+#: METr's "Not related to zone" value for a foundation interface's `idZrel`.
+NOT_RELATED_TO_ZONE = -1
 
 
 def value(field: Any) -> Any:
-    """A METr field's number, whether PHX writes it plain or as a selection with a value list."""
-    if isinstance(field, dict):
-        found = field.get("val", field.get("v"))
-        return found[0] if isinstance(found, list) else found
-    return field
+    """Unpack a native METr ArDF user-defined field (`[[[v, 1, 0, 0]], 0]`)."""
+    assert isinstance(field, list) and len(field) == 2 and field[1] == 0, field
+    outer = field[0]
+    assert isinstance(outer, list) and len(outer) == 1, field
+    inner = outer[0]
+    assert isinstance(inner, list) and len(inner) == 4 and inner[1:] == [1, 0, 0], field
+    return inner[0]
 
 
 def foundations(metr: dict[str, Any]) -> dict[tuple[str, str], list[dict[str, Any]]]:
@@ -45,11 +49,19 @@ def foundations(metr: dict[str, Any]) -> dict[tuple[str, str], list[dict[str, An
     }
 
 
+def zones_by_key(metr: dict[str, Any]) -> dict[tuple[str, str], dict[str, Any]]:
+    return {(variant["n"], zone["n"]): zone for variant in metr["lVariant"] for zone in variant["building"]["lZone"]}
+
+
 def test_each_variants_heated_zone_carries_its_interfaces_under_their_metr_keys() -> None:
     result = run(json.loads(EXTRACTION.read_text()))
     assert result["summary"]["publishable"] is True, result["findings"]
 
     xml, metr = convert(result)
+
+    zones = zones_by_key(metr)
+    for key, zone in zones.items():
+        assert zone["typFoundSel"] == USER_DEFINED, key
 
     found = foundations(metr)
     assert {key: [row["typFound"] for row in rows] for key, rows in found.items()} == {
@@ -73,7 +85,6 @@ def test_each_variants_heated_zone_carries_its_interfaces_under_their_metr_keys(
         "bmentFlU": 0.2551,
         "flPer": 16.0,
     }
-    assert slab["slabFlU"]["sel"] == USER_DEFINED, "a number, never detected automatically"
     keys = ("ceilCelA", "flSArea", "ceToUCU", "flPer", "hcsWAG", "wallUcsAG", "crawlFlU", "crowlSVentO")
     assert {key: value(crawlspace[key]) for key in keys} == {
         "ceilCelA": 20.0,
@@ -86,7 +97,11 @@ def test_each_variants_heated_zone_carries_its_interfaces_under_their_metr_keys(
         "crowlSVentO": 0.0,
     }
     for row in (basement, crawlspace, slab):
-        assert (row["flSlabTs"], row["posPerIns"]) == (USER_DEFINED, UNDEFINED), row["n"]
+        assert (row["flSlabTs"], row["posPerIns"], row["idZrel"]) == (
+            USER_DEFINED,
+            UNDEFINED,
+            NOT_RELATED_TO_ZONE,
+        ), row["n"]
     assert [row["n"] for row in (basement, crawlspace, slab)] == ["Heated basement", "Suspended floor", "Slab on grade"]
 
     blocks = re.findall(r"<FoundationInterface index=\"\d+\">(.*?)</FoundationInterface>", xml, re.S)

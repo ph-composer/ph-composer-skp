@@ -1345,10 +1345,10 @@
       "mime": "application/octet-stream",
       "sha256": "ee9963cf573d82401e8fba78ecbb7d6dc267835ae4a81bf33ed4ddf1206d4dbd"
     },
-    "vendor/wheels/phx-1.61.28-py3-none-any.whl": {
-      "bytes": 493985,
+    "vendor/wheels/phx-1.61.29-py3-none-any.whl": {
+      "bytes": 495140,
       "mime": "application/octet-stream",
-      "sha256": "a4bac60e5c7db6092efa5bb7c853cff959453d207358e818e00392678442db25"
+      "sha256": "49dce5fac17a7c75fb60b66fc764cc65a4468ecdce7864ef4105dbec31f29d30"
     }
   },
   "gates": {
@@ -1445,12 +1445,12 @@
     },
     {
       "copyright_holder": "PH-Tools",
-      "filename": "phx-1.61.28-py3-none-any.whl",
+      "filename": "phx-1.61.29-py3-none-any.whl",
       "license": "GPL-3.0-or-later",
       "name": "phx",
-      "sha256": "a4bac60e5c7db6092efa5bb7c853cff959453d207358e818e00392678442db25",
-      "source": "https://files.pythonhosted.org/packages/5c/e3/b23aed6255853c88e444cc571f205078723567822eabe0653455879f92ed/phx-1.61.28-py3-none-any.whl",
-      "version": "1.61.28"
+      "sha256": "49dce5fac17a7c75fb60b66fc764cc65a4468ecdce7864ef4105dbec31f29d30",
+      "source": "https://files.pythonhosted.org/packages/41/2d/9afe4ab8e3ddd19f3f9d1113c9d1821affe3059c422f2936a7b384fcc304/phx-1.61.29-py3-none-any.whl",
+      "version": "1.61.29"
     }
   ],
   "pyodide": {
@@ -1541,6 +1541,6 @@
     "honeybee_energy-1.123.23-py3-none-any.whl",
     "ph_units-1.5.38-py3-none-any.whl",
     "honeybee_ph-1.33.91-py3-none-any.whl",
-    "phx-1.61.28-py3-none-any.whl"
+    "phx-1.61.29-py3-none-any.whl"
   ]
 }
