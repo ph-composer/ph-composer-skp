@@ -103,9 +103,9 @@ class ZoneOverlapTest < PhComposerTestCase
     depth = PhComposer::Zones::ContactDepth
     original = depth.method(:shallow?)
     sizes = []
-    measure = lambda do |left, right, limit, &roundoff|
+    measure = lambda do |left, right, *limits, &roundoff|
       sizes << [left.first.size, right.first.size]
-      original.call(left, right, limit, &roundoff)
+      original.call(left, right, *limits, &roundoff)
     end
     depth.stub(:shallow?, measure) do
       assert_equal :none, between(flat(subdivided), neighbour).kind
@@ -131,6 +131,22 @@ class ZoneOverlapTest < PhComposerTestCase
     assert_contact true, L_SHAPE, box(2.99998, 3.99998, 8, 8)
     assert_contact false, box(0, 0, 10, 10), box(3.99999, 2.99999, 6.00001, 7.00001), :hole => COURTYARD
     assert_contact true, box(0, 0, 10, 10), box(3.99997, 3, 6, 7), :hole => COURTYARD
+  end
+
+  def test_diagonal_penetration_at_a_translated_inside_corner
+    y = 2_000_000.0
+    left = L_SHAPE.map { |x, height| [x, height + y] }
+    tolerance = TOLERANCES.fetch(:point_tolerance_m)
+    [0.0, 2.5e-9].each do |excess|
+      reach = (tolerance + excess) / Math.sqrt(2)
+      assert_contact excess.positive?, left, box(3 - reach, y + 4 - reach, 8, y + 8)
+    end
+  end
+
+  def test_bends_smaller_than_overlay_roundoff_can_together_exceed_point_tolerance
+    left = box(-4, 0, 0, 3).insert(2, [0.9e-9, 1.5])
+    right = box(-0.0000254, 0, 4, 3) + [[-0.0000254009, 1.5]]
+    assert_contact true, left, right
   end
 
   def test_one_deeper_region_keeps_the_finding_for_the_pair

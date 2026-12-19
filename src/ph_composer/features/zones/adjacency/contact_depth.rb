@@ -9,20 +9,18 @@ module PhComposer
       module_function
 
       # The block gives the capture uncertainty in metres along a unit direction in the plane.
-      def shallow?(left, right, depth_m, &roundoff)
+      def shallow?(left, right, radius, corner_radius, &roundoff)
         a, b = [left, right].map { |shape| PolygonOverlay.directed_edges(shape) }
-        extent = (a + b).flatten(2).map(&:abs).max
-        radius = depth_m + (4 * Float::EPSILON * extent)
-        !penetrates?(a, b, radius, &roundoff) && !penetrates?(b, a, radius, &roundoff)
+        !penetrates?(a, b, radius, corner_radius, &roundoff) &&
+          !penetrates?(b, a, radius, corner_radius, &roundoff)
       end
 
-      # The boundary at a fixed distance inside a Face consists of parallel segments
-      # and arcs about corners. Keep the complete segments and circles. Extra cuts only
-      # subdivide a cell, and the distance test below decides which side is deep.
-      def penetrates?(face, other, radius, &roundoff)
-        offsets = face.filter_map { |edge| inward(edge, radius, &roundoff) }
+      # Use the same radii to partition the plane and to test each cell. Otherwise
+      # a narrow cell can straddle the cutoff and its midpoint can miss a deeper tip.
+      def penetrates?(face, other, radius, corner_radius, &roundoff)
         centres = face.map(&:first)
-        cuts = divisions(face + other + offsets, centres, radius)
+        offsets, limits = offset_edges(face, radius, &roundoff)
+        cuts = divisions(face + other + offsets, centres, corner_radius)
         cuts.each_cons(2).any? do |west, east|
           x = (west + east) / 2.0
           next false unless west < x && x < east
@@ -30,34 +28,40 @@ module PhComposer
           shared = shared_spans(face, other, x)
           next false if shared.empty?
 
-          heights = crossings_y(offsets, x) + centres.flat_map { |cx, cy| chord(cy, x - cx, radius) }
-          shared.any? { |low, high| deep_span?(face, radius, x, low, high, heights, &roundoff) }
-        end
-      end
-
-      def deep_span?(face, radius, x, low, high, heights, &roundoff)
-        inside = heights.select { |y| low < y && y < high }
-        [low, *inside.sort, high].each_cons(2).any? do |bottom, top|
-          point = [x, (bottom + top) / 2.0]
-          face.all? do |from, to|
-            near = PolygonOverlay.nearest_on(point, from, to)
-            dx = point[0] - near[0]
-            dy = point[1] - near[1]
-            distance = Math.hypot(dx, dy)
-            distance > radius && distance > radius + roundoff.call(dx / distance, dy / distance)
+          heights = crossings_y(offsets, x) + centres.flat_map { |cx, cy| chord(cy, x - cx, corner_radius) }
+          shared.any? do |low, high|
+            inside = heights.select { |y| low < y && y < high }
+            [low, *inside.sort, high].each_cons(2).any? do |bottom, top|
+              deep?([x, (bottom + top) / 2.0], face, limits, corner_radius)
+            end
           end
         end
       end
 
-      # Inside is on the left, including at hole edges.
-      def inward((from, to), radius)
-        dx = to[0] - from[0]
-        dy = to[1] - from[1]
-        length = Math.hypot(dx, dy)
-        return if length.zero?
+      # One inward segment for each nonzero edge and a distance limit per original edge.
+      def offset_edges(face, radius)
+        offsets = []
+        limits = face.map do |from, to|
+          dx = to[0] - from[0]
+          dy = to[1] - from[1]
+          length = Math.hypot(dx, dy)
+          next radius if length.zero?
 
-        offset = radius + yield(-dy / length, dx / length)
-        [from, to].map { |x, y| [x - (offset * dy / length), y + (offset * dx / length)] }
+          # Inside is on the left, including at hole edges.
+          limit = radius + yield(-dy / length, dx / length)
+          offsets << [from, to].map { |x, y| [x - (limit * dy / length), y + (limit * dx / length)] }
+          limit
+        end
+        [offsets, limits]
+      end
+
+      def deep?(point, face, limits, corner_radius)
+        face.each_with_index.all? do |(from, to), i|
+          next false if Math.hypot(point[0] - from[0], point[1] - from[1]) <= corner_radius
+
+          near = PolygonOverlay.nearest_on(point, from, to)
+          Math.hypot(point[0] - near[0], point[1] - near[1]) > limits[i]
+        end
       end
 
       # Cut at every start, end and crossing. Between consecutive x values the curves
@@ -122,7 +126,7 @@ module PhComposer
         end
       end
 
-      private_class_method :penetrates?, :deep_span?, :inward, :divisions, :circle_crossings_x,
+      private_class_method :penetrates?, :offset_edges, :deep?, :divisions, :circle_crossings_x,
                            :line_circle_x, :chord, :shared_spans, :crossings_y
     end
   end

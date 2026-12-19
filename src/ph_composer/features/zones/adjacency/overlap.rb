@@ -102,23 +102,37 @@ module PhComposer
       def shallow_contact?(left, right, tolerance)
         sign = dot3(left.normal, right.normal).negative? ? -1 : 1
         normal = normalize(left.normal.zip(right.normal).map { |a, b| a + (sign * b) })
-        loops = [left, right].map { |face| face.loops_m.map { |loop| FaceGeometry.outline_corners(loop) } }
-        points = loops.flatten(2)
+        points = (left.loops_m + right.loops_m).flatten(1)
         basis = plane_basis(normal, points.min)
-        a, b = loops.map { |shape| shape.map { |loop| project(loop, basis) } }
 
-        # Capture loses precision at large world offsets. Only the component of
-        # that error along the measured distance can change the depth.
+        a, b = [left, right].map do |face|
+          face.loops_m.map { |loop| straight_runs(project(loop, basis)) }
+        end
+
         # Allow two floating-point steps per endpoint for placement and unit conversion.
-        steps = points.transpose.map do |axis|
+        # Project their uncertainty along each edge normal. At a corner, where the
+        # direction varies, the diagonal of the uncertainty box bounds every direction.
+        errors = points.transpose.map do |axis|
           value = axis.map(&:abs).max.to_f
-          value.next_float - value
+          4 * (value.next_float - value)
         end
         _, u, v = basis
-        ContactDepth.shallow?(a, b, tolerance) do |dx, dy|
+        extent = (a + b).flatten.map(&:abs).max
+        radius = tolerance + (4 * Float::EPSILON * extent)
+        corner_error = Math.hypot(dot3(errors, u.map(&:abs)), dot3(errors, v.map(&:abs)))
+        ContactDepth.shallow?(a, b, radius, radius + corner_error) do |dx, dy|
           direction = u.zip(v).map { |x, y| ((x * dx) + (y * dy)).abs }
-          4 * dot3(steps, direction)
+          dot3(errors, direction)
         end
+      end
+
+      # Only exact subdivisions can be dropped here. Two bends smaller than the
+      # overlay's corner tolerance can together take a strip over the cutoff.
+      def straight_runs(loop)
+        corners = loop.each_index.reject do |i|
+          cross(loop[i - 1], loop[i], loop[(i + 1) % loop.size]).zero?
+        end
+        corners.size < 3 ? loop : loop.values_at(*corners)
       end
 
       def clipped(subject, clip, basis)
@@ -519,9 +533,9 @@ module PhComposer
         Result.new(:kind => :unsupported, :area_m2 => area, :reason => reason)
       end
 
-      private_class_method :shared_region, :shallow_contact?, :clipped, :laid_over, :part_too_small?,
-                           :outlines_to_draw, :outline_partition, :without, :convex_partition, :convex_shape?,
-                           :cut, :remainder_too_small?, :connected, :adjacent?, :too_small?,
+      private_class_method :shared_region, :shallow_contact?, :straight_runs, :clipped, :laid_over,
+                           :part_too_small?, :outlines_to_draw, :outline_partition, :without, :convex_partition,
+                           :convex_shape?, :cut, :remainder_too_small?, :connected, :adjacent?, :too_small?,
                            :counter_clockwise, :clip_against_edge, :inside?, :intersection, :cross,
                            :polygon_area, :minimum_width, :distance_to_segment, :distance,
                            :same_point?, :dedupe, :plane_basis, :project, :unproject, :coplanar?,
