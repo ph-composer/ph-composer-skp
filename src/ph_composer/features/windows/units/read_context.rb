@@ -4,6 +4,7 @@ require "set"
 require_relative "state"
 require_relative "generated_geometry"
 require_relative "../placement/host"
+require_relative "../placement/host_frame"
 require_relative "../placement/outline_index"
 
 module PhComposer
@@ -13,8 +14,9 @@ module PhComposer
       # made on first use and once: the glued hosts' `host_context` rows and the Zone states when a
       # Unit's own host is asked for, and the Face target's read-phase index when a host is located.
       # Placing on one explicit host makes none of them. Include unglued occurrences when measuring
-      # same-plane conflicts. The outline index and each Type's primary definition are also made on first
-      # use and once, so a read over every Unit does not repeat them per Unit.
+      # same-plane conflicts. The outline index, definition index, definition geometry checks, parsed
+      # transforms, host frames, and each Type's primary definition are also cached for the read so
+      # repeated Units do not recompute them.
       class ReadContext
         attr_reader :occurrences
 
@@ -23,9 +25,15 @@ module PhComposer
           @occurrences = Occurrences.all(request.respond_to?(:scope) ? request.scope : request.model)
           @types = request.engine.ids(TYPE_KIND).to_h { |id| [id, request.engine.find(TYPE_KIND, id)] }
           @hosts = {}
+          @host_frames = {}
           @explicit_hosts = {}
           @primary_definitions = {}
           @plans = {}
+          @definition_index = nil
+          @definition_matches = {}
+          @polygon_plans = {}
+          @transforms = {}
+          @authored_outlines = {}
         end
 
         def type(item)
@@ -36,25 +44,38 @@ module PhComposer
           @plans[type.fetch("id")] ||= DefinitionPlan.build(type)
         end
 
+        def definition_index
+          @definition_index ||= DefinitionIndex.read(@request.model)
+        end
+
+        def definition_matches?(definition, type)
+          type_id = type.fetch("id")
+          raw_stamp = definition.get_attribute(DEFINITION_STORE.dictionary, DEFINITION_STORE.key)
+          key = [definition.object_id, type_id, raw_stamp]
+          return @definition_matches[key] if @definition_matches.key?(key)
+
+          @definition_matches[key] = DefinitionGeometry.matches?(definition, :type_id => type_id, :plan => plan(type))
+        end
+
+        def transform(item)
+          @transforms[item.path] ||= WorldGeometry.parse_transform(item.transform.to_a)
+        end
+
+        def authored_outline(item)
+          @authored_outlines[item.path]
+        end
+
+        def host_frame(host)
+          return nil unless host
+
+          @host_frames[host.geometry.object_id] ||= Placement::HostFrame.new(host.geometry)
+        end
+
         def polygon(item)
-          authored = type(item)
-          definition = item.entity.definition
-          type_id = item.record.fetch("window_type_id")
-          plan = authored && DefinitionPlan.build(authored)
-          primary_id = DefinitionIndex.read(@request.model)[type_id]
-          if plan && primary_id == definition.persistent_id &&
-             DefinitionGeometry.matches?(definition, :type_id => type_id, :plan => plan)
-            # An all-Empty definition has no pane bounds. Its generation datum still carries
-            # a stale native footprint even when the current empty Type has different dimensions.
-            stamp = DEFINITION_STORE.read(definition)
-            if stamp.key?("generated_size_m")
-              generated = GeneratedGeometry.plan(definition, :type_id => type_id)
-              plan = generated unless [plan.width_m, plan.height_m] == [generated.width_m, generated.height_m]
-            end
-          else
-            plan = GeneratedGeometry.plan(definition, :type_id => type_id)
-          end
-          WorldGeometry.map(plan, item.transform.to_a).outer_polygon_m
+          plan, authored_used = polygon_plan(item.entity.definition, item.record.fetch("window_type_id"), type(item))
+          outline = WorldGeometry.polygon_parsed(plan.outer_polygon_m, transform(item))
+          @authored_outlines[item.path] = outline if authored_used
+          outline
         end
 
         # Uncertain native geometry remains readable, but cannot supply a mutation footprint.
@@ -157,6 +178,43 @@ module PhComposer
         end
 
         private
+
+        def polygon_plan(definition, type_id, authored)
+          raw_stamp = definition.get_attribute(DEFINITION_STORE.dictionary, DEFINITION_STORE.key)
+          key = [definition.object_id, type_id, raw_stamp]
+          if @polygon_plans.key?(key)
+            cached_plan, authored_used, error = @polygon_plans[key]
+            raise error if error
+
+            return [cached_plan, authored_used]
+          end
+
+          resolved_plan, authored_used = resolve_polygon_plan(definition, type_id, authored)
+          @polygon_plans[key] = [resolved_plan, authored_used, nil]
+          [resolved_plan, authored_used]
+        rescue CodedError => error
+          @polygon_plans[key] = [nil, false, error] if key
+          raise
+        end
+
+        def resolve_polygon_plan(definition, type_id, authored)
+          authored_plan = authored && plan(authored)
+          if authored_plan && definition_index[type_id] == definition.persistent_id &&
+             definition_matches?(definition, authored)
+            # An all-Empty definition has no pane bounds. Its generation datum still carries
+            # a stale native footprint even when the current empty Type has different dimensions.
+            stamp = DEFINITION_STORE.read(definition)
+            if stamp.key?("generated_size_m")
+              generated = GeneratedGeometry.plan(definition, :type_id => type_id)
+              unless [authored_plan.width_m, authored_plan.height_m] == [generated.width_m, generated.height_m]
+                return [generated, false]
+              end
+            end
+            return [authored_plan, true]
+          end
+
+          [GeneratedGeometry.plan(definition, :type_id => type_id), false]
+        end
 
         def rows
           @rows ||= Placement::Hosts.context(@request, @occurrences.filter_map { |item| glued_path(item) })

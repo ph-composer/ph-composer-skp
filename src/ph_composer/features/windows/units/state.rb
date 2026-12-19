@@ -4,6 +4,7 @@ require_relative "world_geometry"
 require_relative "definition_geometry"
 require_relative "../placement/fit"
 require_relative "../placement/host"
+require_relative "../placement/host_frame"
 
 module PhComposer
   module Windows
@@ -32,26 +33,31 @@ module PhComposer
         # `neighbour_outlines` answers, for the outline being tested, the other Unit outlines (metres) it must
         # not overlap; by default there are none.
         def findings(occurrence, type:, canonical_definition:, host_geometry: nil,
-                     neighbour_outlines: NO_NEIGHBOURS, shared_id: false, host_values: {}, host_state: "found")
+                     neighbour_outlines: NO_NEIGHBOURS, shared_id: false, host_values: {}, host_state: "found",
+                     plan: nil, definition_matches: nil, host_frame: nil, outline_m: nil, transform: nil)
           codes = []
           codes << "window.copy_id_pending" if shared_id
           # A host read is a Face in a Zone, so its Zone state is reported below rather than as unclassified.
           codes.concat(Placement::Hosts.conditions(host_values, :zoned => true)) if host_geometry
           codes << "window.host_zone_unresolved" if host_geometry && host_state != "found"
-          transform = WorldGeometry.transform_state(occurrence.transform.to_a)
-          codes << "window.scaled" if transform.scaled
-          codes << "window.sheared" if transform.sheared
-          codes << "window.mirrored" if transform.mirrored
+          parsed = transform || WorldGeometry.parse_transform(occurrence.transform.to_a)
+          codes << "window.scaled" if parsed.scaled
+          codes << "window.sheared" if parsed.sheared
+          codes << "window.mirrored" if parsed.mirrored
           codes << "window.unknown_type" unless type
           if type
-            plan = DefinitionPlan.build(type)
+            resolved_plan = plan || DefinitionPlan.build(type)
             definition = occurrence.entity.definition
             codes << "window.definition_detached" unless canonical_definition &&
                                                          definition.persistent_id == canonical_definition.persistent_id
-            codes << "window.geometry_differs" unless DefinitionGeometry.matches?(definition,
-                                                                                  :type_id => type.fetch("id"),
-                                                                                  :plan => plan)
-            hosted(codes, occurrence, plan, host_geometry, neighbour_outlines)
+            matches = if definition_matches.nil?
+                        DefinitionGeometry.matches?(definition, :type_id => type.fetch("id"), :plan => resolved_plan)
+                      else
+                        definition_matches
+                      end
+            codes << "window.geometry_differs" unless matches
+            hosted(codes, occurrence, resolved_plan, host_geometry, neighbour_outlines,
+                   :host_frame => host_frame, :outline_m => outline_m, :transform => parsed)
           elsif !occurrence.entity.glued_to || !host_geometry
             codes << "window.unhosted"
           end
@@ -73,18 +79,27 @@ module PhComposer
             "params" => SINGLE_UNIT_REPAIRS.include?(action) ? { "unit" => unit } : { "units" => [unit] } }
         end
 
-        def hosted(codes, occurrence, plan, host_geometry, neighbour_outlines)
+        def hosted(codes, occurrence, plan, host_geometry, neighbour_outlines,
+                   host_frame: nil, outline_m: nil, transform: nil)
           unless occurrence.entity.glued_to && host_geometry
             codes << "window.unhosted"
             return
           end
-          polygon = WorldGeometry.map(plan, occurrence.transform.to_a).outer_polygon_m
-          plane = Placement::Plane.new(host_geometry)
+          polygon = if outline_m
+                      outline_m
+                    elsif transform
+                      WorldGeometry.polygon_parsed(plan.outer_polygon_m, transform)
+                    else
+                      WorldGeometry.polygon(plan.outer_polygon_m, occurrence.transform.to_a)
+                    end
+          frame = host_frame || Placement::HostFrame.new(host_geometry)
+          plane = frame.plane
           if polygon.any? { |point| plane.signed_distance_m(point).abs > FaceGeometry::QUANTUM_M }
             codes << "window.off_host"
             return
           end
-          Placement::Fit.check!(host_geometry, polygon, :existing_polygons_m => neighbour_outlines.call(polygon))
+          Placement::Fit.check!(frame, polygon, :existing_polygons_m => neighbour_outlines.call(polygon),
+                                                :on_plane_checked => true)
         rescue CodedError => error
           raise unless %w[window.overhang window.overlap].include?(error.code)
 

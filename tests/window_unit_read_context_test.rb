@@ -147,6 +147,46 @@ class WindowUnitReadContextTest < PhComposerTestCase
     assert_equal "record.unreadable", assert_raises(PhComposer::CodedError) { context.read_polygon(item) }.code
   end
 
+  def test_read_context_caches_plan_index_match_and_host_frame_per_read
+    second = unit(@canonical, 15.0, "wun_CCCCCCCCCCCC")
+    host_geom = PhComposer::FaceGeometry.build(
+      :loops_m => [[[0.0, 0.0, 0.0], [20.0, 0.0, 0.0], [20.0, 0.0, 5.0], [0.0, 0.0, 5.0]]],
+      :normal => [0.0, -1.0, 0.0]
+    )
+    host_double = Struct.new(:geometry).new(host_geom)
+    context = reads
+    items = [occurrence(context, @selected), occurrence(context, second)]
+
+    counts = Hash.new(0)
+    count_call = lambda do |owner, name, &block|
+      original = owner.method(name)
+      counted = lambda do |*args, **kwargs|
+        counts[name] += 1
+        original.call(*args, **kwargs)
+      end
+      owner.stub(name, counted, &block)
+    end
+    count_call.call(U::DefinitionGeometry, :matches?) do
+      count_call.call(U::DefinitionPlan, :build) do
+        count_call.call(U::DefinitionIndex, :read) do
+          count_call.call(W::Placement::Plane, :new) do
+            items.each { |item| context.read_polygon(item) }
+            items.each { |item| context.definition_matches?(item.entity.definition, @type) }
+            items.each { context.host_frame(host_double) }
+          end
+        end
+      end
+    end
+
+    assert_equal({ :matches? => 1, :build => 1, :read => 1, :new => 1 }, counts)
+
+    U::DefinitionGeometry.stub(:matches?, ->(*) { flunk "should reuse supplied definition_matches" }) do
+      findings = U::State.findings(items.first, :type => @type, :canonical_definition => @canonical,
+                                                :definition_matches => false)
+      assert_includes findings.map { |finding| finding.fetch("code") }, "window.geometry_differs"
+    end
+  end
+
   def test_absent_type_keeps_trustworthy_generated_footprint_and_unknown_legacy_record_readable
     W::Types::KIND.store.delete(@model, @type.fetch("id"))
     context = reads
