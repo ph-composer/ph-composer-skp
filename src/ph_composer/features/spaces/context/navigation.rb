@@ -62,7 +62,7 @@ module PhComposer
         locked = occurrence.entity.locked?
         if locked
           proposal.add_step(UnprotectStep.new(:path => occurrence.path, :before => occurrence.record),
-                            :scopes => [Operations::EntityScope.new(occurrence.path[0...-1])])
+                            :scopes => [Operations::EntityScope.for_member(occurrence.path)])
         end
         { "volume_id" => occurrence.record.fetch("id"), "unprotected" => locked }
       end

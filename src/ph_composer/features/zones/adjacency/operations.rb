@@ -200,7 +200,7 @@ module PhComposer
 
     # The Groups whose contents a set of Face record writes touch: each Face's Zone's parent.
     def record_scopes(updates)
-      updates.map { |update| Operations::EntityScope.new(update.reference.fetch("zone_path")[0...-1]) }
+      Operations::EntityScope.for_members(updates.map { |update| update.reference.fetch("zone_path") })
     end
 
     # Plans the reciprocal retirement for a whole gesture without writing anything. The caller

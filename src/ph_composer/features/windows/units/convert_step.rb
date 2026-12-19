@@ -50,7 +50,7 @@ module PhComposer
           @affected = @placements.map do |item|
             { "kind" => REFERENCE_KIND, "id" => item.record.fetch("id"), "change" => "placed" }
           end
-          @scopes = scopes_for.freeze
+          @scopes = scopes_for(groups).freeze
         end
 
         def definition_ids
@@ -162,11 +162,18 @@ module PhComposer
           plane.world((extents.map(&:left).min + extents.map(&:right).max) / 2.0, extents.map(&:bottom).min)
         end
 
-        def scopes_for
-          parents = (@hosts.values.map { |host| host.fetch(:parent_path) } +
-                     @rectangles.map { |rectangle| rectangle.fetch("path")[0...-1] }).uniq
-          [MutationScope.new(:definition_ids => definition_ids)] +
-            parents.map { |path| PhComposer::Operations::EntityScope.new(path) }
+        # A rectangle can be loose at the Model root. Capture its Face and all candidate Edges as well
+        # as the host Face that heals, even when they belong to different collections.
+        def scopes_for(groups)
+          paths = @hosts.keys
+          groups.each do |group|
+            group.fetch(:sources).each do |source|
+              paths << source.path
+              source.edge_keys.each { |parent, id| paths << parent + [id] }
+            end
+          end
+          scopes = PhComposer::Operations::EntityScope.for_members(paths)
+          [MutationScope.new(:definition_ids => definition_ids)] + scopes
         end
 
         def host_descriptor(host)

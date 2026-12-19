@@ -24,6 +24,22 @@ module PhComposer
         @counted = {}
       end
 
+      # A step that can change one existing member, including anything inside it.
+      #
+      # @rbs (Array[Integer] path) -> EntityScope
+      def self.for_member(path)
+        new(path[0...-1], :members => [path.fetch(-1)])
+      end
+
+      # Batch by parent before adding scopes so a large selection does not repeatedly merge growing id lists.
+      #
+      # @rbs (Array[Array[Integer]] paths) -> Array[EntityScope]
+      def self.for_members(paths)
+        paths.group_by { |path| path[0...-1] }.map do |parent, group|
+          new(parent, :members => group.map { |path| path.fetch(-1) }.uniq)
+        end
+      end
+
       # @rbs (Sketchup::Model model) -> String
       def capture(model)
         free = Records::RecordFree.for(model)

@@ -67,16 +67,18 @@ module PhComposer
         space = { "id" => allocate.call("spc"), "schema_version" => 1, "name" => name.to_s,
                   "number" => number || next_number(scan, zone_id), "default_height_m" => height }
         space["zone_id"] = zone_id if zone_id
-        sets = Steps.connected_ids(Operations::EntityScope.new(context).resolve(request.model), face_ids)
-        volumes = new_volumes(allocate, sets, 1, height, weighting_factor)
+        grouping = Steps.grouping(Operations::EntityScope.new(context).resolve(request.model), face_ids)
+        volumes = new_volumes(allocate, grouping.sets, 1, height, weighting_factor)
         space["next_volume_sequence"] = volumes.length + 1
         Spaces.validate!(SPACE, space)
         adopting = BuildingPlacement.adopts?(request.scope, Array(request.model.active_path))
+        source = Operations::EntityScope.new(context, :members => grouping.members)
+        scopes = adopting ? BuildingPlacement.adoption_scopes(request.scope, source) : [source]
+        scopes << Operations::EntityScope.new(found.outside, :members => []) if found.outside
         proposal.add_step(GroupStep.new(:context_path => context, :volumes => volumes, :space => space,
                                         :place_in => found.outside,
                                         :adopt_version => adopting ? active_version(request.scope) : nil),
-                          :scopes => [context, found.outside].compact.map { |path| Operations::EntityScope.new(path) } +
-                                     (adopting ? adoption_scopes(request.scope) : []))
+                          :scopes => scopes)
         { "space_id" => space.fetch("id"), "volumes" => created(volumes, context),
           "accepted" => found.eligible.map(&:path), "left_out" => found.left_out,
           **version_result(request.scope, adopting) }
@@ -91,19 +93,16 @@ module PhComposer
 
         occurrence = Resolve.occurrence(Occurrences.outside(scope), space, :mutable => true)
         EditContext.shown!(request.model) unless EditContext.current(request.model).empty?
+        source = Operations::EntityScope.for_member(occurrence.path)
         proposal.add_step(AdoptSpaceStep.new(:path => occurrence.path, :before => occurrence.record,
                                              :adopt_version => active_version(scope)),
-                          :scopes => [Operations::EntityScope.new(occurrence.path[0...-1])] + adoption_scopes(scope))
+                          :scopes => BuildingPlacement.adoption_scopes(scope, source))
         { "space_id" => occurrence.record.fetch("id"), **version_result(scope, true) }
       end
 
       # The version a step places a Space in, found again at apply.
       def active_version(scope)
         { :id => scope.entry.id, :path => scope.entry.path }
-      end
-
-      def adoption_scopes(scope)
-        [Operations::EntityScope.new(scope.entry.path), BuildingVersions::MutationScope.new]
       end
 
       # Where a Space went, as Make Zone and the line groups answer it: the version is absent in a file with none.
@@ -123,11 +122,11 @@ module PhComposer
         face_ids = space_root_faces(request.model, occurrence, faces)
         before = occurrence.record
         allocate = Records::Identity.allocator(request, request.params)
-        sets = Steps.connected_ids(Occurrences.entity_at(request.model, occurrence.path).entities, face_ids)
+        grouping = Steps.grouping(Occurrences.entity_at(request.model, occurrence.path).entities, face_ids)
         first = before.fetch("next_volume_sequence")
-        volumes = new_volumes(allocate, sets, first, before.fetch("default_height_m"), weighting_factor)
+        volumes = new_volumes(allocate, grouping.sets, first, before.fetch("default_height_m"), weighting_factor)
         proposal.add_step(GroupStep.new(:context_path => occurrence.path, :volumes => volumes),
-                          :scopes => [Operations::EntityScope.new(occurrence.path)])
+                          :scopes => [Operations::EntityScope.new(occurrence.path, :members => grouping.members)])
         after = before.merge("next_volume_sequence" => first + volumes.length)
         record_step(proposal, SPACE_KIND, occurrence.path, before, after)
         { "volumes" => created(volumes, occurrence.path) }
@@ -196,7 +195,7 @@ module PhComposer
         end
         proposal.add_step(DeleteVolumeStep.new(:path => occurrence.path, :before => occurrence.record,
                                                :records => records),
-                          :scopes => [Operations::EntityScope.new(occurrence.path[0...-1])])
+                          :scopes => [Operations::EntityScope.for_member(occurrence.path)])
         { "volume_id" => occurrence.record.fetch("id") }
       end
 
@@ -215,7 +214,7 @@ module PhComposer
         moved = Navigation.moved?(model, occurrence)
         if moved
           proposal.add_step(RestorePositionStep.new(:path => occurrence.path, :before => occurrence.record),
-                            :scopes => [Operations::EntityScope.new(occurrence.path[0...-1])])
+                            :scopes => [Operations::EntityScope.for_member(occurrence.path)])
         end
         { "volume_id" => occurrence.record.fetch("id"), "moved" => moved }
       end
@@ -226,7 +225,7 @@ module PhComposer
         check_subtree!(occurrence)
         check_removals!(request, proposal, inside(scan, occurrence.path))
         proposal.add_step(DeleteSpaceStep.new(:path => occurrence.path, :before => occurrence.record),
-                          :scopes => [Operations::EntityScope.new(occurrence.path[0...-1])])
+                          :scopes => [Operations::EntityScope.for_member(occurrence.path)])
         { "space_id" => occurrence.record.fetch("id") }
       end
 
@@ -259,9 +258,9 @@ module PhComposer
         plan = IdentityPlan.build(scan, target, :number => number,
                                                 :allocate => Records::Identity.allocator(request, request.params),
                                                 :catalog => request.registry.catalog, :engine => request.engine)
-        scope = kind == FLOOR_SEGMENT_KIND ? target.path[0...-2] : target.path[0...-1]
+        scope = group_scope(kind, target.path)
         proposal.add_step(IdentityStep.new(:plan => plan, :target => target, :zone_id => zone),
-                          :scopes => [Operations::EntityScope.new(scope)])
+                          :scopes => [scope])
         renamed = plan.rows.reject { |row| row.after["id"] == row.before["id"] }
         ids = renamed.map { |row| { "kind" => row.kind, "before" => row.before["id"], "after" => row.after["id"] } }
         { "ids" => ids }
@@ -528,12 +527,13 @@ module PhComposer
                end
         proposal.add_step(RecordStep.new(:kind => kind, :path => path, :before => before, :after => after,
                                          :name => name),
-                          :scopes => [Operations::EntityScope.new(group_scope(kind, path))])
+                          :scopes => [group_scope(kind, path)])
       end
 
-      # The Group whose contents a record write touches: a Group's own parent, a Face's Volume's parent.
+      # Capture the Volume for a Floor Segment. A misplaced segment at the root has no parent Group.
       def group_scope(kind, path)
-        kind == FLOOR_SEGMENT_KIND ? path[0...-2] : path[0...-1]
+        member = kind == FLOOR_SEGMENT_KIND && path.length > 1 ? path[0...-1] : path
+        Operations::EntityScope.for_member(member)
       end
 
       def new_volume(allocate, number, height)

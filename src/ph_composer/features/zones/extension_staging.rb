@@ -87,7 +87,7 @@ module PhComposer
         return nil if after == before
 
         proposal.add_step(UpdateZoneStep.new(:reference => zone.reference, :before => before, :after => after),
-                          :scopes => [Operations::EntityScope.new(zone.reference.fetch("zone_path")[0...-1])])
+                          :scopes => [Operations::EntityScope.for_member(zone.reference.fetch("zone_path"))])
         [zone.path, after]
       end
 

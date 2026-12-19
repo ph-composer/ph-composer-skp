@@ -33,7 +33,7 @@ module PhComposer
         result = result_value(old_id, keeper, basis, changes, originals.length)
         { :zone => zone.reference, :old_id => old_id, :changes => changes,
           :piece_paths => originals.map { |entry| entry.fetch(:path) },
-          :scope_paths => scope_paths.map { |path| path[0...-1] }.uniq,
+          :scope_paths => scope_paths,
           :scope_zones => zones, :choice_path => retaining_entity_path, :value => result }
       end
 

@@ -37,7 +37,7 @@ module PhComposer
     def repair_split_face(request, proposal, zone:, face_id:, zones:, retaining_entity_path: nil)
       plan = SplitIdentityRepair.plan(request, :zone => zone, :face_id => face_id, :zones => zones,
                                                :retaining_entity_path => retaining_entity_path)
-      scopes = plan.fetch(:scope_paths).map { |path| Operations::EntityScope.new(path) }
+      scopes = Operations::EntityScope.for_members(plan.fetch(:scope_paths))
       proposal.add_step(SplitIdentityRepair::Step.new(plan), :scopes => scopes)
       plan.fetch(:value)
     end
@@ -46,7 +46,7 @@ module PhComposer
       zone = Repair.occurrence_at(request.scope, zone_path)
       plan = Repair.identity_plan(request.scope, zone, request.revision, request.registry.catalog, request.engine)
       proposal.add_step(RepairIdentityStep.new(:reference => zone.reference, :plan => plan),
-                        :scopes => [Operations::EntityScope.new(zone.path[0...-1])])
+                        :scopes => [Operations::EntityScope.for_member(zone.path)])
       { "zone_id" => plan.fetch(:record).fetch("id"), "retired_pairs" => retired_pairs(plan) }
     end
 
@@ -60,7 +60,7 @@ module PhComposer
       catalog = request.registry.catalog
       plan = Repair.identity_plan(request.scope, zone, request.revision, catalog, request.engine, :isolating => true)
       proposal.add_step(MakeIndependentStep.new(:reference => zone.reference, :plan => plan, :catalog => catalog),
-                        :scopes => [Operations::EntityScope.new(zone.path[0...-1])])
+                        :scopes => [Operations::EntityScope.for_member(zone.path)])
       # Features owning records inside the occurrence add their steps after this one, so they apply
       # once storage is isolated. Zones names none of them (context/CONTRACTS.md, "Compound proposals").
       request.contribute_transition(TRANSITION, "zone_path" => zone.path, "old_zone_id" => zone.record.fetch("id"),
@@ -90,7 +90,7 @@ module PhComposer
       return { "isolated" => false } unless Occurrences.shared_storage?(group)
 
       proposal.add_step(IsolateCopiedGroupStep.new(:path => path),
-                        :scopes => [Operations::EntityScope.new(path[0...-1])])
+                        :scopes => [Operations::EntityScope.for_member(path)])
       { "isolated" => true }
     end
 
@@ -116,7 +116,8 @@ module PhComposer
       claim_refusal!(request.model, offer.fetch("entity_ids").map { |id| Occurrences.unique_entity(members, id) })
       step = MakeZoneStep.new(:parent_path => parent_path, :entity_ids => offer.fetch("entity_ids"),
                               :record => record, :regroup => true)
-      proposal.add_step(step, :scopes => [Operations::EntityScope.new(parent_path)])
+      scope = Operations::EntityScope.new(parent_path, :members => offer.fetch("entity_ids"))
+      proposal.add_step(step, :scopes => [scope])
       proposal.add_finding(
         "code" => "zone.restore_is_limited", "severity" => "info",
         "message" => "Restore recovers the Zone id, Building-Segment and Level. " \
@@ -311,12 +312,7 @@ module PhComposer
       active = request.scope.entry
       adopting = BuildingPlacement.adopts?(request.scope, Array(request.model.active_path))
       plan = adopting ? { :adopt_version => { :id => active.id, :path => active.path } } : {}
-      scopes = if adopting
-                 [base_scope, Operations::EntityScope.new(active.path, :members => []),
-                  BuildingVersions::MutationScope.new]
-               else
-                 [base_scope]
-               end
+      scopes = adopting ? BuildingPlacement.adoption_scopes(request.scope, base_scope) : [base_scope]
       MakePlan.new(
         :step_options => plan, :scopes => scopes,
         :result => { "zone_id" => zone_id, "version_id" => active.id, "version_name" => active.name,
@@ -347,7 +343,7 @@ module PhComposer
 
       after = Schema.validate!(Schema.current(after))
 
-      scope = Operations::EntityScope.new(reference.fetch("zone_path")[0...-1])
+      scope = Operations::EntityScope.for_member(reference.fetch("zone_path"))
       proposal.add_step(UpdateZoneStep.new(:reference => reference, :before => before, :after => after),
                         :scopes => [scope])
       { "zone_id" => after.fetch("id") }
@@ -368,7 +364,7 @@ module PhComposer
         next if before == after
 
         proposal.add_step(UpdateZoneStep.new(:reference => reference, :before => before, :after => after),
-                          :scopes => [Operations::EntityScope.new(reference.fetch("zone_path")[0...-1])])
+                          :scopes => [Operations::EntityScope.for_member(reference.fetch("zone_path"))])
       end
       { "updates" => rows.map do |reference, _before, after|
         { "reference" => reference, "extension_status" => Records::Metadata.status_map(after, catalog) }
