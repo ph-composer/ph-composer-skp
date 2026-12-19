@@ -188,8 +188,8 @@ module PhComposer
       end
 
       # The corner rule every full-outline comparison uses, on flat points.
-      def corners(loop)
-        FaceGeometry.outline_corners(loop.map { |x, y| [x, y, 0.0] }).map { |x, y, _z| [x, y] }
+      def corners(loop, &precision)
+        FaceGeometry.outline_corners(loop.map { |x, y| [x, y, 0.0] }, &precision).map { |x, y, _z| [x, y] }
       end
 
       # Each hole goes to the smallest outline round it. A hole may touch that outline at a corner but
@@ -230,7 +230,10 @@ module PhComposer
         return from if length_squared.zero?
 
         along = (((point[0] - from[0]) * run[0]) + ((point[1] - from[1]) * run[1])) / length_squared
-        along = along.clamp(0.0, 1.0)
+        # Preserve an endpoint exactly when both incident edges name the same corner.
+        return from if along <= 0.0
+        return to if along >= 1.0
+
         [from[0] + (run[0] * along), from[1] + (run[1] * along)]
       end
 
@@ -251,9 +254,9 @@ module PhComposer
         Math.hypot(to[0] - from[0], to[1] - from[1])
       end
 
-      private_class_method :apart, :boxes_meet?, :directed_edges, :meeting_points, :crossing, :stretches,
+      private_class_method :apart, :boxes_meet?, :meeting_points, :stretches,
                            :sort_stretches, :apart_by_side, :reversed, :join, :trace, :clockwise, :simple_loops,
-                           :nest, :conserves_area?, :inside?, :nearest_on, :turn, :signed_area,
+                           :nest, :conserves_area?, :inside?, :turn, :signed_area,
                            :midpoint, :distance
     end
   end

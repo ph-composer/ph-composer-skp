@@ -23,8 +23,9 @@ module PhComposer
       # tolerance.
       MINIMUM_AREA_M2 = 0.01
       MINIMUM_WIDTH_M = 0.01
-      # Laid-over outlines coincide only within roundoff, as clipped ones do. A wider strip is a real
-      # one: it is reported as a sliver, never closed up by moving a corner.
+      CLIP_ROUNDOFF_M = 1.0e-12
+      # Overlay uses roundoff only. Applying the point tolerance to corners would change
+      # cut geometry and could erase a local projection into the other Face.
       ROUNDOFF_M = FaceGeometry::COLLINEAR_TOLERANCE_M
 
       # `regions_m` holds each separate shared region as its loops, the outer loop first. `partition`
@@ -48,7 +49,8 @@ module PhComposer
 
       module_function
 
-      def between(left, right, plane_tolerance_m:, angle_tolerance_degrees:, point_tolerance_m:)
+      def between(left, right, plane_tolerance_m:, angle_tolerance_degrees:, point_tolerance_m:,
+                  ignore_shallow: true)
         return none unless coplanar?(left, right, plane_tolerance_m)
 
         aligned = alignment(left.normal, right.normal, angle_tolerance_degrees)
@@ -65,10 +67,12 @@ module PhComposer
         end
 
         shared = shared_region(left, right)
-        # Two coplanar Faces pointing the same way are overlapping Zones whatever the size of the
-        # region they share. Judging the size first would report a real modelling error as an ordinary
-        # skip, and "skipped" implies the solver would otherwise have paired them. A result with no
-        # area is left alone: there the solver never learned whether they overlap.
+        if ignore_shallow && [:sliver, :unsupported].include?(shared.kind)
+          return none if shallow_contact?(left, right, point_tolerance_m)
+        end
+
+        # Beyond point tolerance, a same-normal overlap is a modelling error even when
+        # too small to cut. Without an area the overlay could not establish an overlap.
         if aligned == :same && shared.area_m2
           return Result.new(:kind => :same_normal, :area_m2 => shared.area_m2)
         end
@@ -91,8 +95,47 @@ module PhComposer
         subject, clip = [left, right].map { |face| face.loops_m.map { |loop| project(loop, basis) } }
         return laid_over(subject, clip, basis) unless convex_shape?(subject) && convex_shape?(clip)
 
-        subject = subject.first
-        clip = clip.first
+        clipped(subject.first, clip.first, basis)
+      end
+
+      # A pair may be very slightly out of parallel. Measure on the plane halfway
+      # between the two normals, independent of which Face supplied the cut plane.
+      def shallow_contact?(left, right, tolerance)
+        sign = dot3(left.normal, right.normal).negative? ? -1 : 1
+        normal = normalize(left.normal.zip(right.normal).map { |a, b| a + (sign * b) })
+        points = (left.loops_m + right.loops_m).flatten(1)
+        basis = plane_basis(normal, points.min)
+
+        # Allow two floating-point steps per endpoint for placement and unit conversion.
+        # Project their uncertainty along each edge normal. At a corner, where the
+        # direction varies, the diagonal of the uncertainty box bounds every direction.
+        errors = points.transpose.map do |axis|
+          value = axis.map(&:abs).max.to_f
+          4 * (value.next_float - value)
+        end
+        _, u, v = basis
+        roundoff = lambda do |dx, dy|
+          direction = u.zip(v).map { |x, y| ((x * dx) + (y * dy)).abs }
+          dot3(errors, direction)
+        end
+
+        # Discard out-of-plane noise before checking straight runs. Each outline
+        # can spend only half the uncertainty across the span on simplification.
+        projected = [left, right].map { |face| face.loops_m.map { |loop| project(loop, basis) } }
+        extent = projected.flatten.map(&:abs).max
+        local_error = [4 * Float::EPSILON * extent, 2 * CLIP_ROUNDOFF_M].max
+        precision = lambda do |(dx, dy, _)|
+          length = Math.hypot(dx, dy)
+          across = length.zero? ? 0.0 : roundoff.call(-dy / length, dx / length)
+          [(local_error + across) / 2, ROUNDOFF_M].min
+        end
+        a, b = projected.map { |shape| shape.map { |loop| PolygonOverlay.corners(loop, &precision) } }
+        radius = tolerance + local_error
+        corner_error = Math.hypot(dot3(errors, u.map(&:abs)), dot3(errors, v.map(&:abs)))
+        ContactDepth.shallow?(a, b, radius, radius + corner_error, &roundoff)
+      end
+
+      def clipped(subject, clip, basis)
         # Sutherland-Hodgman reads "inside" from one winding. Projecting a Face onto its own plane
         # can yield either, depending on which way the plane's frame happens to fall, so the clip
         # polygon is turned counter-clockwise before it is used as a set of half-planes.
@@ -416,7 +459,7 @@ module PhComposer
       end
 
       def same_point?(left, right)
-        distance(left, right) < 1.0e-12
+        distance(left, right) < CLIP_ROUNDOFF_M
       end
 
       def dedupe(polygon)
@@ -490,9 +533,9 @@ module PhComposer
         Result.new(:kind => :unsupported, :area_m2 => area, :reason => reason)
       end
 
-      private_class_method :shared_region, :laid_over, :part_too_small?, :outlines_to_draw, :outline_partition,
-                           :without, :convex_partition, :convex_shape?, :cut, :remainder_too_small?, :connected,
-                           :adjacent?, :too_small?,
+      private_class_method :shared_region, :shallow_contact?, :clipped, :laid_over,
+                           :part_too_small?, :outlines_to_draw, :outline_partition, :without, :convex_partition,
+                           :convex_shape?, :cut, :remainder_too_small?, :connected, :adjacent?, :too_small?,
                            :counter_clockwise, :clip_against_edge, :inside?, :intersection, :cross,
                            :polygon_area, :minimum_width, :distance_to_segment, :distance,
                            :same_point?, :dedupe, :plane_basis, :project, :unproject, :coplanar?,

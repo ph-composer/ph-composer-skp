@@ -110,9 +110,11 @@ module PhComposer
       geometry.loops_m.map { |loop| outline_corners(loop) }
     end
 
-    def outline_corners(loop)
+    # A caller comparing differences near roundoff can supply a tighter precision
+    # in metres for each candidate straight span.
+    def outline_corners(loop, &precision)
       corners = loop.each_index.reject do |index|
-        edge_subdivision?(loop[index - 1], loop[index], loop[(index + 1) % loop.length])
+        edge_subdivision?(loop[index - 1], loop[index], loop[(index + 1) % loop.length], &precision)
       end
       return loop if corners.length < 3 || corners.length == loop.length
 
@@ -123,7 +125,7 @@ module PhComposer
         first = loop[start]
         last = loop[finish % loop.length]
         between = ((start + 1)...finish).map { |index| loop[index % loop.length] }
-        between.all? { |point| edge_subdivision?(first, point, last) } ? [first] : [first, *between]
+        between.all? { |point| edge_subdivision?(first, point, last, &precision) } ? [first] : [first, *between]
       end
     end
 
@@ -133,7 +135,8 @@ module PhComposer
       return false unless Vector3.dot(incoming, outgoing).positive?
 
       span = Vector3.subtract(following, previous)
-      Vector3.length(Vector3.cross(incoming, outgoing)) <= Vector3.length(span) * COLLINEAR_TOLERANCE_M
+      tolerance = block_given? ? yield(span) : COLLINEAR_TOLERANCE_M
+      Vector3.length(Vector3.cross(incoming, outgoing)) <= Vector3.length(span) * tolerance
     end
 
     def opposite_normals?(left, right, tolerance_degrees)

@@ -95,6 +95,15 @@ class ZoneGradePlanTest < PhComposerTestCase
     assert_equal %w[refused validation.failed], result.values_at("status", "code")
   end
 
+  def test_grade_keeps_its_touch_guard_even_when_solve_would_suppress_the_finding
+    box("A", 100, [0, 0, 4, 3])
+    box("B", 200, [3.99999, 0, 8, 3])
+
+    walls = plan("grade" => { "height_m" => 1.0 }).fetch("walls")
+    south = walls.find { |row| row.dig("reference", "entity_path") == [103] }
+    assert_equal %w[left grade.touches_zone], [south.fetch("result"), south.dig("reason", "code")]
+  end
+
   def test_each_reason_a_wall_is_left_whole
     box("L", 100, [0, 0, 4, 3], :locked => true)
     glued = box("G", 200, [10, 0, 14, 3])

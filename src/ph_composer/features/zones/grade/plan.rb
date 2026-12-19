@@ -43,7 +43,8 @@ module PhComposer
         # How near a piece's corner must lie to the planned one for the piece to stand: the host's coincidence
         # tolerance, so a grade that moved by any drawn amount cuts again.
         TRACE_TOLERANCE_M = Adjacency::POINT_TOLERANCE_M
-        TOUCH_TOLERANCES = { :plane_tolerance_m => Adjacency::PLANE_TOLERANCE_M,
+        # Even a contact too shallow to report in Solve must keep a grade cut off this wall.
+        TOUCH_TOLERANCES = { :ignore_shallow => false, :plane_tolerance_m => Adjacency::PLANE_TOLERANCE_M,
                              :angle_tolerance_degrees => Adjacency::NORMAL_ANGLE_TOLERANCE_DEGREES,
                              :point_tolerance_m => Adjacency::POINT_TOLERANCE_M }.freeze
 

@@ -2587,13 +2587,22 @@ edge leaves its outline and the full-match minimum edge check unchanged. A piece
 matched to its planned outline by the same corners, because cutting a neighbouring Face up to a shared
 edge adds a vertex to it. Geometry stamps use the corners for the same reason.
 
+**When Zones only touch.** For a potential sliver or an undecided overlay, Solve checks the original
+outlines in their shared plane. For nearly parallel Faces it uses the plane halfway between their
+directions. At each point of the common area, measure the shortest distance to
+each Face's boundary, including holes. The largest distance found on either side is the depth.
+At or below the point tolerance (0.0254 mm), Solve treats the contact as a touch and reports nothing.
+A deeper tip counts even if the rest is narrower. At a reentrant corner the distance may be diagonal.
+This check never moves a corner or changes the pieces of a cut. Split walls at grade keeps its
+stricter rule and leaves a wall whole even for a contact too shallow for Solve to report.
+
 **What Solve cuts.** Two Faces may have any outline without a self-crossing, concave or with holes, and may
 share several separate regions. Each region becomes one Surface pair. The first region's `pair_id`
 derives from the two Face ids, and each later one adds its number. Every Face the cut would make must be at
 least 0.01 m2 and nowhere narrower than 0.01 m, or the whole pair is skipped as
-`adjacency.sliver_skipped`. Outlines coincide within roundoff (1e-9 m); a wider mismatch is a strip of
-its own and is judged as one. Solve reports `adjacency.unsupported_shape` where a region touches itself
-at a point, and where the cut would be drawn round a hole the Face already has.
+`adjacency.sliver_skipped`. When planning a cut, outlines coincide only within roundoff (1e-9 m).
+A wider mismatch in a remainder is judged as a strip of its own. Solve reports `adjacency.unsupported_shape`
+where a region touches itself at a point, and where the cut would be drawn round a hole the Face already has.
 
 A Face is cut with lines, whether into one region or several. Every outline is broken at each corner
 that lies on it, each stretch is drawn once, and nothing is drawn along the Face's own boundary

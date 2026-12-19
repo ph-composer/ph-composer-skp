@@ -911,6 +911,22 @@ class ZoneSolveScopeTest < PhComposerTestCase
     assert_stop_names_both_faces
   end
 
+  def test_boxes_overlapping_within_point_tolerance_pair_once_without_findings
+    box_zone(4_900, [0, 0, 0], [4, 4, 3])
+    box_zone(4_901, [3.99999, 0, 0], [7.99999, 4, 3])
+    author
+
+    result = solve(all_references)
+    assert_equal %w[completed committed], result.values_at("status", "effect")
+    assert_equal 1, result.dig("value", "pair_ids").length
+    assert_empty result.fetch("findings")
+
+    repeat = solve(all_references)
+    assert_equal %w[completed none], repeat.values_at("status", "effect")
+    assert_equal [1, 0], repeat.fetch("value").values_at("already_paired", "reported")
+    assert_empty repeat.fetch("findings")
+  end
+
   # Coplanar Faces all over the building: concave, with a hole, apart, edge to edge, and paired already.
   # None of it is a problem, so none of it is reported.
   def test_many_zones_with_every_contact_paired_report_nothing
