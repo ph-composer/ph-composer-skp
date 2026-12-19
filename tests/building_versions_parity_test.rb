@@ -698,12 +698,12 @@ class BuildingVersionsParityTest < PhComposerTestCase
       measure.call(face)
     end
     no_walk = ->(*) { flunk "the panel walked an inactive version" }
-    sections = PhComposer::Registry.current.panel_sections.select { |item| item.name.end_with?(".faces.faces") }
+    sections = PhComposer::Registry.current.panel_sections
     2.times do |pass|
       count = 0
       faces.stub(:inactive_assembly_rows, no_walk) do
         result = faces::Geometry.stub(:measure, counted) { PhComposer::Snapshot.build(@context, :sections => sections) }
-        assert_equal 6, result.dig("sections", sections.first.name, "value", "faces").length
+        assert_equal 6, result.dig("sections", "ph_composer.zones.faces.faces", "value", "faces").length
       end
       assert_equal 6, count
       clear_v1_assembly(fixture.fetch(:v1_zone), fixture.fetch(:asm_id)) if pass.zero?

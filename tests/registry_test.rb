@@ -105,6 +105,28 @@ class RegistryTest < PhComposerTestCase
     assert Registry.installed?("probe.empty")
   end
 
+  def test_snapshot_aliases_own_their_names_and_reject_collisions
+    source = +"probe.snapshot.section"
+    old = +"probe.snapshot.old"
+    declare = lambda do |aliases|
+      feature do |registry|
+        scope = registry.feature("probe.snapshot", :contract_version => 1)
+        scope.query("probe.snapshot.read", :description => "Read.", :params => OBJECT, :result => OBJECT,
+                                           :refuses => []) { {} }
+        scope.snapshot_section(source, :query => "probe.snapshot.read", :dependencies => [:model], :aliases => aliases)
+      end
+    end
+    refused(declare.call([source]))
+    refused(declare.call([old, old]))
+    Registry.install([declare.call([old])])
+    linked = Registry.current.snapshot_sections.fetch(old)
+    source.replace("probe.snapshot.other")
+    old.replace("probe.snapshot.changed")
+    assert_equal "probe.snapshot.section", linked.alias_of
+    assert_equal "probe.snapshot.old", linked.name
+    assert_predicate linked.alias_of, :frozen?
+  end
+
   def test_snapshot_dependencies_refuse_bad_declarations_and_preserve_legacy_registration
     declare = lambda do |dependencies, tracked_only = false|
       feature do |registry|

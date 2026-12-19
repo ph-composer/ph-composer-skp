@@ -343,7 +343,7 @@ module PhComposer
                                       preconditions],
       Declarations::SetupCommand => %i[name owner description params result examples refuses preconditions],
       Declarations::FileExport => %i[name owner description params result examples refuses preconditions],
-      Declarations::SnapshotSection => %i[name owner query params dependencies row_field tracked_only],
+      Declarations::SnapshotSection => %i[name owner query params dependencies row_field tracked_only alias_of],
       Declarations::ExportContributor => %i[name owner section_version result preflight user_data_keys requires
                                             entity_projections],
       Declarations::ColourMode => %i[name owner label entity_kind group stroke],
