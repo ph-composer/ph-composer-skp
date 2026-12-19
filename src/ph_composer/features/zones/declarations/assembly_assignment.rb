@@ -108,11 +108,6 @@ module PhComposer
                         ),
                         :examples => [{}]) { |request| Faces.file_assembly_usage(request) }
           install_usage_pages(feature)
-          # Discovery includes this section name. Keep file-wide usage separate from the
-          # active Face inventory the Assembly table uses for selection and painting.
-          feature.snapshot_section("#{PREFIX}.usage", :query => "#{PREFIX}.assembly_usage",
-                                                      :dependencies => [:model], :tracked_only => true,
-                                                      :row_field => "assemblies")
           feature.query("#{PREFIX}.assembly_choices",
                         :description => "Current Assembly names, hints, colours and thicknesses.",
                         :refuses => [],

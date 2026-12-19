@@ -192,6 +192,7 @@ interface PanelRequestResultPayload {
 }
 
 interface PanelSnapshotPayload {
+  section_aliases?: Record<string, string>;
   product: string;
   version: string;
   build: { build: string; commit: string | null };
@@ -308,6 +309,7 @@ interface PanelUIState {
 }
 
 interface PanelState {
+  section_aliases?: Record<string, string>;
   product?: string;
   version?: string;
   build?: { build: string; commit: string | null };

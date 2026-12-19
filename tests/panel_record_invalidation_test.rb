@@ -258,7 +258,7 @@ class PanelRecordInvalidationTest < PhComposerTestCase
         UI.run_timers
       end
     end
-    assert_equal PhComposer::Registry.current.snapshot_sections.size, reads.size
+    assert_equal PhComposer::Registry.current.panel_sections.size, reads.size
     assert_equal "failed", decode(dialog.scripts.last).dig("payload", "outcome", "status")
   end
 
@@ -848,7 +848,13 @@ class PanelRecordInvalidationTest < PhComposerTestCase
 
   def assert_full_snapshot_parity(dialog, label)
     incremental = projected_sections(dialog)
+    aliases = dialog.scripts.map { |script| decode(script) }.reverse.find do |message|
+      message.fetch("type") == "panel.snapshot"
+    end.fetch("payload").fetch("section_aliases", {})
+    aliases.each { |name, source| incremental[name] = incremental.fetch(source) }
     full = PhComposer::Snapshot.build(@ctx).fetch("sections")
+    assert_equal full.keys.sort, incremental.keys.sort
+    incremental = full.keys.to_h { |name| [name, incremental.fetch(name)] }
     assert_equal Digest::SHA256.hexdigest(JSON.generate(full)),
                  Digest::SHA256.hexdigest(JSON.generate(incremental)),
                  "SHA-256 mismatch vs full Snapshot.build after #{label}"

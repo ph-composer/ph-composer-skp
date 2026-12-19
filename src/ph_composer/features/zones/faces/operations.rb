@@ -206,29 +206,12 @@ module PhComposer
         scope = request.scope
         return { "assemblies" => geometry(request).fetch("assembly_usage") } if !scope.versioned? || scope.file?
 
-        # Recheck active settings even on a hit. Only the detached totals depend solely
-        # on geometry, version membership and assignments in this generation.
-        active = base_inventory(request)
-        Settings.read(request.model) unless active.fetch(:rows).empty?
-        key = inventory_key(request)
-        return version_usage(request, active) unless key
-
-        cache = request.session.feature_state(:zones_file_assembly_usage) { {} }
-        return cache.fetch(:data) if cache[:key] == key
-
-        data = version_usage(request, active)
-        cache.replace(:key => key, :data => DeepCopy.frozen(data)) if key == inventory_key(request)
-        data
-      end
-
-      def version_usage(request, active)
         incomplete = []
         all_rows = Scope.all_version_scopes(request.model).flat_map do |version_scope|
-          request.snapshot_reads&.checkpoint
-          if version_scope.same_version?(request.scope)
-            active.fetch(:rows).map { |entry| entry.fetch(:row) }
+          if version_scope.same_version?(scope)
+            geometry(request).fetch("faces")
           else
-            inactive_assembly_rows(version_scope, incomplete, request.snapshot_reads)
+            inactive_assembly_rows(version_scope, incomplete)
           end
         end
         result = { "assemblies" => AssemblyAssignment.usage(all_rows) }
@@ -236,7 +219,7 @@ module PhComposer
         result
       end
 
-      def inactive_assembly_rows(version_scope, incomplete, reads)
+      def inactive_assembly_rows(version_scope, incomplete)
         label = version_scope.version_name || version_scope.version_id || "unreadable"
         unless version_scope.readable?
           incomplete << label
@@ -245,17 +228,15 @@ module PhComposer
 
         index = Zones::Index.new(version_scope)
         Zones::Occurrences.zones(version_scope, :index => index).flat_map do |zone|
-          reads&.checkpoint
-          inactive_zone_assembly_rows(zone, index, label, incomplete, reads)
+          inactive_zone_assembly_rows(zone, index, label, incomplete)
         end
       rescue CodedError
         incomplete << label
         []
       end
 
-      def inactive_zone_assembly_rows(zone, index, label, incomplete, reads)
+      def inactive_zone_assembly_rows(zone, index, label, incomplete)
         Zones::Occurrences.faces(zone, :index => index).filter_map do |face|
-          reads&.checkpoint
           face_usage_row(face)
         rescue CodedError
           incomplete << label

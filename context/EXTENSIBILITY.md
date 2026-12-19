@@ -311,6 +311,13 @@ its complete read and the public API intact. Zones and Faces use it for their Ge
 Built-in record inventories declare `row_field: "records"`. The shell sends the complete section
 when other fields change or no prefix or suffix survives.
 
+When two discovered names must keep the same outcome, declare `aliases: [old_name]`
+on the source `snapshot_section`. The names share the query, owner and dependencies.
+A full Ruby snapshot still answers both names. Panel delivery reads the source once and
+lists its aliases in the replacement header. The reducer resolves them after replacements
+and deltas, including row splices. Treat section outcomes as read-only. The Assembly usage
+column uses the active Face inventory. File-wide usage stays an explicit query.
+
 Declare `snapshot_section` dependencies as an array of `:model`, `:selection` and `:edit_path`
 symbols. Include each source the query reads directly or through a dependency. For example,
 `dependencies: %i[model selection edit_path]` describes a selection projection whose references

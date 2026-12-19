@@ -35,8 +35,8 @@ Stage 4 measured two Faces once each and one walk each for Piping, Ducting and T
 Bridges on a cold snapshot after Undo. The warm snapshot repeated none of that work.
 An unused Material rename ran zero Assembly thermal previews. Changing conductivity
 recomputed just the Assembly using that Material. One Face inventory serves the table
-and active Assembly usage. Discovery retains 67 names. The usage section carries
-file-wide Assembly counts, areas and references without a second full Face inventory. A Pump rename sent one
+and active Assembly usage. Discovery retains 67 names. The panel sends 66 outcomes and
+resolves the usage name to the active Face inventory. A Pump rename sent one
 record and reconstructed the full snapshot. Schedule creation read occupancy and room
 geometry once each. The hidden Equipment Set settled a device query without painting
 its grid. Native SketchUp acceptance remains untested.
@@ -46,9 +46,7 @@ reproduced the disabled Rename action, then passed after both Add and Edit with 
 four record controls enabled. The two-version fixture also matched all five warm
 line inventories against live queries without walking Edges again.
 
-The API comparison caught the removed usage name. The retained compact section now
-uses the existing file-wide usage query. In the two-version fixture the cold snapshot
-measured six active and six inactive assigned Faces. A warm usage refresh built no
-Zone index and repeated no measurements. Changing assignments invalidated the totals.
-Inactive reads yield between versions, Zones and Faces. Active painting and selection
-continue to use only the active version.
+The API comparison caught the removed usage name. Using the file-wide usage query
+instead measured inactive versions during edits. The final alias preserves the original
+active scope and payload. The two-version test measured only the six active Faces before
+and after an assignment change. A reducer test covers splices, refusals and session changes.

@@ -63,6 +63,10 @@ module PhComposer
 
     attr_reader snapshot_sections: Hash[String, untyped]
 
+    # Compatibility names are discoverable and queryable, but the panel sends each inventory once.
+    # @rbs () -> Array[untyped]
+    def panel_sections: () -> Array[untyped]
+
     attr_reader export_contributors: Hash[String, untyped]
 
     attr_reader reference_retargeters: Hash[String, untyped]
@@ -422,8 +426,8 @@ module PhComposer
       def setup_command: (String name, description: String, params: Hash[String, untyped], result: Hash[String, untyped], ?refuses: untyped, ?examples: Array[Hash[String, untyped]], ?approval: untyped, ?precondition: untyped, ?preconditions: Array[untyped]) ?{ (*untyped) -> untyped } -> String
 
       # @rbs (String name, query: String, ?params: Hash[String, untyped], ?dependencies: Array[String]?,
-      #       ?row_field: String?, ?tracked_only: bool) -> String
-      def snapshot_section: (String name, query: String, ?params: Hash[String, untyped], ?dependencies: Array[String]?, ?row_field: String?, ?tracked_only: bool) -> String
+      #       ?row_field: String?, ?tracked_only: bool, ?aliases: Array[String]) -> String
+      def snapshot_section: (String name, query: String, ?params: Hash[String, untyped], ?dependencies: Array[String]?, ?row_field: String?, ?tracked_only: bool, ?aliases: Array[String]) -> String
 
       # @rbs (String name, description: String, params: Hash[String, untyped], result: Hash[String, untyped],
       #       ?refuses: untyped, ?examples: Array[Hash[String, untyped]], ?approval: untyped,

@@ -687,34 +687,26 @@ class BuildingVersionsParityTest < PhComposerTestCase
                                                .findings.select { |row| row["blocks_export"] }
   end
 
-  def test_version_usage_reuses_measured_faces_until_geometry_changes
+  def test_panel_face_inventory_never_measures_inactive_versions
     fixture = seed_two_version_identical_building
     unlock_fixture_volumes!(fixture)
-    name = "ph_composer.zones.faces.usage"
-    sections = PhComposer::Registry.current.snapshot_sections.values_at("ph_composer.zones.faces.faces", name)
-    live = query_value("ph_composer.zones.faces.assembly_usage")
-    geometry = PhComposer::Zones::Faces::Geometry
-    measure = geometry.method(:measure)
-    measurements = 0
-    counted = lambda do |*args|
-      measurements += 1
-      measure.call(*args)
+    faces = PhComposer::Zones::Faces
+    measure = faces::Geometry.method(:measure)
+    count = 0
+    counted = lambda do |face|
+      count += 1
+      measure.call(face)
     end
-    geometry.stub(:measure, counted) do
-      cold = PhComposer::Snapshot.build(@context, :sections => sections)
-      assert_equal live, cold.dig("sections", name, "value")
-      assert_equal 12, measurements
-      no_index = ->(*) { flunk "warm usage walked an inactive version" }
-      warm = PhComposer::Zones::Index.stub(:new, no_index) do
-        PhComposer::Snapshot.build(@context, :sections => sections.last(1))
+    no_walk = ->(*) { flunk "the panel walked an inactive version" }
+    sections = PhComposer::Registry.current.panel_sections.select { |item| item.name.end_with?(".faces.faces") }
+    2.times do |pass|
+      count = 0
+      faces.stub(:inactive_assembly_rows, no_walk) do
+        result = faces::Geometry.stub(:measure, counted) { PhComposer::Snapshot.build(@context, :sections => sections) }
+        assert_equal 6, result.dig("sections", sections.first.name, "value", "faces").length
       end
-      assert_equal live, warm.dig("sections", name, "value")
-      assert_equal 12, measurements
-      clear_v1_assembly(fixture.fetch(:v1_zone), fixture.fetch(:asm_id))
-      measurements = 0 # The assignment helper reads live target references.
-      fresh = PhComposer::Snapshot.build(@context, :sections => sections)
-      assert_equal 6, fresh.dig("sections", name, "value", "assemblies", 0, "face_count")
-      assert_equal 12, measurements
+      assert_equal 6, count
+      clear_v1_assembly(fixture.fetch(:v1_zone), fixture.fetch(:asm_id)) if pass.zero?
     end
   end
 

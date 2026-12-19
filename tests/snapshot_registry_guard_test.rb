@@ -5,7 +5,16 @@ require_relative "test_helper"
 # Registry-level performance guardrails for snapshot sections (tracked in #898).
 class SnapshotRegistryGuardTest < PhComposerTestCase
   def test_no_duplicate_snapshot_sections
-    sections = PhComposer::Registry.current.snapshot_sections.values
+    registry = PhComposer::Registry.current
+    sections = registry.panel_sections
+    registry.snapshot_sections.each_value do |section|
+      next unless section.alias_of
+
+      target = registry.snapshot_sections.fetch(section.alias_of)
+      assert_includes sections, target
+      assert_equal [target.query, target.params, target.owner], [section.query, section.params, section.owner]
+      refute_includes sections, section
+    end
     duplicates = sections.group_by { |section| [section.query, section.params] }
                          .values
                          .select { |group| group.size > 1 }

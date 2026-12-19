@@ -234,7 +234,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
         "id" => @asm_1, "values" => { "name" => "Wall 1" }, "expected_values" => { "name" => "Wall 1" }
       }, :expected_effect => "none")
     end
-    assert_equal PhComposer::Registry.current.snapshot_sections.size, counts.fetch(:sections).size
+    assert_equal PhComposer::Registry.current.panel_sections.size, counts.fetch(:sections).size
   end
 
   def test_pipe_and_duct_type_rename_blast_radius_ratchets

@@ -102,11 +102,11 @@ class AssemblyAssignmentRegistrationTest < PhComposerTestCase
     end
     sections = faces.stub(:all, counted) { PhComposer::Snapshot.build(@context).fetch("sections") }
     assert_equal expected, sections.dig("#{FACE_PREFIX}.faces", "value")
+    assert_equal expected, sections.dig("#{FACE_PREFIX}.usage", "value")
     assert_includes PhComposer::API.discover.fetch("snapshot_sections"), "#{FACE_PREFIX}.usage"
-    usage = sections.fetch("#{FACE_PREFIX}.usage").fetch("value")
-    assert_equal assignment_query("#{FACE_PREFIX}.assembly_usage"), usage
-    assert_equal expected.fetch("assembly_usage"), usage.fetch("assemblies")
-    refute usage.key?("faces")
+    presentation = PhComposer::PanelPresentation.new(@session, 1)
+    assert_equal "#{FACE_PREFIX}.faces", presentation.header.dig("section_aliases", "#{FACE_PREFIX}.usage")
+    refute_includes presentation.sections.map(&:name), "#{FACE_PREFIX}.usage"
     assert_equal expected_areas, sections.dig(areas::SECTION, "value")
     assert_equal 1, runs
   end

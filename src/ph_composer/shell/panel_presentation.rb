@@ -26,7 +26,7 @@ module PhComposer
     def initialize(session, sequence)
       @session = session&.id
       @sequence = sequence
-      @sections = Registry.current.snapshot_sections.values
+      @sections = Registry.current.panel_sections
       @generations = session&.panel_generations&.for_publication
       @revision = session&.revision
       @refresh_generation = session&.refresh_generation
@@ -47,7 +47,7 @@ module PhComposer
         session.panel_generations.record_kind_generations == generations.fetch(:record_kinds) &&
         session.busy_reason == @busy_reason && session.model.path.to_s == model_path &&
         snapshot_header(session) == header &&
-        Registry.current.snapshot_sections.values == sections
+        Registry.current.panel_sections == sections
     end
 
     def delta_base?(previous)
@@ -174,8 +174,13 @@ module PhComposer
     end
 
     def snapshot_header(session)
-      { "product" => EXTENSION_NAME, "version" => VERSION, "build" => BuildIdentity.recorded,
-        "file_name" => File.basename(session.model.path.to_s), "preferences" => Preferences.snapshot }
+      aliases = Registry.current.snapshot_sections.values.filter_map do |section|
+        [section.name, section.alias_of] if section.alias_of
+      end
+      info = { "product" => EXTENSION_NAME, "version" => VERSION, "build" => BuildIdentity.recorded,
+               "file_name" => File.basename(session.model.path.to_s), "preferences" => Preferences.snapshot }
+      info["section_aliases"] = aliases.to_h unless aliases.empty?
+      info
     end
 
     # The names of the groups and components the user has opened for editing, outermost first.

@@ -1410,3 +1410,22 @@ test("an unopened pane can receive a viewport command without rendering for unre
     edit_path: [], authoritative: true, sections: {} });
   assert.deepStrictEqual(seen, [6]);
 });
+
+test("a compatibility name follows its inventory through splices, refusals and session replacement", function () {
+  var p = page();
+  p.receive("panel.snapshot", snapshot("session-a", 1, { presentation_sequence: 1,
+    section_aliases: { legacy: "current" },
+    sections: { current: { status: "completed", revision: 1, value: { records: [{ id: 1 }] } } } }));
+  var first = p.panel.state.sections;
+  assert.strictEqual(first.legacy, first.current);
+  p.receive("panel.delta", { session: "session-a", revision: 2, presentation_sequence: 2, base_sequence: 1,
+    authoritative: true, edit_path: [], sections: {},
+    row_splices: { current: { field: "records", start: 0, remove: 1, rows: [{ id: 2 }] } } });
+  assert.strictEqual(p.panel.state.sections.legacy.value.records[0].id, 2);
+  assert.strictEqual(first.legacy.value.records[0].id, 1);
+  p.receive("panel.delta", { session: "session-a", revision: 3, presentation_sequence: 3, base_sequence: 2,
+    authoritative: true, edit_path: [], sections: { current: { status: "refused", code: "test.refused" } } });
+  assert.strictEqual(p.panel.state.sections.legacy.code, "test.refused");
+  p.receive("panel.snapshot", snapshot("session-b", 1, { presentation_sequence: 4 }));
+  assert.strictEqual(p.panel.state.sections.legacy, undefined);
+});
