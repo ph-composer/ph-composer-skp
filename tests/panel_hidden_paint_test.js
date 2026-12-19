@@ -447,7 +447,11 @@ test("Thermal Bridge Types settle while the Schedule is visible without painting
   bar.paint = function () { barPaints += 1; return renderBar.apply(this, arguments); };
   view.tabs.select("schedule");
   state.revision += 1;
+  state.sections["ph_composer.thermal_bridges.edges.selected"] = { status: "completed", value: {
+    edges: [{ reference: {}, path: [12], values: { thermal_bridge_type_id: "t1", quantity: 3 } }]
+  } };
   paint();
+  state.sections["ph_composer.thermal_bridges.edges.selected"].value = { edges: [] };
   var inventory = view.types.inventory;
   inventory.requests.run("ph_composer.thermal_bridges.types.update", {});
   state.ui.actionResult = { session: "s", request_id: sent.at(-1).request_id, outcome: { status: "completed" } };
@@ -457,6 +461,8 @@ test("Thermal Bridge Types settle while the Schedule is visible without painting
   assert.strictEqual(paints, 1);
   view.tabs.select("types");
   paint();
+  assert.strictEqual(bar.type.value, "t1");
+  assert.strictEqual(bar.quantity.value, "3");
   assert.strictEqual(paints, 2);
   view.dispose();
 });

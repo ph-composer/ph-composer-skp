@@ -671,9 +671,9 @@
       "sha256": "8eda5522f87995c546a9f1c6c9d23694133e745b81682e418405647d0ac600a2"
     },
     "html/features/zones/overview.js": {
-      "bytes": 62873,
+      "bytes": 63024,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "76612b44ede244e387df4ac4a8ddd1c0785cecb0b87e3ed2582323f6663f7e96"
+      "sha256": "3c5b061170a4f7641d7f64a26484db191fc4ee38b9e4bd734d8b64e18f9c6853"
     },
     "html/features/zones/segment_rows.js": {
       "bytes": 31644,

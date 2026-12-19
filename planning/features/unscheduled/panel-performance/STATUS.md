@@ -11,7 +11,7 @@ ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/898
 | 2 | H2, H4. No Face measurements on Attached Zone edits or unrelated Space label scans. | Merged to main in [#906](https://github.com/ph-composer/ph-composer-skp/pull/906). 322 focused Ruby tests passed. |
 | 3 | H3, H5, H6. Scope equipment, product, settings and no-effect invalidation. | Merged to main in [#907](https://github.com/ph-composer/ph-composer-skp/pull/907). 1,749 focused Ruby tests passed, one private climate corpus test skipped. |
 | 4 | M1–M6. Share projections and splice stable record rows. | Merged to main in [#908](https://github.com/ph-composer/ph-composer-skp/pull/908). 379 focused Ruby tests, 78 JS tests and seven preview checks passed. |
-| 5 | M7–M10. Reuse Library, table and Type projections. | Implemented on branch. 43 focused JS tests and nine preview scripts passed. |
+| 5 | M7–M10. Reuse Library, table and Type projections. | Merged to main in [#909](https://github.com/ph-composer/ph-composer-skp/pull/909). 43 focused JS tests and nine preview scripts passed. |
 | 6 | L1–L7. Address measured costs and document remaining profiling. | Implemented on branch. 109 Ruby, 100 JS and 68 Python tests and seven preview checks passed. |
 
 Stage 1 also restores viewport Convert review delivery. The existing Windows check timed out
@@ -76,3 +76,9 @@ Stage 6 checked the following costs with synthetic inputs.
 
 Native SketchUp acceptance and timing on populated user models remain untested. The counts
 above measure work in the offline suite and Chromium preview.
+
+Stage 6 review caught stale Face areas after a hidden change from SI to IP followed by
+an action result. The assignment check reproduced 54.25 under the ft² header where a
+full repaint showed 583.94. The corrected check matched every area against a full IP
+paint and restored the original SI values. An unchanged display profile still allowed
+zero ordinary cell paints on an unrelated result.

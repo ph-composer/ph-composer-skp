@@ -46,6 +46,25 @@ check({ name: "assignment", output }, async ({ newPage, step }) => {
     assert.ok(paints[1] > 0);
     await count.getByText("2 Faces selected", { exact: true }).waitFor();
 
+    step("a hidden unit change followed by an action result refreshes every Face area on return");
+    const areas = () => page.locator(".phc-overview td.col-area_m2").allTextContents();
+    const metric = await areas();
+    await page.locator("[data-tab='assemblies']").click();
+    await page.locator("[data-unit-system='IP']").click();
+    await page.evaluate(() => {
+      const panel = PhComposerUI.get("panel");
+      panel.receive({ type: "action.result", payload: { request_id: "hidden", session: panel.state.session,
+        outcome: { status: "completed" } } });
+    });
+    await page.locator("[data-tab='overview']").click();
+    const returned = await areas();
+    await page.evaluate(() => PhComposerUI.get("panel").repaint());
+    const imperial = await areas();
+    assert.notDeepEqual(metric, imperial);
+    assert.deepEqual(returned, imperial);
+    await page.locator("[data-unit-system='SI']").click();
+    assert.deepEqual(await areas(), metric);
+
     step("choice assigns to checked Faces");
     // A choice assigns at once to every checked Face, and nothing else about them changes.
     assert.equal(await writes(), 0);
