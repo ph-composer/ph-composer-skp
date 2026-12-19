@@ -74,7 +74,7 @@ the list slots in "what serves each Zone"), `docs/PRODUCT.md` ("Add electric hea
   `replace`; delete with clearing; Locate narrowing.
 - `tools/ui-preview/mechanical_checks.cjs`: an Electric Heating step (coverage in percent, Serves beside a Zone's
   others, New, delete with clearing) and the tab at 1280 x 800, 420 x 732 and 360 x 520; screenshots in
-  [p4-09/](p4-09/).
+  `p4-09/` (removed after archival).
 
 ## Gate
 
@@ -96,8 +96,8 @@ unset), the PHX round trips 18 executed, 0 skipped (1 new); `uv run tools/runtim
 Against `ph-composer-ui-polish`: the Heaters table is the shared `EquipmentTable` with no new kit part or CSS, so no
 Design System re-sync is needed. Tag pinned first, export fields next, identity behind Columns; the page header's
 one primary action is New Electric Heater; record forms in the shared dialog; Serves chips with the amber "Serves no
-Zone"; no sideways scroll at the three panel sizes ([1280 x 800](p4-09/electric-heaters.png),
-[360 x 520](p4-09/electric-heaters-360x520.png)). Host review owed to MS3.
+Zone"; no sideways scroll at the three panel sizes (`p4-09/electric-heaters.png`,
+`p4-09/electric-heaters-360x520.png`, removed after archival). Host review owed to MS3.
 
 ## Review
 

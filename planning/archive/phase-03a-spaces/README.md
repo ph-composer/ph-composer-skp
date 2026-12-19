@@ -100,7 +100,7 @@ first adopter. The other decisions and all implementation gates remain open.
 - Before designing a boundary or changing code, load
   `.agents/skills/ph-composer-architecture-review/SKILL.md`. Before changing an HtmlDialog screen,
   load `.agents/skills/ph-composer-ui-polish/SKILL.md` and read the screen's table in
-  [ui-baseline](../../ui-baseline/README.md).
+  [ui-baseline](../ui-baseline.md).
 - Port from the predecessor at `f358ebf`. Its HEAD (`1fae5d3`) has an identical `src/` tree. A
   later predecessor fix enters only as an explicit change to the PRD's disposition table.
 - Link measured host claims to the predecessor's evidence under

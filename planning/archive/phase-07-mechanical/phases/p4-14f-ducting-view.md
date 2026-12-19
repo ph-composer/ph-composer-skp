@@ -17,7 +17,7 @@ Requires P4-14e. Owns the screen and the viewport:
 - Two Colour-by modes, by direction and by Duct Type, with the stroke weight and a legend with lengths.
 
 Behavior owner: the [ducting PRD](../erv-ducting/PRD.md). Load `.agents/skills/ph-composer-ui-polish/SKILL.md` and its
-reference first, and read the Mechanical tab's row in [ui-baseline](../../../ui-baseline/README.md). Build from the
+reference first, and read the Mechanical tab's row in [ui-baseline](../../ui-baseline.md). Build from the
 shipped kit patterns, with no new wireframes (D4-30). Pattern: the Piping pills (P4-13e, `html/features/piping/`
 `pipe_types.js`, `assign_bar.js`, `groups.js`, `schedule.js`, `systems_columns.js`) and piping's Colour-by modes
 (`features/piping/colour_modes.rb`).
@@ -78,7 +78,7 @@ Paths are relative to `src/ph_composer/`.
    browser-evidence collector; `make panel-manifest`; the runtime manifest refreshed.
 6. **Documents.** `docs/PRODUCT.md` ("Draw ERV ducting": groups, drawing the two cold runs, assigning, the schedule,
    the Ventilators columns, Colour-by), `docs/AGENT_GUIDE.md` and the shipped guide, `context/UBIQUITOUS_LANGUAGE.md`
-   (the Mechanical tab row), the [ui-baseline](../../../ui-baseline/README.md) row, the units packet's ducting row
+   (the Mechanical tab row), the [ui-baseline](../../ui-baseline.md) row, the units packet's ducting row
    (`planning/features/cross-phase/units/STATUS.md`) as delivered, the packet CONTRACTS (section 3's colour modes).
 
 ## Source

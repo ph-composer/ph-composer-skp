@@ -49,7 +49,7 @@ allocations are in their own PLAN and STATUS files and in the stages that touch 
 - Before designing a boundary or changing code, load
   `.agents/skills/ph-composer-architecture-review/SKILL.md`. Before changing an HtmlDialog screen,
   load `.agents/skills/ph-composer-ui-polish/SKILL.md` and read the screen's table in
-  [ui-baseline](../../ui-baseline/README.md).
+  [ui-baseline](../ui-baseline.md).
 - Port from the predecessor at `f358ebf`. Its HEAD is one commit later with an identical tree. A
   later predecessor fix enters only as an explicit change to the owning PRD's disposition table.
 - Tests come first and are listed in each stage. Offline tests never stand in for a host gate.

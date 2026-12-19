@@ -65,6 +65,22 @@ PH-Composer authors models. Simulation and compliance verification take place ou
 - **Third-party extensions:** Use [`ph-composer-library-provider-example`](https://github.com/ph-composer/ph-composer-library-provider-example) as a starting point for registering a custom Library provider.
 - **Contributions and security:** Sign off every commit under the [Developer Certificate of Origin](docs/DCO.md). Report suspected vulnerabilities through the [security policy](docs/SECURITY.md), or reach out at [phtools@bldgtyp.com](mailto:phtools@bldgtyp.com).
 
+### Repository layout
+
+Only `src/` ships inside `dist/ph_composer.rbz`.
+
+| Path | Role |
+| --- | --- |
+| [`src/`](src/ph_composer.rb) | **Ships in `.rbz`** — SketchUp Ruby extension, HtmlDialog panel JS/CSS, Python HBJSON translation, and vendored Pyodide/wheels (`src/ph_composer/vendor/`) |
+| [`services/feedback/`](services/feedback/README.md) | Companion Cloudflare Worker (`feedback.bldgtyp.com`) for in-app feedback (deployed separately) |
+| [`starter-library/`](starter-library/README.md) | Optional CC0 starter `materials.json` for Library setup (never bundled in `.rbz`) |
+| [`tests/`](tests/support/.index.md) | Offline Ruby, JavaScript, and Python suites, golden fixtures, and SketchUp/DOM test doubles |
+| [`sig/`](sig/README.md) · [`types/`](types/README.md) | Dev-only Ruby RBS signatures ([`Steepfile`](Steepfile)) and JS ambient declarations ([`tsconfig.json`](tsconfig.json)) |
+| [`tools/`](tools/.index.md) | Build/release scripts, CI linters, standalone browser [UI preview](tools/ui-preview/.index.md), SketchUp [host kit](tools/hostkit/.index.md), and contributor examples |
+| [`docs/`](docs/.index.md) · [`context/`](context/.index.md) | User/scripting guides (`docs/`) and engineering contracts and measured host behavior (`context/`) |
+| [`planning/`](planning/README.md) | Internal roadmap, feature/bug packets, native-acceptance ledger, and archive |
+| [`vendor/`](vendor/README.md) | Local gitignored Bundler cache (`vendor/bundle/`) for dev-only Ruby linters |
+
 ## License and independence
 
 PH-Composer is licensed under [AGPL-3.0-or-later](LICENSE). See [Licensing](docs/LICENSING.md) for third-party components, library data, and contributions. The **PH-Composer** name and **Open Floorplan** mark are reserved for official releases (see the [trademark policy](https://github.com/ph-composer/ph-composer-design-system/blob/main/design-system/brand.md#4-name-and-trademark-policy)).

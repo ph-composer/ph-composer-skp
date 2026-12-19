@@ -91,7 +91,7 @@ sizing, schedules, SketchUp 2023 and Windows proof, public distribution.
 - Before designing a boundary or changing code, load
   `.agents/skills/ph-composer-architecture-review/SKILL.md`. Before changing an HtmlDialog screen,
   load `.agents/skills/ph-composer-ui-polish/SKILL.md` and read the screen's table in
-  [ui-baseline](../../ui-baseline/README.md).
+  [ui-baseline](../ui-baseline.md).
 - Link measured host claims to current host evidence. Do not restate them.
 - Tests come first and are listed in each stage. Offline tests never stand in for a host gate. A
   stage is `Implemented on branch` only after its host gate has run, following

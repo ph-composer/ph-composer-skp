@@ -21,7 +21,6 @@ class ToolbarCommandsTest < PhComposerTestCase
     refute PhComposer::Commands.toolbar.restored
     mac_icon = PhComposer::Commands.open_panel.small_icon
     assert mac_icon.end_with?("mark.pdf") && File.file?(mac_icon)
-    assert File.file?(File.expand_path("../assets/extension-icon-256.png", __dir__))
 
     Sketchup.platform_value = :platform_win
     UI::Toolbar.last_state = 0

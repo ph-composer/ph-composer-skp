@@ -12,7 +12,7 @@ property bubbles, and the sidebar in its In this file form so a Material can be 
 dragged onto a Layer-Segment. No provider source in the sidebar yet.
 
 Behavior owner: [assemblies PRD](../../assemblies/PRD.md). Screen ruling:
-[ui-baseline](../../../ui-baseline/README.md) section 3. The predecessor's interaction detail is in
+[ui-baseline](../../ui-baseline.md) section 3. The predecessor's interaction detail is in
 `../ph-navigator-sketchup/planning/archive/assembly-builder/phases/phase-03-graphical-editor.md`.
 Load the UI polish skill first.
 

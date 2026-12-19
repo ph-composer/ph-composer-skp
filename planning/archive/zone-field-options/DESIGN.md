@@ -114,7 +114,7 @@ mixed contexts, conflicting stamps and shared edges, and discloses unrecoverable
 
 ## UI and export integration
 
-[Interaction prototype](../../../tools/spikes/zone-field-options/index.html) uses the existing
+The interaction prototype (`tools/spikes/zone-field-options/index.html`, removed after archival) uses the existing
 menu/dialog components with synthetic, memory-only data. It demonstrates assignment selects,
 name/hex/picker edits, usage, Add, replacement-based Merge/Delete, default selection and Save/Cancel.
 The shipped component now includes usage, palette, pending/refused/stale states, draft navigation

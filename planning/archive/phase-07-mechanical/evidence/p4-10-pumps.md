@@ -76,7 +76,7 @@ gives no device.
   change; New with the Tag only; the picker; delete with clearing; Locate.
 - `tools/ui-preview/mechanical_checks.cjs`: a Pumps step (a type in place, the internal heat gains, Serves beside a
   Zone's others, New, delete with clearing) and the tab at 1280 x 800, 420 x 732 and 360 x 520; screenshots in
-  [p4-10/](p4-10/).
+  `p4-10/` (removed after archival).
 
 ## Gate
 
@@ -102,8 +102,8 @@ Against `ph-composer-ui-polish`: the Pumps table is the shared `EquipmentTable`;
 anchored bubble, headed "Internal heat gains of" its Tag, one field per value applying at once, no Apply or Cancel; the
 type is the tables' enum pill; Power and Operation carry their units in the header; Tag pinned, identity behind
 Columns; the page header's one primary action is New Pump; no new kit part or CSS, so no Design System re-sync. No
-sideways scroll at the three panel sizes ([internal heat gains](p4-10/pumps-internal-heat-gains.png),
-[360 x 520](p4-10/pumps-360x520.png)). Host review owed to MS3.
+sideways scroll at the three panel sizes (`p4-10/pumps-internal-heat-gains.png`,
+`p4-10/pumps-360x520.png`, removed after archival). Host review owed to MS3.
 
 ## Review
 

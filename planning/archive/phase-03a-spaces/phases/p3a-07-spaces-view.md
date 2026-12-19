@@ -18,7 +18,7 @@ are P3a-09.
 Behavior owner: [Spaces PRD](../PRD.md), "The Spaces view", Airflows (Q8, Q21), Volume (Q7), the
 imbalance row of Validation rows, and [DECISIONS](../DECISIONS.md), "UI and UX discussion". The
 [mockup](../mockups/README.md) is the accepted direction. Load the UI polish skill first and read
-the Spaces table in [ui-baseline](../../../ui-baseline/README.md), whose rulings this stage
+the Spaces table in [ui-baseline](../../ui-baseline.md), whose rulings this stage
 supersedes where D3a-16 says so. Names: [CONTRACTS](../CONTRACTS.md) sections 3 and 5 (H18, H19).
 
 Paths are relative to `src/ph_composer/`. Predecessor paths are relative to
