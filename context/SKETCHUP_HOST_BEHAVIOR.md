@@ -465,3 +465,8 @@ The options were `preserve_origin: true` and `merge_coplanar_faces`, `orient_fac
   importer redirects the new definition's instances to the checked copy before removing
   the unused original. If the copy still disagrees, abort before erasing geometry.
   Erasing the solid hatch Face also removed its three boundary Edges in this fixture.
+- On build `ccb97178b28c`, after reopening the synthetic Model, a public `grid.check` query
+  on one marked plan with 100,000 Edges and eight parallel reference lines took 0.749,
+  0.748 and 0.743 s. This excludes import and panel paint. A 24 mm shift gave a 24 mm
+  offset. Moving a Group manually or editing its contents changed `drawing_state` even
+  when the stored fit did not change. The Rename action preserved `drawing_state`.

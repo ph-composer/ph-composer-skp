@@ -96,6 +96,9 @@ PhComposerUI.define("features/underlays/point_tool", ["request", "snapshot"], fu
 
   PointTool.prototype.busy = function () { return this.channel.busy(); };
 
+  /* Whether a stop this controller asked for is still unanswered: the run may yet pick on if it is refused. */
+  PointTool.prototype.stopPending = function () { return this.stopping || this.stopWanted; };
+
   /* The panel left this Model: a run this controller still owns is stopped, and every answer is forgotten. */
   PointTool.prototype.dispose = function () {
     if (this.disposed) return;

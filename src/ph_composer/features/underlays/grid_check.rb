@@ -45,12 +45,15 @@ module PhComposer
       module_function
 
       # One row per reference line: `kind` ("grid" or "height"), `label`, `result` (RESULTS), `offset_m` (signed,
-      # positive to the left of the line's direction; null when no line was found), and `run_m`, the run found as
-      # two Model points, or null. `edges_m` are [[x, y], [x, y]] in the drawing Group's own coordinates; `grid`
-      # is the stored grid (Schema::GRID).
+      # positive to the left of the line's direction; null when no line was found), `run_m`, the run found as
+      # two Model points, and `line_m`, the reference line over the same stretch, or both null. `edges_m` is
+      # anything that yields [[x, y], [x, y]] in the drawing Group's own coordinates to `each`, read once, so a
+      # caller can stream a drawing's Edges without holding them; `grid` is the stored grid (Schema::GRID).
       def check(kind:, matrix:, edges_m:, grid:)
         frame = Frame.new(kind, matrix)
         lines = frame.lines(grid)
+        return [] if lines.empty?
+
         candidates = lines.map { |line| [line, {}] }
         edges_m.each do |edge|
           start = frame.project(edge.fetch(0))
@@ -81,15 +84,35 @@ module PhComposer
         run.add(length, distance, from, position(line, finish))
       end
 
+      # Whether `grid` holds any line a drawing of `kind` is checked against: a plan is checked against grid lines
+      # only. Answered before any Edge is read.
+      def lines?(kind, grid)
+        !grid.fetch("lines").empty? || (kind != "plan" && !grid.fetch("heights").empty?)
+      end
+
+      # One drawing's result from its rows, worst first: `off` when any line is off, then `none` when any line was
+      # not found, then `agrees`; `no_lines` when nothing was checked. `worst` is the row that decides it: the line
+      # furthest off, or the first not found.
+      def summary(rows)
+        return { "result" => "no_lines", "worst" => nil } if rows.empty?
+
+        off = rows.select { |row| row.fetch("result") == "off" }
+        worst = off.max_by { |row| row.fetch("offset_m").abs } || rows.find { |row| row.fetch("result") == "none" }
+        return { "result" => "agrees", "worst" => nil } unless worst
+
+        { "result" => worst.fetch("result"), "worst" => worst.slice("kind", "label", "offset_m") }
+      end
+
       def row(line, groups, frame)
         base = { "kind" => line.kind, "label" => line.label }
-        return base.merge("result" => "none", "offset_m" => nil, "run_m" => nil) if groups.empty?
+        return base.merge("result" => "none", "offset_m" => nil, "run_m" => nil, "line_m" => nil) if groups.empty?
 
         run = groups.values.max_by { |candidate| [candidate.length, -candidate.offset_m.abs] }
         distance = run.offset_m
         extent = [run.first, run.last].map { |along| frame.unproject(point_on(line, along, distance)) }
+        reference = [run.first, run.last].map { |along| frame.unproject(point_on(line, along, 0.0)) }
         result = distance.abs <= AGREES_M + 1e-12 ? "agrees" : "off"
-        base.merge("result" => result, "offset_m" => distance, "run_m" => extent)
+        base.merge("result" => result, "offset_m" => distance, "run_m" => extent, "line_m" => reference)
       end
 
       # Signed distance of `point` from `line`, positive to its left.

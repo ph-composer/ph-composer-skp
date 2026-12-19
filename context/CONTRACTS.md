@@ -2271,8 +2271,7 @@ in METr and reported no problem; WUFI-Passive's handling of a holed Face was not
 ## Underlays
 
 The `ph_composer.underlays` feature owns CAD underlays (#798). This contract holds
-the mark, the grid, the pure sums and the import and placing operations; the grid operations and the check arrive
-with a later stage.
+the mark, the grid, the pure sums, the import and placing operations, and the grid's operations and check.
 
 **The mark.** Dictionary `ph_composer.underlay`, key `record`, on a Group at the Model root, outside every
 Building Version, so no version copies it:
@@ -2294,7 +2293,10 @@ walk passes by").
 **The grid.** Dictionary `ph_composer.underlay_grid` on the Model:
 `{ "lines": [{ "label": "A", "points_m": [[0, 0], [0, 12.2]] }], "heights": [{ "label": "First floor",
 "height_m": 3.2 }] }`. A label is used once among grid lines and once among height lines; a grid line's two points
-are at least 10 mm apart (`Underlays::Schema.grid_problems`). Neither the mark nor the grid is exported, and the
+are at least 10 mm apart (`Underlays::Schema.grid_problems`). `Underlays::Grid::SETTINGS` is its `ModelSettings`:
+absent, it reads as no lines and no heights; stored and invalid, a stored JSON `null` included, every read refuses
+`record.unreadable`, the write's own read too, so no write replaces it unseen. A grid write is panel-scoped
+(`panel_scoped: true`): the revision advances and the Model generation does not. Neither the mark nor the grid is exported, and the
 HBJSON and its report do not name underlays.
 
 **The fit** (`Underlays::Fit.solve(kind:, drawing_m:, model_m:)`), pure, in metres, plain arrays in and out. Every fit
@@ -2321,7 +2323,11 @@ each grid line that crosses its plane, as the upright line where it meets it (on
 out), and against every height line as a level line. For each line, edges within 0.5° of it with both ends within
 300 mm are grouped by offset to 1 mm and their lengths added up; the group with the most is the run found. Its
 offset is the length-weighted mean of its edges', not the rounded group. A row is `agrees` within 1.6 mm, `off`
-beyond, or `none`, with the signed `offset_m` and the run as two Model points.
+beyond, or `none`, with the signed `offset_m`, the run as two Model points (`run_m`) and the reference line over
+the same stretch (`line_m`). `edges_m` only needs `each`, read once, so a caller streams a drawing into it.
+`GridCheck.summary` gives a drawing's result, the worst of its rows: `off` (the row furthest off), then `none` (the
+first), then `agrees`; `no_lines` when no row applies. `GridCheck.lines?` says whether any line applies to a kind
+before anything is read.
 
 **Choosing a file** (`ph_composer.underlays.files.choose`, a setup command with an `open_file` approval). The
 user picks one `.dxf` or `.dwg` (any case) in the native picker, or an agent with the `setup` grant passes an
@@ -2428,6 +2434,49 @@ the step from that placement and turns Cancel import into a Cancel that removes 
 the points it would replace and holds Place until it ends; stopped or refused, the earlier points are fitted again.
 The panel's stop names its run and the run stays the panel's until the host answers; a dispose stops a run the
 panel still owns.
+
+**The grid's operations.** `ph_composer.underlays.grid.get` reads the grid. `.grid.update` ("Change Grid") takes
+the whole `grid` and `expected_grid`, trims each label, and writes it in one step and one Undo entry through
+`Grid::SETTINGS.propose`: a grid other than `expected_grid` refuses `target.changed`, an invalid one
+`validation.failed`, and an unchanged one writes nothing. It leaves geometry caches keyed by the Model generation
+in place.
+
+`.grid.check` (`Underlays::GridRun`), a query, takes optional `ids` and reads the grid once. Without `ids` it lists
+every underlay at the root whose mark reads, refusing `target.ambiguous` when two Groups carry one id; with them,
+each named one (`target.not_found`, `target.ambiguous`). It
+decides before reading any drawing: one not placed is an entry with `result` `not_placed` and no lines, and one
+with no applicable line (`GridCheck.lines?`) is `no_lines`, both unread; a mark that cannot be read is not listed.
+A placed drawing is read where its Group stands, by its transformation, and its Edges are streamed once through
+`Drawing.each_edge_m` into `GridCheck.check`, with nothing collected or sorted. Each entry gives `id`, `name`,
+`kind`, the stored `fit` it was checked at, `drawing_state`, `result`, `worst` (`kind`, `label`, `offset_m`) and
+`lines`; the answer repeats the `grid` used. A client compares those with a later `list` and `grid.get` to tell
+whether a result still holds.
+
+`drawing_state` (`GridRun.drawing_state`), also on each `list` row, is an opaque digest of the Group's actual
+transformation and a per-session count of commits, Undos and Redos made outside PH-Composer's own operations
+(`GridRun::OUTSIDE_EDITS`, counted unless `session.operating?`). It reads no drawing's contents, so an edit inside
+a drawing is caught only as an outside change, and any outside change puts every check out of date. A rename, Show
+or Hide and PH-Composer's own writes leave it. A host that delivers its commit callback after the operation
+returns counts PH-Composer's own write as outside, which only makes a check read out of date sooner.
+Checking 100,000 Edges against eight lines took [under 0.8 s in SketchUp](SKETCHUP_HOST_BEHAVIOR.md#cad-import).
+
+`.grid.locate`, a view command, takes a row's `line_m` and optional `run_m` and draws the line solid and the run
+dashed with a `Zones::Faces::LocateHighlight` under its own overlay id (`Underlays::GridLocate`; the feature requires
+`ph_composer.zones` for it), framing both. It selects nothing and changes nothing. `.grid.clear_locate`, a selection
+change, a committed change, an Undo, a Redo, another Model shown and the next Locate clear it, and it goes with the
+session.
+
+The dialog's **Grid** tab, beside **Drawings** under the shared subtabs, lists the grid, adds, edits and removes one
+line at a time through `grid.update` against the grid and revision it read (picked grid lines through the point
+tool's `model` purpose, keeping [x, y]), and sends `grid.check` with no `ids`. Each drawing's row shows its worst
+result, or Check again once its kind, its fit, its `drawing_state` or the grid differs from those the check
+repeated; Locate is then disabled and refuses to send. Picked points carry the revision they were picked at: Save
+sends that revision while any picked value stands, and a later revision asks for a fresh pick. A picked value
+cancels a draft typed in its field. A refused point-tool stop keeps the step picking. A grid read that refuses drops
+the grid and the last check and offers Read again; a refused check drops the last check. Only the tab shown is
+painted. Closing the dialog and a dispose send `grid.clear_locate` after a Locate. Closing the whole panel runs no
+underlay cleanup: a Locate stays until the next selection or Model change, and a running pick until Escape or
+another tool.
 
 ## Managed Zone field options
 

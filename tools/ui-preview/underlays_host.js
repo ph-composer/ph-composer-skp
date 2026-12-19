@@ -5,7 +5,12 @@
    The preview settles a scale the same way only so the dialog shows each kind of answer.
 
    A check drives the tool with `previewHost.underlays.pick(point)`, sets `pickerCancelled` for a dismissed picker,
-   `importCause` for a failed import, and `empty` for a Model with no underlay. */
+   `importCause` for a failed import, and `empty` for a Model with no underlay. The grid starts with two grid lines
+   and a height line; its check is synthetic, with each result (Ruby's is features/underlays/grid_check.rb): on a
+   placed plan grid line A agrees, B is 24 mm off and any other finds no line; on an upright drawing every height
+   line agrees and no grid line is found. `located` holds the lines the last grid Locate drew, null once cleared.
+   Each row carries a synthetic `drawing_state`; `moveDrawing(id)` changes it as a move outside PH-Composer would,
+   and `gridUnreadable` makes `grid.get` refuse as a stored grid that is not one does. */
 (function (global) {
   "use strict";
   var PREFIX = "ph_composer.underlays.";
@@ -20,25 +25,40 @@
       { id: "und_Plan00000001", entity_path: [9001], readable: true, name: "First floor", kind: "plan",
         file_name: "first-floor.dxf", placed: true,
         fit: { drawing_m: [[0, 0], [9.144, 0]], model_m: [[0, 0, 3.2], [9.144, 0, 3.2]], scale: 1 },
-        placement: { height_m: 3.2, line_m: null, normal: null }, tag_name: "First floor", shown: true, locked: true },
+        placement: { height_m: 3.2, line_m: null, normal: null }, tag_name: "First floor", shown: true, locked: true,
+        drawing_state: "state-plan-1" },
       { id: "und_South0000001", entity_path: [9002], readable: true, name: "South elevation", kind: "upright",
         file_name: "south.dwg", placed: true,
         fit: { drawing_m: [[0, 0], [0.762, 0]], model_m: [[0, 0, 0], [9.144, 0, 0]], scale: 12 },
         placement: { height_m: 0, line_m: [[0, 0], [9.144, 0]], normal: [0, -1, 0] }, tag_name: "South elevation",
-        shown: false, locked: true },
+        shown: false, locked: true, drawing_state: "state-south-1" },
       { id: "und_Section00001", entity_path: [9003], readable: true, name: "Section A", kind: "plan",
         file_name: "section-a.dxf", placed: false, fit: null, placement: null, tag_name: "Section A", shown: true,
-        locked: true },
+        locked: true, drawing_state: "state-section-1" },
       { id: null, entity_path: [9004], readable: false, name: "Old site plan", kind: null, file_name: null,
-        placed: false, fit: null, placement: null, tag_name: null, shown: true, locked: true }];
+        placed: false, fit: null, placement: null, tag_name: null, shown: true, locked: true,
+        drawing_state: "state-old-1" }];
+  }
+
+  function grid() {
+    return { lines: [{ label: "A", points_m: [[0, 0], [0, 9]] }, { label: "B", points_m: [[6, 0], [6, 9]] }],
+      heights: [{ label: "First floor", height_m: 3.2 }] };
   }
 
   function Underlays(host) {
     this.host = host;
     this.rows = rows();
+    this.grid = grid(); this.located = null;
     this.tool = { active: false, run: 0, purpose: null, id: null, points_m: [] };
-    this.empty = false; this.pickerCancelled = false; this.importCause = null;
+    this.empty = false; this.pickerCancelled = false; this.importCause = null; this.gridUnreadable = false;
   }
+
+  /* The drawing `id` moved outside PH-Composer, its record unchanged: a new drawing state and a new revision. */
+  Underlays.prototype.moveDrawing = function (id) {
+    this.rows.forEach(function (row) { if (row.id === id) row.drawing_state += "-moved"; });
+    this.host.revision += 1;
+    this.host.snapshot();
+  };
 
   Underlays.prototype.list = function () { return this.empty ? [] : this.rows; };
 
@@ -79,6 +99,13 @@
         code: null, message: null }], group_total: 1 });
     }
     if (name === "fit") return this.fit(payload.params);
+    if (name === "grid.get") {
+      if (this.gridUnreadable) {
+        return this.refuse("record.unreadable", "Grid settings cannot be used: the stored grid is null.");
+      }
+      return this.done(clone(this.grid));
+    }
+    if (name === "grid.check") return this.done(this.check());
     return this.refuse("query.unknown", "The preview does not answer " + name + ".");
   };
 
@@ -107,6 +134,41 @@
     warnings: warnings });
   };
 
+  /* One checked line: where it lies at `height` in the plan, and the run found `offset` to its left, or none. */
+  function lineRow(kind, label, points, height, offset) {
+    var line = points.map(function (point) { return [point[0], point[1], height]; });
+    if (offset === null) return { kind: kind, label: label, result: "none", offset_m: null, run_m: null, line_m: null };
+    return { kind: kind, label: label, result: Math.abs(offset) <= 0.0016 ? "agrees" : "off", offset_m: offset,
+      run_m: line.map(function (point) { return [point[0] - offset, point[1], point[2]]; }), line_m: line };
+  }
+
+  Underlays.prototype.check = function () {
+    var self = this, entries = this.list().filter(function (row) { return row.readable; }).map(function (row) {
+      var entry = { id: row.id, name: row.name, kind: row.kind, fit: clone(row.fit), result: "not_placed",
+        worst: null, lines: [], drawing_state: row.drawing_state };
+      if (!row.placed) return entry;
+      var height = row.placement.height_m;
+      if (row.kind === "plan") {
+        entry.lines = self.grid.lines.map(function (line) {
+          return lineRow("grid", line.label, line.points_m, height, line.label === "A" ? 0 : line.label === "B" ?
+            -0.024 : null);
+        });
+      } else {
+        entry.lines = self.grid.lines.map(function (line) { return lineRow("grid", line.label, [], 0, null); })
+          .concat(self.grid.heights.map(function (line) {
+            return lineRow("height", line.label, [[0, line.height_m], [9.144, line.height_m]], 0, 0);
+          }));
+      }
+      var off = entry.lines.filter(function (line) { return line.result === "off"; });
+      var none = entry.lines.filter(function (line) { return line.result === "none"; });
+      var worst = off[0] || none[0];
+      entry.result = !entry.lines.length ? "no_lines" : worst ? worst.result : "agrees";
+      entry.worst = worst ? { kind: worst.kind, label: worst.label, offset_m: worst.offset_m } : null;
+      return entry;
+    });
+    return { grid: clone(this.grid), underlays: entries };
+  };
+
   Underlays.prototype.setup = function (name) {
     if (name !== "files.choose") return this.refuse("setup.unknown", "The preview does not answer " + name + ".");
     if (this.pickerCancelled) {
@@ -126,6 +188,14 @@
     if (payload.expected_revision !== host.revision) {
       return this.refuse("revision.stale", "The Model changed since it was read. " + NOTHING_WRITTEN);
     }
+    if (name === "grid.update") {
+      if (JSON.stringify(params.expected_grid) !== JSON.stringify(this.grid)) {
+        return this.refuse("target.changed", "Grid settings changed since they were read. " + NOTHING_WRITTEN);
+      }
+      this.grid = clone(params.grid);
+      host.revision += 1;
+      return this.done(clone(this.grid));
+    }
     if (name === "import") {
       if (this.importCause) {
         return { status: "failed", code: "operation.failed", message: "The drawing was not imported.",
@@ -134,12 +204,12 @@
       }
       row = { id: "und_Second000001", entity_path: [9010], readable: true, name: params.name || "second-floor",
         kind: "plan", file_name: "second-floor.dxf", placed: false, fit: null, placement: null,
-        tag_name: "second-floor", shown: true, locked: true };
+        tag_name: "second-floor", shown: true, locked: true, drawing_state: "state-second-1" };
       this.rows.push(row); this.empty = false;
     } else if (name === "mark") {
       row = { id: "und_Marked000001", entity_path: params.entity_path, readable: true, name: "Imported plan",
         kind: "plan", file_name: null, placed: false, fit: null, placement: null, tag_name: "Imported plan",
-        shown: true, locked: true };
+        shown: true, locked: true, drawing_state: "state-marked-1" };
       this.rows.push(row);
     } else {
       row = this.find(params.id);
@@ -161,6 +231,11 @@
 
   Underlays.prototype.view = function (name, payload) {
     var params = payload.params, row = params.id ? this.find(params.id) : null;
+    if (name === "grid.locate") {
+      this.located = clone(params);
+      return this.done({ lines: params.run_m ? 2 : 1 });
+    }
+    if (name === "grid.clear_locate") { this.located = null; return this.done({}); }
     if (name === "point_tool.start") {
       this.tool = { active: true, run: this.tool.run + 1, purpose: params.purpose, id: params.id || null,
         points_m: [] };

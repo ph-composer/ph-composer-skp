@@ -6769,6 +6769,21 @@
         "src/ph_composer/html/features/underlays/*",
         "src/ph_composer/html/features/zones/overview.js"
       ]
+    },
+    {
+      "id": "CU06",
+      "label": "Pick two grid lines and check a drawing. Place it again 24 mm off, check and Locate both lines.",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/cad-underlays/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/features/underlays/*",
+        "src/ph_composer/session/container_watch.rb",
+        "src/ph_composer/core/records/entity_store.rb",
+        "src/ph_composer/core/records/record_free.rb",
+        "src/ph_composer/html/features/underlays/*",
+        "src/ph_composer/html/features/zones/overview.js"
+      ]
     }
   ]
 }

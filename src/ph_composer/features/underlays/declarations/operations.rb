@@ -70,7 +70,10 @@ module PhComposer
                                           "2 landed from its target when over 1.6 mm, else null. Null until " \
                                           "placed." },
         "tag_name" => { "type" => %w[string null] }, "shown" => { "type" => "boolean" },
-        "locked" => { "type" => "boolean" }
+        "locked" => { "type" => "boolean" },
+        "drawing_state" => { "type" => "string",
+                             "description" => "Changes whenever the drawing may have moved or changed; compare it " \
+                                              "with grid.check's to tell whether a check still holds." }
       })
       EDGE = { "type" => "array", "items" => Schema::POINT_2D, "minItems" => 2, "maxItems" => 2 }.freeze
       SELECTION_ROW = object({
@@ -227,7 +230,7 @@ module PhComposer
                                       "plane, tag and whether it is shown. Reads no drawing's contents.",
                       :refuses => [], :params => object({}),
                       :result => object({ "underlays" => list(ROW) }),
-                      :examples => [{}]) { |request| Inventory.list(request.model) }
+                      :examples => [{}]) { |request| Inventory.list(request.session) }
         feature.query("#{PREFIX}.edges.list",
                       :description => "One drawing's Edges in its own coordinates, metres, a bounded page at a " \
                                       "time in a fixed order, optionally only those with an end inside box_m. A " \

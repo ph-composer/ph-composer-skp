@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 180
+    MINOR = 181
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1055,7 +1055,14 @@ module PhComposer
                     "point_tool.state and the point_tool snapshot section: the two points the Place step picks on " \
                     "a drawing or in the Model; point_tool.stop takes the run it ends. A placed row of " \
                     "ph_composer.underlays.list gives placement.point_2_off_m when point 2 landed over 1.6 mm " \
-                    "from its target. The CAD Underlays… menu item opens the panel's dialog." }
+                    "from its target. The CAD Underlays… menu item opens the panel's dialog." },
+      { "minor" => 181, "date" => "2026-12-19",
+        "change" => "ph_composer.underlays.grid.get, grid.update, grid.check, grid.locate and grid.clear_locate " \
+                    "are new: read and replace the project's grid lines and height lines in one Undo step, check " \
+                    "placed underlays against them, worst result per drawing, and draw one line of the result in " \
+                    "the viewport. Each ph_composer.underlays.list row and grid.check entry gives drawing_state, " \
+                    "which changes when the drawing may have moved or changed. The underlays feature now " \
+                    "requires ph_composer.zones." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

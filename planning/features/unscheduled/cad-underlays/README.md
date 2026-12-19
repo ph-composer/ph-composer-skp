@@ -23,7 +23,7 @@ export looks inside it.
 | CU-01 | The underlay mark, the skip in every scan and export, the two-point fit and the grid check as pure Ruby | No | Implemented on branch |
 | CU-02 | Import, place, place again and remove, as actions | Yes: CU01, CU02 | Implemented on branch |
 | CU-03 | The Underlays dialog, the point tool and the user guide | Yes: CU03 to CU05 | Implemented on branch |
-| CU-04 | Grid lines, height lines and the check | Yes: CU06 | In progress |
+| CU-04 | Grid lines, height lines and the check | Yes: CU06 | Implemented on branch |
 
 ## Related
 
@@ -89,3 +89,23 @@ These are separate development checks. CU03 through CU05 still need end-to-end n
 
 The 85 underlay Ruby tests (2,778 assertions), 28 dialog tests, both underlay preview
 checks at 360, 420 and 1,280 px in light and dark, fixtures and `make ci` passed.
+
+## CU-04 verification
+
+API 1.181. GPT-6.3-Astra review led to regression tests for typed drafts replaced by picks,
+stale picks and results, refused stops and grid reads, duplicate marks, stored nulls and
+unnecessary refreshes. The preview now distinguishes a drawing and a height line with
+the same label. Both can be named First floor.
+
+On macOS 26.1.188, build 15086205bbed, the bridge measured 0.728 to 0.770 s to check
+100,000 Edges against eight lines. An upright drawing agreed with two crossing lines and
+two heights. The check skipped a line parallel to the plane. Moving the drawing by 24 mm
+left the heights in agreement and gave two 24 mm offsets. Locate populated solid and
+dashed segments. A selection change cleared both. Undo and Redo restored the expected
+grid settings. Reopening on build ccb97178b28c preserved those settings and the offset.
+See [native timings and invalidation](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#cad-import).
+The check met the 2 s target without slicing. CU06 still needs the native panel sequence.
+
+The 100 underlay Ruby tests (2,915 assertions), 47 dialog tests and all three underlay
+browser checks passed. The previews cover 360, 420 and 1,280 px under both colour schemes.
+Fixtures, manifests, ledger and `make ci` passed after wrapping a long JavaScript line.

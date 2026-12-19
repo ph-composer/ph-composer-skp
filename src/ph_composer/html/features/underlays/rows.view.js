@@ -1,7 +1,8 @@
 /* The CAD Underlays dialog's list: one row per underlay, as `list` reads it, with its name, kind, height and scale,
    or Not placed, and its row actions (Show or Hide, Locate, Place again, Rename, Remove), revealed on hover or focus.
    A row whose mark cannot be read has no id, so it offers nothing. Rename edits the name in place: Enter or the
-   check applies, Escape or the cross puts it back. The CU-04 grid result joins each row's details. */
+   check applies, Escape or the cross puts it back. After a grid check each placed row ends with its worst result,
+   or Check again once its drawing or the grid changed. */
 PhComposerUI.define("features/underlays/rows.view", ["workspace", "fields", "units", "features/underlays/words.pure"],
 function (ui, fields, units, words) {
   "use strict";
@@ -36,16 +37,17 @@ function (ui, fields, units, words) {
     this.renaming = null;
   }
 
-  /* Repaints only when what the rows show changed, so a snapshot that changed nothing here keeps focus and hover. */
-  Rows.prototype.paint = function (rows, busy) {
-    var self = this, signature = JSON.stringify([rows, busy, this.renaming]);
+  /* Repaints only when what the rows show changed, so a snapshot that changed nothing here keeps focus and hover.
+     `grid` maps an underlay id to what its row says of the last grid check (words.gridResult), when it says one. */
+  Rows.prototype.paint = function (rows, busy, grid) {
+    var self = this, results = grid || {}, signature = JSON.stringify([rows, busy, this.renaming, results]);
     if (signature === this.signature && !this.forced) return;
     this.signature = signature; this.forced = false;
     this.root.replaceChildren();
-    rows.forEach(function (row) { self.root.appendChild(self.row(row, busy)); });
+    rows.forEach(function (row) { self.root.appendChild(self.row(row, busy, row.id && results[row.id])); });
   };
 
-  Rows.prototype.row = function (row, busy) {
+  Rows.prototype.row = function (row, busy, checked) {
     var self = this, item = el("li", "phc-underlays-row");
     var text = el("div", "phc-underlays-row-text");
     // A repaint while a name is typed keeps the same field, so the draft and the focus survive it.
@@ -60,6 +62,7 @@ function (ui, fields, units, words) {
     details(row).forEach(function (part) { meta.appendChild(el("span", "", part)); });
     if (row.readable && !row.placed) meta.appendChild(el("span", "phc-underlays-state", "Not placed"));
     if (row.readable && !row.shown) meta.appendChild(el("span", "phc-underlays-muted", "Hidden"));
+    if (checked) meta.appendChild(el("span", "phc-underlays-grid-result is-" + checked.tone, checked.text));
     text.appendChild(meta);
     item.appendChild(text);
     if (!row.id) return item;

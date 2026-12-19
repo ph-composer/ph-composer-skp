@@ -56727,6 +56727,420 @@ Example params:
 }
 ```
 
+### `ph_composer.underlays.grid.check`
+
+Check placed underlays against the grid: for each line, the longest run of drawn Edges within 0.5° of it and 300 mm, and how far it is. A plan takes the grid lines; an elevation or section the grid lines crossing its plane and every height line. Without ids, every placed underlay; one not placed is listed and never read. Two Groups carrying one id refuse target.ambiguous. Moves nothing. Owner: `ph_composer.underlays`.
+
+Refuses: `record.unreadable`, `target.ambiguous`, `target.not_found`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^und_[A-Za-z0-9]{12}$",
+        "description": "The underlay, as ph_composer.underlays.list returns it."
+      },
+      "minItems": 1,
+      "description": "The underlays to check; every placed one when absent."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "grid",
+    "underlays"
+  ],
+  "properties": {
+    "grid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lines",
+        "heights"
+      ],
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "points_m"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "pattern": "^\\s*\\S[\\s\\S]*$"
+              },
+              "points_m": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "x-unit": "m",
+                "description": "Two points in plan."
+              }
+            }
+          }
+        },
+        "heights": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "height_m"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "pattern": "^\\s*\\S[\\s\\S]*$"
+              },
+              "height_m": {
+                "type": "number",
+                "x-unit": "m"
+              }
+            }
+          }
+        }
+      },
+      "description": "The grid the drawings were checked against."
+    },
+    "underlays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "fit",
+          "result",
+          "worst",
+          "drawing_state",
+          "lines"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^und_[A-Za-z0-9]{12}$",
+            "description": "The underlay, as ph_composer.underlays.list returns it."
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "plan",
+              "upright"
+            ]
+          },
+          "fit": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "drawing_m",
+              "model_m",
+              "scale"
+            ],
+            "properties": {
+              "drawing_m": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "x-unit": "m",
+                "description": "The two picked points in the Group's own coordinates."
+              },
+              "model_m": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "x-unit": "m",
+                "description": "Where they go in the Model."
+              },
+              "scale": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "The scale used."
+              }
+            },
+            "description": "The stored fit the drawing was checked at; null when not placed."
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "agrees",
+              "off",
+              "none",
+              "no_lines",
+              "not_placed"
+            ],
+            "description": "The worst of its lines: off, then none, then agrees; no_lines when no line applies, not_placed when it was not read."
+          },
+          "worst": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "offset_m": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "description": "The line that decides result: the one furthest off, or the first not found."
+          },
+          "drawing_state": {
+            "type": "string",
+            "description": "Changes whenever the drawing may have moved or changed: its Group's transformation, or a commit, Undo or Redo made outside PH-Composer. Equal to the list row's for a drawing unchanged since."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "label",
+                "result",
+                "offset_m",
+                "run_m",
+                "line_m"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "grid",
+                    "height"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                },
+                "result": {
+                  "type": "string",
+                  "enum": [
+                    "agrees",
+                    "off",
+                    "none"
+                  ]
+                },
+                "offset_m": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "x-unit": "m",
+                  "description": "From the line to the run found, positive to the left of the line's direction; null when none was found."
+                },
+                "run_m": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "x-unit": "m",
+                  "description": "The run found on the drawing, as two Model points."
+                },
+                "line_m": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "x-unit": "m",
+                  "description": "The grid line or height line along the same stretch."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+Example params:
+
+```json
+{
+  "ids": [
+    "und_Ab12Cd34Ef56"
+  ]
+}
+```
+
+### `ph_composer.underlays.grid.get`
+
+The project's grid lines, each a label and two points in plan, and height lines, each a label and a height, kept in the Model. Owner: `ph_composer.underlays`.
+
+Refuses: `record.unreadable`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "lines",
+    "heights"
+  ],
+  "properties": {
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "points_m"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "pattern": "^\\s*\\S[\\s\\S]*$"
+          },
+          "points_m": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "x-unit": "m",
+            "description": "Two points in plan."
+          }
+        }
+      }
+    },
+    "heights": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "height_m"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "pattern": "^\\s*\\S[\\s\\S]*$"
+          },
+          "height_m": {
+            "type": "number",
+            "x-unit": "m"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.underlays.list`
 
 Every underlay at the Model root: its name, kind, file name, fit, height or plane, tag and whether it is shown. Reads no drawing's contents. Owner: `ph_composer.underlays`.
@@ -56771,7 +57185,8 @@ Result:
           "placement",
           "tag_name",
           "shown",
-          "locked"
+          "locked",
+          "drawing_state"
         ],
         "properties": {
           "id": {
@@ -56878,6 +57293,10 @@ Result:
           },
           "locked": {
             "type": "boolean"
+          },
+          "drawing_state": {
+            "type": "string",
+            "description": "Changes whenever the drawing may have moved or changed; compare it with grid.check's to tell whether a check still holds."
           }
         }
       }
@@ -116076,6 +116495,259 @@ Example params:
 }
 ```
 
+### `ph_composer.underlays.grid.update`
+
+Replace the grid. A label is used once among grid lines and once among height lines, and a grid line's points are at least 10 mm apart. Labels are trimmed. One Undo step; refuses target.changed when the grid is not expected_grid. Owner: `ph_composer.underlays`.
+
+Undo step: Change Grid. Stores the grid in this SKP.
+
+Refuses: `record.unreadable`, `target.changed`, `validation.failed`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "grid",
+    "expected_grid"
+  ],
+  "properties": {
+    "grid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lines",
+        "heights"
+      ],
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "points_m"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "pattern": "^\\s*\\S[\\s\\S]*$"
+              },
+              "points_m": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "x-unit": "m",
+                "description": "Two points in plan."
+              }
+            }
+          }
+        },
+        "heights": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "height_m"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "pattern": "^\\s*\\S[\\s\\S]*$"
+              },
+              "height_m": {
+                "type": "number",
+                "x-unit": "m"
+              }
+            }
+          }
+        }
+      },
+      "description": "The whole new grid."
+    },
+    "expected_grid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lines",
+        "heights"
+      ],
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "points_m"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "pattern": "^\\s*\\S[\\s\\S]*$"
+              },
+              "points_m": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "x-unit": "m",
+                "description": "Two points in plan."
+              }
+            }
+          }
+        },
+        "heights": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "height_m"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "pattern": "^\\s*\\S[\\s\\S]*$"
+              },
+              "height_m": {
+                "type": "number",
+                "x-unit": "m"
+              }
+            }
+          }
+        }
+      },
+      "description": "The grid as last read."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "lines",
+    "heights"
+  ],
+  "properties": {
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "points_m"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "pattern": "^\\s*\\S[\\s\\S]*$"
+          },
+          "points_m": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "x-unit": "m",
+            "description": "Two points in plan."
+          }
+        }
+      }
+    },
+    "heights": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "height_m"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "pattern": "^\\s*\\S[\\s\\S]*$"
+          },
+          "height_m": {
+            "type": "number",
+            "x-unit": "m"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "grid": {
+    "lines": [
+      {
+        "label": "A",
+        "points_m": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            12.2
+          ]
+        ]
+      }
+    ],
+    "heights": [
+      {
+        "label": "First floor",
+        "height_m": 3.2
+      }
+    ]
+  },
+  "expected_grid": {
+    "lines": [],
+    "heights": []
+  }
+}
+```
+
 ### `ph_composer.underlays.import`
 
 Import a chosen drawing as an underlay: a locked Group at the Model root, flat at the origin as drawn, on a tag of its own in the CAD Underlays folder, holding Edges only. One Undo step. Refuses a file that changed since it was chosen. A drawing SketchUp cannot read, one with no Edge left, or one using a component already in the Model that holds more than Edges fails with the cause in detail.cause: underlay.import_failed, underlay.empty or underlay.holds_other. Owner: `ph_composer.underlays`.
@@ -138398,6 +139070,144 @@ Example params:
 }
 ```
 
+### `ph_composer.underlays.grid.clear_locate`
+
+Remove the lines the last grid Locate drew. Owner: `ph_composer.underlays`.
+
+Refuses: only the `view_command` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+### `ph_composer.underlays.grid.locate`
+
+Draw one line of a grid check in the viewport, the grid line solid and the run found dashed, and frame them. It lasts until the selection or the Model changes, the next Locate or ph_composer.underlays.grid.clear_locate. Owner: `ph_composer.underlays`.
+
+Side effects: Draws two lines in the viewport and moves the camera to them.
+
+Refuses: only the `view_command` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "line_m"
+  ],
+  "properties": {
+    "line_m": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-unit": "m",
+      "description": "The row's line_m."
+    },
+    "run_m": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-unit": "m",
+      "description": "The row's run_m."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "lines"
+  ],
+  "properties": {
+    "lines": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "line_m": [
+    [
+      0,
+      0,
+      3.2
+    ],
+    [
+      0,
+      9,
+      3.2
+    ]
+  ],
+  "run_m": [
+    [
+      0.024,
+      0,
+      3.2
+    ],
+    [
+      0.024,
+      9,
+      3.2
+    ]
+  ]
+}
+```
+
 ### `ph_composer.underlays.locate`
 
 Frame an underlay in the view, and select it when no Group is open. Owner: `ph_composer.underlays`.
@@ -146282,3 +147092,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.178 | 2026-12-19 | The ph_composer.underlays feature declares the underlay.* codes. A Group carrying its mark is passed by, unread, by every scan, export and copy watch; context.children lists it with its record and solid false; a grade surface on one refuses grade.surface_invalid. |
 | 1.179 | 2026-12-19 | ph_composer.underlays.files.choose, import, mark, fit, place, rename, remove, list, edges.list, selection, set_visible and locate are new: import a chosen DXF or DWG as a locked, tagged underlay in one Undo step, or mark a Group of Edges as one, then place it by two points. ph_composer.locations.approve_file's picker also offers DXF and DWG drawings. |
 | 1.180 | 2026-12-19 | ph_composer.underlays.point_tool.start and point_tool.stop are new view commands, with point_tool.state and the point_tool snapshot section: the two points the Place step picks on a drawing or in the Model; point_tool.stop takes the run it ends. A placed row of ph_composer.underlays.list gives placement.point_2_off_m when point 2 landed over 1.6 mm from its target. The CAD Underlays… menu item opens the panel's dialog. |
+| 1.181 | 2026-12-19 | ph_composer.underlays.grid.get, grid.update, grid.check, grid.locate and grid.clear_locate are new: read and replace the project's grid lines and height lines in one Undo step, check placed underlays against them, worst result per drawing, and draw one line of the result in the viewport. Each ph_composer.underlays.list row and grid.check entry gives drawing_state, which changes when the drawing may have moved or changed. The underlays feature now requires ph_composer.zones. |

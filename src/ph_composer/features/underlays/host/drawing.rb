@@ -102,6 +102,29 @@ module PhComposer
         end
       end
 
+      # Every Edge in the drawing, at any depth, once per occurrence, as `edge_m` gives it, yielded as it is read:
+      # nothing is collected, keyed or ordered, so the grid check reads a large drawing in one pass. Without a
+      # block, an Enumerator that walks the drawing when it is run.
+      def each_edge_m(group, &block)
+        return enum_for(:each_edge_m, group) unless block
+
+        walk_edges_m(group.entities, nil, &block)
+        nil
+      end
+
+      def walk_edges_m(entities, transform, &block)
+        entities.each do |entity|
+          if entity.is_a?(Sketchup::Edge)
+            start = entity.start.position
+            finish = entity.end.position
+            start, finish = start.transform(transform), finish.transform(transform) if transform
+            yield [metres(start), metres(finish)]
+          elsif (contents = contents(entity))
+            walk_edges_m(contents, transform ? transform * entity.transformation : entity.transformation, &block)
+          end
+        end
+      end
+
       # The Edge in the drawing's own coordinates, metres, as [[x1, y1], [x2, y2]].
       def edge_m(occurrence)
         edge = occurrence.edge

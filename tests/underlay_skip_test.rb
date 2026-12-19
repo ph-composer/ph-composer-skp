@@ -200,6 +200,21 @@ class UnderlaySkipTest < PhComposerTestCase
     assert_unread
   end
 
+  # With a grid to check against, the check still decides before reading: a drawing not yet placed, asked for
+  # or not, and one whose mark cannot be read are never read inside.
+  def test_the_grid_check_never_reads_a_drawing_not_placed_or_one_it_cannot_read
+    grid = { "lines" => [{ "label" => "A", "points_m" => [[0, 0], [0, 9]] }],
+             "heights" => [{ "label" => "First floor", "height_m" => 3.2 }] }
+    PhComposer::Underlays::Grid::SETTINGS.store.write(@model, grid)
+    every = query("ph_composer.underlays.grid.check").fetch("underlays")
+    assert_equal [["und_Ab12Cd34Ef56", "not_placed"]], every.map { |row| row.values_at("id", "result") }
+    named = query("ph_composer.underlays.grid.check", "ids" => ["und_Ab12Cd34Ef56"])
+    assert_equal "not_placed", named.fetch("underlays").first.fetch("result")
+    @underlay.set_attribute(STORE.dictionary, STORE.key, "{not json")
+    assert_empty query("ph_composer.underlays.grid.check").fetch("underlays")
+    assert_unread
+  end
+
   # Unlocked, so the claim is what refuses.
   def test_make_zone_and_set_as_shading_refuse_the_underlay
     @underlay.locked = false

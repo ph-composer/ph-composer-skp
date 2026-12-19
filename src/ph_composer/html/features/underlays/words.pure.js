@@ -71,6 +71,35 @@ PhComposerUI.define("features/underlays/words.pure", [], function () {
     return IMPORT_CAUSES[cause] || outcome.message || "The drawing was not imported.";
   }
 
+  /* A line of the grid by its kind and label, as the check's rows name it: "Grid line A" or "Height line First
+     floor", so a height line is never taken for a drawing of the same name. */
+  function lineName(kind, label) { return (kind === "grid" ? "Grid line " : "Height line ") + label; }
+
+  /* What one checked line says, after its name: `{ text, tone }`. `length(metres)` formats the offset. */
+  function lineResult(row, length) {
+    if (row.result === "agrees") return { text: "Agrees", tone: "ok" };
+    if (row.result === "off") return { text: "Off by " + length(Math.abs(row.offset_m)), tone: "warning" };
+    return { text: "No line found. It may not be drawn there.", tone: "warning" };
+  }
+
+  /* What a drawing's row says of its last check, the worst of its lines: `{ text, tone }`, or null when there is
+     nothing to say (not placed). A check that no longer holds says Check again. */
+  function gridResult(entry, current, length) {
+    if (!entry || entry.result === "not_placed") return null;
+    if (!current) return { text: "Check again", tone: "muted" };
+    var worst = entry.worst || {};
+    if (entry.result === "agrees") return { text: "Agrees with the grid", tone: "ok" };
+    if (entry.result === "off") {
+      return { text: lineName(worst.kind, worst.label) + " off by " + length(Math.abs(worst.offset_m)),
+        tone: "warning" };
+    }
+    if (entry.result === "none") {
+      return { text: "No line found for " + lineName(worst.kind, worst.label), tone: "warning" };
+    }
+    return { text: "No grid line to check", tone: "muted" };
+  }
+
   return { kind: kind, scale: scale, warnings: warnings, pointTwoOff: pointTwoOff, pointTwoMiss: pointTwoMiss,
-    storedScale: storedScale, facing: facing, number: number, importFailure: importFailure };
+    storedScale: storedScale, facing: facing, number: number, importFailure: importFailure, lineName: lineName,
+    lineResult: lineResult, gridResult: gridResult };
 });

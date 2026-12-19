@@ -9,11 +9,12 @@ module PhComposer
 
       module_function
 
-      def list(model)
-        { "underlays" => Drawing.all(model).map { |found| row(model, found) } }
+      def list(session)
+        model = session.model
+        { "underlays" => Drawing.all(model).map { |found| row(session, model, found) } }
       end
 
-      def row(model, found)
+      def row(session, model, found)
         group = found.group
         record = found.record
         tag = Drawing.own_tag(model, found)
@@ -23,7 +24,7 @@ module PhComposer
           "placed" => !record&.fetch("fit").nil?, "fit" => record&.fetch("fit"),
           "placement" => record && Reads.placement(record),
           "tag_name" => tag&.name, "shown" => !group.hidden? && (layer.nil? || layer.visible?),
-          "locked" => group.locked? }
+          "locked" => group.locked?, "drawing_state" => GridRun.drawing_state(session, group) }
       end
 
       # The drawing's Edges in its own coordinates, metres, optionally only those with an end inside `box_m`, one

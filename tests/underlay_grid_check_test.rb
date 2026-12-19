@@ -79,6 +79,22 @@ class UnderlayGridCheckTest < PhComposerTestCase
     assert_equal ["A"], rows.map { |row| row.fetch("label") }
   end
 
+  def test_a_drawing_reads_as_its_worst_line_off_then_none_then_agrees
+    row = ->(label, result, offset) { { "kind" => "grid", "label" => label, "result" => result, "offset_m" => offset } }
+    agrees = row.call("A", "agrees", 0.001)
+    none = row.call("B", "none", nil)
+    small = row.call("C", "off", -0.01)
+    large = row.call("D", "off", 0.03)
+
+    assert_equal({ "result" => "off", "worst" => { "kind" => "grid", "label" => "D", "offset_m" => 0.03 } },
+                 GridCheck.summary([agrees, none, small, large]))
+    assert_equal "B", GridCheck.summary([agrees, none]).dig("worst", "label")
+    assert_equal({ "result" => "agrees", "worst" => nil }, GridCheck.summary([agrees]))
+    assert_equal({ "result" => "no_lines", "worst" => nil }, GridCheck.summary([]))
+    refute GridCheck.lines?("plan", { "lines" => [], "heights" => [{ "label" => "F", "height_m" => 3 }] })
+    assert GridCheck.lines?("upright", { "lines" => [], "heights" => [{ "label" => "F", "height_m" => 3 }] })
+  end
+
   private
 
   def plan_check(edges)

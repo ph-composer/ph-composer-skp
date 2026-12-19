@@ -545,30 +545,45 @@
       "mime": "text/javascript; charset=utf-8",
       "sha256": "4b4d014157e88684c14779e2fcb2dae3a228db365bef434ab5b81a713952fec6"
     },
+    "html/features/underlays/grid.pure.js": {
+      "bytes": 2578,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "2e995c1138c42949d40c6eb8004e3de5e537207ca9c00e33a6f4b1e6d8841c6b"
+    },
+    "html/features/underlays/grid.view.js": {
+      "bytes": 8873,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "837350b42e80addeb6d29b0c866ce6756bf398f8a89a6c15e2200da00086a092"
+    },
+    "html/features/underlays/grid_step.view.js": {
+      "bytes": 13571,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "75e47fd408991eb7662158dec62a1a1aac57564fe247e05538bbf4a3438a8d43"
+    },
     "html/features/underlays/place_step.view.js": {
       "bytes": 23605,
       "mime": "text/javascript; charset=utf-8",
       "sha256": "96cecdbda297b97b47f8181a3408959ae779034b237f57ec1c825c31966cce8b"
     },
     "html/features/underlays/point_tool.js": {
-      "bytes": 5026,
+      "bytes": 5233,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "0ff081ab48a4df80be2557bfe46f6b4b1891318c1368cb99c5ca7eacad76bec7"
+      "sha256": "c7c9704f230474a26c7b11d20e927732099053834061d1c5ab23a447fccd6ffd"
     },
     "html/features/underlays/rows.view.js": {
-      "bytes": 6864,
+      "bytes": 7231,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "3d61324fcf7d13d79ba77f0b1bb9bb044aa0461a0a411aeceae5bdefafb2dba4"
+      "sha256": "1cf15d345c9638f93469853f4313a40d25d7952b8982eabd0d0fc8dfd264ef1a"
     },
     "html/features/underlays/underlays.css": {
-      "bytes": 5138,
+      "bytes": 7232,
       "mime": "text/css; charset=utf-8",
-      "sha256": "cb967995e45193b3ed2b5c2f1360981e78df00229af1c31603f075884a8a712f"
+      "sha256": "7b45465c44d8a365e23c44a1f15f7399c63b1cfe34cbe564f68fac4538e1d890"
     },
     "html/features/underlays/underlays.dialog.js": {
-      "bytes": 16959,
+      "bytes": 26146,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "b901e922ab98e22aa457f6ce06460d84d5dab0f48ca8b3c3ea34defa87b9612f"
+      "sha256": "be2555d6ca04f1ae3ae65e182ecddfa891231813afabe72292fdd887415adaa9"
     },
     "html/features/underlays/underlays.section.js": {
       "bytes": 1669,
@@ -576,9 +591,9 @@
       "sha256": "b063da5acd74ee56c4157a28460b6ed99c7fb936ea76ab4e05614daa5516064e"
     },
     "html/features/underlays/words.pure.js": {
-      "bytes": 4088,
+      "bytes": 5740,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "09339b87ec47dd1ffb6b9373e9dbf552ca43e2ce189d66b66bcfb59bce8959bc"
+      "sha256": "a93ceb5b2dfb1a69290d22233ac17287e8f86430680eb620357c55cd1b50a698"
     },
     "html/features/windows/audit.js": {
       "bytes": 5337,
@@ -766,9 +781,9 @@
       "sha256": "8da405760bc0c41fe7a8764ff3cbb9302747600c876cf446a47d69948f20d917"
     },
     "html/index.html": {
-      "bytes": 14447,
+      "bytes": 14632,
       "mime": "text/html; charset=utf-8",
-      "sha256": "fee0da65638a219c4a8785b0601adb645d8ce4281df0e81519600fd62b72f0de"
+      "sha256": "174bbc6c77a706808cff9912e5134a09107fdb0f9e99a5d2d81eb8c6185b9e71"
     },
     "html/inventory.js": {
       "bytes": 16342,

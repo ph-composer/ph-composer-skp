@@ -1120,6 +1120,28 @@ client started. A placed row of `ph_composer.underlays.list` gives `placement.po
 point 2 landed more than 1.6 mm from its target. Send each write's `expected_revision` from the read
 it acts on, not the latest snapshot.
 
+**The grid.** `ph_composer.underlays.grid.get` returns `lines`, each a `label` and `points_m`, two
+points in plan, and `heights`, each a `label` and `height_m`. `.grid.update` replaces the whole grid
+in one Undo step: send `grid` and `expected_grid`, the grid as you read it. A change made meanwhile
+refuses `target.changed`. A label is used once among grid lines and once among height lines, labels
+are trimmed, and a grid line's two points are at least 10 mm apart. To have the user pick a grid
+line, run the point tool with `purpose` `model` and keep [x, y] of each point.
+
+`ph_composer.underlays.grid.check`, with optional `ids`, checks placed underlays and moves nothing.
+A plan is checked against the grid lines. An elevation or section is checked against the grid lines
+that cross its plane and every height line. Each entry's `result` is the worst of its `lines`: `off`,
+then `none`, then `agrees`. It is `no_lines` when no line applies, and `not_placed` for a drawing
+not yet placed, which is never read. `worst` names the line that decides it. Each line gives
+`offset_m`, `run_m` (the run of drawn Edges found) and `line_m` (the grid line along the same
+stretch). The answer repeats the `grid` it used and each entry's `fit` and `drawing_state`: when a
+later `grid.get`, or the entry's `list` row, differs, the result no longer holds. `drawing_state`
+changes when the drawing's Group moves or anything is changed outside PH-Composer, and not for a
+rename or Show and Hide. Without `ids`, two Groups carrying one id refuse `target.ambiguous`. A
+stored grid that is not a grid, `null` included, refuses `record.unreadable` for `.grid.get` and
+`.grid.update` alike. To show one line, call the view command `.grid.locate`
+with its `line_m` and `run_m`. `.grid.clear_locate`, a selection change or any Model change clears
+it.
+
 ### Site and design temperatures
 
 Read the site with `ph_composer.climate.site.get`. A new Model reads `state: "not_set"` and

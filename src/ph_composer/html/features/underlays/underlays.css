@@ -60,3 +60,29 @@
 .phc-underlays-dialog .phc-underlays-scale { display: flex; gap: 8px; margin: 0 0 4px; }
 .phc-underlays-dialog .phc-underlays-scale-label { color: var(--muted); }
 .phc-underlays-dialog .phc-underlays-scale.is-warning { color: var(--warning-ink); }
+
+/* Drawings and Grid: the shared subtabs, flush with the dialog's own inset, one surface shown at a time. */
+.phc-underlays-dialog .phc-underlays-list > .phc-subtabs { margin: 0 0 12px; padding: 0; }
+.phc-underlays-dialog .phc-underlays-surface[hidden] { display: none; }
+
+/* The Grid tab: its action bar, the grid lines and height lines as rows, and the last check, one drawing at a
+   time. A result needing a look reads in warning ink; one that no longer holds, muted. */
+.phc-underlays-dialog .phc-underlays-grid-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  margin-bottom: 12px; }
+.phc-underlays-dialog .phc-underlays-grid-part { margin: 0 0 12px; }
+.phc-underlays-dialog .phc-underlays-part-title { margin: 0 0 6px; font-size: var(--text-md); font-weight: 600; }
+.phc-underlays-dialog .phc-underlays-grid-result.is-warning { color: var(--warning-ink); }
+.phc-underlays-dialog .phc-underlays-grid-result.is-muted { color: var(--muted); }
+.phc-underlays-dialog .phc-underlays-grid-stale { margin: 0 0 8px; color: var(--warning-ink); }
+.phc-underlays-dialog .phc-underlays-grid-failed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.phc-underlays-dialog .phc-underlays-grid-failed p { margin: 0; }
+.phc-underlays-dialog .phc-underlays-grid-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px;
+  margin: 10px 0 4px; }
+.phc-underlays-dialog .phc-underlays-grid-head .phc-underlays-name { display: inline; color: var(--ink); }
+.phc-underlays-dialog .phc-underlays-grid-drawing.is-stale .phc-underlays-grid-lines { color: var(--muted); }
+.phc-underlays-dialog .phc-underlays-grid-lines .phc-underlays-row { min-height: 32px; }
+.phc-underlays-dialog .phc-underlays-grid-lines .phc-underlays-row-text { display: flex; flex-wrap: wrap;
+  align-items: baseline; gap: 2px 10px; }
+.phc-underlays-dialog .phc-underlays-grid-fields .phc-underlays-field { flex: 0 1 220px; }
+.phc-underlays-dialog .phc-underlays-grid-points { margin: 8px 0; }
+.phc-underlays-dialog .phc-underlays-grid-points .phc-underlays-field { flex: 1 1 120px; }

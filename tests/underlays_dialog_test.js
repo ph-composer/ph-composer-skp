@@ -596,3 +596,384 @@ test("a Cancel import refused as stale after another caller placed the drawing k
     assert.ok(d.button("Cancel") && !d.button("Cancel import"));
     assert.doesNotMatch(d.status(), /Not placed/);
   });
+
+/* ---------------------------------------------------------------------------------------------------- the grid */
+
+var GRID = { lines: [{ label: "A", points_m: [[0, 0], [0, 9]] }, { label: "B", points_m: [[6, 0], [6, 9]] }],
+  heights: [{ label: "First floor", height_m: 3.2 }] };
+var EMPTY_GRID = { lines: [], heights: [] };
+
+function checked(grid) {
+  return { grid: plain(grid || GRID), underlays: [
+    { id: "und_Plan00000001", name: "First floor", kind: "plan", fit: plain(ROWS[0].fit), result: "off",
+      worst: { kind: "grid", label: "B", offset_m: -0.024 }, lines: [
+        { kind: "grid", label: "A", result: "agrees", offset_m: 0, run_m: [[0, 0, 3.2], [0, 9, 3.2]],
+          line_m: [[0, 0, 3.2], [0, 9, 3.2]] },
+        { kind: "grid", label: "B", result: "off", offset_m: -0.024, run_m: [[6.024, 0, 3.2], [6.024, 9, 3.2]],
+          line_m: [[6, 0, 3.2], [6, 9, 3.2]] }] },
+    { id: "und_South0000001", name: "South elevation", kind: "upright", fit: plain(ROWS[1].fit), result: "none",
+      worst: { kind: "height", label: "First floor", offset_m: null }, lines: [
+        { kind: "height", label: "First floor", result: "none", offset_m: null, run_m: null, line_m: null }] },
+    { id: "und_Section00001", name: "Section A", kind: "plan", fit: null, result: "not_placed", worst: null,
+      lines: [] }] };
+}
+
+/* The dialog open on its Grid tab, the grid read as `grid`. */
+function onGrid(grid, rows) {
+  var d = harness().open(rows);
+  d.answer("grid.get", plain(grid || GRID));
+  d.click("Grid");
+  return d;
+}
+
+/* The rows of the tab shown: the Drawings rows, or the Grid tab's own. */
+function rowTexts(d, where) {
+  var root = d.root().querySelector(where === "grid" ? ".phc-underlays-grid" : ".phc-underlays-rows");
+  return Array.prototype.map.call(root.querySelectorAll(".phc-underlays-row"), text);
+}
+
+function gridText(d) { return text(d.root().querySelector(".phc-underlays-grid")); }
+
+test("the Grid tab lists the grid lines and height lines, and the footer there holds Done alone", function () {
+  var d = onGrid();
+  var rows = rowTexts(d, "grid");
+  assert.match(rows[0], /^Afrom 0 m, 0 mto 0 m, 9 m/);
+  assert.match(rows[2], /^First floorHeight 3\.2 m/);
+  assert.ok(d.button("Edit Grid line A") && d.button("Remove Height line First floor"));
+  var footer = Array.prototype.map.call(d.root().querySelector(".phc-underlays-footer").querySelectorAll("button"),
+    function (node) { return node.textContent; });
+  assert.deepStrictEqual(footer, ["Done"]);
+  d.click("Drawings");
+  assert.ok(d.button("Import drawing…"), "the Drawings tab keeps Import and Mark");
+});
+
+test("an empty grid names the next step, and Check drawings says why it waits", function () {
+  var d = onGrid(EMPTY_GRID);
+  assert.match(text(d.root()), /No grid yet/);
+  assert.strictEqual(d.button("Check drawings").disabled, true);
+  assert.ok(d.button("Why Check drawings is unavailable"));
+  assert.match(text(d.root()), /Add a grid line or a height line first/);
+  var none = onGrid(GRID, [ROWS[2]]);
+  assert.match(text(none.root()), /Place a drawing first/);
+});
+
+test("a grid line typed with the next free letter is added in one write against the grid as read", function () {
+  var d = onGrid();
+  d.click("Add grid line");
+  assert.strictEqual(d.title(), "New grid line");
+  assert.strictEqual(d.input("Label").value, "C", "the next letter no line uses");
+  assert.strictEqual(d.button("Add grid line").disabled, true);
+  d.type("X of point 1", "12"); d.type("Y of point 1", "0"); d.type("X of point 2", "12"); d.type("Y of point 2", "9");
+  d.click("Add grid line");
+  var asked = d.last("grid.update");
+  assert.deepStrictEqual(plain(asked.params.expected_grid), GRID);
+  assert.deepStrictEqual(plain(asked.params.grid.lines[2]), { label: "C", points_m: [[12, 0], [12, 9]] });
+  assert.strictEqual(asked.expected_revision, 4, "it writes against the revision the grid was read at");
+  d.act("grid.update", { status: "completed", value: {} });
+  assert.deepStrictEqual(d.notices.pop(), ["Saved C.", "success"]);
+  assert.strictEqual(d.title(), "CAD underlays");
+});
+
+test("a grid line picked in the Model takes the two points in plan; a height line is typed", function () {
+  var d = onGrid();
+  d.click("Edit Grid line B");
+  assert.strictEqual(d.title(), "Grid line B");
+  d.click("Pick in the Model");
+  assert.deepStrictEqual(plain(d.last("point_tool.start").params), { purpose: "model" });
+  assert.strictEqual(d.button("Save grid line").disabled, true, "Save waits for the pick");
+  d.pick([[6.5, 0, 3.2], [6.5, 9, 3.2]]);
+  assert.strictEqual(d.input("X of point 2").value, "6.5");
+  d.click("Save grid line");
+  assert.deepStrictEqual(plain(d.last("grid.update").params.grid.lines[1]),
+    { label: "B", points_m: [[6.5, 0], [6.5, 9]] });
+  d.act("grid.update", { status: "completed", value: {} });
+  d.click("Add height line");
+  d.type("Label", "Roof"); d.type("Height", "9.6");
+  d.click("Add height line");
+  assert.deepStrictEqual(plain(d.last("grid.update").params.grid.heights[1]), { label: "Roof", height_m: 9.6 });
+});
+
+test("a label is used once: a taken one holds Save and says why; a refused write keeps the step", function () {
+  var d = onGrid();
+  d.click("Add grid line");
+  d.type("Label", " A ");
+  d.type("X of point 1", "1"); d.type("Y of point 1", "0"); d.type("X of point 2", "1"); d.type("Y of point 2", "9");
+  assert.strictEqual(d.button("Add grid line").disabled, true);
+  assert.match(text(d.root()), /Another grid line is labelled A\. Labels are used once\./);
+  d.type("Label", "D");
+  d.click("Add grid line");
+  d.act("grid.update", { status: "refused", code: "target.changed",
+    message: "Grid settings changed since they were read." });
+  assert.strictEqual(d.title(), "New grid line");
+  assert.match(d.status(), /Grid settings changed/);
+});
+
+test("Escape stops a pick, then leaves the grid step writing nothing, then closes the dialog", function () {
+  var d = onGrid();
+  d.click("Add grid line");
+  d.click("Pick in the Model");
+  d.pick([]);
+  d.escape();
+  assert.ok(d.last("point_tool.stop"), "the pick stops first");
+  d.view("point_tool.stop", { status: "completed", value: {} });
+  d.setTool({ active: false, run: 1, purpose: "model", id: null, points_m: [] });
+  d.escape();
+  assert.strictEqual(d.title(), "CAD underlays");
+  assert.strictEqual(d.asked("grid.update").length, 0);
+  d.escape();
+  assert.strictEqual(d.root(), null);
+});
+
+test("removing a line applies at once in one write against the grid as read", function () {
+  var d = onGrid();
+  d.click("Remove Grid line A");
+  var asked = d.last("grid.update");
+  assert.deepStrictEqual(plain(asked.params.grid), { lines: [GRID.lines[1]], heights: GRID.heights });
+  assert.deepStrictEqual(plain(asked.params.expected_grid), GRID);
+  d.act("grid.update", { status: "completed", value: {} });
+  assert.deepStrictEqual(d.notices.pop(), ["Removed Grid line A.", "success"]);
+});
+
+test("Check drawings puts each drawing's worst result on its row and every line on the Grid tab", function () {
+  var d = onGrid();
+  d.click("Check drawings");
+  assert.deepStrictEqual(plain(d.last("grid.check").params), {});
+  assert.strictEqual(d.button("Checking…").disabled, true);
+  d.answer("grid.check", checked());
+  var all = gridText(d);
+  assert.match(all, /First floorGrid line B off by 24 mm/);
+  assert.match(all, /Grid line AAgrees/);
+  assert.match(all, /Grid line BOff by 24 mm/);
+  assert.match(all, /South elevationNo line found for Height line First floor/);
+  assert.doesNotMatch(all, /Section A/, "a drawing not placed was not checked");
+  d.click("Drawings");
+  var rows = rowTexts(d);
+  assert.match(rows[0], /Grid line B off by 24 mm$/);
+  assert.match(rows[1], /No line found for Height line First floor$/);
+  assert.match(rows[2], /^Section ANot placed$/);
+});
+
+test("a check goes out of date when a drawing is placed again or the grid changes, and not for other changes",
+  function () {
+    var d = onGrid();
+    d.click("Check drawings");
+    d.answer("grid.check", checked());
+    d.move();
+    d.answer("list", { underlays: plain(ROWS) });
+    d.answer("grid.get", plain(GRID));
+    assert.doesNotMatch(text(d.root()), /Check again/, "a change elsewhere in the Model leaves the check");
+    var moved = plain(ROWS);
+    moved[0].fit.model_m = [[0, 0.024, 3.2], [9.144, 0.024, 3.2]];
+    d.move();
+    d.answer("list", { underlays: moved });
+    d.click("Drawings");
+    var rows = rowTexts(d);
+    assert.match(rows[0], /Check again$/);
+    assert.match(rows[1], /No line found for Height line First floor$/, "the other drawing's check still holds");
+    d.move();
+    d.answer("grid.get", { lines: [GRID.lines[0]], heights: GRID.heights });
+    assert.match(rowTexts(d)[1], /Check again$/, "a grid change puts every drawing out of date");
+    d.click("Grid");
+    assert.match(text(d.root()), /A drawing or the grid changed since\. Check again\./);
+  });
+
+test("Locate draws a checked line and its run; closing the dialog clears it, and so does a dispose", function () {
+  var d = onGrid();
+  d.click("Check drawings");
+  d.answer("grid.check", checked());
+  assert.strictEqual(d.button("Locate Grid line A on South elevation"), null);
+  d.click("Locate Grid line B on First floor");
+  assert.deepStrictEqual(plain(d.last("grid.locate").params), { line_m: [[6, 0, 3.2], [6, 9, 3.2]],
+    run_m: [[6.024, 0, 3.2], [6.024, 9, 3.2]] });
+  d.view("grid.locate", { status: "completed", value: { lines: 2 } });
+  d.click("Done");
+  assert.strictEqual(d.asked("grid.clear_locate").length, 1, "closing leaves nothing drawn");
+  d.dialog.open();
+  d.answer("list", { underlays: plain(ROWS) });
+  d.answer("grid.get", plain(GRID));
+  d.click("Locate Grid line A on First floor");
+  d.view("grid.locate", { status: "completed", value: { lines: 2 } });
+  d.dialog.dispose();
+  assert.strictEqual(d.asked("grid.clear_locate").length, 2, "a dispose leaves nothing drawn");
+});
+
+test("a grid read that lands while Save is on its way is taken once Save is refused, so a retry is current",
+  function () {
+    var d = onGrid();
+    d.click("Add height line");
+    d.type("Label", "Roof"); d.type("Height", "9.6");
+    d.click("Add height line");
+    var newer = { lines: GRID.lines, heights: GRID.heights.concat([{ label: "Attic", height_m: 7 }]) };
+    d.move();
+    d.answer("grid.get", newer);
+    d.act("grid.update", { status: "refused", code: "revision.stale",
+      message: "The Model changed since it was read." });
+    assert.strictEqual(d.title(), "New height line");
+    d.click("Add height line");
+    var retry = d.last("grid.update");
+    assert.deepStrictEqual(plain(retry.params.expected_grid), newer);
+    assert.strictEqual(retry.expected_revision, 5, "the retry names the revision the newer grid was read at");
+    assert.deepStrictEqual(plain(retry.params.grid.heights.map(function (row) { return row.label; })),
+      ["First floor", "Attic", "Roof"]);
+  });
+
+/* ------------------------------------------------------------------------------------- the grid: review fixes */
+
+test("a picked point replaces a value still being typed, so Save sends what the field shows", function () {
+  var d = onGrid();
+  d.click("Edit Grid line B");
+  d.type("X of point 1", "14");
+  d.click("Pick in the Model");
+  d.pick([[6.5, 0, 3.2], [6.5, 9, 3.2]]);
+  assert.strictEqual(d.input("X of point 1").value, "6.5", "the typed draft gives way to the point picked");
+  d.click("Save grid line");
+  assert.deepStrictEqual(plain(d.last("grid.update").params.grid.lines[1]),
+    { label: "B", points_m: [[6.5, 0], [6.5, 9]] });
+});
+
+test("points picked before a Model change ask for a fresh pick; Save names the revision they were picked at",
+  function () {
+    var d = onGrid();
+    d.click("Edit Grid line B");
+    d.click("Pick in the Model");
+    d.pick([[6.5, 0, 3.2], [6.5, 9, 3.2]]);
+    d.move();
+    d.answer("list", { underlays: plain(ROWS) });
+    d.answer("grid.get", plain(GRID));
+    assert.strictEqual(d.button("Save grid line").disabled, true, "the plan they were picked on may have moved");
+    assert.ok(d.button("Why Save grid line is unavailable"));
+    d.click("Save grid line");
+    assert.strictEqual(d.asked("grid.update").length, 0);
+    d.click("Pick in the Model");
+    d.pick([[6.4, 0, 3.2], [6.4, 9, 3.2]]);
+    d.click("Save grid line");
+    assert.strictEqual(d.last("grid.update").expected_revision, 5, "the revision of the fresh pick");
+
+    var typed = onGrid();
+    typed.click("Edit Grid line B");
+    typed.click("Pick in the Model");
+    typed.pick([[6.5, 0, 3.2], [6.5, 9, 3.2]]);
+    ["X of point 1", "Y of point 1", "X of point 2", "Y of point 2"].forEach(function (label, index) {
+      typed.type(label, ["7", "0", "7", "9"][index]);
+    });
+    typed.move();
+    typed.answer("grid.get", plain(GRID));
+    typed.click("Save grid line");
+    assert.strictEqual(typed.last("grid.update").expected_revision, 5, "typed over, no picked point stands");
+  });
+
+test("a Model change between the two points of one pick asks for a fresh pick", function () {
+  var d = onGrid();
+  d.click("Edit Grid line B");
+  d.click("Pick in the Model");
+  d.pick([[6.5, 0, 3.2]]);
+  d.move();
+  d.answer("grid.get", plain(GRID));
+  d.setTool({ active: false, run: 1, purpose: "model", id: null, points_m: [[6.5, 0, 3.2], [6.5, 9, 3.2]] });
+  assert.strictEqual(d.input("X of point 2").value, "6.5");
+  assert.strictEqual(d.button("Save grid line").disabled, true, "the run started on the Model before the change");
+});
+
+test("a refused Stop keeps the grid step picking: Save waits and the next point pair is taken", function () {
+  var d = onGrid();
+  d.click("Add grid line");
+  d.click("Pick in the Model");
+  d.pick([[1, 0, 0]]);
+  d.click("Stop picking");
+  assert.ok(d.last("point_tool.stop"));
+  assert.strictEqual(d.button("Add grid line").disabled, true, "Save waits for the stop's answer");
+  assert.strictEqual(d.button("Cancel").disabled, true, "Cancel would leave a run nobody ends");
+  d.view("point_tool.stop", { status: "refused", code: "operation.failed", message: "SketchUp kept the tool." });
+  assert.strictEqual(d.button("Stop picking").getAttribute("aria-pressed"), "true");
+  assert.strictEqual(d.button("Add grid line").disabled, true);
+  d.setTool({ active: false, run: 1, purpose: "model", id: null, points_m: [[1, 0, 0], [1, 9, 0]] });
+  assert.strictEqual(d.input("Y of point 2").value, "9");
+  d.click("Add grid line");
+  assert.deepStrictEqual(plain(d.last("grid.update").params.grid.lines[2]), { label: "C", points_m: [[1, 0], [1, 9]] });
+});
+
+test("a drawing moved with its record unchanged puts its check out of date, and a stale Locate draws nothing",
+  function () {
+    var rows = plain(ROWS);
+    rows[0].drawing_state = "s1"; rows[1].drawing_state = "s2";
+    var d = onGrid(GRID, rows);
+    var answer = checked();
+    answer.underlays[0].drawing_state = "s1"; answer.underlays[1].drawing_state = "s2";
+    d.click("Check drawings");
+    d.answer("grid.check", answer);
+    assert.strictEqual(d.button("Locate Grid line B on First floor").disabled, false);
+    var moved = plain(rows);
+    moved[0].drawing_state = "s1-moved";
+    d.move();
+    d.answer("list", { underlays: moved });
+    d.answer("grid.get", plain(GRID));
+    assert.match(gridText(d), /A drawing or the grid changed since\. Check again\./);
+    var locate = d.button("Locate Grid line B on First floor");
+    assert.strictEqual(locate.disabled, true);
+    locate.listeners.click({});
+    assert.strictEqual(d.asked("grid.locate").length, 0, "a stale line is never sent");
+
+    d.move();
+    d.answer("list", { underlays: rows });
+    d.answer("grid.get", plain(EMPTY_GRID));
+    d.button("Locate Grid line A on First floor").listeners.click({});
+    assert.strictEqual(d.asked("grid.locate").length, 0, "nor one whose grid lines were all removed");
+  });
+
+test("a grid that cannot be read drops the last check and its actions, and Read again asks for it", function () {
+  var d = onGrid();
+  d.click("Check drawings");
+  d.answer("grid.check", checked());
+  d.move();
+  d.answer("list", { underlays: plain(ROWS) });
+  d.answer("grid.get", null, { status: "refused", code: "record.unreadable",
+    message: "Grid settings cannot be used: the stored grid is null." });
+  var all = gridText(d);
+  assert.match(all, /the stored grid is null/);
+  assert.doesNotMatch(all, /Last check|Grid line A/);
+  assert.strictEqual(d.button("Check drawings").disabled, true);
+  assert.strictEqual(d.button("Add grid line").disabled, true);
+  d.click("Check drawings");
+  assert.strictEqual(d.asked("grid.check").length, 1);
+  var reads = d.asked("grid.get").length;
+  d.click("Read again");
+  assert.strictEqual(d.asked("grid.get").length, reads + 1);
+  d.answer("grid.get", plain(GRID));
+  assert.match(gridText(d), /Grid line|First floor/);
+  d.click("Drawings");
+  assert.doesNotMatch(rowTexts(d)[0], /off by 24 mm/, "no row keeps a result from before");
+});
+
+test("a grid that cannot be read closes an open grid step, so nothing saves over it", function () {
+  var d = onGrid();
+  d.click("Add height line");
+  d.type("Label", "Roof"); d.type("Height", "9.6");
+  d.move();
+  d.answer("grid.get", null, { status: "refused", code: "record.unreadable",
+    message: "Grid settings cannot be used: the stored grid is null." });
+  assert.strictEqual(d.title(), "CAD underlays");
+  assert.strictEqual(d.asked("grid.update").length, 0);
+  d.answer("grid.get", null, { status: "refused", code: "record.unreadable",
+    message: "Grid settings cannot be used: the stored grid is null." });
+  assert.ok(d.button("Read again"));
+});
+
+test("only the tab shown is painted; the other is brought up to date as it is shown", function () {
+  var d = harness().open();
+  d.answer("grid.get", plain(GRID));
+  var content = d.root().querySelector(".phc-underlays-grid-content");
+  var before = content.children.slice();
+  d.move();
+  d.answer("list", { underlays: plain(ROWS) });
+  d.answer("grid.get", { lines: [GRID.lines[0]], heights: [] });
+  assert.ok(content.children.length === before.length && content.children.every(function (node, index) {
+    return node === before[index];
+  }), "the hidden Grid tab is not rebuilt");
+  d.click("Grid");
+  assert.doesNotMatch(gridText(d), /Height lines/);
+  var list = d.root().querySelector(".phc-underlays-rows");
+  var rowsBefore = list.children.slice();
+  d.move();
+  d.answer("list", { underlays: plain(ROWS).slice(0, 2) });
+  assert.strictEqual(list.children.length, rowsBefore.length, "the hidden Drawings tab is not rebuilt");
+});

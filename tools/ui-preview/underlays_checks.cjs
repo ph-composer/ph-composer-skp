@@ -90,7 +90,7 @@ check({ name: "underlays", output }, async ({ newPage, step }) => {
 
   step("the header icon opens the list: kind, height, facing, scale, Not placed, and a row it cannot read");
   let dialog = await openFromHeader(page);
-  await dialog.getByText("First floor", { exact: true }).waitFor();
+  await dialog.getByRole("list", { name: "Underlays" }).getByText("First floor", { exact: true }).waitFor();
   await dialog.getByText("faces south", { exact: true }).waitFor();
   await dialog.getByText("Scale 12", { exact: true }).waitFor();
   await dialog.getByText("Not placed", { exact: true }).waitFor();
@@ -175,7 +175,7 @@ check({ name: "underlays", output }, async ({ newPage, step }) => {
   await dialog.getByRole("button", { name: "Pick on the drawing", exact: true }).waitFor();
   await dialog.press("Escape");
   await dialog.getByRole("heading", { name: "CAD underlays", exact: true }).waitFor();
-  await dialog.getByText("First floor", { exact: true }).waitFor();
+  await dialog.getByRole("list", { name: "Underlays" }).getByText("First floor", { exact: true }).waitFor();
   await dialog.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   const removes = await page.evaluate(() => window.previewHost.sent.filter(message =>

@@ -19,7 +19,7 @@ module PhComposer
       ID_PREFIX = "und"
       SCHEMA_VERSION = 1
       KINDS = %w[plan upright].freeze
-      GRID_DICTIONARY = Dictionaries.register("ph_composer.underlay_grid")
+      GRID_DICTIONARY = "ph_composer.underlay_grid"
 
       POINT_2D = { "type" => "array", "items" => { "type" => "number" }, "minItems" => 2, "maxItems" => 2 }.freeze
       POINT_3D = { "type" => "array", "items" => { "type" => "number" }, "minItems" => 3, "maxItems" => 3 }.freeze
