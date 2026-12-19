@@ -1,7 +1,7 @@
 # Foundation interface: what it does
 
-DATE: 2026-12-16
-STATUS: Scoped
+DATE: 2026-12-19
+STATUS: Complete and archived ([evidence](../../native-acceptance/evidence/foundation-interface-2026-12-19.md))
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#782](https://github.com/ph-composer/ph-composer-skp/issues/782)
 

@@ -38,6 +38,7 @@ not make them disposable.
 
 | Summary | Purpose |
 | --- | --- |
+| [Foundation interface](evidence/foundation-interface-2026-12-19.md) | `FI01` to `FI05` passed on SketchUp 26.1.188 and live METr v1.98/2.75 (`FI01` to `FI04` on `0c47acdbe038`, `FI05` Run 2 on `d94fce2a8a68` with `PHX 1.61.29` after Run 1 caught `PHX 1.61.28` import errors) |
 | [CAD underlays](evidence/cad-underlays-2026-12-19.md) | CU01 and CU03 through CU06 passed on the branch. CU02 exceeded the 10% Make Zone timing limit. See [#912](https://github.com/ph-composer/ph-composer-skp/issues/912). |
 | [In-app feedback](evidence/in-app-feedback-2026-12-07.md) | Header and native menu entry, live delivery, exact diagnostic bytes, offline recovery, and the Help & Diagnostics incident handoff (`FB01` to `FB06`) |
 | [METr export](evidence/metr-export-2026-12-05.md) | METr export S7: the three files, HBJSON beside a METr file, the replace question, a forced conversion failure, Cancel while converting and the Export tab states on the installed build (`MX01` to `MX06`, `MXT2` to `MXT4`; `MXT1` and `MXT5` pass in the summary with no ledger row), and the METr consumer import |

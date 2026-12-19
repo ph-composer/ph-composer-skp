@@ -28,7 +28,7 @@ No change is needed in honeybee-ph or PHX.
 
 ## Related
 
-- [#782](../foundation-interface/README.md), foundation interface: FI-03 and MF-03 both need a settings section
+- [#782](../../../archive/foundation-interface/README.md), foundation interface: FI-03 and MF-03 both need a settings section
   that can receive the answer to a read. Whichever is built first adds it.
 - [#765](https://github.com/ph-composer/ph-composer-skp/issues/765), average occupants in a non-residential Segment:
   separate. This feature is for residential Segments only.
