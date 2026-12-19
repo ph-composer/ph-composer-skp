@@ -119,7 +119,7 @@ Large was built with 1 and 2 versions only: one copy's repair took 18.7 minutes 
 version. Windows reads past 100 s ran once, and the walk, preflight and panel refresh, which run that
 read, were not run on those files.
 
-**Since fixed on main** ([#742](../../../bugs/windows-read-neighbour-cost/README.md)): the Windows read on large-root went from about 40 s to 2.0 s and the
+**Since fixed on main** ([#742](../../../archive/windows-read-neighbour-cost/README.md)): the Windows read on large-root went from about 40 s to 2.0 s and the
 export walk to 1.6 s, with the same results. The paragraph below is BV-S0's reading of the build it measured.
 Its reads were run again on main the same day: see [reads on main](#reads-on-main-after-742).
 

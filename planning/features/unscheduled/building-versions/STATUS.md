@@ -34,7 +34,7 @@ bytes, and hidden versions cost the viewport nothing. On today's build every rea
 versions, and the Windows read, with the export walk, preflight and panel refresh that run it, is already too
 slow at one building: 4.5 s per edit at 30 Zones and 46 s at 200, growing with the Window Units in the file
 and with those sharing a wall plane, which every version does. That Windows cost has since been fixed on
-main ([#742](../../../bugs/windows-read-neighbour-cost/README.md)): large-root `units.all` about 40 s to 2.0 s and the export walk to 1.6 s, with the same results.
+main ([#742](../../../archive/windows-read-neighbour-cost/README.md)): large-root `units.all` about 40 s to 2.0 s and the export walk to 1.6 s, with the same results.
 BV-S0's reads were run again on main the same day ([results](MEASUREMENT.md#reads-on-main-after-742),
 [evidence](evidence/bv-s0-main.md)), with the same results as BV-S0 on every file. The Windows read and export
 walk now grow in step with the versions. Preflight and the panel refresh after an edit are now the slowest

@@ -1,7 +1,7 @@
 # Windows read: every Unit's findings test every other Unit
 
 DATE: 2026-12-11
-STATUS: Merged to main through Stage 1 (`1c48390c`, PR #743), Stage 3 (`c3e0c562`, PR #744) and swap Scope A (`68610d0f`, PR #745), host-measured. Stage 2 (linear per-Unit floor) implemented on branch `perf/windows-read-s2-linear-floor` (offline verified, 22/22 SHA-256 parity; native SketchUp 26.1.188 timing owed)
+STATUS: Complete (2026-12-19). All stages merged to `main` and host-verified on SketchUp 26.1.188: Stage 1 (`1c48390c`, [PR #743](https://github.com/ph-composer/ph-composer-skp/pull/743)), Stage 3 (`c3e0c562`, [PR #744](https://github.com/ph-composer/ph-composer-skp/pull/744)), swap Scope A (`68610d0f`, [PR #745](https://github.com/ph-composer/ph-composer-skp/pull/745)), and Stage 2 (`7cac3fb75`, [PR #918](https://github.com/ph-composer/ph-composer-skp/pull/918)). Issue [#742](https://github.com/ph-composer/ph-composer-skp/issues/742) closed.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#742](https://github.com/ph-composer/ph-composer-skp/issues/742)
 
@@ -201,7 +201,7 @@ version it reads. That is a correctness need, independent of this fix.
 | --- | --- | --- |
 | 0 | **Done 2026-12-11.** Host timing and parity capture. One read-only run in a fresh SketchUp process on the installed build, on medium-root and large-root. It times `units.all`, the preflight and the export walk, with a prepended timing wrapper splitting `Fit.check!`, the rest of `State.findings`, `ReadContext#polygon`, `ReadContext#host` and `DefinitionIndex`. It also records a SHA-256 of each result's canonical JSON, the "before" side of parity, adding small-v10 and a stacked-copies file where every Unit overlaps. No saves. Per the `ph-composer-native-acceptance` skill | Ed's yes, given 2026-12-11 |
 | 1 | **Merged to main** 2026-12-12 as `1c48390c`, [PR #743](https://github.com/ph-composer/ph-composer-skp/pull/743) (Ed's go 2026-12-11; CI green on Ruby 2.7.2 and 3.2.2). `make ci` passed. Review approved with one P3, fixed in `b8976048`. Host parity passed on that head ([stage 1 on the host](#stage-1-on-the-host)). **The index and the two lookups (PR).** `Placement::OutlineIndex` used by the read and the export assessment; the per-read definition lookup; the nested-Unit path set; tests below. Rerun stage 0's driver on the new build for parity and times. Through `pr-loop`, no `--merge` | Ed's go |
-| 2 | **Implemented on branch** (`perf/windows-read-s2-linear-floor`, offline verified 2026-12-19; native SketchUp 26.1.188 host timing owed). **The remaining per-Unit floor.** `Placement::HostFrame`, scalar `Plane`/`Polygons`/`OutlineIndex`, `WorldGeometry.parse_transform` and per-read / per-assessment deduplication (`ReadContext`, `State`, `Actions`, `ExportAssessment`). Offline 200-Zone / 2,400-Unit Ruby 3.2.2 model: `units.all` 1,683.7 ms → 473.5 ms (3.56×), `ExportAssessment.call` 890.2 ms → 162.3 ms (5.48×), 22/22 SHA-256 hashes match ([stage 2](#stage-2-linear-per-unit-floor-offline)) | Native host timing owed |
+| 2 | **Merged to main** 2026-12-19 as `7cac3fb75`, [PR #918](https://github.com/ph-composer/ph-composer-skp/pull/918); native SketchUp 26.1.188 parity (18/18), timing and live panel UI verification passed ([stage 2 on the host](#stage-2-on-the-host)). **The remaining per-Unit floor.** `Placement::HostFrame`, scalar `Plane`/`Polygons`/`OutlineIndex`, `WorldGeometry.parse_transform` and per-read / per-assessment deduplication (`ReadContext`, `State`, `Actions`, `ExportAssessment`). | Complete |
 | 3 | **Merged to main** 2026-12-12 as `c3e0c562`, [PR #744](https://github.com/ph-composer/ph-composer-skp/pull/744) (Ed's go 2026-12-11, Convert and the host run included; Ed's merge request 2026-12-12). CI green on Ruby 2.7.2 and 3.2.2. Review (Gemini fallback from Codex) found three items, all fixed in `2043cbb2`. Host parity passed ([stage 3 on the host](#stage-3-on-the-host)): large-root Type change 239 s → 1.6 s. The swap residual is diagnosed ([below](#the-swap-residual-after-stage-3)); Scope A merged 2026-12-12 as `68610d0f` ([PR #745](https://github.com/ph-composer/ph-composer-skp/pull/745)), large-root swap 9.4 s → 1.4 s ([on the host](#scope-a-on-the-host)). Scoped 2026-12-11 ([stage 3](#stage-3-batch-mutations)): one outline inventory and one `OutlineIndex` per step, queried by each row's planned outline; the Type change maps each outline once; Convert, the same shape without the copy, is proposed for the same PR. Model: large-root Type change about 7 min → about 1 s, same findings. One PR through `pr-loop`, then a host parity run. **Batch mutations.** `swap_type`, `reset_to_type`, the Type change in `changes.rb` and the Type retargeter copy every other outline into each row (`DeepCopy` in `swap_step.rb` and `type_change_step.rb`). Each row's fit check then tests all of them: rows × Units again. A Type change across a large building pays this. The Type change also re-maps every neighbour's outline per row. The step descriptor carries each row's copy into the proposal digest. Single-Unit actions (Place, Rehost, Flip, Restore, Return) build the list once and stay linear | Ed's go |
 
 ## Verification
@@ -613,8 +613,7 @@ The merged work stays installed: a fresh SketchUp process reads build `b6cf63178
 
 ## Stage 2: linear per-Unit floor (offline)
 
-Implemented 2026-12-19 on branch `perf/windows-read-s2-linear-floor` (commits `S2-01` at `7d3da2b2` and `S2-02`)
-against `origin/main` (`7903811c4`). Public API schemas, panel HTML/JS, Python and golden files are unchanged.
+Implemented 2026-12-19 and merged to `main` as `7cac3fb75` ([PR #918](https://github.com/ph-composer/ph-composer-skp/pull/918); `S2-01` at `7d3da2b2`, `S2-02` at `bf61f05b7`, deep-review fixes at `608967cc`) against `origin/main` (`7903811c4`). Post-review final offline medians on Model A reached `453.8 ms` on `units.all` (3.71×) and `169.7 ms` on `ExportAssessment.call` (5.25×) with the same 22/22 SHA-256 parity. Public API schemas, panel HTML/JS, Python and golden files are unchanged.
 
 ### What changed
 
@@ -681,4 +680,96 @@ Model B (27 edge-case Units) dropped from 24.9 ms → 8.1 ms on `units.all` and 
 `ExportAssessment.call`. Canonical-JSON SHA-256 hashes matched **22 / 22** across Model A and Model B
 (decoding `next_cursor` and stripping the per-session random UUID on paged Model A queries).
 
-Native SketchUp 26.1.188 host timing on `medium-root` and `large-root` remains owed.
+## Stage 2 on the host
+
+Measured on 2026-12-19 in fresh SketchUp 26.1.188 processes (Ruby 3.2.2), reads only, quitting without saving.
+Compared the installed BEFORE build `aa17d763b9e5` (commit `59df8b9ccb2a`, parent of PR #918) against the
+installed merged `main` AFTER build `71c13cc70db9` (commit `7cac3fb75928`, [PR #918](https://github.com/ph-composer/ph-composer-skp/pull/918)).
+The driver, dynamic probe, raw JSONL logs and parity summary are in [evidence/s2/](evidence/s2/)
+([parity.txt](evidence/s2/parity.txt)). Note: `s2.sh`'s `launch.head` field records the worktree running
+`host_bridge.py` (`7cac3fb7`); the tested build identity on every run is recorded under `identity.build`.
+
+Three fresh disposable synthetic `.skp` fixtures were generated under gitignored `_private/host/windows-s2/`
+(because `BV-S3` wraps Zones inside a `Building` Group on `zones.make`), and all three `.skp` SHA-256 hashes
+stayed unchanged before and after every run:
+
+- **`medium-root`** (283,780 bytes, `a0a9408ca18b2cd4`): full `versions_fixture.rb` layout — 30 Zones, 180 Faces,
+  360 Window Units, 180 Spaces, 10 Ventilators, 10 Ducting groups, 10 Piping groups.
+- **`large-windows-2400`** (473,407 bytes, `008d9eba0ec0d021`): `large-root` Zones/Faces/Windows layout — 200 Zones,
+  1,200 Faces, 2,400 Window Units (60 Units/plane), omitting Spaces and Mechanical steps.
+- **`edge-findings-control`** (183,688 bytes, `5b5f285b735cd687`): 3 Zones, 36 Window Units, 2 Window Types
+  (`BV window` 1-column and `BV twin` 2-column), plus deliberate `window.overlap` (2), `window.overhang` (1),
+  `window.scaled` (1) and `window.unhosted` (1) findings.
+
+### Unwrapped medians and parity (3 runs per call, fresh process per file and build)
+
+| File | Call | BEFORE (`59df8b9ccb2a`) | AFTER (`7cac3fb75928`) | Speedup | Parity |
+| --- | --- | ---: | ---: | ---: | --- |
+| `medium-root` | `units.all` | 298.9 ms | 82.4 ms | 3.63× | match |
+| | `units.list` (`limit: 50`, cursor normalized) | 137.6 ms | 55.2 ms | 2.49× | match |
+| | `glazed_area_by_face` | 345.8 ms | 129.9 ms | 2.66× | match |
+| | `windows.export_preflight` | 201.7 ms | 84.8 ms | 2.38× | match |
+| | `Export.preflight_findings` | 587.7 ms | 466.2 ms | 1.26× | match |
+| | `Export::Collection.build` | 264.1 ms | 133.0 ms | 1.99× | match |
+| `large-windows-2400` | `units.all` | 1,891.3 ms | 416.6 ms | 4.54× | match |
+| | `units.list` (`limit: 50`, cursor normalized) | 620.9 ms | 201.8 ms | 3.08× | match |
+| | `glazed_area_by_face` | 2,195.4 ms | 732.5 ms | 3.00× | match |
+| | `windows.export_preflight` | 1,109.4 ms | 372.5 ms | 2.98× | match |
+| | `Export.preflight_findings` | 2,226.5 ms | 1,477.6 ms | 1.51× | match |
+| | `Export::Collection.build` | 1,252.0 ms | 519.8 ms | 2.41× | match |
+| `edge-findings-control` | `units.all` | 33.1 ms | 22.9 ms | 1.45× | match |
+| | `units.list` (`limit: 50`, cursor normalized) | 47.9 ms | 24.7 ms | 1.94× | match |
+| | `glazed_area_by_face` | 51.3 ms | 31.1 ms | 1.65× | match |
+| | `windows.export_preflight` | 33.6 ms | 24.1 ms | 1.39× | match |
+| | `Export.preflight_findings` | 73.4 ms | 81.8 ms | 0.90× | match |
+| | `Export::Collection.build` | 44.6 ms | 32.1 ms | 1.39× | match |
+
+**Parity:** `ALL MATCH (18/18 checks)` across canonical-JSON SHA-256 hashes (including `rows`, `faces`, `findings`,
+`codes`, `completed`, `refused`, `windows_sections_sha256` and `findings_sha256`).
+
+### Profiled phase breakdown (`large-windows-2400`, inclusive)
+
+| Method | `units.all` BEFORE → AFTER | `windows.export_preflight` BEFORE → AFTER |
+| --- | ---: | ---: |
+| Whole call (profiled) | 1,937.8 → 474.4 ms | 1,127.3 → 398.3 ms |
+| `ExportAssessment#run` | — | 1 (933.6 ms) → 1 (191.8 ms) |
+| `DefinitionGeometry.matches?` | 4,800 (546.7 ms) → 1 (0.3 ms) | — |
+| `DefinitionGeometry.facts_match?` | 4,800 (313.2 ms) → 1 (0.2 ms) | 2,400 (169.0 ms) → 1 (0.1 ms) |
+| `DefinitionPlan.build` | 4,801 (33.4 ms) → 1 (0.0 ms) | 1 (0.0 ms) → 1 (0.0 ms) |
+| `DefinitionIndex.read` | 2,401 (16.6 ms) → 2 (0.1 ms) | — |
+| `FaceCapture.call` | 5,200 (137.6 ms) → 401 (13.0 ms) | 1,207 (32.0 ms) → 1,207 (28.2 ms) |
+| `Plane.new` | 9,600 (343.7 ms) → 400 (14.1 ms) | 2,400 (96.8 ms) → 400 (19.8 ms) |
+| `Plane#project` | 31,200 (95.5 ms) → 13,600 (12.9 ms) | 19,200 (62.3 ms) → 11,200 (13.8 ms) |
+| `Plane#signed_distance_m` | 62,400 (132.0 ms) → 13,600 (11.5 ms) | 19,200 (47.9 ms) → 11,200 (10.9 ms) |
+| `WorldGeometry.map` | 4,800 (151.6 ms) → 0 (0.0 ms) | 2,400 (76.6 ms) → 0 (0.0 ms) |
+| `Polygons.contained?` | 2,400 (199.1 ms) → 0 (0.0 ms) | 2,400 (215.4 ms) → 0 (0.0 ms) |
+| `Thermal.calculate` | — | 2,400 (66.2 ms) → 1 (0.1 ms) |
+| `Fit.check!` | 2,400 (369.7 ms) → 2,400 (14.1 ms) | 2,400 (405.7 ms) → 2,400 (33.6 ms) |
+
+### Live panel UI verification (computer-use)
+
+Verified the installed `71c13cc70db9` panel in SketchUp 26.1.188 via Codex `gpt-6.3-astra` (`@oai/sky`), with
+direct inspection of every normalized `620 × 804` screenshot (stored under gitignored `_private/host/windows-s2/cu/`)
+and `host_bridge.py diagnostics --severity warning` returning `matched: 0` on both sessions:
+
+- **`large-windows-2400`**: Zones shows `200 Zones`; Window Types shows `BV window` (`1000 mm × 1500 mm`,
+  `U_w 0.787`, `U_w,installed 0.92`); Schedule shows `2400 Windows` (`BV window` count `2400`) with populated rows;
+  Export preflight renders cleanly with 0 Window findings and no error banners.
+- **`edge-findings-control`**: Schedule shows `36 Windows` (`BV twin` count `2`, `BV window` count `34`) with
+  inline repair icons on rows 1–5; Export displays all four deliberate Window blockers (`overlap × 2`, `overhang`,
+  `unhosted`, `scaled`) plus 14 Faces without an Assembly and missing climate, with both `Export HBJSON...` and
+  `Export METr...` disabled.
+
+Pre-existing cosmetic note: at the default 620 px panel width, the Schedule's rightmost `Zone` column clips
+horizontally (unchanged by PR #918).
+
+### End-of-sitting installed build and deferred note
+
+- Merged `main` build `71c13cc70db9` (commit `7cac3fb75928`, `dist/ph_composer.rbz` SHA-256
+  `393f4078267f229f03e3d4ce25dba3de9503bd2b16dd14fbccabfc263bd18cd0`) stays installed:
+  `acceptance_run.py package` verified `1,045` entries, `0` mismatches, `0` extras (`matches: true`).
+- A fresh SketchUp 26.1.188 process (PID `77048`, Ruby `3.2.2`) reported `extension.loaded: true` and
+  `build: {"build": "71c13cc70db9", "commit": "7cac3fb75928"}`, then quit cleanly. The development bridge
+  (`ph_composer_host_bridge.rb`) stays installed.
+- Deferred non-blocking follow-up from PR #918 deep review (P3): compensated scalar dot product in
+  `Placement::Plane` (`src/ph_composer/features/windows/placement/plane.rb`).

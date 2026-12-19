@@ -6,7 +6,7 @@ AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
 [BV-S0](bv-s0-baseline.md) measured a build that predates the Windows read fix
-([#742](../../../../bugs/windows-read-neighbour-cost/README.md)). This run repeats its reads on main's build, on
+([#742](../../../../archive/windows-read-neighbour-cost/README.md)). This run repeats its reads on main's build, on
 the same thirteen files, so the limits (BV-31) can be set from current numbers. File size, save, open, memory
 and the viewport depend on geometry, which has not changed, and were not run again: BV-S0's figures stand.
 

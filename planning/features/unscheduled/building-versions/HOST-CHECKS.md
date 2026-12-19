@@ -128,5 +128,5 @@ evidence, the host-record rows and the stub changes.
 - The time of Switch and Delete (BV-S3) and of the shared-Type lookup (BV-S5).
 - The limits (BV-31). BV-S0's Windows, walk, preflight and panel numbers predate the Windows read fix (#742):
   large-root `units.all` went from about 40 s to 2.0 s
-  ([stage 1 on the host](../../../bugs/windows-read-neighbour-cost/README.md#stage-1-on-the-host)). Ed may want those reads measured again before he sets
+  ([stage 1 on the host](../../../archive/windows-read-neighbour-cost/README.md#stage-1-on-the-host)). Ed may want those reads measured again before he sets
   limits. That is BV-S0's question, not this stage's.
