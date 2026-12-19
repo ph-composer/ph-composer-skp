@@ -4073,8 +4073,11 @@
     },
     {
       "authority": "planning/archive/developer-observability/ACCEPTANCE.md",
+      "faults": [
+        "failed_write",
+        "lost_reply"
+      ],
       "id": "DV5",
-      "requires_restoration": true,
       "label": "Fault controls: loading arms nothing, failed_write and lost_reply arm, intercept and restore with read-back, a dirty baseline is refused",
       "mode": "native",
       "native_control_required": false,
@@ -4086,8 +4089,10 @@
     },
     {
       "authority": "planning/archive/developer-observability/ACCEPTANCE.md",
+      "faults": [
+        "silent_runtime"
+      ],
       "id": "DV4",
-      "requires_restoration": true,
       "label": "Integrated fault case: a silent runtime ends an export; the wait, the log record and the acceptance receipt name the same run; restore read back and a fresh normal build",
       "mode": "native",
       "native_control_required": false,

@@ -23,6 +23,14 @@ def test_visual_evidence_can_be_in_the_body_or_a_comment() -> None:
     assert merge_errors(paths, RUBRIC, ["[link](https://example.test)"], False)
     assert not merge_errors(paths, RUBRIC, ["![tab](https://example.test/s.png)"], False)
     assert not merge_errors(paths, RUBRIC, ["", '<img src="https://example.test/s.png">'], False)
+    assert not merge_errors(paths, RUBRIC, ['![tab](https://example.test/x "preview")'], False)
+    for hidden in [
+        "<!-- ![tab](https://example.test/x) -->",
+        "```md\n![tab](https://example.test/x)\n```",
+        '<img data-src="https://example.test/x">',
+        "`![tab](https://example.test/x)`",
+    ]:
+        assert merge_errors(paths, RUBRIC, [hidden], False)
     assert not merge_errors(paths, RUBRIC, [], True)
     assert not merge_errors(["Makefile.notes"], RUBRIC, [], False)
 

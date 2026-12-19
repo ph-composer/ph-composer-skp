@@ -17,6 +17,16 @@ class ApiShapesTest < PhComposerTestCase
     assert_nil ApiShapes.check(current, current)
   end
 
+  def test_discovery_only_fields_are_public
+    PhComposer.compose
+    before = ApiShapes.capture
+    discovery = PhComposer::API.discover
+    discovery.fetch("queries").first["additional_key"] = true
+    after = PhComposer::API.stub(:discover, discovery) { ApiShapes.capture }
+    assert_raises(RuntimeError) { ApiShapes.check(before, after) }
+    assert_equal ApiShapes.normalize("participants" => %w[b a]), ApiShapes.normalize("participants" => %w[a b])
+  end
+
   def test_an_additive_field_needs_a_minor_and_history
     @head["shapes"]["read"]["properties"]["description"] = { "type" => "string" }
     assert_raises(RuntimeError) { ApiShapes.check(@base, @head) }
@@ -26,6 +36,8 @@ class ApiShapesTest < PhComposerTestCase
     assert_raises(RuntimeError) { ApiShapes.check(@base, @head) }
     @head["changes"].last["change"] = "A new field on read"
     assert_nil ApiShapes.check(@base, @head)
+    @head["changes"].first["change"] = "Replaced"
+    assert_raises(RuntimeError) { ApiShapes.check(@base, @head) }
   end
 
   def test_prose_and_sets_ignore_order_but_field_names_and_units_matter

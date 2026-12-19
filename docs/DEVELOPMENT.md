@@ -43,7 +43,7 @@ checks** job logs the selected route.
 
 The full route also runs `make ci-diff BASE=origin/main` (use the first parent on a merge).
 It compares offline API declarations in separate Ruby processes, runs the pinned PHX round trips
-for changes to features, translation, export, test inputs or Python dependencies, and runs
+for Ruby source, translation, test input or Python dependency changes, and runs
 `make ui-checks` for panel assets and executable JS edits. JS token comparisons retain line
 breaks between tokens. New modules get advisory checks for role suffixes and same-line statements.
 CI installs the pinned Playwright dependency for preview runs. Run `make ui-deps` locally first.

@@ -101,6 +101,10 @@ class ReadPurityAndOutcomesTest < PhComposerTestCase
   def test_the_probe_sees_transient_changes_and_ignores_caches
     populate
     changes = HostStateProbe.observe do
+      group = @model.entities.grep(Sketchup::Group).last
+      group.name = "Renamed"
+      group.locked = true
+      @model.attribute_dictionary("probe", true)
       @model.start_operation("Probe")
       @model.set_attribute("probe", "key", 1)
       @model.abort_operation
@@ -109,7 +113,9 @@ class ReadPurityAndOutcomesTest < PhComposerTestCase
       @model.active_view.camera.set(Geom::Point3d.new(1, 1, 1), Geom::Point3d.new(0, 0, 0), nil)
       UI.messagebox("Probe")
     end
-    %w[start_operation set_attribute abort_operation clear active_path= set messagebox].each do |name|
+    writers = %w[name= locked= attribute_dictionary start_operation set_attribute abort_operation clear
+                 active_path= set messagebox]
+    writers.each do |name|
       assert_includes changes.map { |method| method.split("#").last }, name
     end
     assert_empty HostStateProbe.observe { @session.feature_state(:read_purity_probe) { {} }[:cached] = "value" }

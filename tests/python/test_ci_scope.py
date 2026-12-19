@@ -146,6 +146,26 @@ def test_fragments_on_both_routes_and_deleted_targets(repo: Path) -> None:
     assert "missing local link target docs/A.md" in scope(repo).stderr
 
 
+def test_rename_preserves_history_but_a_removed_same_page_anchor_fails(repo: Path) -> None:
+    text = "# Original\n[Check](#original)\n[Legacy](missing.md)\n" + "unchanged text\n" * 10
+    write(repo, "docs/A.md", text)
+    commit(repo)
+    git(repo, "mv", "docs/A.md", "docs/B.md")
+    write(repo, "docs/B.md", text.replace("# Original", "# New"))
+    commit(repo)
+    result = scope(repo)
+    assert result.returncode == 1 and "docs/B.md#original" in result.stderr and "missing.md" not in result.stderr
+
+
+def test_possible_workbooks_are_flagged_only_when_present(repo: Path) -> None:
+    write(repo, "sample.xls", "synthetic")
+    commit(repo)
+    assert "Review source" in scope(repo).stderr
+    git(repo, "rm", "sample.xls")
+    commit(repo)
+    assert "Review source" not in scope(repo).stderr
+
+
 def test_fragment_only_edit_and_untracked_target(repo: Path) -> None:
     write(repo, "docs/Notes.md", "# Title\n[Valid](#title)")
     commit(repo)
@@ -161,11 +181,13 @@ def test_ledger_preserves_existing_rows(repo: Path) -> None:
     write(
         repo,
         str(Path(path).with_name("cases.json")),
-        '{"schema_version":1,"cases":[{"id":"fault","paths":["src/*"],"requires_restoration":true}]}',
+        '{"schema_version":1,"cases":[{"id":"fault","paths":["src/*"],"faults":["lost_reply"]}]}',
     )
     write(repo, path, "original\n")
     commit(repo)
-    append = '{"case_id":"fault","evidence":["f","n"],"recovery":{"restored":true,"normal_run":"n"}}'
+    append = (
+        '{"case_id":"fault","evidence":["f","n"],"recovery":{"faults":["lost_reply"],"restored":true,"normal_run":"n"}}'
+    )
     write(repo, path, f"original\n{append}\n")
     commit(repo)
     assert scope(repo).returncode == 0
@@ -201,6 +223,15 @@ def test_golden_claims_distinguish_readers_and_competing_writers(tmp_path: Path)
     log.write_text(log.read_text() + "golden\tpython\n")
     bad = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True, check=False)
     assert bad.returncode == 1 and "ruby and python" in bad.stderr
+
+
+@pytest.mark.parametrize("path", ["src/ph_composer/shell/model_metadata.rb", "docs/Notes.md"])
+def test_phx_includes_foundation_export_contributors(repo: Path, path: str) -> None:
+    write(repo, path, "edit")
+    commit(repo)
+    cmd = ["make", "-s", "-f", str(SCRIPT.parents[1] / "Makefile"), "phx-diff", "BASE=HEAD^", "MAKE=echo"]
+    output = subprocess.check_output(cmd, cwd=repo, text=True)
+    assert ("phx-check" in output) == path.endswith(".rb")
 
 
 def test_real_pr_commit_range_requires_dco(repo: Path) -> None:

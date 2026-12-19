@@ -129,17 +129,19 @@ def snapshot(root: Path, case: dict[str, Any]) -> dict[str, Any]:
 
 def validate_recovery(case: dict[str, Any], result: dict[str, Any]) -> None:
     """A fault run needs restore readback and a separate normal-run evidence file."""
-    if not case.get("requires_restoration") and "recovery" not in result:
+    if not case.get("faults") and "recovery" not in result:
         return
     recovery = result.get("recovery")
     if (
         not isinstance(recovery, dict)
-        or set(recovery) != {"restored", "normal_run"}
+        or set(recovery) != {"restored", "faults", "normal_run"}
+        or not case.get("faults")
+        or recovery.get("faults") != case["faults"]
         or recovery["restored"] is not True
     ):
         raise ValueError("fault case requires restored: true and a normal_run reference")
     evidence = result.get("evidence", [])
-    if not evidence or recovery["normal_run"] not in evidence[1:] or recovery["normal_run"] == evidence[0]:
+    if not evidence or recovery["normal_run"] not in evidence[1:] or Path(recovery["normal_run"]) == Path(evidence[0]):
         raise ValueError("include separate normal-run evidence after the fault evidence")
 
 
@@ -189,6 +191,8 @@ def validate_result(
         raise ValueError("result requires evidence")
     if current or "recovery" in result:
         validate_recovery(case, result)
+    if "recovery" in result and (root / result["evidence"][0]).samefile(root / result["recovery"]["normal_run"]):
+        raise ValueError("normal-run evidence must be a different file")
     if current and (
         result.get("dependency_paths") != case["paths"]
         or result.get("source_fingerprint") != source_fingerprint(root, case["paths"])

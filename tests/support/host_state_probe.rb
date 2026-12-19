@@ -11,6 +11,8 @@ module HostStateProbe
                           undo redo active_path=],
     Sketchup::AttributeDictionary => %i[[]= delete_key],
     Sketchup::Entity => %i[set_attribute delete_attribute],
+    Sketchup::Group => %i[name= locked=],
+    Sketchup::ComponentInstance => %i[locked=],
     Sketchup::Material => %i[set_attribute],
     Sketchup::ComponentDefinition => %i[set_attribute],
     Sketchup::Entities => %i[add_group add_face add_line add_instance erase_entities],
@@ -31,6 +33,15 @@ module HostStateProbe
         probes << probe
         probe.enable(:target => owner.instance_method(name))
       end
+    end
+    [Sketchup::Model, Sketchup::Entity, Sketchup::ComponentDefinition].each do |owner|
+      probe = TracePoint.new(:call) do |event|
+        if event.binding.local_variable_get(:create) && calls.size < 20
+          calls << "#{owner}#attribute_dictionary"
+        end
+      end
+      probes << probe
+      probe.enable(:target => owner.instance_method(:attribute_dictionary))
     end
     yield calls
     calls

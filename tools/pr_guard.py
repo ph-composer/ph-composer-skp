@@ -8,10 +8,19 @@ import re
 import subprocess
 import sys
 
+from ci_scope import INLINE_CODE, prose
 from githooks.staged_checks import has_signoff
 
 PANEL = "src/ph_composer/html/"
-IMAGE = re.compile(r"!\[[^\]]*\]\(<?https://[^\s)>]+>?\)|<img\b[^>]*\bsrc=['\"]https://[^'\"]+['\"]", re.I)
+IMAGE = re.compile(
+    r"""(?<!\\)!\[[^\]]*\]\(<?https://[^\s)>]+>?(?:\s+["'][^"']*["'])?\)|<img\b[^>]*\ssrc\s*=\s*["']https://[^"']+["']""",
+    re.I,
+)
+
+
+def embedded_image(text: str) -> bool:
+    visible = re.sub(r"<!--.*?(?:-->|$)", "", text, flags=re.DOTALL)
+    return any(IMAGE.search(INLINE_CODE.sub("", line)) for _, line in prose(visible))
 
 
 def read(*args: str) -> str:
@@ -31,7 +40,7 @@ def merge_errors(paths: list[str], rubric: str, messages: list[str], nonvisual: 
     for rule in protected_paths(rubric):
         if any(path.startswith(rule) if rule.endswith("/") else path == rule for path in paths):
             errors.append(f"Human merge required by REVIEW.md for {rule}")
-    if not nonvisual and any(path.startswith(PANEL) for path in paths) and not any(IMAGE.search(t) for t in messages):
+    if not nonvisual and any(path.startswith(PANEL) for path in paths) and not any(embedded_image(t) for t in messages):
         errors.append("Embed a synthetic screenshot in the PR body or a comment, or verify a nonvisual change")
     return errors
 

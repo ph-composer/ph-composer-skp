@@ -155,6 +155,7 @@ class ArchitectureLintTest < PhComposerTestCase
         model.start_operation(name.to_s, true, false, true)
         model.start_operation("Named", true)
         model.start_operation("Flagged", true, false, transparent)
+        model.start_operation "Bare", true, false, false
         model.start_operation "Bare", true, false, true
       RUBY
 
@@ -174,10 +175,15 @@ class ArchitectureLintTest < PhComposerTestCase
         same = model.active_path == active_path
         "model.active_path = nil"
       RUBY
-      write(root, "src/ph_composer/features/zones/bad_path.rb", "model.active_path = nil\n")
+      write(root, "src/ph_composer/features/zones/bad_path.rb", <<~RUBY)
+        model.active_path = nil
+        model.active_path += [entity]
+        model.active_path, other = paths
+      RUBY
 
       findings = ArchitectureLint.scan(root)
-      assert_equal %w[src/ph_composer/features/zones/bad_path.rb], findings.map(&:file)
+      assert_equal %w[src/ph_composer/features/zones/bad_path.rb], findings.map(&:file).uniq
+      assert_equal [1, 2, 3], findings.map(&:line)
       assert_equal "host-ownership", findings.first.check
       assert_includes findings.first.message, "session/edit_context.rb"
     end
@@ -243,11 +249,13 @@ class ArchitectureLintTest < PhComposerTestCase
         group.set_attribute("ph_composer.space", "record", json)
         group.set_attribute "ph_composer.space", "record", json
         group&.set_attribute("ph_composer.zone", "record", json)
+        group.set_attribute(Zones::ZONE_DICTIONARY, "record", json)
+        group.set_attribute(ZONE_STORE.dictionary, "record", json)
       RUBY
 
       findings = ArchitectureLint.scan(root)
       assert_equal %w[src/ph_composer/features/spaces/bad.rb], findings.map(&:file).uniq
-      assert_equal [2, 3, 4, 5, 6, 7, 8], findings.map(&:line).sort
+      assert_equal (2..10).to_a, findings.map(&:line).sort
       assert(findings.all? { |finding| finding.check == "feature-shortcut" })
     end
   end

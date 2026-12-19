@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import acceptance_case as case_tool
 import acceptance_ledger as ledger
+import host_faults
 
 CASE = {"id": "A09", "paths": ["src/a.rb"]}
 IDENTITY = {
@@ -39,14 +40,32 @@ def arguments(**overrides: object) -> argparse.Namespace:
 
 
 class AcceptanceCaseTest(unittest.TestCase):
-    def test_only_confirmed_restore_readback_survives(self) -> None:
-        result = {"evidence": ["fault.md"]}
-        for response in ({"restore": {"restored": False}}, {"restored": True}):
-            with self.assertRaisesRegex(ValueError, "restored"):
-                case_tool.attach_recovery(result, response, "normal.md")
-        case_tool.attach_recovery(result, {"restore": {"restored": True, "details": "private"}}, "normal.md")
+    def test_only_confirmed_restore_readback_for_this_session_and_these_faults_survives(self) -> None:
+        result = {"host": {"session_id": "s-1"}, "evidence": ["fault.md"]}
+        receipt = {
+            "kind": host_faults.KIND,
+            "schema": 1,
+            "revision": host_faults.REVISION,
+            "status": "inert",
+            "fault": "lost_reply",
+            "target": {"session": "s-1"},
+            "restore": {"restored": True, "was_armed": True, "details": "private"},
+        }
+        faults = ["failed_write", "lost_reply"]
+        other = {**receipt, "fault": "failed_write"}
+        for invalid in (
+            {"restore": {"restored": False}},
+            {"target": {"session": "s-2"}},
+            {"fault": "silent_runtime"},
+            {"kind": "unrelated"},
+        ):
+            with self.assertRaises(ValueError):
+                case_tool.attach_recovery(result, faults, [other, {**receipt, **invalid}], "normal.md")
+        with self.assertRaises(ValueError):
+            case_tool.attach_recovery(result, faults, [other], "normal.md")
+        case_tool.attach_recovery(result, faults, [receipt, other], "normal.md")
         self.assertEqual(result["evidence"], ["fault.md", "normal.md"])
-        self.assertEqual(result["recovery"], {"normal_run": "normal.md", "restored": True})
+        self.assertEqual(result["recovery"], {"normal_run": "normal.md", "restored": True, "faults": faults})
 
     def test_the_recipe_carries_the_live_identity_and_one_assertion_per_slug(self) -> None:
         recipe = case_tool.build_recipe(CASE, IDENTITY, arguments(), "a" * 64, "writer check t")

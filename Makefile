@@ -62,13 +62,17 @@ ci-run: hooks-auto syntax lint test fixtures-check panel-manifest-check typechec
 ci-diff:
 	@test -n "$(BASE)" || { echo "ci-diff needs BASE=<base revision>"; exit 1; }
 	@$(RUBY) tools/api_reference/check_shapes.rb "$(BASE)"
-	@changes=$$(git diff --name-only "$(BASE)" HEAD -- src/ph_composer/export src/ph_composer/python \
-	    src/ph_composer/features tests/fixtures tests/python pyproject.toml uv.lock) || exit 1; \
-	  if [ -n "$$changes" ]; then $(MAKE) phx-check; fi
+	@$(MAKE) phx-diff BASE="$(BASE)"
 	@route=$$(node tools/panel_changes.cjs "$(BASE)") || exit 1; \
 	  if [ "$$route" = run ]; then $(MAKE) preview-check; fi
 
-.PHONY: phx-check preview-check
+.PHONY: phx-diff phx-check preview-check
+# Foundation contributors such as shell/model_metadata.rb also feed translation.
+phx-diff:
+	@changes=$$(git diff --name-only "$(BASE)" HEAD -- 'src/ph_composer/**/*.rb' src/ph_composer/python \
+	    tests/fixtures tests/python pyproject.toml uv.lock) || exit 1; \
+	  if [ -n "$$changes" ]; then $(MAKE) phx-check; fi
+
 phx-check:
 	@uv run --frozen --group phx pytest tests/python/test_*_phx_round_trip.py
 

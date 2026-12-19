@@ -116,6 +116,9 @@ def check_links(base: str, changed: set[str]) -> list[str]:
     previous = {
         new: old for _, old, new in zip(renames, renames, renames, strict=False) if Path(old).parent == Path(new).parent
     }
+    for new, old in previous.items():
+        if old in old_anchors:
+            old_anchors[new] = old_anchors[old]
     errors = []
     for name in sorted(tracked):
         path = Path(name)
@@ -189,7 +192,9 @@ def main(base: str) -> int:
                 except ValueError as error:
                     errors.append(f"{ledger}: {row['case_id']}: {error}")
     for name in sorted(paths):
-        if Path(name).suffix.lower() in {".skp", ".xlsx", ".xlsm", ".3dm", ".phpp"} or name.endswith(".metr.json"):
+        if not Path(name).is_file():
+            continue
+        if name.lower().endswith((".skp", ".xls", ".xlsx", ".xlsm", ".xlsb", ".3dm", ".phpp", ".metr.json")):
             print(f"Review source and licensing before publication: {name!r}", file=sys.stderr)
     if errors:
         print("\n".join(errors), file=sys.stderr)

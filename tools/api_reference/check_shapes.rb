@@ -10,7 +10,8 @@ module ApiShapes
   GROUPS = %w[queries actions view_commands setup_commands file_exports participants library_kinds
               record_kinds reference_targets extensions].freeze
   PROSE = %w[description examples preconditions label].freeze
-  SETS = %w[required enum type anyOf oneOf allOf refuses common_refusal_sets capabilities requires].freeze
+  SETS = %w[required enum type anyOf oneOf allOf refuses common_refusal_sets capabilities requires
+            participants transitions].freeze
 
   module_function
 
@@ -34,16 +35,20 @@ module ApiShapes
   def capture
     api = PhComposer::API
     found = api.discover
-    names = GROUPS.flat_map do |group|
-      found.fetch(group).map { |row| row["name"] || row["id"] || row.fetch("namespace") }
+    summaries = GROUPS.to_h do |group|
+      rows = found.fetch(group).to_h do |row|
+        [row["name"] || row["id"] || row.fetch("namespace"), normalize(row)]
+      end
+      [group, rows]
     end
-    names.concat(PhComposer::Export::TaskContract::TASKS.keys)
+    names = summaries.values.flat_map(&:keys) + PhComposer::Export::TaskContract::TASKS.keys
     shapes = names.to_h do |name|
       described = api.describe(:name => name)
       raise "Missing public description for #{name}" unless described
 
       [name, normalize(described)]
     end
+    shapes["discovery"] = summaries
     shapes["envelopes"] = normalize(found.fetch("schemas"))
     %w[capabilities contract_versions snapshot_sections].each { |key| shapes[key] = found.fetch(key).sort }
     shapes["features"] = normalize(found.fetch("features").sort_by { |feature| feature.fetch("id") })
@@ -63,6 +68,10 @@ module ApiShapes
 
     previous = base.dig("version", "minor")
     raise "shell/api.rb: API minor went backwards" if minor < previous
+
+    unless history.take(previous) == base.fetch("changes")
+      raise "shell/api.rb: append to API::CHANGES without replacing published entries"
+    end
 
     history.drop(previous).each do |row|
       raise "shell/api.rb: describe the change for minor #{row['minor']}" if row["change"].to_s.strip.empty?

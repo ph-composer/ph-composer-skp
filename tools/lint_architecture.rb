@@ -242,8 +242,10 @@ module ArchitectureLint
       findings.concat(check_foundation_isolation(config, rel_path, sig))
       findings.concat(check_feature_requires(config, rel_path, sig))
       findings.concat(check_pure_host_boundary(rel_path, sig))
-      findings.concat(check_transaction_boundary(rel_path, sig))
-      findings.concat(check_host_ownership(rel_path, sig))
+      host = HostSyntax.new(text)
+      host.parse if text.include?("active_path") || TRANSPARENT_ADAPTERS.include?(rel_path)
+      findings.concat(check_transaction_boundary(rel_path, sig, host))
+      findings.concat(check_host_ownership(rel_path, sig, host))
       findings.concat(check_feature_shortcuts(config, rel_path, sig))
       findings.concat(check_escape_hatches(rel_path, tokens))
     end
@@ -416,7 +418,33 @@ module ArchitectureLint
     true
   end
 
-  def check_transaction_boundary(rel_path, sig)
+  # Ripper distinguishes a setter in a multiple assignment from a read, and knows where
+  # the arguments of a command without parentheses end.
+  class HostSyntax < Ripper::SexpBuilderPP
+    def path_writes
+      @path_writes ||= Set.new
+    end
+
+    def transparent_commands
+      @transparent_commands ||= Set.new
+    end
+
+    def on_field(receiver, operator, name)
+      path_writes.add(name.last) if name[1] == "active_path"
+      super
+    end
+
+    def on_command_call(receiver, operator, method, arguments)
+      if method[1] == "start_operation" && arguments[0] == :args_add_block
+        args = arguments[1]
+        flags = args.last(3).map { |arg| arg[1][1] if arg[0] == :var_ref && arg[1][0] == :@kw }
+        transparent_commands.add(method.last) if args.length == 4 && flags == TRANSPARENT_START_FLAGS
+      end
+      super
+    end
+  end
+
+  def check_transaction_boundary(rel_path, sig, host)
     return [] if rel_path == TRANSACTION_OWNER
 
     adapter = TRANSPARENT_ADAPTERS.include?(rel_path)
@@ -425,6 +453,8 @@ module ArchitectureLint
 
       prev = idx.positive? ? sig[idx - 1] : nil
       next if prev && ((prev[1] == :on_kw && prev[2] == "def") || prev[1] == :on_symbeg)
+
+      next if adapter && host.transparent_commands.include?(tok[0])
 
       message = adapter ? adapter_transaction_message(sig, idx, tok[2]) : direct_transaction_message(tok[2])
       next unless message
@@ -475,19 +505,20 @@ module ArchitectureLint
     args.reject(&:empty?)
   end
 
-  def check_host_ownership(rel_path, sig)
+  def check_host_ownership(rel_path, sig, host)
     sig.each_with_index.filter_map do |tok, idx|
       next unless idx > 1 && tok[1] == :on_ident && %w[. &.].include?(sig[idx - 1][2])
 
-      message = host_ownership_message(rel_path, sig, idx, tok[2])
+      message = host_ownership_message(rel_path, sig, idx, host)
       next unless message
 
       Finding.new(:file => rel_path, :line => tok[0][0], :check => "host-ownership", :message => message)
     end
   end
 
-  def host_ownership_message(rel_path, sig, idx, name)
-    if name == "active_path" && sig[idx + 1]&.[](1) == :on_op && %w[= ||= &&=].include?(sig[idx + 1][2])
+  def host_ownership_message(rel_path, sig, idx, host)
+    name = sig[idx][2]
+    if name == "active_path" && host.path_writes.include?(sig[idx][0])
       return if rel_path == EDIT_CONTEXT_PATH
 
       "Only `PhComposer::EditContext` (`session/edit_context.rb`) writes `model.active_path` " \
@@ -551,8 +582,8 @@ module ArchitectureLint
       next unless idx.positive? && tok[1] == :on_ident && tok[2] == "set_attribute"
       next unless %w[. &.].include?(sig[idx - 1][2])
 
-      name = literal_first_argument(sig, idx)
-      next unless name && config.record_dictionaries.include?(name)
+      name = record_dictionary(config, sig, idx)
+      next unless name
 
       Finding.new(
         :file => rel_path, :line => tok[0][0], :check => "feature-shortcut",
@@ -562,11 +593,22 @@ module ArchitectureLint
     end
   end
 
-  # The plain string literal passed first to the call at `idx`, with or without parentheses.
-  def literal_first_argument(sig, idx)
+  def record_dictionary(config, sig, idx)
     cursor = sig[idx + 1]&.[](1) == :on_lparen ? idx + 2 : idx + 1
     kinds = sig[cursor, 3]&.map { |tok| tok[1] }
-    sig[cursor + 1][2] if kinds == %i[on_tstring_beg on_tstring_content on_tstring_end]
+    if kinds == %i[on_tstring_beg on_tstring_content on_tstring_end]
+      name = sig[cursor + 1][2]
+      return name if config.record_dictionaries.include?(name)
+    end
+
+    cursor += 2 while sig[cursor]&.[](1) == :on_const && sig[cursor + 1]&.[](2) == "::"
+    return unless sig[cursor]&.[](1) == :on_const
+
+    name = sig[cursor][2]
+    return name if %w[ZONE_DICTIONARY FACE_DICTIONARY STAMP_DICTIONARY VERSION_DICTIONARY].include?(name)
+    return unless name.end_with?("_STORE") && sig[cursor + 1, 2].map { |tok| tok[2] } == %w[. dictionary]
+
+    "#{name}.dictionary"
   end
 
   def check_escape_hatches(rel_path, tokens)

@@ -52,16 +52,25 @@ class AcceptanceLedgerTest(unittest.TestCase):
         path.write_text(json.dumps(self.result) + "\n")
 
     def test_fault_recovery_applies_to_new_records_and_preserves_history(self) -> None:
-        self.case["requires_restoration"] = True
+        self.case["faults"] = ["silent_runtime"]
         self.assertEqual(len(ledger.read_results(self.root, self.cases)), 1)
         with self.assertRaisesRegex(ValueError, "restored"):
             ledger.validate_result(self.root, self.cases, self.result)
-        self.result["recovery"] = {"restored": False, "normal_run": "normal.md"}
+        self.result["recovery"] = {"restored": False, "faults": self.case["faults"], "normal_run": "normal.md"}
         with self.assertRaisesRegex(ValueError, "restored"):
             ledger.validate_result(self.root, self.cases, self.result)
         self.result["recovery"]["restored"] = True
         with self.assertRaisesRegex(ValueError, "normal-run"):
             ledger.validate_result(self.root, self.cases, self.result)
+        for alias in ("./evidence.md", "alias.md"):
+            if alias == "alias.md":
+                (self.root / alias).symlink_to("evidence.md")
+            self.result["recovery"]["normal_run"] = alias
+            self.result["evidence"] = ["evidence.md", alias]
+            with self.assertRaisesRegex(ValueError, "normal-run"):
+                ledger.validate_result(self.root, self.cases, self.result)
+        self.result["recovery"]["normal_run"] = "normal.md"
+        self.result["evidence"] = ["evidence.md"]
         (self.root / "normal.md").write_text("normal run")
         self.result["evidence"].append("normal.md")
         ledger.validate_result(self.root, self.cases, self.result)
