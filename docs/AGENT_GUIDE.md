@@ -1074,6 +1074,42 @@ unclassified. It is refused for one side of a Surface pair (`face.surface_paired
 boundary condition with Classify first) and for a Face hosting a Window or other cutting component
 (`face.aperture_host`).
 
+### CAD underlays
+
+An underlay is a cleaned DXF or DWG drawing held as a locked, tagged Group at the Model root. No
+scan or export reads inside it.
+
+1. **Choose the file.** You need the `setup` grant and a file location the user approved through
+   Approve Library File…, whose picker offers DXF and DWG drawings. Call
+   `ph_composer.underlays.files.choose` with `{"location": {"id": "location_…"}}`. The result is
+   `file_id`, `file_name`, `size_bytes` and `sha256`. It never holds a folder.
+2. **Import.** Call `ph_composer.underlays.import` with `file_id` and an optional `name`. It is one
+   Undo step. The drawing lies flat at the origin, as drawn, and holds Edges only. A file changed
+   since it was chosen refuses `underlay.file_changed`; choose it again. A file SketchUp cannot
+   read, one with no Edges, or one using a component already in the Model that holds more than
+   Edges fails with `detail.cause` `underlay.import_failed`, `underlay.empty` or
+   `underlay.holds_other`. The outcome's `effect` says whether the rollback was verified.
+3. **Read the drawing.** `ph_composer.underlays.edges.list` with `id` returns its Edges in the
+   drawing's own coordinates, in metres, in bounded pages (`limit` up to 500). Use `box_m` to read
+   one area and pass `next_cursor` back as `cursor` for the next page with the same filter. A
+   cursor is refused after the filter or the Model changes; start again from the first page.
+   Pick two points, such as two grid crossings.
+4. **Fit.** `ph_composer.underlays.fit` takes `kind` (`plan` or `upright`), `drawing_m` and either
+   `model_m` (the two Model points) or `typed` (`point_1_m`, `distance_m`, and `angle_deg`, which
+   an upright drawing needs). It returns the scale and any unit slip, the turn, the way an upright
+   drawing faces, how far point 2 lands off, and `warnings`. It writes nothing. A `scaled` warning
+   means the points are not 1 to 1 or a unit slip: check them before placing.
+5. **Place.** `ph_composer.underlays.place` takes `id` and the same values. To place again, read
+   `fit.drawing_m` from `ph_composer.underlays.list` and send it with new Model points.
+
+`ph_composer.underlays.mark` makes a root Group the user imported by hand into an underlay where it
+stands, and gives it `name`. It must hold only Edges, and Groups and components of Edges, at any
+depth. Read `ph_composer.underlays.selection` first: each selected Group says whether mark takes
+it. `.rename` renames the Group and its own tag. `.remove` erases it, and its own tag when that is
+not the active tag and nothing else in the Model uses it. A Group the user moved to another tag
+keeps that tag: rename leaves it, `.set_visible` refuses `target.not_found` and remove keeps it. Every write refuses `underlay.group_open` while a Group
+is open. The view commands `.set_visible` and `.locate` show, hide and frame one.
+
 ### Site and design temperatures
 
 Read the site with `ph_composer.climate.site.get`. A new Model reads `state: "not_set"` and

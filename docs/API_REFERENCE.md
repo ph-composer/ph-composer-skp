@@ -56366,6 +56366,621 @@ Example params:
 }
 ```
 
+### `ph_composer.underlays.edges.list`
+
+One drawing's Edges in its own coordinates, metres, a bounded page at a time in a fixed order, optionally only those with an end inside box_m. A cursor is refused after the filter, the drawing or the Model changes. Owner: `ph_composer.underlays`.
+
+Refuses: `query.cursor_expired`, `query.limit_invalid`, `target.ambiguous`, `target.not_found`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^und_[A-Za-z0-9]{12}$",
+      "description": "The underlay, as ph_composer.underlays.list returns it."
+    },
+    "box_m": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Lower-left and upper-right corners, metres."
+    },
+    "limit": {
+      "type": "number",
+      "description": "Page size, 1 to 500; 100 when absent."
+    },
+    "cursor": {
+      "type": "string",
+      "description": "next_cursor from the previous page of the same query and filter."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "edges_m",
+    "total",
+    "next_cursor"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^und_[A-Za-z0-9]{12}$",
+      "description": "The underlay, as ph_composer.underlays.list returns it."
+    },
+    "edges_m": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Rows matching the filter, on every page."
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Pass back as cursor for the next page; null on the last page."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "id": "und_Ab12Cd34Ef56"
+}
+```
+
+### `ph_composer.underlays.fit`
+
+The fit two drawing points and their Model points, or typed values, give: the scale used and whether it is 1 or a unit slip, the turn, the way an upright drawing faces, how far point 2 lands off, and the warnings. Writes nothing. Owner: `ph_composer.underlays`.
+
+Refuses: `underlay.points_coincide`, `underlay.points_not_level`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "drawing_m"
+  ],
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "plan",
+        "upright"
+      ],
+      "description": "plan lies flat at point 1's height; upright stands on the plane through the two Model points."
+    },
+    "drawing_m": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-unit": "m",
+      "description": "The two picked points in the drawing's coordinates."
+    },
+    "model_m": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-unit": "m",
+      "description": "Where they go in the Model. Give this or typed."
+    },
+    "typed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "point_1_m",
+        "distance_m"
+      ],
+      "properties": {
+        "point_1_m": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "x-unit": "m",
+          "description": "X, Y and height of point 1."
+        },
+        "distance_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-unit": "m",
+          "description": "The true distance from point 1 to point 2."
+        },
+        "angle_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Point 2's direction from the red axis, anticlockwise; absent or null for a plan as drawn. An upright drawing needs it."
+        }
+      },
+      "description": "Point 1, the distance and the angle, typed. Give this or model_m."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "drawing_m",
+    "model_m",
+    "swapped",
+    "scale",
+    "measured_scale",
+    "exact",
+    "slip",
+    "turn_deg",
+    "normal",
+    "rise",
+    "point_2_off_m",
+    "matrix",
+    "warnings"
+  ],
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "plan",
+        "upright"
+      ],
+      "description": "plan lies flat at point 1's height; upright stands on the plane through the two Model points."
+    },
+    "drawing_m": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "model_m": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "swapped": {
+      "type": "boolean",
+      "description": "The points were used right to left, as the drawing reads."
+    },
+    "scale": {
+      "type": "number",
+      "description": "The scale used."
+    },
+    "measured_scale": {
+      "type": "number"
+    },
+    "exact": {
+      "type": "boolean",
+      "description": "The measured scale was taken as exactly 1 or a unit slip."
+    },
+    "slip": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "drawn": {
+          "type": "string"
+        },
+        "read": {
+          "type": "string"
+        },
+        "factor": {
+          "type": "number"
+        }
+      },
+      "description": "The units mixed up, drawn in and read as, or null."
+    },
+    "turn_deg": {
+      "type": "number"
+    },
+    "normal": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "rise": {
+      "type": "number"
+    },
+    "point_2_off_m": {
+      "type": "number",
+      "x-unit": "m"
+    },
+    "matrix": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 16,
+      "maxItems": 16,
+      "description": "The Group's transformation, column by column, translation in metres."
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "scaled",
+          "not_level",
+          "point_2_off"
+        ]
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "kind": "plan",
+  "drawing_m": [
+    [
+      0,
+      0
+    ],
+    [
+      9.144,
+      0
+    ]
+  ],
+  "model_m": [
+    [
+      0,
+      0,
+      3.2
+    ],
+    [
+      9.144,
+      0,
+      3.2
+    ]
+  ]
+}
+```
+
+### `ph_composer.underlays.list`
+
+Every underlay at the Model root: its name, kind, file name, fit, height or plane, tag and whether it is shown. Reads no drawing's contents. Owner: `ph_composer.underlays`.
+
+Refuses: only the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "underlays"
+  ],
+  "properties": {
+    "underlays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "entity_path",
+          "readable",
+          "name",
+          "kind",
+          "file_name",
+          "placed",
+          "fit",
+          "placement",
+          "tag_name",
+          "shown",
+          "locked"
+        ],
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "entity_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1,
+            "maxItems": 1,
+            "description": "The Group's root path: its persistent id."
+          },
+          "readable": {
+            "type": "boolean",
+            "description": "False when the mark cannot be read; the Group is still passed by."
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "placed": {
+            "type": "boolean"
+          },
+          "fit": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "drawing_m",
+              "model_m",
+              "scale"
+            ],
+            "properties": {
+              "drawing_m": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "x-unit": "m",
+                "description": "The two picked points in the Group's own coordinates."
+              },
+              "model_m": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "x-unit": "m",
+                "description": "Where they go in the Model."
+              },
+              "scale": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "The scale used."
+              }
+            }
+          },
+          "placement": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "height_m for a plan; for an upright drawing also line_m, its line in plan, and normal, the way it faces. Null until placed."
+          },
+          "tag_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shown": {
+            "type": "boolean"
+          },
+          "locked": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+### `ph_composer.underlays.selection`
+
+The selected Groups and components at the Model root, each with whether ph_composer.underlays.mark takes it, and the code and message when it does not; the first 50. None while a Group is open. Owner: `ph_composer.underlays`.
+
+Refuses: only the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "groups",
+    "group_total"
+  ],
+  "properties": {
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entity_path",
+          "name",
+          "marked",
+          "markable",
+          "code",
+          "message"
+        ],
+        "properties": {
+          "entity_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1,
+            "maxItems": 1,
+            "description": "The Group's root path: its persistent id."
+          },
+          "name": {
+            "type": "string"
+          },
+          "marked": {
+            "type": "boolean"
+          },
+          "markable": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "group_total": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.windows.convert_dialog.state`
 
 The open Convert to Window Type review, if any. Owner: `ph_composer.windows`.
@@ -115378,6 +115993,543 @@ Example params:
 }
 ```
 
+### `ph_composer.underlays.import`
+
+Import a chosen drawing as an underlay: a locked Group at the Model root, flat at the origin as drawn, on a tag of its own in the CAD Underlays folder, holding Edges only. One Undo step. Refuses a file that changed since it was chosen. A drawing SketchUp cannot read, one with no Edge left, or one using a component already in the Model that holds more than Edges fails with the cause in detail.cause: underlay.import_failed, underlay.empty or underlay.holds_other. Owner: `ph_composer.underlays`.
+
+Undo step: Import Underlay. Imports the drawing and adds a Group, a tag and, when absent, the CAD Underlays tag folder.
+
+Refuses: `underlay.file_changed`, `underlay.group_open`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "file_id"
+  ],
+  "properties": {
+    "file_id": {
+      "type": "string",
+      "description": "As ph_composer.underlays.files.choose returned it."
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^\\s*\\S[\\s\\S]*$",
+      "maxLength": 200,
+      "description": "The underlay's name; the file's name without its extension when absent."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "file_name"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^und_[A-Za-z0-9]{12}$",
+      "description": "The underlay, as ph_composer.underlays.list returns it."
+    },
+    "name": {
+      "type": "string"
+    },
+    "file_name": {
+      "type": "string"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "file_id": "ulf_Ab12Cd34Ef56"
+}
+```
+
+### `ph_composer.underlays.mark`
+
+Mark a root Group that holds only Edges, Groups and components, and only Edges inside them at any depth, as an underlay where it stands: name it, lock it and put it on a tag of its own. Its contents are left as they are. One Undo step. Owner: `ph_composer.underlays`.
+
+Undo step: Mark as Underlay. Writes the mark, names and locks the Group and adds a tag.
+
+Refuses: `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `underlay.empty`, `underlay.group_open`, `underlay.holds_other`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entity_path"
+  ],
+  "properties": {
+    "entity_path": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "The Group's root path: its persistent id."
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^\\s*\\S[\\s\\S]*$",
+      "maxLength": 200,
+      "description": "The underlay's name; the Group's own name, or Underlay, when absent."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^und_[A-Za-z0-9]{12}$",
+      "description": "The underlay, as ph_composer.underlays.list returns it."
+    },
+    "name": {
+      "type": "string"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "entity_path": [
+    4812
+  ]
+}
+```
+
+### `ph_composer.underlays.place`
+
+Place an underlay by its fit: set the Group's transformation and keep the points and scale in its mark, so Place again starts from them. One Undo step. Owner: `ph_composer.underlays`.
+
+Undo step: Place Underlay. Moves, turns and scales the Group and writes its mark.
+
+Refuses: `target.ambiguous`, `target.changed`, `target.not_found`, `underlay.group_open`, `underlay.points_coincide`, `underlay.points_not_level`, `validation.failed`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "drawing_m",
+    "id"
+  ],
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "plan",
+        "upright"
+      ],
+      "description": "plan lies flat at point 1's height; upright stands on the plane through the two Model points."
+    },
+    "drawing_m": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-unit": "m",
+      "description": "The two picked points in the drawing's coordinates."
+    },
+    "model_m": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-unit": "m",
+      "description": "Where they go in the Model. Give this or typed."
+    },
+    "typed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "point_1_m",
+        "distance_m"
+      ],
+      "properties": {
+        "point_1_m": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "x-unit": "m",
+          "description": "X, Y and height of point 1."
+        },
+        "distance_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-unit": "m",
+          "description": "The true distance from point 1 to point 2."
+        },
+        "angle_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Point 2's direction from the red axis, anticlockwise; absent or null for a plan as drawn. An upright drawing needs it."
+        }
+      },
+      "description": "Point 1, the distance and the angle, typed. Give this or model_m."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^und_[A-Za-z0-9]{12}$",
+      "description": "The underlay, as ph_composer.underlays.list returns it."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "fit"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^und_[A-Za-z0-9]{12}$",
+      "description": "The underlay, as ph_composer.underlays.list returns it."
+    },
+    "fit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "drawing_m",
+        "model_m",
+        "swapped",
+        "scale",
+        "measured_scale",
+        "exact",
+        "slip",
+        "turn_deg",
+        "normal",
+        "rise",
+        "point_2_off_m",
+        "matrix",
+        "warnings"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "plan",
+            "upright"
+          ],
+          "description": "plan lies flat at point 1's height; upright stands on the plane through the two Model points."
+        },
+        "drawing_m": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "model_m": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "swapped": {
+          "type": "boolean",
+          "description": "The points were used right to left, as the drawing reads."
+        },
+        "scale": {
+          "type": "number",
+          "description": "The scale used."
+        },
+        "measured_scale": {
+          "type": "number"
+        },
+        "exact": {
+          "type": "boolean",
+          "description": "The measured scale was taken as exactly 1 or a unit slip."
+        },
+        "slip": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "drawn": {
+              "type": "string"
+            },
+            "read": {
+              "type": "string"
+            },
+            "factor": {
+              "type": "number"
+            }
+          },
+          "description": "The units mixed up, drawn in and read as, or null."
+        },
+        "turn_deg": {
+          "type": "number"
+        },
+        "normal": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "rise": {
+          "type": "number"
+        },
+        "point_2_off_m": {
+          "type": "number",
+          "x-unit": "m"
+        },
+        "matrix": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 16,
+          "maxItems": 16,
+          "description": "The Group's transformation, column by column, translation in metres."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "scaled",
+              "not_level",
+              "point_2_off"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "kind": "plan",
+  "drawing_m": [
+    [
+      0,
+      0
+    ],
+    [
+      9.144,
+      0
+    ]
+  ],
+  "model_m": [
+    [
+      0,
+      0,
+      3.2
+    ],
+    [
+      9.144,
+      0,
+      3.2
+    ]
+  ],
+  "id": "und_Ab12Cd34Ef56"
+}
+```
+
+### `ph_composer.underlays.remove`
+
+Erase an underlay's Group, and its own tag when it is not the active tag and nothing else in the Model, placed or not, is on it. One Undo step. Refuses target.foreign_records when another feature's record is inside the Group. Owner: `ph_composer.underlays`.
+
+Undo step: Remove Underlay. Erases the Group and its tag.
+
+Refuses: `target.ambiguous`, `target.changed`, `target.foreign_records`, `target.not_found`, `underlay.group_open`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^und_[A-Za-z0-9]{12}$",
+      "description": "The underlay, as ph_composer.underlays.list returns it."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^und_[A-Za-z0-9]{12}$",
+      "description": "The underlay, as ph_composer.underlays.list returns it."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "id": "und_Ab12Cd34Ef56"
+}
+```
+
+### `ph_composer.underlays.rename`
+
+Rename an underlay's Group and its own tag together; a Group no longer on the tag its mark names is renamed alone. One Undo step. Owner: `ph_composer.underlays`.
+
+Undo step: Rename Underlay. Renames the Group and its tag.
+
+Refuses: `target.ambiguous`, `target.changed`, `target.not_found`, `underlay.group_open`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^und_[A-Za-z0-9]{12}$",
+      "description": "The underlay, as ph_composer.underlays.list returns it."
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^\\s*\\S[\\s\\S]*$",
+      "maxLength": 200,
+      "description": "The new name."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^und_[A-Za-z0-9]{12}$",
+      "description": "The underlay, as ph_composer.underlays.list returns it."
+    },
+    "name": {
+      "type": "string"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "id": "und_Ab12Cd34Ef56",
+  "name": "First floor"
+}
+```
+
 ### `ph_composer.windows.frames.create`
 
 Create one Frame with local defaults. Owner: `ph_composer.windows`.
@@ -137163,6 +138315,134 @@ Example params:
 }
 ```
 
+### `ph_composer.underlays.locate`
+
+Frame an underlay in the view, and select it when no Group is open. Owner: `ph_composer.underlays`.
+
+Refuses: `target.ambiguous`, `target.not_found`, and the `view_command` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^und_[A-Za-z0-9]{12}$",
+      "description": "The underlay, as ph_composer.underlays.list returns it."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "entity_path"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^und_[A-Za-z0-9]{12}$",
+      "description": "The underlay, as ph_composer.underlays.list returns it."
+    },
+    "entity_path": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 1,
+      "maxItems": 1,
+      "description": "The Group's root path: its persistent id."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "id": "und_Ab12Cd34Ef56"
+}
+```
+
+### `ph_composer.underlays.set_visible`
+
+Show or hide an underlay through its own tag. Owner: `ph_composer.underlays`.
+
+Refuses: `target.ambiguous`, `target.not_found`, and the `view_command` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "visible"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^und_[A-Za-z0-9]{12}$",
+      "description": "The underlay, as ph_composer.underlays.list returns it."
+    },
+    "visible": {
+      "type": "boolean",
+      "description": "True shows the underlay's tag; false hides it."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "tag_name",
+    "shown"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^und_[A-Za-z0-9]{12}$",
+      "description": "The underlay, as ph_composer.underlays.list returns it."
+    },
+    "tag_name": {
+      "type": "string"
+    },
+    "shown": {
+      "type": "boolean"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "id": "und_Ab12Cd34Ef56",
+  "visible": false
+}
+```
+
 ### `ph_composer.view.capture`
 
 Write a PNG of the current view at the current camera and answer its path, hash and what it shows, and with inline the image itself. Geometry only. Owner: `ph_composer.view`.
@@ -141197,7 +142477,7 @@ Example params:
 
 ### `ph_composer.locations.approve_file`
 
-Approve a library file the user chooses in a native picker, so a caller with the setup grant can add it once by location id. Owner: `ph_composer.locations`.
+Approve a library file, or a DXF or DWG drawing, the user chooses in a native picker, so a caller with the setup grant can add or import it once by location id. Owner: `ph_composer.locations`.
 
 Needs the user: the panel or menu asks for a file and keeps it as an approved location; any other caller is refused with `access.user_required`.
 
@@ -141651,6 +142931,80 @@ Example params:
 {
   "id": "location_AAAAAAAAAAAA"
 }
+```
+
+### `ph_composer.underlays.files.choose`
+
+Choose one DXF or DWG drawing in a native picker. Reads its name, size and SHA-256 and keeps it for this session under a file_id; the result never names its folder. Owner: `ph_composer.underlays`.
+
+Needs the user: the panel or menu asks for a file first. Any other caller passes `location`, the id of a location the user approved, or is refused with `access.user_required`.
+
+Refuses: `underlay.file_unsupported`, `underlay.import_failed`, and the `setup_command` and `approval` and `location` common sets.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The id of a location the user approved, from ph_composer.locations.list."
+        }
+      },
+      "description": "An approved location to use instead of asking the user. A native client asks instead."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "file_id",
+    "file_name",
+    "size_bytes",
+    "sha256"
+  ],
+  "properties": {
+    "file_id": {
+      "type": "string",
+      "description": "Names the chosen file to ph_composer.underlays.import in this session."
+    },
+    "file_name": {
+      "type": "string",
+      "description": "The file's name, never its folder."
+    },
+    "size_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
 ```
 
 ## File exports
@@ -144316,8 +145670,8 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `underlay.file_changed` | The file changed after it was chosen; choose it again. |
 | `underlay.file_unsupported` | The file is not a DXF or DWG drawing. |
 | `underlay.group_open` | A Group is open for editing. Close the open Group first. |
-| `underlay.holds_other` | The Group holds Faces or PH-Composer records, so it cannot be marked as an underlay. |
-| `underlay.import_failed` | SketchUp could not read the drawing. Nothing was added. |
+| `underlay.holds_other` | The Group, or a component the drawing uses that was already in the Model, holds more than Edges, Groups and components, or a PH-Composer record. |
+| `underlay.import_failed` | SketchUp could not read the drawing. |
 | `underlay.points_coincide` | The two points are under 10 mm apart in the drawing or in the Model, so they fix no scale or direction. |
 | `underlay.points_not_level` | An elevation or section's two drawing points rise more than 5% of the distance between them; pick two points at one height. |
 
@@ -144632,3 +145986,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.176 | 2026-12-18 | ph_composer.zones.faces.geometry is new: Face geometry, classification, Zone volumes and Assembly usage without reading Assembly or Material catalogs. |
 | 1.177 | 2026-12-18 | ph_composer.zones.draw and ph_composer.spaces.draw are new: draw up to 100 Zone prisms or Space floors from simple 2D plan outlines in one Undo step, all or none, creating the first Building Version when zones.draw runs on an unversioned Model. |
 | 1.178 | 2026-12-19 | The ph_composer.underlays feature declares the underlay.* codes. A Group carrying its mark is passed by, unread, by every scan, export and copy watch; context.children lists it with its record and solid false; a grade surface on one refuses grade.surface_invalid. |
+| 1.179 | 2026-12-19 | ph_composer.underlays.files.choose, import, mark, fit, place, rename, remove, list, edges.list, selection, set_visible and locate are new: import a chosen DXF or DWG as a locked, tagged underlay in one Undo step, or mark a Group of Edges as one, then place it by two points. ph_composer.locations.approve_file's picker also offers DXF and DWG drawings. |

@@ -2271,7 +2271,8 @@ in METr and reported no problem; WUFI-Passive's handling of a holed Face was not
 ## Underlays
 
 The `ph_composer.underlays` feature owns CAD underlays (#798). This contract holds
-the mark, the grid and the pure sums; the operations that import, place and check arrive with later stages.
+the mark, the grid, the pure sums and the import and placing operations; the grid operations and the check arrive
+with a later stage.
 
 **The mark.** Dictionary `ph_composer.underlay`, key `record`, on a Group at the Model root, outside every
 Building Version, so no version copies it:
@@ -2321,6 +2322,76 @@ out), and against every height line as a level line. For each line, edges within
 300 mm are grouped by offset to 1 mm and their lengths added up; the group with the most is the run found. Its
 offset is the length-weighted mean of its edges', not the rounded group. A row is `agrees` within 1.6 mm, `off`
 beyond, or `none`, with the signed `offset_m` and the run as two Model points.
+
+**Choosing a file** (`ph_composer.underlays.files.choose`, a setup command with an `open_file` approval). The
+user picks one `.dxf` or `.dwg` (any case) in the native picker, or an agent with the `setup` grant passes an
+approved location; `ph_composer.locations.approve_file`'s picker offers library files and CAD drawings. It reads the name, size and SHA-256 and keeps them, with the path, for this session under a
+`file_id` (`Underlays::Files`). A result, the Model, a step descriptor and the log carry the name and checksum,
+never the folder. Other extensions refuse `underlay.file_unsupported`.
+
+**Import** (`ph_composer.underlays.import`, "Import Underlay"). Planning checks the file's SHA-256 against the one
+read at choosing (`underlay.file_changed`). The step then runs inside the action's operation (Route A,
+[CAD import](SKETCHUP_HOST_BEHAVIOR.md#cad-import)), so a failure there aborts everything and the outcome is
+`failed` with the code as `detail.cause`. These causes are not declared refusals, and their messages make no claim
+about the rollback: the outcome's effect, `rolled_back` or `unknown`, does.
+
+1. Copy the bytes into a new `Dir.mktmpdir` folder as `underlay.dxf` or `underlay.dwg` and check the copy's
+   SHA-256 again. The definition's read-only `path` names that copy, and the importer's side files land beside
+   it; the folder is removed after the import.
+2. `DefinitionList#import` with `preserve_origin: true` and `merge_coplanar_faces`, `orient_faces`,
+   `import_materials` and `show_summary` false. An `IOError`, `ArgumentError` or anything but a definition refuses
+   `underlay.import_failed` with a fixed message.
+3. Add an empty Group at the root and write the mark before it holds anything, so the container watch passes it
+   by, then place one instance of the definition in it, not exploded, on Untagged rather than the active tag.
+4. In each definition the import made, at every depth: erase everything but Edges, Groups and components, and put
+   everything on Untagged. A definition already in the Model before the import is never changed, inside or out.
+5. Remove the tags the import added, and no others and never the active tag; a tag the user already had keeps its
+   name and what is on it. A definition already in the Model that the drawing uses and that holds more than Edges,
+   Groups and components fails `underlay.holds_other`; no Edge left fails `underlay.empty`.
+6. Put the Group on a new tag named after the underlay (`name (2)` and on when the name is taken) in the
+   **CAD Underlays** tag folder, and lock it. The record has `kind` `plan` and `fit` null.
+
+**Mark** (`ph_composer.underlays.mark`, "Mark as Underlay"). A root Group (`entity_path` of one id) that holds only
+Edges, Groups and components at any depth, at least one Edge, and no `ph_composer.*` dictionary anywhere in it, is
+named, tagged, locked and marked where it stands, with null `file_name`, `source_sha256` and `fit`. Its contents
+are not changed. The step descriptor carries the name, and Place's the stored fit, so a preview of other values
+does not match.
+`ph_composer.underlays.selection` lists the selected root Groups and components with what mark would do; it reads
+no marked Group's contents.
+
+**Fit and place.** `ph_composer.underlays.fit` (a query) and `.place` ("Place Underlay") take `kind`,
+`drawing_m` and either `model_m` or `typed` (`point_1_m`, `distance_m`, optional `angle_deg`, through
+`Fit.typed_model_m`); giving both or neither refuses `validation.failed`. A client gives numbers and Ruby does the
+sums. Place sets the Group's transformation to the fit's matrix with the translation in inches and writes `kind`
+and `fit` (the points in the order used and the scale used). Place again sends the stored `drawing_m`.
+
+**The underlay's own tag** (`Drawing.own_tag`) is the tag whose persistent id the mark names, and only while the
+Group is still on it and it is not Untagged. A stale id or a Group the user moved to another tag owns none: rename
+renames the Group alone, `.set_visible` refuses `target.not_found`, and remove keeps every tag.
+
+**Rename and remove.** `.rename` renames the Group and its own tag together, the tag taking `name (2)` and on
+rather than another tag's name. `.remove` refuses `target.foreign_records` when another store's record is anywhere inside
+the Group (`Records::EntityStore.check_subtree_removal!` with the underlay store owned), at planning and again at
+apply; it unlocks and erases the Group, then removes its own tag only when that is not the active tag and nothing
+else is on it: from the root at any depth, inside other underlays, and in every definition, placed or not
+(`TagUse.exclusive?`).
+
+Every write refuses `underlay.group_open` while a Group or component is open for editing, re-reads its underlay by
+record id and refuses `target.changed` when the record differs from planning. Each is one Undo step and declares
+two rollback scopes. The Model root with no member fingerprints a drawing by its name, transformation, mark and
+count rather than Edge by Edge. `Underlays::MutationScope` covers what that does not read: the definitions by id,
+name and direct count, so an unused one is seen; the tags by id, name, visibility and folder; the tag folders; the
+active tag; each root entity's tag, lock and visibility; and, by persistent id, the existing Group the step
+changes.
+
+**Reads and view commands.** `.list` returns each marked root Group's id, name, kind, file name, fit, placement
+(height, and for an upright drawing its line in plan and normal), tag and whether it is shown, without reading
+any drawing's contents; an unreadable mark is a row with `readable` false. `.edges.list` returns one drawing's
+Edges in its own coordinates, metres, optionally only those with an end inside `box_m`, in bounded pages
+(`Pages.bounded`, `limit` up to 500). Rows are ordered by occurrence key, the persistent ids from the drawing's
+Group down to the Edge; only the page's Edges are converted when there is no box, and a cursor is refused after
+the filter or the revision changes. The view commands `.set_visible` (the underlay's own tag) and `.locate` (frame it, and select it
+when nothing is open) never read inside the drawing.
 
 ## Managed Zone field options
 

@@ -14,16 +14,17 @@ module PhComposer
     APPROVALS = {
       "approve_destination" => Declarations::Approval.new(:kind => "save_file", :title => "Approve export destination",
                                                           :default_name => "export.hbjson", :standing => true).freeze,
-      "approve_file" => Declarations::Approval.new(:kind => "open_file", :title => "Approve library file",
-                                                   :filter => "*.json", :standing => true).freeze,
+      "approve_file" => Declarations::Approval.new(:kind => "open_file", :title => "Approve library file or drawing",
+                                                   :filter => "Library files and CAD drawings|*.json;*.dxf;*.dwg||",
+                                                   :standing => true).freeze,
       "approve_folder" => Declarations::Approval.new(:kind => "open_folder", :title => "Approve library folder",
                                                      :standing => true).freeze
     }.freeze
     DESCRIPTIONS = {
       "approve_destination" => "Approve a save destination the user chooses in the native save dialog, so a " \
                                "caller with the export grant can export to it by location id until it is revoked.",
-      "approve_file" => "Approve a library file the user chooses in a native picker, so a caller with the setup " \
-                        "grant can add it once by location id.",
+      "approve_file" => "Approve a library file, or a DXF or DWG drawing, the user chooses in a native picker, so " \
+                        "a caller with the setup grant can add or import it once by location id.",
       "approve_folder" => "Approve a folder of library files the user chooses in a native picker, so a caller " \
                           "with the setup grant can add it once by location id."
     }.freeze

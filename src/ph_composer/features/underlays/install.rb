@@ -3,14 +3,30 @@
 # One feature owns CAD underlays: DXF and DWG drawings placed as locked, tagged Groups at the Model root, which
 # no other scan or export reads inside (context/CONTRACTS.md, "Underlays").
 #
-#   schema.rb      the underlay mark's store and record, and the grid's shape
-#   fit.rb         pure: the two-point fit, its scale and the matrix that places a drawing
-#   grid_check.rb  pure: each placed drawing against the grid lines and height lines
-#   codes.rb       the codes under the underlay noun
+#   schema.rb       the underlay mark's store and record, and the grid's shape
+#   fit.rb          pure: the two-point fit, its scale and the matrix that places a drawing
+#   grid_check.rb   pure: each placed drawing against the grid lines and height lines
+#   codes.rb        the codes under the underlay noun
+#   files.rb        the drawing files chosen in this session, and the private copy an import reads
+#   reads.rb        pure: the fit a request asks for, and where a stored fit stands
+#   host/           SketchUp host adapters: the drawing, the import, mark, place, rename and remove steps, their
+#                   rollback scope, the reads and the view commands
+#   declarations/   what Underlays registers
 require_relative "schema"
 require_relative "fit"
 require_relative "grid_check"
 require_relative "codes"
+require_relative "files"
+require_relative "reads"
+require_relative "host/drawing"
+require_relative "host/import_step"
+require_relative "host/place_step"
+require_relative "host/mark_step"
+require_relative "host/remove_step"
+require_relative "host/inventory"
+require_relative "host/view"
+require_relative "host/mutation_scope"
+require_relative "declarations/operations"
 
 module PhComposer
   module Underlays
@@ -19,6 +35,7 @@ module PhComposer
     def install(registry)
       feature = registry.feature(FEATURE_ID, :contract_version => 1)
       Codes.install(feature)
+      Registration.install(feature)
     end
   end
 end

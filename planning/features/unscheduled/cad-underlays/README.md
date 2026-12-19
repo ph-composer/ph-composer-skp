@@ -21,8 +21,8 @@ export looks inside it.
 | --- | --- | --- | --- |
 | CU-S1 | Measure the importer on macOS. No product code | Yes: it is the measurement | Route A verified |
 | CU-01 | The underlay mark, the skip in every scan and export, the two-point fit and the grid check as pure Ruby | No | Implemented on branch |
-| CU-02 | Import, place, place again and remove, as actions | Yes: CU01, CU02 | In progress |
-| CU-03 | The Underlays dialog, the point tool and the user guide | Yes: CU03 to CU05 | Not started; needs CU-02 |
+| CU-02 | Import, place, place again and remove, as actions | Yes: CU01, CU02 | Implemented on branch |
+| CU-03 | The Underlays dialog, the point tool and the user guide | Yes: CU03 to CU05 | In progress |
 | CU-04 | Grid lines, height lines and the check | Yes: CU06 | Not started; needs CU-03 |
 
 ## Related
@@ -47,3 +47,25 @@ review led to explicit rollback targets in combined scopes, a foreign-record che
 removal, additional scan guards, path rejection and exact tolerance checks. The first full
 gate found an outdated hostkit registration list. After updating it, `make hostkit-test`
 and `make ci` passed. Grid offsets use unrounded distances within each 1 mm group.
+
+## CU-02 verification
+
+API 1.179. The 65 underlay tests (2,618 assertions), fixtures, ledger and `make ci` passed.
+GPT-6.3-Astra review led to guards for stale tags, rollback scope, paged reads, reused blocks,
+proposal digests, file approval and failure messages. Remove leaves unused definitions for Purge Unused.
+
+Development probes, SketchUp 26.1.188 macOS, before final head acceptance (CU01 and CU02 owed).
+
+- CU01, build f91e20f7e32e. The bridge supplied a synthetic file approval to Dispatch. DXF and DWG
+  import, placement of a plan and two opposite upright drawings, Undo and Redo of placement,
+  save and reopen retained locks, tags and targets at 9.144 m in either direction and height 3.2 m.
+  On build 6e739bc04189 the matched performance runs below used the same input fixture.
+  After review, the revised build retained a non-default active tag, put the inner instance on
+  Untagged, rolled back a malformed DXF, and renamed and removed a drawing without disturbing
+  the existing tag. Undo and Redo restored both names.
+- CU02, two fresh copies of the synthetic two-Zone METr fixture. Without and with 100,000
+  marked Edges, median committed edit 0.8 and 0.8 ms, Make Zone 10.3 and 9.8 ms (nine runs),
+  extraction 67.8 and 73.0 ms (11 runs), local Python export 10.43 and 10.75 ms.
+  Extraction documents matched byte for byte. Both translated outputs passed conformance and
+  matched after the UUID and resource order normalization in `test_window_sections.py`.
+  This times extraction and translation separately, excluding the panel and disk write.

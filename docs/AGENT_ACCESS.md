@@ -22,7 +22,7 @@ If another program is using it, choose a free port in Agent Access before creati
 | Export | Write files to approved destinations and retrieve artifacts from its own tasks |
 | Capture the view | Get a PNG of the model geometry in the current viewport |
 
-Approve library files, folders and export destinations in **Libraries**. You can also use
+Approve library files, CAD drawings, folders and export destinations in **Libraries**. You can also use
 **Allow agents to export here** in the Export tab. Review and revoke locations in Libraries.
 An agent sees the file path of any saved model it can reach.
 

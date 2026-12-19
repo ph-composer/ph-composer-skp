@@ -451,3 +451,5 @@ The options were `preserve_origin: true` and `merge_coplanar_faces`, `orient_fac
 - With a sibling Group open for edit, `InputPoint#pick` snapped to the locked drawing's vertex
   at the target coordinates and reported "Endpoint Outside Active". This is an API probe.
   CU05 covers the native Line tool.
+- In a native operation, `layer.folder = folder` attached a new tag to a new tag folder and
+  `Layers#remove(tag)` returned true. A single Undo after committing the import removed both.

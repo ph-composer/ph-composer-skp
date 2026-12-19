@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 178
+    MINOR = 179
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1044,7 +1044,12 @@ module PhComposer
       { "minor" => 178, "date" => "2026-12-19",
         "change" => "The ph_composer.underlays feature declares the underlay.* codes. A Group carrying its mark is " \
                     "passed by, unread, by every scan, export and copy watch; context.children lists it with its " \
-                    "record and solid false; a grade surface on one refuses grade.surface_invalid." }
+                    "record and solid false; a grade surface on one refuses grade.surface_invalid." },
+      { "minor" => 179, "date" => "2026-12-19",
+        "change" => "ph_composer.underlays.files.choose, import, mark, fit, place, rename, remove, list, " \
+                    "edges.list, selection, set_visible and locate are new: import a chosen DXF or DWG as a " \
+                    "locked, tagged underlay in one Undo step, or mark a Group of Edges as one, then place it by " \
+                    "two points. ph_composer.locations.approve_file's picker also offers DXF and DWG drawings." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

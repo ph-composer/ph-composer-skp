@@ -6695,6 +6695,35 @@
         "src/ph_composer/html/features/zones/grade_split.js",
         "tools/examples/authoring/grade_walkthrough.rb"
       ]
+    },
+    {
+      "id": "CU01",
+      "label": "Import synthetic DXF and DWG drawings. Place a plan and two opposite elevations within 1 mm. Check one Undo and Redo, save and reopen.",
+      "mode": "bridge",
+      "authority": "planning/features/unscheduled/cad-underlays/PLAN.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/features/underlays/*",
+        "src/ph_composer/session/container_watch.rb",
+        "src/ph_composer/core/records/entity_store.rb",
+        "src/ph_composer/core/records/record_free.rb"
+      ]
+    },
+    {
+      "id": "CU02",
+      "label": "Compare edit, Make Zone and HBJSON export times and artifacts on the same synthetic model with and without a marked 100,000-edge underlay. Times within 10 percent and identical HBJSON.",
+      "mode": "bridge",
+      "authority": "planning/features/unscheduled/cad-underlays/PLAN.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/features/underlays/*",
+        "src/ph_composer/session/container_watch.rb",
+        "src/ph_composer/core/records/entity_store.rb",
+        "src/ph_composer/core/records/record_free.rb",
+        "src/ph_composer/export/geometry_snapshot.rb",
+        "src/ph_composer/core/operations/entity_scope.rb",
+        "tools/hostkit/underlay_fixture.rb"
+      ]
     }
   ]
 }
