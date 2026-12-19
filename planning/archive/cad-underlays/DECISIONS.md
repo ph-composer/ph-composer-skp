@@ -1,7 +1,7 @@
 # CAD underlays: decisions
 
 DATE: 2026-12-16
-STATUS: In progress. See [stage results](README.md#stages).
+STATUS: Complete on branch. Native acceptance owed. Unmerged and unreleased. See [stage results](README.md#stages).
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#798](https://github.com/ph-composer/ph-composer-skp/issues/798)
 

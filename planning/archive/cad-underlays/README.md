@@ -1,7 +1,7 @@
 # CAD underlays
 
 DATE: 2026-12-16
-STATUS: In progress. See [stage results](README.md#stages).
+STATUS: Complete on branch. Native acceptance owed. Unmerged and unreleased. See [stage results](README.md#stages).
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#798](https://github.com/ph-composer/ph-composer-skp/issues/798)
 
@@ -25,18 +25,37 @@ export looks inside it.
 | CU-03 | The Underlays dialog, the point tool and the user guide | Yes: CU03 to CU05 | Implemented on branch |
 | CU-04 | Grid lines, height lines and the check | Yes: CU06 | Implemented on branch |
 
+## Branch closeout
+
+Implemented on `codex/798-cad-underlays` through 9c6e4eb2. The
+[contract](../../../context/CONTRACTS.md#underlays), [user guide](../../../docs/PRODUCT.md#bring-in-cad-drawings)
+and [agent operations](../../../docs/AGENT_GUIDE.md#cad-underlays) describe the delivered behavior.
+No merge, release or platform support change is recorded here.
+
+The [native ledger](../../native-acceptance/cases.json) still requires CU01 through CU06
+on the build proposed for merge. The probes below used development builds. They establish
+import, placement, export isolation and grid behavior but do not close those cases.
+Run CU01 and CU02 through the bridge. Run CU03 through CU06 with native controls, including
+matching an elevation from outside and tracing a floor with a Building Group open and closed.
+
+Two limitations to check during acceptance are interruption of a partly picked pair by a
+suspended tool and closing the entire PH-Composer window during a pick or Locate. Use Escape
+to stop a pick and change selection to clear a highlight. Closing the Underlays dialog itself
+releases its tools. Any outside edit can mark checks out of date, since underlays have no
+internal observers.
+
 ## Related
 
 - [#789](https://github.com/ph-composer/ph-composer-skp/issues/789), scans skip Groups with no PH-Composer records. It comes
   first and covers any drawing, however it was imported. This packet adds a mark that stops a scan at the Group itself
   (CU-D9).
-- [#792](https://github.com/ph-composer/ph-composer-skp/issues/792), [split walls at grade](../grade-split/README.md), reads a
+- [#792](https://github.com/ph-composer/ph-composer-skp/issues/792), [split walls at grade](../../features/unscheduled/grade-split/README.md), reads a
   grade surface the user drew. An underlay is never one.
 
 
 ## Importer measurement
 
-CU-S1 selected Route A on SketchUp 26.1.188 for macOS. See [CAD import](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#cad-import)
+CU-S1 selected Route A on SketchUp 26.1.188 for macOS. See [CAD import](../../../context/SKETCHUP_HOST_BEHAVIOR.md#cad-import)
 for the fixture, results and source path precaution. The DWG was a SketchUp export of the test scene.
 Native snapping with the Building Group open and closed remains in CU05.
 
@@ -84,7 +103,7 @@ build 21785c28e984 returned exactly (0, 0) and (9.144, 0) m on a marked test Gro
 The placement action locked the plan at 3.2 m. A separate host probe revealed inconsistent
 Ruby wrappers for imported block geometry. Build 15da044e4ea6 imported five synthetic DXFs
 including a repeated import and a DWG. Each DXF retained the block Edge and 28 direct
-Edges. See [CAD import](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#cad-import).
+Edges. See [CAD import](../../../context/SKETCHUP_HOST_BEHAVIOR.md#cad-import).
 These are separate development checks. CU03 through CU05 still need end-to-end native runs.
 
 The 85 underlay Ruby tests (2,778 assertions), 28 dialog tests, both underlay preview
@@ -103,7 +122,7 @@ two heights. The check skipped a line parallel to the plane. Moving the drawing 
 left the heights in agreement and gave two 24 mm offsets. Locate populated solid and
 dashed segments. A selection change cleared both. Undo and Redo restored the expected
 grid settings. Reopening on build ccb97178b28c preserved those settings and the offset.
-See [native timings and invalidation](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#cad-import).
+See [native timings and invalidation](../../../context/SKETCHUP_HOST_BEHAVIOR.md#cad-import).
 The check met the 2 s target without slicing. CU06 still needs the native panel sequence.
 
 The 100 underlay Ruby tests (2,915 assertions), 47 dialog tests and all three underlay
