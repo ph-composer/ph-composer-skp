@@ -484,9 +484,11 @@ module PhComposer
         components(faces, faces.map(&:persistent_id))
       end
 
-      # `face_ids`, Faces of `entities`, sorted by `connected`, each set in `face_ids` order. A Face no longer
-      # there refuses rather than leaving a Volume short.
-      def connected_ids(entities, face_ids)
+      Grouping = Data.define(:sets, :members)
+
+      # Each connected set in input order, and everything GroupStep moves, including the bounding Edges.
+      # A missing Face refuses rather than leaving a Volume short.
+      def grouping(entities, face_ids)
         by_id = entities.to_a.grep(Sketchup::Face).to_h { |face| [face.persistent_id, face] }
         faces = face_ids.map do |id|
           by_id.fetch(id) do
@@ -494,7 +496,8 @@ module PhComposer
           end
         end
         order = face_ids.each_with_index.to_h
-        connected(faces).map { |set| set.map(&:persistent_id).sort_by { |id| order.fetch(id) } }
+        sets = connected(faces).map { |set| set.map(&:persistent_id).sort_by { |id| order.fetch(id) } }
+        Grouping.new(sets, face_ids + faces.flat_map(&:edges).map(&:persistent_id).uniq)
       end
 
       def components(faces, ids)

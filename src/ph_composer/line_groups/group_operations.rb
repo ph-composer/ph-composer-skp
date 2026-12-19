@@ -38,18 +38,18 @@ module PhComposer
         record = spec.validate_group!(spec.new_group(id, link_id))
         parent_path = containers.map(&:persistent_id)
         name = free_name(spec, request.scope)
-        faces = Make.closed_faces(edges)
+        edge_ids = edges.map(&:persistent_id)
+        face_ids = Make.closed_faces(edges).map(&:persistent_id)
         adopting = BuildingPlacement.adopts?(request.scope, containers)
-        plan = make_step_plan(request, parent_path, adopting)
+        base = PhComposer::Operations::EntityScope.new(parent_path, :members => edge_ids + face_ids)
+        plan = make_step_plan(request, base, adopting)
         proposal.add_step(MakeStep.new(:spec => spec, :record => record, :name => name, :parent_path => parent_path,
-                                       :edge_ids => edges.map(&:persistent_id),
-                                       :face_ids => faces.map(&:persistent_id), **plan.step_options),
+                                       :edge_ids => edge_ids, :face_ids => face_ids, **plan.step_options),
                           :scopes => plan.scopes)
-        make_result(request, id, name, faces.length, adopting)
+        make_result(request, id, name, face_ids.length, adopting)
       end
 
-      def make_step_plan(request, parent_path, adopting)
-        base = PhComposer::Operations::EntityScope.new(parent_path)
+      def make_step_plan(request, base, adopting)
         return MakeStepPlan.new(:step_options => {}, :scopes => [base]) unless adopting
 
         active = request.scope.entry
@@ -210,9 +210,8 @@ module PhComposer
       def propose(spec, proposal, updates)
         return if updates.empty?
 
-        scopes = updates.map { |update| update.dig("reference", "group_path")[0...-1] }.uniq.map do |path|
-          PhComposer::Operations::EntityScope.new(path)
-        end
+        paths = updates.map { |row| row.dig("reference", "group_path") }
+        scopes = PhComposer::Operations::EntityScope.for_members(paths)
         proposal.add_step(GroupWriteStep.new(:spec => spec, :updates => updates), :scopes => scopes)
       end
 

@@ -280,8 +280,8 @@ module PhComposer
       def add_writes(proposal, writes)
         return if writes.empty?
 
-        proposal.add_step(RewriteStep.new(writes),
-                          :scopes => writes.map { |row, _| Operations::EntityScope.new(row.fetch(:path)[0...-1]) })
+        paths = writes.map { |row, _| row.fetch(:path) }
+        proposal.add_step(RewriteStep.new(writes), :scopes => Operations::EntityScope.for_members(paths))
       end
 
       def existing_name(engine, collection, name)

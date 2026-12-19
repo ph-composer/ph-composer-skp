@@ -2680,12 +2680,24 @@ references; apply rebuilds the plan from the live entities with the same mapping
 
 The pre-image fingerprints the declared containers: kind, persistent id, parent path,
 transformation, loops and every `ph_composer.*` dictionary. Coordinates are rounded to six decimals
-in SketchUp's internal unit and transformations are compared exactly. Make Zone names the entities it groups
-(`Operations::EntityScope`, `members:`). Outside those, a Group or component that holds no record is compared by its
-own row and the number of entities directly in it, not entity by entity, and the check after an abort reads again
-that it still holds no record. Every other Group there is compared whole, since retiring a Surface pair can write in
-another Zone. Two steps that declare one path get the wider of their two scopes. An error before the
-operation is `effect: none`. After an abort, a matching fingerprint is `rolled_back`; any mismatch
+in SketchUp's internal unit and transformations are compared exactly.
+
+When a step can name the existing entities it changes, pass their full paths to
+`Operations::EntityScope.for_member` or `.for_members`, or give the parent path and direct persistent ids
+as `members:`. Include the container when changing its contents. For example, Classify includes the Zones
+on both sides of a retired Surface pair. Create Space includes the Faces and their bounding Edges, and
+Make Piping group and Make Ducting group include the Edges and any Faces they erase. A destination that
+only receives a new Group takes `members: []`. Omit `members:` to read the entire collection when the
+step can affect surrounding geometry, as when exploding a Space. Two steps on one path get the union of
+their members, with a full read taking precedence.
+
+Each named member is compared in full. Elsewhere a Group or component holding no record is compared by
+its own row and direct entity count. After an abort the check reads it again to verify it still holds no
+record. Loose Edges at the Model root keep their full fingerprint even outside the selection. SketchUp
+can [take bounding Edges with grouped Faces](SKETCHUP_HOST_BEHAVIOR.md), and a count would miss a
+displaced or replaced Edge.
+
+An error before the operation is `effect: none`. After an abort, a matching fingerprint is `rolled_back`. Any mismatch
 or unreadable target is `unknown` with `operation.rollback_unverified`. Dispatch never attempts a
 best-effort repair after an abort.
 

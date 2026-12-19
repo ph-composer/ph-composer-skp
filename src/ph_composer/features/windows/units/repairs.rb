@@ -180,7 +180,7 @@ module PhComposer
             reference = step.affected.first.fetch("reference")
             proposal.add_step(step, :scopes => [
               MutationScope.new,
-              PhComposer::Operations::EntityScope.new(reference.fetch("entity_path")[0...-1])
+              PhComposer::Operations::EntityScope.for_member(reference.fetch("entity_path"))
             ])
           end
           { "unit_ids" => steps.map { |step| step.affected.first.fetch("id") } }

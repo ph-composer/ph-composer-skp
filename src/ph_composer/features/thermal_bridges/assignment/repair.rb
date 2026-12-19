@@ -68,7 +68,7 @@ module PhComposer
           check_references!(request, proposal, path, stored)
           proposal.add_step(RepairStep.new(:path => path, :fingerprint => fingerprint,
                                            :id => stored.readable? ? Assignment.identity(stored.record) : nil),
-                            :scopes => [PhComposer::Operations::EntityScope.new(path[0...-1])])
+                            :scopes => [PhComposer::Operations::EntityScope.for_member(path)])
           disclosure(path, stored, reason)
         end
 

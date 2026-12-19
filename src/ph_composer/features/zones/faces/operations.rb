@@ -300,9 +300,8 @@ module PhComposer
         end
         changed = rows.reject { |row| row.fetch("before") == row.fetch("after") }
         unless changed.empty?
-          scopes = changed.map { |row| row.fetch("reference").fetch("zone_path")[0...-1] }.uniq.map do |path|
-            Operations::EntityScope.new(path)
-          end
+          paths = changed.map { |row| row.fetch("reference").fetch("zone_path") }
+          scopes = Operations::EntityScope.for_members(paths)
           proposal.add_step(ClassifyStep.new(:updates => changed), :scopes => scopes)
         end
         { "updates" => rows.map do |row|
@@ -347,9 +346,8 @@ module PhComposer
         check_limit!(updates.length)
         return { "face_ids" => [] } if updates.empty?
 
-        scopes = updates.map do |update|
-          Operations::EntityScope.new(update.fetch("reference").fetch("zone_path")[0...-1])
-        end
+        paths = updates.map { |row| row.fetch("reference").fetch("zone_path") }
+        scopes = Operations::EntityScope.for_members(paths)
         proposal.add_step(ClassifyStep.new(:updates => updates), :scopes => scopes)
         { "face_ids" => updates.reject { |update| update.fetch("change") == "retired" }
                                .map { |update| update.fetch("after").fetch("id") } }
@@ -384,7 +382,7 @@ module PhComposer
             "stamp" => stamp, "change" => "created" }
         end
         unless updates.empty?
-          scopes = [Operations::EntityScope.new(zone.path[0...-1])]
+          scopes = [Operations::EntityScope.for_member(zone.path)]
           proposal.add_step(ClassifyStep.new(:updates => updates), :scopes => scopes)
         end
         { "classified" => updates.length,
@@ -396,7 +394,7 @@ module PhComposer
       def reverse(request, proposal, face:)
         reference = face
         Zones::Occurrences.resolve_face(request.model, reference, :mutable => true)
-        scope = Operations::EntityScope.new(reference.fetch("zone_path")[0...-1])
+        scope = Operations::EntityScope.for_member(reference.fetch("zone_path"))
         proposal.add_step(ReverseFaceStep.new(:reference => reference), :scopes => [scope])
         {}
       end
@@ -415,8 +413,8 @@ module PhComposer
           check_clearable!(request, occurrence, record)
           { "reference" => reference, "before" => record }
         end
-        scopes = updates.map { |update| update.fetch("reference").fetch("zone_path")[0...-1] }.uniq
-                        .map { |path| Operations::EntityScope.new(path) }
+        paths = updates.map { |row| row.fetch("reference").fetch("zone_path") }
+        scopes = Operations::EntityScope.for_members(paths)
         proposal.add_step(ClearClassificationStep.new(:updates => updates), :scopes => scopes)
         { "face_ids" => updates.map { |update| update.fetch("before").fetch("id") } }
       end

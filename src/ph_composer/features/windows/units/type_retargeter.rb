@@ -87,7 +87,7 @@ module PhComposer
           steps.each do |step|
             path = step.affected.first.fetch("reference").fetch("entity_path")
             proposal.add_step(step, :scopes => [MutationScope.new(:path => path),
-                                                PhComposer::Operations::EntityScope.new(path[0...-1])])
+                                                PhComposer::Operations::EntityScope.for_member(path)])
           end
           reference_plan(occurrences, items.to_set(&:path), items, steps, expected)
         end

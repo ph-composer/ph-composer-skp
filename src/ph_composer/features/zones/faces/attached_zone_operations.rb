@@ -123,9 +123,8 @@ module PhComposer
             "after" => Schema.validate!(after), "stamp" => nil, "change" => "updated" }
         end
         unless updates.empty?
-          scopes = updates.map do |update|
-            Operations::EntityScope.new(update.fetch("reference").fetch("zone_path")[0...-1])
-          end
+          paths = updates.map { |row| row.fetch("reference").fetch("zone_path") }
+          scopes = Operations::EntityScope.for_members(paths)
           proposal.add_step(ClassifyStep.new(:updates => updates), :scopes => scopes)
         end
         removed = request.engine.propose_delete(AttachedZone::KIND_ID, id, proposal,

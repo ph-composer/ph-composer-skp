@@ -56,17 +56,17 @@ module PhComposer
         updates = references.map do |row|
           { "entity_path" => row.fetch("entity_path"), "change" => change, "marked" => change == "removed" }
         end
-        scopes = references.map { |row| scope_path(model, row.fetch("entity_path")) }.uniq.map do |path|
-          PhComposer::Operations::EntityScope.new(path)
-        end
+        paths = references.map { |row| member_path(model, row.fetch("entity_path")) }
+        scopes = PhComposer::Operations::EntityScope.for_members(paths)
         proposal.add_step(Mark::WriteStep.new(:updates => updates), :scopes => scopes)
       end
 
-      # The Groups from the root above the entity, up to the first component: the deepest collection the
-      # operation's abort check can resolve, and it holds the entity at some depth.
-      def scope_path(model, path)
-        above = Targets.resolve!(model, path)[0...-1]
-        above.take_while { |entity| entity.is_a?(Sketchup::Group) }.map(&:persistent_id)
+      # EntityScope can resolve only Groups. Capture the first component and everything in it when the
+      # mark lies inside one, otherwise the marked entity itself.
+      def member_path(model, path)
+        entities = Targets.resolve!(model, path)
+        component = entities.index { |entity| entity.is_a?(Sketchup::ComponentInstance) }
+        component ? path.take(component + 1) : path
       end
     end
   end

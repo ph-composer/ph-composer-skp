@@ -251,9 +251,8 @@ module PhComposer
         def propose(proposal, updates, allow_version_lock: false)
           return if updates.empty?
 
-          scopes = updates.map { |row| row.fetch("reference").fetch("zone_path")[0...-1] }.uniq.map do |path|
-            PhComposer::Operations::EntityScope.new(path)
-          end
+          paths = updates.map { |row| row.fetch("reference").fetch("zone_path") }
+          scopes = PhComposer::Operations::EntityScope.for_members(paths)
           proposal.add_step(WriteStep.new(:updates => updates, :allow_version_lock => allow_version_lock),
                             :scopes => scopes)
         end
