@@ -26,21 +26,62 @@ module PhComposer
       end
 
       def types(request, paged: true)
-        settings = Settings.read(request.model)
+        settings = Settings::SERVICE.read_for(request)
         products = products_by_collection(request)
-        rows(request, "#{FEATURE_ID}.types.list", Types::KIND, paged) do |record|
-          type(request.engine.view(TYPE_KIND, record), record, products, settings)
+        generation = request.snapshot_reads&.model_generation
+        cache = request.session.feature_state(:window_type_rows) { {} } if generation && !paged
+        key = [generation, request.scope.cache_key] if cache
+        previous = cache && cache[:key] == key ? cache.fetch(:entries) : {}
+        entries = {}
+        result = rows(request, "#{FEATURE_ID}.types.list", Types::KIND, paged) do |record|
+          view = request.engine.view(TYPE_KIND, record)
+          next type(view, record, products, settings) unless cache
+
+          id = record.fetch("id")
+          entry = type_projection(previous[id], record, products, settings)
+          entries[id] = entry
+          view.merge(entry.fetch(:projection))
         end
+        cache.replace(:key => key, :entries => entries) if cache
+        result
+      end
+
+      # Leave the record view live, including extension status. Only the derived
+      # findings and display can be carried over from the last complete inventory.
+      def type_projection(previous, record, products, settings)
+        inputs = [record, settings, assigned_products(record, products, settings)]
+        return previous if previous && previous.fetch(:inputs) == inputs
+
+        DeepCopy.frozen(:inputs => inputs, :projection => type({}, record, products, settings))
+      end
+
+      # Keep missing slots (nil) and the default, even for a Type whose only finding
+      # is a dangling default. Reading the catalogs above still records every kind.
+      def assigned_products(record, products, settings)
+        assigned = record.fetch("elements").flat_map do |element|
+          product_slots(element).map { |collection, _side, id| products.fetch(collection)[id] }
+        end
+        assigned << products.fetch("psi_install_types")[settings.fetch("default_psi_install_id")]
+        assigned.uniq
       end
 
       def products(request, collection, paged: true)
         kind = Products::KINDS.fetch(collection)
-        settings = Settings.read(request.model)
-        types = DefinitionLists.read(request.engine, TYPE_KIND, request.engine.ids(TYPE_KIND)).first
-        uses = Graph.uses(types, settings.fetch("default_psi_install_id"))
+        settings = Settings::SERVICE.read_for(request)
+        uses = product_uses(request, settings.fetch("default_psi_install_id"))
         rows(request, "#{FEATURE_ID}.#{collection}.list", kind, paged) do |record|
           product(request.engine.view(kind.id, record), record, kind, uses, settings)
         end
+      end
+
+      def product_uses(request, default_id)
+        build = lambda do
+          types = DefinitionLists.read(request.engine, TYPE_KIND, request.engine.ids(TYPE_KIND)).first
+          Graph.uses(types, default_id)
+        end
+        return build.call unless request.snapshot_reads&.model_generation
+
+        request.snapshot_reads.read(request.query_stack, [self, :uses, request.scope.cache_key, default_id], &build)
       end
 
       def type(view, record, products, settings)
@@ -88,7 +129,7 @@ module PhComposer
       end
 
       def product(view, record, kind, uses, settings)
-        rows = DeepCopy.call(uses[[kind.id, record.fetch("id")]])
+        rows = DeepCopy.call(uses.fetch([kind.id, record.fetch("id")], []))
         if kind.id == PSI_INSTALL_KIND && settings.fetch("default_psi_install_id") == record.fetch("id")
           rows << { "kind" => "model_default", "name" => "Model default" }
         end

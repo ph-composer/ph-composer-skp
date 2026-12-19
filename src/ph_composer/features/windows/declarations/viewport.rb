@@ -77,7 +77,8 @@ module PhComposer
                       :response => { "bounded" => false, "prefer" => "#{FEATURE_ID}.units.list" },
                       :examples => [{}]) { |request| { "units" => Units::Naming.selected(request.model) } }
         feature.snapshot_section("#{FEATURE_ID}.units.selected", :query => "#{FEATURE_ID}.units.selection",
-                                                                 :dependencies => %i[selection edit_path model])
+                                                                 :dependencies => %i[selection edit_path model],
+                                                                 :tracked_only => true)
       end
 
       def menus(feature)

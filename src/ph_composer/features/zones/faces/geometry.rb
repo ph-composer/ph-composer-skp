@@ -18,15 +18,15 @@ module PhComposer
         end
 
         def suggested_values(occurrence, settings: Settings::DEFAULTS, measurements: measure(occurrence))
+          suggestion(suggestion_facts(occurrence, measurements), settings)
+        end
+
+        SuggestionFacts = Data.define(:angle_deg, :boundary_condition)
+
+        # A threshold edit only needs the tilt and the ground test from the measured Face.
+        def suggestion_facts(occurrence, measurements)
           normal = measurements.normal
           angle = Math.acos([[normal[2], -1.0].max, 1.0].min) * 180.0 / Math::PI
-          face_type = if angle <= settings.fetch("roof_angle_deg")
-                        "RoofCeiling"
-                      elsif angle >= settings.fetch("floor_angle_deg")
-                        "Floor"
-                      else
-                        "Wall"
-                      end
           # Ground only when the whole Face is at or below the Zone's ground depth, which is
           # honeybee's own rule: `get_bc_from_position` returns Outdoors as soon as one vertex is
           # above it. Asking whether the lowest vertex is at or below instead made every wall
@@ -37,7 +37,18 @@ module PhComposer
                      else
                        "Outdoors"
                      end
-          { "face_type" => face_type, "boundary_condition" => boundary }
+          SuggestionFacts.new(angle, boundary)
+        end
+
+        def suggestion(facts, settings)
+          face_type = if facts.angle_deg <= settings.fetch("roof_angle_deg")
+                        "RoofCeiling"
+                      elsif facts.angle_deg >= settings.fetch("floor_angle_deg")
+                        "Floor"
+                      else
+                        "Wall"
+                      end
+          { "face_type" => face_type, "boundary_condition" => facts.boundary_condition }
         end
       end
     end

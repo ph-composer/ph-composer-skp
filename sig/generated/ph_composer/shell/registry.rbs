@@ -422,8 +422,8 @@ module PhComposer
       def setup_command: (String name, description: String, params: Hash[String, untyped], result: Hash[String, untyped], ?refuses: untyped, ?examples: Array[Hash[String, untyped]], ?approval: untyped, ?precondition: untyped, ?preconditions: Array[untyped]) ?{ (*untyped) -> untyped } -> String
 
       # @rbs (String name, query: String, ?params: Hash[String, untyped], ?dependencies: Array[String]?,
-      #       ?row_field: String?) -> String
-      def snapshot_section: (String name, query: String, ?params: Hash[String, untyped], ?dependencies: Array[String]?, ?row_field: String?) -> String
+      #       ?row_field: String?, ?tracked_only: bool) -> String
+      def snapshot_section: (String name, query: String, ?params: Hash[String, untyped], ?dependencies: Array[String]?, ?row_field: String?, ?tracked_only: bool) -> String
 
       # @rbs (String name, description: String, params: Hash[String, untyped], result: Hash[String, untyped],
       #       ?refuses: untyped, ?examples: Array[Hash[String, untyped]], ?approval: untyped,

@@ -71,7 +71,7 @@ class FaceSuggestionTest < PhComposerTestCase
 
   def test_face_queries_read_classification_settings_once_only_when_suggesting
     zone_with(*box_faces)
-    settings = PhComposer::Zones::Faces::Settings
+    settings = PhComposer::Zones::Faces::Settings::DEFINITION
     original = settings.method(:read)
     reads = 0
     count_read = lambda do |model|

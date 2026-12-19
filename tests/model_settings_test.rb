@@ -57,6 +57,20 @@ class ModelSettingsTest < PhComposerTestCase
     assert_empty @model.operations
   end
 
+  def test_unscoped_settings_keep_full_invalidation_even_beside_a_scoped_step
+    before = @session.panel_generations.model_generation
+    assert_equal "committed", update(DEFAULTS.merge("enabled" => false)).fetch("effect")
+    assert_operator @session.panel_generations.model_generation, :>, before
+
+    proposal = PhComposer::Operations::Proposal.new
+    settings = PhComposer::Windows::Settings::SERVICE
+    settings.propose(@model, proposal, :values => settings.defaults.merge("default_install_depth_m" => 0.15),
+                                       :expected_values => settings.defaults)
+    assert_equal [settings.panel_tag], PhComposer::ModelSettings.panel_tags(proposal)
+    @settings.propose(@model, proposal, :values => DEFAULTS, :expected_values => @settings.read(@model))
+    assert_nil PhComposer::ModelSettings.panel_tags(proposal)
+  end
+
   def test_schema_and_cross_field_validation_refuse_and_poison_a_compound_proposal
     [DEFAULTS.merge("enabled" => "yes"), DEFAULTS.merge("lower" => 20)].each do |values|
       proposal = PhComposer::Operations::Proposal.new

@@ -24,7 +24,7 @@ class WindowUnitReadContextTest < PhComposerTestCase
     def query(name)
       { "ph_composer.zones.faces.geometry" => { "faces" => [] },
         "ph_composer.zones.faces.all" => { "faces" => [] },
-        "ph_composer.zones.all" => { "zones" => [] } }.fetch(name)
+        "ph_composer.zones.occurrences" => { "zones" => [] } }.fetch(name)
     end
   end
 

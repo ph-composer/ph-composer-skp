@@ -410,6 +410,10 @@ module PhComposer
       end
 
       def check_dependencies(section)
+        unless [true, false].include?(section.tracked_only)
+          add("registration.schema_invalid", section.owner, section.name,
+              "#{section.name} must declare a boolean tracked_only.")
+        end
         declared = section.dependencies
         return if declared.nil? || declared == :always
         return if declared.is_a?(Array) && declared.uniq == declared &&

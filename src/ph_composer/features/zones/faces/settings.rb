@@ -17,6 +17,7 @@ module PhComposer
           }
         }.freeze
         DEFINITION = ModelSettings.new(:dictionary => "ph_composer.zones_settings", :defaults => DEFAULTS,
+                                       :panel_scoped => true,
                                        :schema => VALUES, :label => "Zone", :step_name => "update_zone_settings",
                                        :affected => [{ "kind" => "zone_settings", "id" => FEATURE_ID,
                                                        "change" => "updated" }]) do |values|
@@ -40,7 +41,7 @@ module PhComposer
                         :description => "This Model's classification settings.",
                         :refuses => %w[record.unreadable],
                         :params => Shapes::NONE, :result => VALUES, :examples => [{}]) do |request|
-            read(request.model)
+            DEFINITION.read_for(request)
           end
           feature.snapshot_section("#{FEATURE_ID}.settings", :query => "#{FEATURE_ID}.settings.get",
                                                              :dependencies => [:model])

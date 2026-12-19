@@ -55,9 +55,25 @@ module PhComposer
       module Mutation
         module_function
 
+        # Keep only proof of uniqueness from a complete panel read. Native edits, Undo,
+        # Redo and any proposal with geometry steps advance the Model generation.
+        def remember_identities(request, counts)
+          generation = request.snapshot_reads&.model_generation
+          return unless generation && request.scope.kind == :active
+
+          cache = request.session.feature_state(:window_unit_identities) { {} }
+          cache[:unique] = counts.values.all?(1) ? [generation, request.scope.cache_key] : nil
+        end
+
+        def unique_identities?(request)
+          proof = request.session.feature_state(:window_unit_identities) { {} }[:unique]
+          proof && proof == [request.session.panel_generations.model_generation, request.scope.cache_key]
+        end
+
         def prepare(request, proposal, identity: nil)
           existing = proposal.steps.find { |step| step.is_a?(IdentityStep) }
           return existing if existing
+          return nil if unique_identities?(request)
 
           # A constant seed: the repair depends on the Model, not on the action that triggers it. Ids
           # stay unique because a proposal holds one IdentityStep and each commit moves the revision.

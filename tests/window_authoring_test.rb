@@ -104,6 +104,35 @@ class WindowAuthoringTest < PhComposerTestCase
     assert_equal 1, steps.count("IdentityStep")
   end
 
+  def test_a_warm_panel_identity_check_never_applies_to_file_scope_or_after_a_native_copy
+    place(0.8)
+    section = PhComposer::Registry.current.snapshot_sections.fetch("#{PREFIX}.units")
+    snapshot = PhComposer::Snapshot.build(@context, :sections => [section])
+    assert_equal "completed", snapshot.dig("sections", section.name, "status")
+
+    # A different scope must still scan, even in the same generation.
+    scopes = []
+    scan = U::Occurrences.method(:all)
+    U::Occurrences.stub(:all, ->(scope) {
+      scopes << scope.kind
+      scan.call(scope)
+    }) do
+      proposed("#{PREFIX}.frames.create") do |request, proposal|
+        U::Mutation.prepare(request, proposal)
+        U::Mutation.prepare(request.with(:scope => PhComposer::Scope.file(@model)), proposal)
+      end
+    end
+    assert_equal [:file], scopes
+
+    @model.start_operation("Paste", true)
+    copy_first_unit
+    @model.commit_operation
+    steps = proposed("#{PREFIX}.frames.create") do |request, proposal|
+      W::Authoring.create_product(request, proposal, "frames", :values => { "name" => "Repairing frame" })
+    end
+    assert_equal ["IdentityStep"], steps
+  end
+
   def test_a_frame_create_with_a_locked_copy_refuses_then_repairs_once_unlocked
     place(0.8)
     copy = copy_first_unit

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "set"
 require_relative "definition_plan"
 
 module PhComposer
@@ -35,7 +36,7 @@ module PhComposer
                     request.query("#{FEATURE_ID}.units.all").fetch("units"), types,
                     &request.snapshot_reads&.method(:checkpoint))
           end
-          feature.snapshot_section(SECTION, :query => QUERY, :dependencies => [:model])
+          feature.snapshot_section(SECTION, :query => QUERY, :dependencies => [:model], :tracked_only => true)
           install_pages(feature, row, result)
         end
 
@@ -125,7 +126,7 @@ module PhComposer
               "glazed_area_m2" => glazed, "net_opaque_area_m2" => net && [net, 0.0].max,
               "unit_count" => items.length, "findings" => findings.uniq.sort }
           end
-          references = faces.map { |face| face.fetch("reference") }
+          references = faces.to_set { |face| face.fetch("reference") }
           { "faces" => rows, "unhosted_units" => units.reject { |unit| references.include?(unit["host"]) }
                                                       .map { |unit| DeepCopy.call(unit.fetch("reference")) } }
         end

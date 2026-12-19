@@ -82,11 +82,52 @@ class PanelBlastRadiusTest < PhComposerTestCase
         "expected_values" => { "name" => "Pump 1" }
       })
     end
-    # Ratchet (#898): tighten once Mechanical opts out of same-owner fallback and shares HP plans.
     assert_equal 0, counts.fetch(:space_readouts)
-    assert_operator counts.fetch(:space_scans), :<=, 1, "only the ventilator's spaces.all query remains"
-    assert_operator counts.fetch(:sections).size, :<=, 29
-    assert_operator counts.fetch(:heat_pump_plans), :<=, 5
+    assert_equal 0, counts.fetch(:space_scans)
+    assert_equal 0, counts.fetch(:heat_pump_plans)
+    assert_equal 0, counts.fetch(:face_measures)
+    assert_operator counts.fetch(:sections).size, :<=, 17
+    assert_equal %w[ph_composer.mechanical.pumps ph_composer.mechanical.serves],
+                 counts.fetch(:sections).grep(/ph_composer\.mechanical\./).sort
+  end
+
+  def test_pv_edit_skips_serves_and_other_equipment
+    id = invoke_api("ph_composer.mechanical.photovoltaics.create",
+                    { "values" => { "name" => "South", "utilization_factor" => 0.75 } }).dig("value", "id")
+    UI.run_timers
+    counts = measure_action do
+      invoke_panel_action("ph_composer.mechanical.photovoltaics.update", {
+        "id" => id, "values" => { "utilization_factor" => 1.0 }, "expected_values" => { "utilization_factor" => 0.75 }
+      })
+    end
+    assert_equal ["ph_composer.mechanical.photovoltaics"], counts.fetch(:sections).grep(/ph_composer\.mechanical\./)
+    assert_equal 0, counts.fetch(:heat_pump_plans)
+    assert_equal 0, counts.fetch(:space_scans)
+  end
+
+  def test_shared_plan_replays_its_catalog_inputs_for_every_inventory_and_defers_empty_ventilation
+    sections = PhComposer::Registry.current.snapshot_sections.values.select do |section|
+      section.name.start_with?("ph_composer.mechanical.", "ph_composer.windows.")
+    end
+    2.times do
+      observed = {}
+      counts = measure_action do
+        result = PhComposer::Snapshot.build(@ctx, :sections => sections, :record_kinds => observed)
+        result.fetch("sections").each_value { |outcome| assert_equal "completed", outcome.fetch("status") }
+      end
+      assert_equal 2, counts.fetch(:heat_pump_plans), "one catalog plan and one climate-dependent blend"
+      assert_equal 0, counts.fetch(:space_scans)
+      assert_equal 1, counts.fetch(:product_uses)
+      observed.each do |name, kinds|
+        if name.start_with?("ph_composer.mechanical.heat_pumps")
+          assert_includes kinds, PhComposer::Mechanical::HP_OUTDOOR_EQUIPMENT_KIND, name
+          assert_includes kinds, PhComposer::Mechanical::HeatPumps::IndoorUnits::KIND_ID, name
+        elsif %w[ph_composer.windows.glazings ph_composer.windows.frames
+                 ph_composer.windows.psi_install_types].include?(name)
+          assert_includes kinds, PhComposer::Windows::TYPE_KIND, name
+        end
+      end
+    end
   end
 
   def test_unused_frame_rename_blast_radius_ratchet
@@ -96,12 +137,57 @@ class PanelBlastRadiusTest < PhComposerTestCase
         "expected_values" => { "name" => "Frame Unused" }
       })
     end
-    # Ratchet (#898): tighten window_thermals, face_measures, and unit scans once Windows caches per-Type.
     assert_equal 0, counts.fetch(:space_scans)
-    assert_operator counts.fetch(:sections).size, :<=, 23
-    assert_operator counts.fetch(:window_thermals), :<=, 1
-    assert_operator counts.fetch(:face_measures), :<=, 2
-    assert_operator counts.fetch(:window_unit_scans), :<=, 2
+    assert_operator counts.fetch(:sections).size, :<=, 17
+    assert_equal 0, counts.fetch(:window_thermals)
+    assert_equal 0, counts.fetch(:face_measures)
+    assert_equal 0, counts.fetch(:window_unit_scans)
+    assert_equal 1, counts.fetch(:product_uses)
+    assert_includes counts.fetch(:sections), "ph_composer.windows.frames"
+    refute_includes counts.fetch(:sections), "ph_composer.windows.unit_areas"
+  end
+
+  def test_referenced_product_change_only_recomputes_the_type_using_it
+    values = PhComposer::API.query(:context => @ctx, :name => "ph_composer.windows.types.all")
+                            .dig("value", "records", 0, "values")
+    invoke_panel_action("ph_composer.windows.types.grid.set_element_frame", {
+      "id" => @type_id, "element_id" => values.dig("elements", 0, "id"), "side" => "left",
+      "frame_id" => @frame_unused, "expected_values" => values
+    })
+    invoke_panel_action("ph_composer.windows.types.create", { "values" => { "name" => "Type 2" } })
+    counts = measure_action do
+      invoke_panel_action("ph_composer.windows.frames.update", {
+        "id" => @frame_unused, "values" => { "width_m" => 0.1 }, "expected_values" => {}
+      })
+    end
+    assert_equal 1, counts.fetch(:window_thermals)
+    assert_equal 0, counts.fetch(:window_unit_scans)
+    assert_equal 0, counts.fetch(:face_measures)
+    assert_window_types_match_uncached
+  end
+
+  def test_site_zone_and_window_settings_skip_unrelated_sections
+    climate = PhComposer::Climate
+    site = settings_edit("climate.site", climate::Settings::SITE_DEFAULTS, climate::SiteRegistration::EXAMPLE)
+    assert_includes site, "ph_composer.climate.summary"
+    assert_includes site, "ph_composer.mechanical.heat_pumps_blended"
+    zones = settings_edit("zones.settings", PhComposer::Zones::Faces::Settings::DEFAULTS, "roof_angle_deg" => 30.0)
+    assert_includes zones, "ph_composer.zones.faces.faces"
+    defaults = PhComposer::Windows::Settings::DEFAULTS
+    windows = settings_edit("windows.settings", defaults, "default_psi_install_w_mk" => 0.06)
+    assert_includes windows, "ph_composer.windows.types"
+    refute_includes windows, "ph_composer.windows.unit_areas"
+    assert_window_types_match_uncached
+  end
+
+  def test_no_effect_action_after_undo_requires_the_full_model
+    @session.host_event(:transaction_undone)
+    counts = measure_action do
+      invoke_panel_action("ph_composer.assemblies.assemblies.update", {
+        "id" => @asm_1, "values" => { "name" => "Wall 1" }, "expected_values" => { "name" => "Wall 1" }
+      }, :expected_effect => "none")
+    end
+    assert_equal PhComposer::Registry.current.snapshot_sections.size, counts.fetch(:sections).size
   end
 
   def test_pipe_and_duct_type_rename_blast_radius_ratchets
@@ -143,13 +229,38 @@ class PanelBlastRadiusTest < PhComposerTestCase
       }, :expected_status => "refused", :expected_code => "target.changed", :expected_effect => "none")
     end
     assert_equal rev_before, @session.revision, "refused stale edit must not advance revision"
-    # Ratchet (#898): tighten all three well below 67 once settings/no-op/refused actions scope cleanly.
-    assert_operator details_counts.fetch(:sections).size, :<=, 67
-    assert_operator noop_counts.fetch(:sections).size, :<=, 67
-    assert_operator stale_counts.fetch(:sections).size, :<=, 67
+    assert_operator details_counts.fetch(:sections).size, :<=, 16
+    assert_includes details_counts.fetch(:sections), "ph_composer.project.details"
+    [noop_counts, stale_counts].each do |counts|
+      assert_operator counts.fetch(:sections).size, :<=, 15
+      assert_equal 0, counts.fetch(:line_group_walks)
+      assert_equal 0, counts.fetch(:heat_pump_plans)
+      assert_equal 0, counts.fetch(:face_measures)
+    end
   end
 
   private
+
+  def settings_edit(name, before, changes)
+    counts = measure_action do
+      invoke_panel_action("ph_composer.#{name}.update", { "values" => before.merge(changes),
+                                                          "expected_values" => before })
+    end
+    assert_operator counts.fetch(:sections).size, :<=, 20
+    assert_equal 0, counts.fetch(:face_measures)
+    assert_equal 0, counts.fetch(:window_unit_scans)
+    assert_equal 0, counts.fetch(:line_group_walks)
+    assert_includes counts.fetch(:sections), "ph_composer.#{name}"
+    counts.fetch(:sections)
+  end
+
+  def assert_window_types_match_uncached
+    uncached = PhComposer::API.query(:context => @ctx, :name => "ph_composer.windows.types.all")
+    section = PhComposer::Registry.current.snapshot_sections.fetch("ph_composer.windows.types")
+    cached = PhComposer::Snapshot.build(@ctx, :sections => [section])
+    assert_equal "completed", uncached.fetch("status")
+    assert_equal uncached, cached.dig("sections", section.name)
+  end
 
   def seed_populated_model
     seed_zones_and_assemblies
@@ -196,10 +307,10 @@ class PanelBlastRadiusTest < PhComposerTestCase
   def seed_windows_and_catalogs
     @frame_unused = invoke_api("ph_composer.windows.frames.create",
                                { "values" => { "name" => "Frame Unused" } }).dig("value", "id")
-    type_id = invoke_api("ph_composer.windows.types.create",
-                         { "values" => { "name" => "Type 1" } }).dig("value", "id")
+    @type_id = invoke_api("ph_composer.windows.types.create",
+                          { "values" => { "name" => "Type 1" } }).dig("value", "id")
     invoke_api("ph_composer.windows.units.place", {
-      "placements" => [{ "host" => @outdoor_face_ref, "type_id" => type_id, "anchor" => "sill_center",
+      "placements" => [{ "host" => @outdoor_face_ref, "type_id" => @type_id, "anchor" => "sill_center",
                          "offsets" => { "x_m" => 2.0, "y_m" => 3.0 } }]
     })
     placed = PhComposer::API.query(:context => @ctx, :name => "ph_composer.windows.units.all")
@@ -218,7 +329,8 @@ class PanelBlastRadiusTest < PhComposerTestCase
   def measure_action
     counts = { :sections => [], :face_measures => 0, :thermal_previews => 0,
                :space_scans => 0, :space_readouts => 0, :volume_calculations => 0,
-               :heat_pump_plans => 0, :window_thermals => 0, :window_unit_scans => 0, :line_group_walks => 0 }
+               :product_uses => 0, :heat_pump_plans => 0, :window_thermals => 0, :window_unit_scans => 0,
+               :line_group_walks => 0 }
     counters = [
       [PhComposer::Snapshot, :section_outcome, ->(_q, s) { counts[:sections] << s.name }],
       [PhComposer::Zones::Faces::Geometry, :measure, ->(*) { counts[:face_measures] += 1 }],
@@ -227,6 +339,7 @@ class PanelBlastRadiusTest < PhComposerTestCase
       [PhComposer::Spaces::Readouts, :show, ->(*) { counts[:space_readouts] += 1 }],
       [PhComposer::Assemblies::Thermal, :preview, ->(*) { counts[:thermal_previews] += 1 }],
       [PhComposer::Mechanical::HeatPumpPlan, :call, ->(*) { counts[:heat_pump_plans] += 1 }],
+      [PhComposer::Windows::Graph, :uses, ->(*) { counts[:product_uses] += 1 }],
       [PhComposer::Windows::Thermal, :calculate, ->(*) { counts[:window_thermals] += 1 }],
       [PhComposer::Windows::Units::Occurrences, :all, ->(*) { counts[:window_unit_scans] += 1 }],
       [PhComposer::LineGroups::Scan, :walk, ->(*) { counts[:line_group_walks] += 1 }]

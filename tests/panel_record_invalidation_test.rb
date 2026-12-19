@@ -86,6 +86,16 @@ class PanelRecordInvalidationTest < PhComposerTestCase
     assert_full_snapshot_parity(dialog, "direct dictionary read after pure record write")
   end
 
+  def test_an_untracked_section_keeps_its_fallback_even_when_the_owner_opts_out
+    PhComposer::Registry.install([build_direct_dict_feature(:untracked => true)])
+    dialog = open_shipped_panel
+    reads = record_section_reads do
+      invoke_panel_action(dialog, "test.direct.add_note", { "text" => "After" })
+    end
+    assert_includes reads, "test.direct.notes"
+    assert_equal ["After"], projected_sections(dialog).dig("test.direct.notes", "value", "notes")
+  end
+
   def test_zero_to_one_create_refreshes_assemblies_and_materials
     dialog = open_shipped_panel
     assert_empty projected_sections(dialog).dig("ph_composer.assemblies.materials", "value", "records")
@@ -189,6 +199,49 @@ class PanelRecordInvalidationTest < PhComposerTestCase
     end
     assert_includes read_step, "ph_composer.zones.overview"
     assert_full_snapshot_parity(dialog, "after step-bearing action")
+  end
+
+  def test_zone_settings_refresh_suggestions_without_remeasuring_and_undo_restores_them
+    face = Sketchup::Face.new(111, {}, :normal => Geom::Vector3d.new(0.7071, 0, 0.7071))
+    group = Sketchup::Group.new(110, Sketchup::Entities.new([face]))
+    @model.entities << group
+    invoke_api("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [110] })
+    dialog = open_shipped_panel
+    suggested = lambda do
+      projected_sections(dialog).dig("ph_composer.zones.faces.faces", "value", "faces", 0, "suggested", "face_type")
+    end
+    assert_equal "RoofCeiling", suggested.call
+    defaults = PhComposer::Zones::Faces::Settings::DEFAULTS
+    count = count_geometry_measures do
+      invoke_panel_action(dialog, "ph_composer.zones.settings.update",
+                          { "values" => defaults.merge("roof_angle_deg" => 30.0), "expected_values" => defaults })
+    end
+    assert_equal 0, count
+    assert_equal "Wall", suggested.call
+    assert_full_snapshot_parity(dialog, "changed Zone thresholds")
+    @model.undo
+    UI.run_timers
+    assert_equal "RoofCeiling", suggested.call
+    @model.redo
+    UI.run_timers
+    assert_equal "Wall", suggested.call
+  end
+
+  def test_failed_action_with_no_write_still_rebuilds_the_model
+    dialog = open_shipped_panel
+    outcome = PhComposer::Outcome.refused("operation.failed", "Cannot prepare.",
+                                          :status => "failed", :revision => @session.revision)
+    reads = record_section_reads do
+      PhComposer::API.stub(:invoke, outcome) do
+        send_panel(dialog, "action.invoke", {
+          "request_id" => "req:failed", "session" => @session.id, "expected_revision" => @session.revision,
+          "name" => "ph_composer.project.details.update", "params" => {}
+        })
+        UI.run_timers
+      end
+    end
+    assert_equal PhComposer::Registry.current.snapshot_sections.size, reads.size
+    assert_equal "failed", decode(dialog.scripts.last).dig("payload", "outcome", "status")
   end
 
   def test_snapshot_materials_single_pass_uses_matches_material_uses_helper
@@ -570,7 +623,7 @@ class PanelRecordInvalidationTest < PhComposerTestCase
     end
   end
 
-  def build_direct_dict_feature
+  def build_direct_dict_feature(untracked: false)
     store = PhComposer::Records::DictionaryStore.new("test.direct.note")
     kind = PhComposer::Records::RecordKind.new(
       :id => "test.direct.note", :id_prefix => "ntd", :label => "Direct note", :schema_version => 1,
@@ -584,10 +637,12 @@ class PanelRecordInvalidationTest < PhComposerTestCase
         feature.query("test.direct.notes.all", :description => "Read notes via store.", :refuses => [],
                                                :params => { "type" => "object" }, :examples => [{}],
                                                :result => { "type" => "object" }) do |request|
+          request.snapshot_reads&.mark_untracked if untracked
           notes = store.ids(request.model).filter_map { |id| store.read(request.model, id)&.fetch("text") }
           { "notes" => notes }
         end
-        feature.snapshot_section("test.direct.notes", :query => "test.direct.notes.all", :dependencies => [:model])
+        feature.snapshot_section("test.direct.notes", :query => "test.direct.notes.all", :dependencies => [:model],
+                                                      :tracked_only => untracked)
         feature.action("test.direct.add_note", :description => "Add note.", :refuses => [],
                                                :params => { "type" => "object", "required" => ["text"] },
                                                :examples => [{ "text" => "note" }],

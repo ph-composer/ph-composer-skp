@@ -316,8 +316,16 @@ when a query reads tool, session or machine state with no generation. A section 
 `snapshot_section_dependencies_undeclared` for the omitted declaration.
 An explicitly empty array describes data constant for the life of the displayed Model state.
 Cross-feature record reads in `dependencies: [:model]` sections must go through `request.query` or
-`request.engine` so record-scoped invalidation observes them; same-feature sections automatically
-re-read when their feature's record kinds change.
+`request.engine` so record-scoped invalidation observes them. By default the shell also rereads
+all sections owned by a feature whose records changed. A section can opt out with
+`tracked_only: true` after auditing its own record reads, including nested queries, empty
+inventories and cache hits. Use `request.snapshot_reads&.mark_untracked` if a path cannot report
+its dependencies. Missing observations and untracked calls still trigger a reread.
+
+A `ModelSettings` dictionary can opt into `panel_scoped: true` once its snapshot readers use
+`read_for(request)` to observe the dictionary tag. Query caches must replay that dependency.
+For example, Zone Faces cache measured tilt and ground position and apply the current thresholds
+when building suggestions. A compound proposal with other writes retains whole-Model invalidation.
 `ModelSession#request_refresh` schedules delivery. `ModelSession#changed` also invalidates Model
 data by default, including changes from a deferred watcher. For a change to session state alone
 such as opening a review handoff, pass `model_data: false` when publishing that notification.

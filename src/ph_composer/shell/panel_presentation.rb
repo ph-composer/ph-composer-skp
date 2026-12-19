@@ -82,7 +82,7 @@ module PhComposer
       observed_map = previous.section_record_kinds
       sections.select do |section|
         next true if dirty?(section, previous)
-        next true if changed_owners.include?(section.owner)
+        next true if !section.tracked_only && changed_owners.include?(section.owner)
         next true unless observed_map.key?(section.name)
 
         observed = observed_map.fetch(section.name)
@@ -193,19 +193,21 @@ module PhComposer
   class PanelPublications
     # Hold the completed Model outcomes separately from any context reads that must be refreshed.
     class Background
-      attr_reader :presentation, :session, :base, :build, :reading
+      attr_reader :presentation, :session, :base, :build, :reading, :no_effect
 
-      def initialize(presentation, session, base)
+      def initialize(presentation, session, base, no_effect:)
         @presentation = presentation
         @session = session
         @base = base
+        @no_effect = no_effect && presentation.delta_base?(base) && base.authoritative? &&
+                     base.section_record_kinds && base.current?(session)
       end
 
       def start_read(context)
         if @snapshot
           @reading = PanelPresentation.new(session, presentation.sequence)
           sections = reading.changed_sections(presentation)
-        elsif presentation.record_delta_base?(base)
+        elsif presentation.record_delta_base?(base) || no_effect
           @reading = presentation
           @carried_outcomes = base.outcomes
           @carried_record_kinds = base.section_record_kinds
@@ -296,7 +298,7 @@ module PhComposer
       @command_results[[type, session.id, payload.fetch("request_id")]] = DeepCopy.call(payload)
       @command_results.shift if @command_results.size > MAX_COMMAND_RESULTS
       work = @background
-      if work&.session.equal?(session) && current_background?(work)
+      if work&.session.equal?(session) && current_background?(work) && (!work.no_effect || unchanged_actions?(session))
         session.request_refresh unless type == "action.result"
         return
       end
@@ -326,7 +328,7 @@ module PhComposer
       sequence = @sequence += 1
       presentation = PanelPresentation.new(session, sequence)
       if background && session && background_build?(session, presentation, base)
-        @background = Background.new(presentation, session, base)
+        @background = Background.new(presentation, session, base, :no_effect => unchanged_actions?(session))
         schedule_background(@background, :delay => session.panel_line_quiet_remaining)
         return
       end
@@ -418,6 +420,16 @@ module PhComposer
     def background_build?(session, presentation, base)
       @command_results.any? { |(type, id), _payload| type == "action.result" && id == session.id } ||
         (@presented&.session == session.id && !presentation.delta_base?(base))
+    end
+
+    # Only proven no-write results for the revision on screen can share its Model
+    # outcomes. Always-read, failed and untracked sections still run before delivery.
+    def unchanged_actions?(session)
+      !@command_results.empty? && @command_results.all? do |(type, id), payload|
+        outcome = payload.fetch("outcome")
+        type == "action.result" && id == session.id && outcome["revision"] == session.revision &&
+          outcome["effect"] == "none" && %w[completed refused].include?(outcome["status"])
+      end
     end
 
     def schedule_background(work, delay: 0.0)

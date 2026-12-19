@@ -7,9 +7,9 @@ ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/898
 
 | Stage | Scope and acceptance | State |
 | --- | --- | --- |
-| 1 | H1, H7. Skip hidden Windows Schedule and Mechanical tables. Paint visible inventory once per message. | Implemented on branch. 88 focused JS tests passed. Windows, Mechanical, Piping and Ducting preview checks passed. |
-| 2 | H2, H4. No Face measurements on Attached Zone edits or unrelated Space label scans. | Implemented on branch. 322 focused Ruby tests passed. |
-| 3 | H3, H5, H6. Scope equipment, product, settings and no-effect invalidation. | Planned |
+| 1 | H1, H7. Skip hidden Windows Schedule and Mechanical tables. Paint visible inventory once per message. | Merged to main in [#905](https://github.com/ph-composer/ph-composer-skp/pull/905). 88 focused JS tests passed. Windows, Mechanical, Piping and Ducting preview checks passed. |
+| 2 | H2, H4. No Face measurements on Attached Zone edits or unrelated Space label scans. | Merged to main in [#906](https://github.com/ph-composer/ph-composer-skp/pull/906). 322 focused Ruby tests passed. |
+| 3 | H3, H5, H6. Scope equipment, product, settings and no-effect invalidation. | Implemented on branch. 1,749 focused Ruby tests passed, one private climate corpus test skipped. |
 | 4 | M1–M6. Share projections and splice stable record rows. | Planned |
 | 5 | M7–M10. Reuse Library, table and Type projections. | Planned |
 | 6 | L1–L7. Address measured costs and document remaining profiling. | Planned |
@@ -20,5 +20,13 @@ passed with the conditional hidden-pane render. Native SketchUp acceptance remai
 
 Stage 2 measured 23 sections, zero Face measurements and zero enclosed volume calculations
 on the two-Zone Attached Zone edit. Labels and selection totals share one scan per rebuild.
-Assembly, Material, Frame and Pump edits trigger no Space label scans. The Pump edit still
-runs one `spaces.all` scan through Mechanical, tracked in Stage 3. Native SketchUp remains untested.
+Assembly, Material, Frame and Pump edits trigger no Space label scans. Stage 3 removes
+the remaining Pump edit scan through Mechanical.
+
+Stage 3 on the same fixture read 17 sections for a Pump rename with zero heat pump plans
+and zero Space scans. An unused Frame rename read 17 sections with zero Window thermal
+calculations, Face measurements and Unit scans. Project Details, Site, Zone classification
+and Window defaults read 16, 18, 18 and 20 sections respectively. Unchanged and stale
+Assembly edits each read 15 sections. A no-op following Undo read all 67. Tests also
+cover updated Zone suggestions, file scope and native copies with the SketchUp double.
+Native SketchUp acceptance remains untested.

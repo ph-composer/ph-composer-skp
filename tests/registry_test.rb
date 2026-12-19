@@ -106,13 +106,14 @@ class RegistryTest < PhComposerTestCase
   end
 
   def test_snapshot_dependencies_refuse_bad_declarations_and_preserve_legacy_registration
-    declare = lambda do |dependencies|
+    declare = lambda do |dependencies, tracked_only = false|
       feature do |registry|
         scope = registry.feature("probe.snapshot", :contract_version => 1)
         scope.query("probe.snapshot.read", :description => "Read.", :params => OBJECT, :result => OBJECT,
                                            :refuses => []) { {} }
         options = dependencies.nil? ? {} : { :dependencies => dependencies }
-        scope.snapshot_section("probe.snapshot.section", :query => "probe.snapshot.read", **options)
+        scope.snapshot_section("probe.snapshot.section", :query => "probe.snapshot.read",
+                                                         :tracked_only => tracked_only, **options)
         scope.snapshot_section("probe.snapshot.always", :query => "probe.snapshot.read", :dependencies => :always)
       end
     end
@@ -121,6 +122,7 @@ class RegistryTest < PhComposerTestCase
       error = refused(declare.call(dependencies)).first
       assert_equal ["registration.schema_invalid", "probe.snapshot.section"], [error.code, error.subject]
     end
+    assert_equal "registration.schema_invalid", refused(declare.call([:model], "true")).first.code
     Registry.install([declare.call(nil)])
     sections = Registry.current.snapshot_sections
     assert_nil sections.fetch("probe.snapshot.section").dependencies

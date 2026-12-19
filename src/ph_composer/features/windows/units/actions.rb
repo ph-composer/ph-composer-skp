@@ -75,7 +75,11 @@ module PhComposer
           items = reads.occurrences.sort_by(&:path)
           items = items.select { |item| params.fetch("ids").include?(item.record.fetch("id")) } if params.key?("ids")
           build = ->(item) { unit_row(request, reads, item, id_counts) }
-          return { "units" => items.map(&build) } unless paged
+          unless paged
+            rows = items.map(&build)
+            Mutation.remember_identities(request, id_counts)
+            return { "units" => rows }
+          end
 
           summary = params["metadata"] == "summary"
           prepare = ->(page) { page.map { |item| project(build.call(item), params["fields"], summary) } }
