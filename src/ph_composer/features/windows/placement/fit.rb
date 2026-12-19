@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "host_frame"
 require_relative "plane"
 require_relative "polygons"
 
@@ -11,24 +12,19 @@ module PhComposer
       module Fit
         module_function
 
-        def check!(host, outer_polygon_m, existing_polygons_m: [])
+        def check!(host, outer_polygon_m, existing_polygons_m: [], on_plane_checked: false)
           unless outer_polygon_m.is_a?(Array) && outer_polygon_m.length == 4
             raise CodedError.new("geometry.invalid", "A four-corner Window outline is required.")
           end
 
-          plane = Plane.new(host)
+          frame = host.is_a?(HostFrame) ? host : HostFrame.new(host)
+          plane = frame.plane
           candidate = outer_polygon_m.map do |point|
-            plane.assert_on_plane!(point)
+            plane.assert_on_plane!(point) unless on_plane_checked
             plane.project(point)
           end
-          boundary = host.outer_loop.map { |point| plane.project(point) }
-          holes = host.holes.map do |loop|
-            loop.map do |point|
-              plane.assert_on_plane!(point)
-              plane.project(point)
-            end
-          end
-          unless Polygons.contained?(candidate, boundary) && holes.none? { |hole| Polygons.overlap?(candidate, hole) }
+          holes = frame.holes
+          unless frame.contains?(candidate) && holes.none? { |hole| Polygons.overlap?(candidate, hole) }
             raise CodedError.new("window.overhang", "The Window outline leaves its host Face or crosses a hole.")
           end
           if existing_polygons_m.any? { |polygon| conflict?(plane, candidate, polygon) }
@@ -40,7 +36,7 @@ module PhComposer
 
         # Whether two outlines on `host`'s plane cover some of the same area. Sharing an edge is not an overlap.
         def overlap?(host, outline_m, other_m)
-          plane = Plane.new(host)
+          plane = host.is_a?(HostFrame) ? host.plane : Plane.new(host)
           conflict?(plane, outline_m.map { |point| plane.project(point) }, other_m)
         end
 

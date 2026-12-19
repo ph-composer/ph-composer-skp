@@ -1,7 +1,7 @@
 # Windows read: every Unit's findings test every other Unit
 
 DATE: 2026-12-11
-STATUS: Merged to main. Stage 1 merged 2026-12-12 as `1c48390c` (PR #743); stage 3 merged 2026-12-12 as `c3e0c562` (PR #744); the swap residual's Scope A merged 2026-12-12 as `68610d0f` (PR #745), host-measured; stage 2 awaits Ed
+STATUS: Merged to main through Stage 1 (`1c48390c`, PR #743), Stage 3 (`c3e0c562`, PR #744) and swap Scope A (`68610d0f`, PR #745), host-measured. Stage 2 (linear per-Unit floor) implemented on branch `perf/windows-read-s2-linear-floor` (offline verified, 22/22 SHA-256 parity; native SketchUp 26.1.188 timing owed)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#742](https://github.com/ph-composer/ph-composer-skp/issues/742)
 
@@ -201,7 +201,7 @@ version it reads. That is a correctness need, independent of this fix.
 | --- | --- | --- |
 | 0 | **Done 2026-12-11.** Host timing and parity capture. One read-only run in a fresh SketchUp process on the installed build, on medium-root and large-root. It times `units.all`, the preflight and the export walk, with a prepended timing wrapper splitting `Fit.check!`, the rest of `State.findings`, `ReadContext#polygon`, `ReadContext#host` and `DefinitionIndex`. It also records a SHA-256 of each result's canonical JSON, the "before" side of parity, adding small-v10 and a stacked-copies file where every Unit overlaps. No saves. Per the `ph-composer-native-acceptance` skill | Ed's yes, given 2026-12-11 |
 | 1 | **Merged to main** 2026-12-12 as `1c48390c`, [PR #743](https://github.com/ph-composer/ph-composer-skp/pull/743) (Ed's go 2026-12-11; CI green on Ruby 2.7.2 and 3.2.2). `make ci` passed. Review approved with one P3, fixed in `b8976048`. Host parity passed on that head ([stage 1 on the host](#stage-1-on-the-host)). **The index and the two lookups (PR).** `Placement::OutlineIndex` used by the read and the export assessment; the per-read definition lookup; the nested-Unit path set; tests below. Rerun stage 0's driver on the new build for parity and times. Through `pr-loop`, no `--merge` | Ed's go |
-| 2 | **The remaining per-Unit floor.** About 1.3 ms a Unit after stage 1, linear: `DefinitionGeometry.matches?` twice a Unit, the host read, two `Plane`s. Not worth a stage unless BV's limits need it | Ed decides after stage 1 |
+| 2 | **Implemented on branch** (`perf/windows-read-s2-linear-floor`, offline verified 2026-12-19; native SketchUp 26.1.188 host timing owed). **The remaining per-Unit floor.** `Placement::HostFrame`, scalar `Plane`/`Polygons`/`OutlineIndex`, `WorldGeometry.parse_transform` and per-read / per-assessment deduplication (`ReadContext`, `State`, `Actions`, `ExportAssessment`). Offline 200-Zone / 2,400-Unit Ruby 3.2.2 model: `units.all` 1,683.7 ms → 473.5 ms (3.56×), `ExportAssessment.call` 890.2 ms → 162.3 ms (5.48×), 22/22 SHA-256 hashes match ([stage 2](#stage-2-linear-per-unit-floor-offline)) | Native host timing owed |
 | 3 | **Merged to main** 2026-12-12 as `c3e0c562`, [PR #744](https://github.com/ph-composer/ph-composer-skp/pull/744) (Ed's go 2026-12-11, Convert and the host run included; Ed's merge request 2026-12-12). CI green on Ruby 2.7.2 and 3.2.2. Review (Gemini fallback from Codex) found three items, all fixed in `2043cbb2`. Host parity passed ([stage 3 on the host](#stage-3-on-the-host)): large-root Type change 239 s → 1.6 s. The swap residual is diagnosed ([below](#the-swap-residual-after-stage-3)); Scope A merged 2026-12-12 as `68610d0f` ([PR #745](https://github.com/ph-composer/ph-composer-skp/pull/745)), large-root swap 9.4 s → 1.4 s ([on the host](#scope-a-on-the-host)). Scoped 2026-12-11 ([stage 3](#stage-3-batch-mutations)): one outline inventory and one `OutlineIndex` per step, queried by each row's planned outline; the Type change maps each outline once; Convert, the same shape without the copy, is proposed for the same PR. Model: large-root Type change about 7 min → about 1 s, same findings. One PR through `pr-loop`, then a host parity run. **Batch mutations.** `swap_type`, `reset_to_type`, the Type change in `changes.rb` and the Type retargeter copy every other outline into each row (`DeepCopy` in `swap_step.rb` and `type_change_step.rb`). Each row's fit check then tests all of them: rows × Units again. A Type change across a large building pays this. The Type change also re-maps every neighbour's outline per row. The step descriptor carries each row's copy into the proposal digest. Single-Unit actions (Place, Rehost, Flip, Restore, Return) build the list once and stay linear | Ed's go |
 
 ## Verification
@@ -610,3 +610,75 @@ nothing (1,419 ms). `Repairs.targets` takes 41 ms on large-root, down from 8,768
 
 The merged work stays installed: a fresh SketchUp process reads build `b6cf631786be`, commit `68610d0f`
 (`evidence/swap/out/installed-build-main.json`).
+
+## Stage 2: linear per-Unit floor (offline)
+
+Implemented 2026-12-19 on branch `perf/windows-read-s2-linear-floor` (commits `S2-01` at `7d3da2b2` and `S2-02`)
+against `origin/main` (`7903811c4`). Public API schemas, panel HTML/JS, Python and golden files are unchanged.
+
+### What changed
+
+- **`S2-01` (pure placement and geometry hot paths):**
+  - Added `Placement::HostFrame` (`features/windows/placement/host_frame.rb`) caching the `Plane`, projected
+    outer loop, `min_x_m`/`min_y_m`, an axis-aligned interior fast-path rectangle (inset by `3 * TOLERANCE_M`,
+    tolerating `1e-9` projection roundoff on rotated vertical walls) and lazy validated/projected `holes` so
+    `window.off_host` precedence is preserved.
+  - Replaced array-allocating math in `Placement::Plane` (`project`, `signed_distance_m`),
+    `Placement::Polygons` and `Placement::OutlineIndex` (three-level nested cell hash, lazy hit allocation,
+    insertion order preserved) with scalar loops.
+  - Updated `Placement::Fit.check!`, `Fit.overlap?`, `Placement::Offsets.point` and `Offsets.from_point` to
+    accept `HostFrame` (with optional `on_plane_checked:`).
+  - Added `WorldGeometry::Transform` (`Data.define`), `parse_transform`, `polygon_parsed`, `map_parsed` and
+    `anchor_parsed`, plus scalar `transform_point`.
+- **`S2-02` (per-read and per-assessment deduplication):**
+  - `Units::ReadContext`: memoizes `definition_index`, `definition_matches?` and `polygon_plan` keyed by
+    `[definition.object_id, type_id, raw_stamp]` (invalidating when a stamp changes and replaying cached
+    `CodedError`s), `transform(item)`, `authored_outline(item)` (only when the authored plan was used) and
+    `host_frame(host)`.
+  - `Units::State.findings` accepts optional precomputed `plan:`, `definition_matches:`, `host_frame:`,
+    `outline_m:` and `transform:`, using `WorldGeometry.polygon_parsed` instead of `WorldGeometry.map`.
+  - `Units::Actions.unit_row` and `unit_offsets` pass those cached values (building `host_frame` only when
+    `host && type`, after `transform` validation).
+  - `Windows::ExportAssessment`: caches parsed transforms, `[definition.object_id, type_id]` geometry checks
+    (replaying errors), per-Face `HostFrame` (created only after `return unless mapped`, replaying errors),
+    per-Type `Thermal.calculate` plus collected issues/errors, and per-`[type_id, element_id]` constructions;
+    uses `@elements_by_type` and scalar `opposite?`.
+
+### Offline measurements (Ruby 3.2.2)
+
+Synthetic 200-Zone / 2,400-Unit model matching `large-root`'s layout (Model A: 400 exterior wall Faces, 6
+Units/Face, 60 Units/plane) plus a 27-Unit edge-case matrix (Model B: multi-Type including 2-column and stale
+all-Empty primary, rotated 37° wall, sloped 45° wall, horizontal roof, concave U-wall, holed wall, detached,
+edited, unknown-Type, dangling-product, shared-ID, scaled, sheared, mirrored, off-host, unhosted, overlapping,
+overhanging and edge-touching Units). One warmup + median of 5 unwrapped runs on Model A; 1 profiled run:
+
+| Call (Model A, 2,400 Units) | `origin/main` (ms) | `S2-02` (ms) | Speedup |
+| --- | ---: | ---: | ---: |
+| `windows.units.all` | 1,683.7 | 473.5 | 3.56× |
+| `windows.units.list` (`limit: 50`) | 464.4 | 230.2 | 2.02× |
+| `windows.units.outlines` (`limit: 50`) | 427.3 | 193.0 | 2.21× |
+| `windows.units.glazed_area_by_face` | 1,881.9 | 678.6 | 2.77× |
+| `windows.export_preflight` | 1,035.3 | 347.8 | 2.98× |
+| `ExportAssessment.call` | 890.2 | 162.3 | 5.48× |
+
+Work counts (Model A, profiled):
+
+| Method | `units.all` before → after | `ExportAssessment.call` before → after |
+| --- | ---: | ---: |
+| `DefinitionGeometry.matches?` | 4,800 → 1 (330.2 → 0.1 ms) | — |
+| `DefinitionGeometry.facts_match?` | 4,800 → 1 (182.9 → 0.0 ms) | 2,400 → 1 (94.4 → 0.1 ms) |
+| `DefinitionPlan.build` | 4,801 → 1 (38.1 → 0.0 ms) | 1 → 1 |
+| `DefinitionIndex.read` | 2,401 → 2 (14.9 → 0.1 ms) | — |
+| `FaceCapture.call` | 5,200 → 401 (123.0 → 10.8 ms) | — |
+| `Plane.new` | 9,600 → 400 (374.4 → 14.1 ms) | 2,400 → 400 (96.6 → 13.9 ms) |
+| `Plane#project` | 31,200 → 13,600 (109.1 → 15.4 ms) | 19,200 → 11,200 (67.8 → 11.9 ms) |
+| `Plane#signed_distance_m` | 62,400 → 13,600 (143.6 → 12.8 ms) | 19,200 → 11,200 (44.6 → 10.0 ms) |
+| `WorldGeometry.map` | 4,800 → 0 (161.7 → 0 ms) | 2,400 → 0 (replaced by `map_parsed`, 20.6 ms) |
+| `Thermal.calculate` | — | 2,400 → 1 (67.9 → 0.0 ms) |
+| `Fit.check!` | 2,400 → 2,400 (416.1 → 16.9 ms) | 2,400 → 2,400 (428.6 → 28.6 ms) |
+
+Model B (27 edge-case Units) dropped from 24.9 ms → 8.1 ms on `units.all` and 10.9 ms → 3.3 ms on
+`ExportAssessment.call`. Canonical-JSON SHA-256 hashes matched **22 / 22** across Model A and Model B
+(decoding `next_cursor` and stripping the per-session random UUID on paged Model A queries).
+
+Native SketchUp 26.1.188 host timing on `medium-root` and `large-root` remains owed.

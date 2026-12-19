@@ -12,107 +12,215 @@ module PhComposer
         module_function
 
         def contained?(candidate, boundary)
-          candidate.all? { |point| inside?(point, boundary) } && edges(candidate).all? do |a, b|
-            cuts = [0.0, 1.0] + edges(boundary).flat_map { |c, d| intersections(a, b, c, d) }
-            cuts.sort.uniq.each_cons(2).all? do |left, right|
-              inside?(interpolate(a, b, (left + right) / 2.0), boundary)
-            end
+          c_len = candidate.length
+          i = 0
+          while i < c_len
+            return false unless inside?(candidate[i], boundary)
+
+            i += 1
           end
+
+          b_len = boundary.length
+          i = 0
+          while i < c_len
+            a = candidate[i]
+            b = candidate[(i + 1) % c_len]
+            cuts = nil
+            j = 0
+            while j < b_len
+              c = boundary[j]
+              d = boundary[(j + 1) % b_len]
+              cuts = append_intersections(cuts, a, b, c, d)
+              j += 1
+            end
+            if cuts
+              cuts << 0.0
+              cuts << 1.0
+              cuts.sort!
+              cuts.uniq!
+              k = 0
+              while k < cuts.length - 1
+                fraction = (cuts[k] + cuts[k + 1]) / 2.0
+                mid = [a[0] + (b[0] - a[0]) * fraction, a[1] + (b[1] - a[1]) * fraction]
+                return false unless inside?(mid, boundary)
+
+                k += 1
+              end
+            else
+              mid = [a[0] + (b[0] - a[0]) * 0.5, a[1] + (b[1] - a[1]) * 0.5]
+              return false unless inside?(mid, boundary)
+            end
+            i += 1
+          end
+          true
         end
 
         def overlap?(left, right)
-          samples(left).any? { |point| inside?(point, right, :strict => true) } ||
-            samples(right).any? { |point| inside?(point, left, :strict => true) } ||
-            edges(left).any? do |a, b|
-              edges(right).any? do |c, d|
-                divides?(a, b, c, d) && divides?(c, d, a, b)
-              end
+          return true if any_sample_strictly_inside?(left, right)
+          return true if any_sample_strictly_inside?(right, left)
+
+          l_len = left.length
+          r_len = right.length
+          i = 0
+          while i < l_len
+            a = left[i]
+            b = left[(i + 1) % l_len]
+            j = 0
+            while j < r_len
+              c = right[j]
+              d = right[(j + 1) % r_len]
+              return true if divides?(a, b, c, d) && divides?(c, d, a, b)
+
+              j += 1
             end
+            i += 1
+          end
+          false
         end
 
         # Whether a corner of either polygon lies on the other's boundary. Crossings are `contained?`'s question.
         def contact?(left, right)
-          left.any? { |point| edges(right).any? { |a, b| on_edge?(point, a, b) } } ||
-            right.any? { |point| edges(left).any? { |a, b| on_edge?(point, a, b) } }
+          any_corner_on_edge?(left, right) || any_corner_on_edge?(right, left)
         end
 
         def inside?(point, polygon, strict: false)
-          return !strict if edges(polygon).any? { |a, b| on_edge?(point, a, b) }
-
+          px = point[0]
+          py = point[1]
           inside = false
-          edges(polygon).each do |a, b|
-            next unless (a[1] > point[1]) != (b[1] > point[1])
+          n = polygon.length
+          i = 0
+          while i < n
+            a = polygon[i]
+            b = polygon[(i + 1) % n]
+            ax = a[0]
+            ay = a[1]
+            bx = b[0]
+            by = b[1]
+            return !strict if on_edge_xy?(px, py, ax, ay, bx, by)
 
-            crossing = (b[0] - a[0]) * (point[1] - a[1]) / (b[1] - a[1]).to_f + a[0]
-            inside = !inside if point[0] < crossing
+            if (ay > py) != (by > py)
+              crossing = (bx - ax) * (py - ay) / (by - ay).to_f + ax
+              inside = !inside if px < crossing
+            end
+            i += 1
           end
           inside
         end
 
-        def on_edge?(point, a, b)
-          length = Math.hypot(b[0] - a[0], b[1] - a[1])
-          turn(a, b, point).abs <= TOLERANCE_M * length &&
-            2.times.all? { |axis|
-              point[axis].between?([a[axis], b[axis]].min - TOLERANCE_M,
-                                   [a[axis], b[axis]].max + TOLERANCE_M)
-            }
+        def on_edge_xy?(px, py, ax, ay, bx, by)
+          dx = bx - ax
+          dy = by - ay
+          length = Math.hypot(dx, dy)
+          turn = dx * (py - ay) - dy * (px - ax)
+          return false unless turn.abs <= TOLERANCE_M * length
+
+          min_x = ax < bx ? ax : bx
+          max_x = ax > bx ? ax : bx
+          return false unless px >= min_x - TOLERANCE_M && px <= max_x + TOLERANCE_M
+
+          min_y = ay < by ? ay : by
+          max_y = ay > by ? ay : by
+          py >= min_y - TOLERANCE_M && py <= max_y + TOLERANCE_M
         end
 
         # Whether `c` and `d` lie on opposite sides of the line through `a` and `b`, each farther from it than
         # the tolerance: a jamb that passes a taller neighbour's by rounding only touches it.
         def divides?(a, b, c, d)
-          margin = TOLERANCE_M * Math.hypot(b[0] - a[0], b[1] - a[1])
-          right, left = [turn(a, b, c), turn(a, b, d)].minmax
+          abx = b[0] - a[0]
+          aby = b[1] - a[1]
+          margin = TOLERANCE_M * Math.hypot(abx, aby)
+          t1 = abx * (c[1] - a[1]) - aby * (c[0] - a[0])
+          t2 = abx * (d[1] - a[1]) - aby * (d[0] - a[0])
+          right = t1 < t2 ? t1 : t2
+          left = t1 < t2 ? t2 : t1
           right < -margin && left > margin
         end
 
-        def intersections(a, b, c, d)
-          ab = difference(b, a)
-          cd = difference(d, c)
-          determinant = cross(ab, cd)
+        def append_intersections(cuts, a, b, c, d)
+          abx = b[0] - a[0]
+          aby = b[1] - a[1]
+          cdx = d[0] - c[0]
+          cdy = d[1] - c[1]
+          determinant = abx * cdy - aby * cdx
           if determinant.zero?
-            return [c, d].filter_map { |point| parameter(point, a, b) if on_edge?(point, a, b) }
+            if on_edge_xy?(c[0], c[1], a[0], a[1], b[0], b[1])
+              cuts ||= []
+              cuts << parameter_xy(c[0], c[1], a[0], a[1], abx, aby)
+            end
+            if on_edge_xy?(d[0], d[1], a[0], a[1], b[0], b[1])
+              cuts ||= []
+              cuts << parameter_xy(d[0], d[1], a[0], a[1], abx, aby)
+            end
+            return cuts
           end
 
-          ac = difference(c, a)
-          along = cross(ac, cd) / determinant.to_f
-          across = cross(ac, ab) / determinant.to_f
-          along.between?(0.0, 1.0) && across.between?(0.0, 1.0) ? [along] : []
+          acx = c[0] - a[0]
+          acy = c[1] - a[1]
+          inv_det = determinant.to_f
+          along = (acx * cdy - acy * cdx) / inv_det
+          across = (acx * aby - acy * abx) / inv_det
+          if along >= 0.0 && along <= 1.0 && across >= 0.0 && across <= 1.0
+            cuts ||= []
+            cuts << along
+          end
+          cuts
         end
 
-        def samples(polygon)
-          center = 2.times.map { |axis| polygon.sum { |point| point[axis] } / polygon.length.to_f }
-          polygon + edges(polygon).map { |a, b| interpolate(a, b, 0.5) } +
-            (inside?(center, polygon, :strict => true) ? [center] : [])
+        def any_sample_strictly_inside?(source, target)
+          n = source.length
+          sum_x = 0.0
+          sum_y = 0.0
+          i = 0
+          while i < n
+            point = source[i]
+            return true if inside?(point, target, :strict => true)
+
+            sum_x += point[0]
+            sum_y += point[1]
+            i += 1
+          end
+          i = 0
+          while i < n
+            a = source[i]
+            b = source[(i + 1) % n]
+            mid = [a[0] + (b[0] - a[0]) * 0.5, a[1] + (b[1] - a[1]) * 0.5]
+            return true if inside?(mid, target, :strict => true)
+
+            i += 1
+          end
+          center = [sum_x / n.to_f, sum_y / n.to_f]
+          inside?(center, source, :strict => true) && inside?(center, target, :strict => true)
         end
 
-        def edges(polygon)
-          polygon.each_with_index.map { |point, index| [point, polygon[(index + 1) % polygon.length]] }
+        def any_corner_on_edge?(points, polygon)
+          p_len = points.length
+          e_len = polygon.length
+          i = 0
+          while i < p_len
+            px = points[i][0]
+            py = points[i][1]
+            j = 0
+            while j < e_len
+              a = polygon[j]
+              b = polygon[(j + 1) % e_len]
+              return true if on_edge_xy?(px, py, a[0], a[1], b[0], b[1])
+
+              j += 1
+            end
+            i += 1
+          end
+          false
         end
 
-        def parameter(point, a, b)
-          axis = (b[0] - a[0]).abs >= (b[1] - a[1]).abs ? 0 : 1
-          delta = b[axis] - a[axis]
-          delta.zero? ? 0.0 : (point[axis] - a[axis]) / delta.to_f
+        def parameter_xy(px, py, ax, ay, dx, dy)
+          if dx.abs >= dy.abs
+            dx.zero? ? 0.0 : (px - ax) / dx.to_f
+          else
+            dy.zero? ? 0.0 : (py - ay) / dy.to_f
+          end
         end
-
-        def interpolate(a, b, fraction)
-          a.zip(b).map { |left, right| left + (right - left) * fraction }
-        end
-
-        def difference(a, b)
-          a.zip(b).map { |left, right| left - right }
-        end
-
-        def cross(a, b)
-          a[0] * b[1] - a[1] * b[0]
-        end
-
-        def turn(a, b, point)
-          cross(difference(b, a), difference(point, a))
-        end
-        private_class_method :samples, :edges, :parameter, :interpolate, :difference, :cross, :turn,
-                             :on_edge?, :divides?, :intersections
+        private_class_method :on_edge_xy?, :divides?, :append_intersections, :any_sample_strictly_inside?,
+                             :any_corner_on_edge?, :parameter_xy
       end
     end
   end

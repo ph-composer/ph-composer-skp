@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "host_frame"
 require_relative "plane"
 
 module PhComposer
@@ -15,21 +16,19 @@ module PhComposer
             raise CodedError.new("params.invalid", "Placement offsets must be finite metre coordinates.")
           end
 
-          plane = Plane.new(host_geometry)
-          projected = host_geometry.outer_loop.map { |point| plane.project(point) }
-          x = projected.map(&:first).min + x_m
-          y = projected.map(&:last).min + y_m
-          result = plane.world(x, y)
-          plane.assert_on_plane!(result)
+          frame = host_geometry.is_a?(HostFrame) ? host_geometry : HostFrame.new(host_geometry)
+          x = frame.min_x_m + x_m
+          y = frame.min_y_m + y_m
+          result = frame.plane.world(x, y)
+          frame.plane.assert_on_plane!(result)
           result
         end
 
-        def from_point(host_geometry, point_m)
-          plane = Plane.new(host_geometry)
-          plane.assert_on_plane!(point_m)
-          projected = host_geometry.outer_loop.map { |point| plane.project(point) }
-          x, y = plane.project(point_m)
-          { "x_m" => x - projected.map(&:first).min, "y_m" => y - projected.map(&:last).min }
+        def from_point(host_geometry, point_m, on_plane_checked: false)
+          frame = host_geometry.is_a?(HostFrame) ? host_geometry : HostFrame.new(host_geometry)
+          frame.plane.assert_on_plane!(point_m) unless on_plane_checked
+          x, y = frame.plane.project(point_m)
+          { "x_m" => x - frame.min_x_m, "y_m" => y - frame.min_y_m }
         end
       end
     end

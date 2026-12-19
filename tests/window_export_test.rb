@@ -768,6 +768,95 @@ class WindowExportTest < PhComposerTestCase
     assert_includes codes, "window.geometry_differs"
   end
 
+  def test_export_assessment_reuses_definition_thermal_and_host_frame_checks_across_units
+    add_second_unit("wun_BBBBBBBBBBBB", 4.0)
+    counts = Hash.new(0)
+    facts_match = U::DefinitionGeometry.method(:facts_match?)
+    calculate = W::Thermal.method(:calculate)
+    new_plane = W::Placement::Plane.method(:new)
+
+    result = U::DefinitionGeometry.stub(:facts_match?, lambda { |*args, **kwargs|
+      counts[:facts_match] += 1
+      facts_match.call(*args, **kwargs)
+    }) do
+      W::Thermal.stub(:calculate, lambda { |*args, **kwargs|
+        counts[:thermal] += 1
+        calculate.call(*args, **kwargs)
+      }) do
+        W::Placement::Plane.stub(:new, lambda { |*args, **kwargs|
+          counts[:plane] += 1
+          new_plane.call(*args, **kwargs)
+        }) { assess }
+      end
+    end
+
+    assert_empty result.findings
+    assert_equal 2, result.apertures.length
+    assert_equal 1, result.constructions.length
+    assert_equal({ :facts_match => 1, :thermal => 1, :plane => 1 }, counts)
+  end
+
+  def test_export_assessment_replays_cached_definition_thermal_and_host_errors_per_unit
+    add_second_unit("wun_BBBBBBBBBBBB", 4.0)
+
+    # Malformed definition stamp raises record.unreadable for both Units sharing the definition.
+    @definition.set_attribute(U::DEFINITION_STORE.dictionary, U::DEFINITION_STORE.key, "{malformed")
+    bad_def = assess
+    assert_equal %w[wun_AAAAAAAAAAAA wun_BBBBBBBBBBBB],
+                 bad_def.findings.select { |row| row["code"] == "record.unreadable" }
+                        .map { |row| row["object_id"] }.sort
+
+    # Restore valid stamp and break glazing lookup to verify thermal issues replay on both Units.
+    U::DEFINITION_STORE.write(@definition, "window_type_id" => @type["id"],
+                                           "generated_size_m" => { "width_m" => @plan.width_m,
+                                                                   "height_m" => @plan.height_m })
+    @type["elements"].first["glazing_id"] = "glz_GONE00000000"
+    dangling = assess
+    assert_equal %w[wun_AAAAAAAAAAAA wun_BBBBBBBBBBBB],
+                 dangling.findings.select { |row| row["code"] == "window_type.product_dangling" }
+                         .map { |row| row["object_id"] }.sort
+
+    # Raised CodedError from Thermal.calculate runs once per Type and replays on both Units.
+    thermal_calls = 0
+    failing_thermal = lambda do |*_args, **_kwargs|
+      thermal_calls += 1
+      raise PhComposer::CodedError.new("window_type.thermal_unavailable", "Synthetic thermal failure.")
+    end
+    thermal_err = W::Thermal.stub(:calculate, failing_thermal) { assess }
+    assert_equal 1, thermal_calls
+    assert_empty thermal_err.apertures
+    assert_empty thermal_err.constructions
+    replayed = thermal_err.findings.select { |row| row["code"] == "window_type.thermal_unavailable" }
+    assert_equal %w[wun_AAAAAAAAAAAA wun_BBBBBBBBBBBB], replayed.map { |row| row["object_id"] }.sort
+    assert(replayed.all? { |row| row["message"] == "Synthetic thermal failure." && row["blocks_export"] })
+
+    # Invalid host Face geometry raises geometry.invalid for both Units sharing that host.
+    @type["elements"].first["glazing_id"] = "glz_AAAAAAAAAAAA"
+    snapshot = PhComposer::Export::GeometrySnapshot.capture(@model, :revision => 0)
+    face = snapshot.entries.find { |e| e.kind == "face" }
+    bad_geom = PhComposer::FaceGeometry::Snapshot.new(:loops_m => face.geometry.loops_m, :normal => [0.0, 0.0, 0.0])
+    bad_host = X.assess(:snapshot => snapshot, :types => { @type["id"] => @type }, :products => @products,
+                        :settings => @settings,
+                        :faces => [{ "path" => face.path, "geometry" => bad_geom, "zone_id" => "zon_AAAAAAAAAAAA",
+                                     "left_out" => false,
+                                     "record" => { "id" => "fac_AAAAAAAAAAAA", "face_type" => "Wall",
+                                                   "boundary_condition" => "Outdoors" } }])
+    assert_equal %w[wun_AAAAAAAAAAAA wun_BBBBBBBBBBBB],
+                 bad_host.findings.select { |row| row["code"] == "geometry.invalid" }
+                         .map { |row| row["object_id"] }.sort
+  end
+
+  def add_second_unit(unit_id, x_m)
+    plane = W::Placement::Plane.new(PhComposer::FaceCapture.call(@face, Geom::Transformation.new))
+    axes = [plane.x_axis, plane.y_axis, plane.normal]
+    transform = Geom::Transformation.new(axes.flat_map { |a| a + [0] } + [x_m / 0.0254, 0, 2.5 / 0.0254, 1])
+    second = @group.entities.add_instance(@definition, transform)
+    second.glued_to = @face
+    U.write(second, { "id" => unit_id, "schema_version" => 1,
+                      "window_type_id" => @type["id"], "anchor" => "sill_center" })
+    second
+  end
+
   def test_presentation_changes_retain_construction_and_aperture_identifiers
     before = assess
     @type["name"] = "Renamed Type"

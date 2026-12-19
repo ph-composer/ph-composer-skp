@@ -147,6 +147,33 @@ class WindowUnitWorldGeometryTest < PhComposerTestCase
     assert_point [3, 4, 5], result.outer_polygon_m.last
   end
 
+  def test_parse_transform_and_parsed_helpers_match_matrix_entry_points
+    plan = Plans.build(window_values("columns_m" => [0.9, 0.6], "rows_m" => [1.4]))
+    matrices = [
+      matrix([0, 1, 0], [0, 0, 1], [1, 0, 0], [10, 20, 30]),
+      matrix([2, 0, 0], [0, 1, 0], [0, 0, 1], [-1, 2, 3]),
+      matrix([1, 0, 0], [0.5, 1, 0], [0, 0, 1], [4, 5, 6]),
+      matrix([-1, 0, 0], [0, 1, 0], [0, 0, 1], [7, 8, 9])
+    ]
+    matrices.each do |transform|
+      parsed = Geometry.parse_transform(transform)
+      assert_equal Geometry.transform_state(transform).to_h,
+                   { :scaled => parsed.scaled, :sheared => parsed.sheared, :mirrored => parsed.mirrored }
+      assert_equal Geometry.transform_state(transform).rigid?, parsed.rigid?
+      assert_equal Geometry.polygon(plan.outer_polygon_m, transform),
+                   Geometry.polygon_parsed(plan.outer_polygon_m, parsed)
+      assert_equal Geometry.map(plan, transform), Geometry.map_parsed(plan, parsed)
+      Anchors::ALL.each do |anchor|
+        assert_equal Geometry.anchor(plan, anchor, transform),
+                     Geometry.anchor_parsed(plan, anchor, parsed)
+      end
+      assert parsed.frozen?
+      assert parsed.values.frozen?
+    end
+    assert_equal "geometry.invalid",
+                 assert_raises(PhComposer::CodedError) { Geometry.parse_transform(matrix([0, 0, 0])) }.code
+  end
+
   def test_world_geometry_loads_without_sketchup_in_a_fresh_process
     path = File.expand_path("../src/ph_composer/features/windows/units/world_geometry.rb", __dir__)
     code = "require ARGV.fetch(0); abort 'Host leaked' if defined?(Sketchup) || defined?(Geom); puts 'pure'"

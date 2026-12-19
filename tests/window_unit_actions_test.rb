@@ -770,6 +770,46 @@ class WindowUnitActionsTest < PhComposerTestCase
     assert_equal before, scope.capture(@model)
   end
 
+  def test_units_all_reuses_type_definition_and_host_frame_work_across_units_on_one_face
+    place(2.0)
+    place(5.0)
+    place(8.0)
+
+    counts = Hash.new(0)
+    matches = U::DefinitionGeometry.method(:matches?)
+    build = U::DefinitionPlan.method(:build)
+    new_plane = W::Placement::Plane.method(:new)
+    map_plan = U::WorldGeometry.method(:map)
+
+    result = U::DefinitionGeometry.stub(:matches?, lambda { |*args, **kwargs|
+      counts[:matches] += 1
+      matches.call(*args, **kwargs)
+    }) do
+      U::DefinitionPlan.stub(:build, lambda { |*args, **kwargs|
+        counts[:build] += 1
+        build.call(*args, **kwargs)
+      }) do
+        W::Placement::Plane.stub(:new, lambda { |*args, **kwargs|
+          counts[:plane] += 1
+          new_plane.call(*args, **kwargs)
+        }) do
+          U::WorldGeometry.stub(:map, lambda { |*args, **kwargs|
+            counts[:map] += 1
+            map_plan.call(*args, **kwargs)
+          }) do
+            assignment_query("#{PREFIX}.units.all")
+          end
+        end
+      end
+    end
+
+    rows = result.fetch("units")
+    assert_equal 3, rows.length
+    assert(rows.all? { |row| row.fetch("findings").empty? && !row.fetch("offsets").nil? })
+    assert_equal({ :matches => 1, :build => 1, :plane => 1 }, counts)
+    assert_equal 0, counts[:map]
+  end
+
   def test_units_list_gives_nil_offsets_when_unhosted_off_host_or_unknown_type
     place(2.0)
     place(5.0)
