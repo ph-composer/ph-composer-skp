@@ -1,6 +1,6 @@
 .PHONY: ci ci-run ci-docs syntax lint lint-ruby lint-architecture lint-js lint-css lint-python lint-citations lint-paths test fixtures fixtures-check coverage hostkit-test python-check \
         panel-manifest panel-manifest-check typecheck-js rbs-generate typecheck-ruby ui-preview ui-deps ui-checks ui-fuzz ui-gallery mockup-new rbz rbz-check install clean bridge-install \
-        bridge-uninstall runtime-check runtime-pin-check runtime-manifest runtime-browser-check phase-one-proof \
+        bridge-uninstall runtime-check runtime-pin-check runtime-manifest runtime-browser-check \
         hooks hooks-auto help help-check
 
 # `.ruby-version` pins 3.2.2, the Ruby the current proving host embeds. rbenv resolves it when it
@@ -212,11 +212,6 @@ coverage:
 	@$(RUBY) tools/coverage_ruby.rb $(RUBY_COVERAGE_MIN)
 	@NODE_TEST_TIMEOUT_MS=$(NODE_TEST_TIMEOUT_MS) node tools/coverage_js.js $(JS_COVERAGE_MIN)
 	@uv run pytest -q --cov=src/ph_composer/python --cov-report=term --cov-fail-under=$(PYTHON_COVERAGE_MIN) tests/python
-
-# Development-only P1-C proof of the two-Zone translation, run with the synthetic construction
-# provider and inline pins matching the eight shipped wheels.
-phase-one-proof:
-	@uv run tools/examples/phase_one/translate_two_zones.py
 
 # The panel pages' <script> lists, generated from the PhComposerUI.define declarations
 # (tools/panel_manifest.js). Rewrite after adding, renaming or re-declaring a panel module.

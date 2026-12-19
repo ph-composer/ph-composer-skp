@@ -12,7 +12,7 @@ sidebar, the source selector, copy by drag and by keyboard, the source review, L
 and provider setup.
 
 Behavior owner: [libraries PRD](../../libraries/PRD.md), "Carried over unchanged" and "Changed by
-the pivot". Screen rulings: [ui-baseline](../../../ui-baseline/README.md) sections 3, 5 and 6.
+the pivot". Screen rulings: [ui-baseline](../../ui-baseline.md) sections 3, 5 and 6.
 The predecessor's interaction detail is in
 `../ph-navigator-sketchup/planning/archive/shared-material-library/phases/`. Load the UI polish
 skill first.

@@ -12,7 +12,7 @@ Assemblies inventory, with the Library and Assemblies tabs enabled. Opening an A
 placeholder until P2-04 lands the Builder. No library provider, no sidebar and no Face usage.
 
 Behavior owner: [assemblies PRD](../../assemblies/PRD.md), "Carried over unchanged". Screen rulings:
-[ui-baseline](../../../ui-baseline/README.md) sections 2 and 5. Load the UI polish skill first.
+[ui-baseline](../../ui-baseline.md) sections 2 and 5. Load the UI polish skill first.
 
 Paths are relative to `src/ph_composer/`. Predecessor paths are relative to
 `../ph-navigator-sketchup/src/ph_navigator_sketchup/` at `f358ebf`.

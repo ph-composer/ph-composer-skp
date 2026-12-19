@@ -86,7 +86,7 @@ bridges and chi-values (D3), METr conversion (deferred by D12 to
 - Before designing a boundary or changing code, load
   `.agents/skills/ph-composer-architecture-review/SKILL.md`. Before changing an HtmlDialog screen,
   load `.agents/skills/ph-composer-ui-polish/SKILL.md` and read the screen's table in
-  [ui-baseline](../../ui-baseline/README.md).
+  [ui-baseline](../ui-baseline.md).
 - Link measured host claims to current host evidence or to the Phase 0 spikes. Do not restate
   them. Observe the host with the development tooling (`host_bridge.py wait-for`, `diagnostics`,
   `fault`; `acceptance_case.py begin` and `finish`), never a sleep inside an eval.

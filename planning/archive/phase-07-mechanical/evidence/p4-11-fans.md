@@ -87,7 +87,7 @@ Spaces gives neither object.
   blank sent as null); New with the Tag only; the picker; delete with clearing; Locate.
 - `tools/ui-preview/mechanical_checks.cjs`: a Fans step (a type in place, a blank Power, the electric values, Serves
   beside a Zone's others, New, delete with clearing) and the tab at 1280 x 800, 420 x 732 and 360 x 520; screenshots in
-  [p4-11/](p4-11/).
+  `p4-11/` (removed after archival).
 
 ## Review
 

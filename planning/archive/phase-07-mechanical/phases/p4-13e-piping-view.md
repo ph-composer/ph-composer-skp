@@ -17,7 +17,7 @@ Requires P4-13d. Owns the screen and the viewport:
 - Two Colour-by modes, by role and by Pipe Type, with the stroke weight and a legend with lengths.
 
 Behavior owner: the [piping PRD](../hot-water-piping/PRD.md). Load `.agents/skills/ph-composer-ui-polish/SKILL.md` and
-its reference first, and read the Mechanical tab's table in [ui-baseline](../../../ui-baseline/README.md). Build from
+its reference first, and read the Mechanical tab's table in [ui-baseline](../../ui-baseline.md). Build from
 the shipped kit patterns, with no new wireframes (D4-30). Pattern: the Thermal Bridges tab (`html/features/thermal_bridges/`
 `types.js`, `assign_bar.js`, `schedule.js`, `edge_tool.js`), its Colour-by mode (P3b-06) and edge tool (P3b-07), and
 the Hot Water pills (P4-07).
@@ -93,7 +93,7 @@ Paths are relative to `src/ph_composer/`.
    collector; `make panel-manifest`; the runtime manifest refreshed; the Design System re-sync after the CSS and units.
 8. **Documents.** `docs/PRODUCT.md` ("Draw hot water piping": groups, drawing, assigning, the schedule, Colour-by),
    `docs/AGENT_GUIDE.md` and the shipped guide (the tool route), `context/UBIQUITOUS_LANGUAGE.md` (the Mechanical tab
-   row), the [ui-baseline](../../../ui-baseline/README.md) row, the packet CONTRACTS (section 3's colour modes and
+   row), the [ui-baseline](../../ui-baseline.md) row, the packet CONTRACTS (section 3's colour modes and
    tool; section 3's `hot_water_systems.all` row without recirculation).
 
 ## Source

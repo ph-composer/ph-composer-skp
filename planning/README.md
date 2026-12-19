@@ -18,7 +18,6 @@ planning/
   DECISIONS.md         # cross-cutting choices that need Ed's answer
   FOUNDING_BRIEF.md    # origin, transplant tables, decisions, naming record
   native-acceptance/   # real-host acceptance cases, results ledger and tooling notes
-  ui-baseline/         # the predecessor's screens, ruled on part by part
   features/            # new-capability packets, grouped by roadmap phase
     phase-NN-<name>/   #   one directory per roadmap phase (features/phase-NN-<name>/<slug>/);
                        #   the active phase's directory is also its coordinating packet

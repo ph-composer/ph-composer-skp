@@ -15,7 +15,7 @@ Ed.
 
 Behavior owner: the [thermal-bridges PRD](../PRD.md), "Types tab", "Assign" and
 "Schedule". Load `.agents/skills/ph-composer-ui-polish/SKILL.md` first. The
-[UI baseline](../../../ui-baseline/README.md) has no Thermal Bridges screen, only the tab row;
+[UI baseline](../../ui-baseline.md) has no Thermal Bridges screen, only the tab row;
 read its Assemblies and Window Types rows, whose inventory and subtab patterns this tab follows.
 
 Paths are relative to `src/ph_composer/`.

@@ -195,7 +195,7 @@ Re-bound on 2026-11-23 (`CONTRACTS`, `ACCEPTANCE`, `P4-02`, `P4-05` to `P4-08`, 
 | [ACCEPTANCE](ACCEPTANCE.md) M05 to M08 and reference model | Done 2026-11-23 | D4-13 to D4-20, D4-28 to D4-31 |
 | [P4-05](phases/p4-05-systems-tab-and-ventilators-view.md), [P4-06](phases/p4-06-hot-water-records-and-export.md), [P4-07](phases/p4-07-hot-water-view.md), [P4-08](phases/p4-08-heat-pumps.md) | Done 2026-11-23 (`P4-08` written in full) | D4-13 to D4-20, D4-28 to D4-31 |
 | P4-08b, P4-09 to P4-11, P4-13, P4-14 | Interviewed 2026-11-23 (D4-32 to D4-37); full stage docs expanded before each run, the last, P4-14, on 2026-11-24 | D4-13, D4-20, D4-32 to D4-37 |
-| [UI baseline](../../ui-baseline/README.md), `context/UBIQUITOUS_LANGUAGE.md` | Noted on 2026-11-15; updated at P4-05; the glossary confirmed by P4-15 (2026-11-25) | D4-13 |
+| [UI baseline](../ui-baseline.md), `context/UBIQUITOUS_LANGUAGE.md` | Noted on 2026-11-15; updated at P4-05; the glossary confirmed by P4-15 (2026-11-25) | D4-13 |
 
 ## Bound after the Programs review
 
@@ -212,7 +212,7 @@ summer ventilation interview (D4-32).
 | D4-24 | CONTRACTS sections 1 and 4; [P4-05](phases/p4-05-systems-tab-and-ventilators-view.md); M05 and the reference model | |
 | D4-25 | PLAN; ACCEPTANCE M04, M06, M16 and the completion boundary; CONTRACTS section 7; P4-01, P4-04, P4-06 and P4-08b | The round trips of the stages still stubs, written with their full documents |
 | D4-26 | [P4-08b](phases/p4-08b-segment-mechanical-settings.md); M16 | The summer ventilation interview, then the full stage document |
-| D4-27 | CONTRACTS A2; P4-05; the [UI baseline](../../ui-baseline/README.md) | |
+| D4-27 | CONTRACTS A2; P4-05; the [UI baseline](../ui-baseline.md) | |
 
 ## Verification
 

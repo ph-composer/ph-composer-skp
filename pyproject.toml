@@ -72,8 +72,6 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 "PHX".msg = "Load PHX lazily through ph_composer_translation.stack.load (context/CODING_STANDARDS.md)."
 
 [tool.ruff.lint.per-file-ignores]
-# Spike tooling is outside the type-checked set (tools/spikes/phx_pyodide/README.md).
-"tools/spikes/**" = ["ANN"]
 # `stack.py` is the single lazy-loading boundary for the translation wheels.
 "src/ph_composer/python/ph_composer_translation/stack.py" = ["TID251"]
 # Tests and dev tools may import the installed wheels directly.

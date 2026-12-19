@@ -10,9 +10,9 @@ Proposed corrections are identified explicitly. Follow the review sections for s
 
 Two rendered reading aids make the broad relationships visible without a Mermaid renderer:
 
-![Current Ruby dependency map](diagrams/ruby-dependencies.png)
+Current Ruby dependency map: `diagrams/ruby-dependencies.png` (removed after archival)
 
-![Authoring and export data flow](diagrams/data-flow.png)
+Authoring and export data flow: `diagrams/data-flow.png` (removed after archival)
 
 These are simplified maps. The diagrams below show the additional lifecycle and contribution details.
 

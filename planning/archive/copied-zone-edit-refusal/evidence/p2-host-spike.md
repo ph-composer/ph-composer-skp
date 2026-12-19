@@ -12,7 +12,7 @@ AUTHOR: Ed May, BLDGTYP, with Claude
 - Model: `_private/host/copied-zone-bug/spike-base.skp` (gitignored), Ed's reproduction model with
   the copy removed: one Zone Group, persistent id 48909, definition 48910, six classified Faces.
   Each run starts from a fresh copy, `spike-run.skp`.
-- Tool: [`tools/spikes/copied-zone-independence/spike.rb`](../../../../tools/spikes/copied-zone-independence/spike.rb),
+- Tool: `tools/spikes/copied-zone-independence/spike.rb` (removed after archival),
   loaded through the bridge. It records host events and Zone occurrences, and holds a prototype
   of the P4 shape: on an added Group or ComponentInstance, a zero-delay coalesced timer finds Zone
   ids held by more than one occurrence where exactly one is in the baseline, then repairs the others

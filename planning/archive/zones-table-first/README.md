@@ -6,7 +6,7 @@ Select becomes a checkbox set separate from Locate, and a floating bar over the 
 set and holds the Classify palette.
 
 Read [PRD.md](PRD.md), then [PLAN.md](PLAN.md) (decisions and stages, with one document per stage in
-`phases/`), then [STATUS.md](STATUS.md). [mockup.png](mockup.png) is the static mockup
+`phases/`), then [STATUS.md](STATUS.md). `mockup.png` (removed after archival) is the static mockup
 Ed accepted on 2026-10-04, with one refinement: the header icons appear only on hover (PRD,
 "Column header actions").
 

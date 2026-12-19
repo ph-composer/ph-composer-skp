@@ -27,44 +27,6 @@ reports the Zone and classified-Face counts, the canonical Zone values, occurren
 agreement between each Face record and its Zone membership stamp. The fixture contains no
 licensed or project data and is never included in the RBZ.
 
-## Building Segment membership
-
-`segment_membership_walkthrough.rb` creates a second Building Segment, moves Zones into it and out of
-every Segment, deletes it with its Zones moved to none, is refused deleting the last Segment, and
-reads the memberships back. Run it in a fresh scratch Model, one bridge call per step:
-
-```sh
-uv run tools/hostkit/host_bridge.py eval \
-  'load "/absolute/path/to/ph-composer/ph-composer-skp/tools/examples/authoring/segment_membership_walkthrough.rb"; SegmentMembershipWalkthrough.setup'
-uv run tools/hostkit/host_bridge.py eval 'SegmentMembershipWalkthrough.run'
-uv run tools/hostkit/host_bridge.py eval 'AuthoringExample.undo'
-uv run tools/hostkit/host_bridge.py eval 'SegmentMembershipWalkthrough.state'
-uv run tools/hostkit/host_bridge.py eval 'AuthoringExample.redo'
-uv run tools/hostkit/host_bridge.py eval 'SegmentMembershipWalkthrough.verify'
-uv run tools/hostkit/host_bridge.py save
-```
-
-After a reopen, load the script and run `SegmentMembershipWalkthrough.verify`.
-
-## Split walls at grade
-
-`grade_walkthrough.rb` draws a box Zone on a sloped grade Face and an L-shaped Zone on a stepped one, glues
-opening components above and across grade, tags one corner Edge, then splits the walls and reports what SketchUp
-made: every wall piece, its record and area, each component's glue and whether its piece is opened, and the tagged
-Edges. Run it in a new, unsaved Model, one bridge call per step:
-
-```sh
-uv run tools/hostkit/host_bridge.py eval \
-  'load "/absolute/path/to/ph-composer/ph-composer-skp/tools/examples/authoring/grade_walkthrough.rb"; GradeWalkthrough.setup'
-uv run tools/hostkit/host_bridge.py eval 'GradeWalkthrough.split'
-uv run tools/hostkit/host_bridge.py eval 'AuthoringExample.undo'
-uv run tools/hostkit/host_bridge.py eval 'GradeWalkthrough.report'
-uv run tools/hostkit/host_bridge.py eval 'AuthoringExample.redo'
-uv run tools/hostkit/host_bridge.py eval 'GradeWalkthrough.split_height(1.8)'
-```
-
-The expected values are host rows GS01 to GS03 in the sweep packet's host recipes.
-
 ## Repairs: identity repair and limited Restore Zone
 
 `repair_walkthrough.rb` covers the two explicit Zone repairs. Run it in a fresh scratch Model:
@@ -241,48 +203,6 @@ different mode from the Colour by menu while it runs, and stop the tool; that mo
 choice and must survive. Then `locate_unclassified` with the Zone closed and open, recording
 whether SketchUp shows a selection made outside the active edit context.
 
-## The Overview screen, the legend and the palette
-
-`overview_walkthrough.rb` is the panel's gate. Almost none of it can be scripted: the panel is an
-HtmlDialog and nothing in the Ruby API clicks one, so this builds a Model worth looking at and reads
-back what the panel's own commands did to it. You do the clicking.
-
-```sh
-uv run tools/hostkit/host_bridge.py eval \
-  'load "/absolute/path/to/ph-composer/ph-composer-skp/tools/examples/authoring/overview_walkthrough.rb"; OverviewWalkthrough.setup'
-uv run tools/hostkit/host_bridge.py eval 'OverviewWalkthrough.read_cost'
-uv run tools/hostkit/host_bridge.py eval 'OverviewWalkthrough.report'
-```
-
-`setup` makes two Zones of six Faces each, four of them classified, so the tree has two tiers, every
-Zone row carries an unclassified marker, and each colour mode has more than one legend row. Open the
-panel and work through the screen: expand and collapse a Zone, change a type and a boundary chip,
-order and filter by the controls above the table, select a Zone row and save its details.
-
-`read_cost` times the whole snapshot, which is every section the Overview paints from. Take it on
-the two-Zone Model, then run `crowd(500)` and take it again: that is the first measurement of what
-this screen costs to paint, and nothing offline can stand in for it.
-
-Locate is the one thing the Classify tool gate already asked of the native menu, and the panel is a
-second caller. Use a row's Locate with the Zone closed and again with it open, and then a legend
-row's, recording whether SketchUp shows the selection and where the camera lands while the panel has
-focus.
-
-For the legend: turn each mode on from the panel and confirm the viewport matches what the native
-Colour by menu gives, including the remembered mode after a restart. Press "Show only this" on one
-row and capture the window: the muted grey has to read as set aside rather than as another value,
-which is a drawing claim no offline test makes. Press it again and confirm everything comes back.
-Run `refresh_pending?` straight after one legend click; it must be false, or the panel is publishing
-the same snapshot twice per command.
-
-For the palette: choose a chip while the panel has focus and record whether the viewport's first
-click reaches the Classify tool or is spent returning focus to the Model window. Choose an Attached
-zone from the picker and confirm the boundary condition follows it; use "New attached zone" and
-confirm the new record is chosen at once. Stop classifying and confirm the viewport goes back.
-
-Last, the stale case: with the panel open, change a Face through the Ruby Console, then use that
-row's chip in the panel. The edit must refuse and the row must go back to what the Model holds.
-
 ## Spaces: records, operations, copies and moves with the panel closed
 
 `spaces_walkthrough.rb` needs a Model with two Zones, and refuses before writing anything without
@@ -301,57 +221,6 @@ its own is not part of the script: the copy watcher makes it independent after t
 ```sh
 uv run tools/hostkit/host_bridge.py eval \
   'load "/absolute/path/to/ph-composer/ph-composer-skp/tools/examples/authoring/spaces_walkthrough.rb"; SpacesWalkthrough.run'
-```
-
-## Spaces: the Mark floor tool and Create Space
-
-`mark_tool_walkthrough.rb` is the Mark floor tool's host gate script, after the Classify one. It
-builds one Zone holding a Space of one Volume with four floor Faces at factor 0 and a Face at the
-Space's root, four loose floor Faces, a classified wall and a Face outside every Zone, then arms the
-tool; you click, drag and right-click.
-
-```sh
-uv run tools/hostkit/host_bridge.py eval \
-  'load "/absolute/path/to/ph-composer/ph-composer-skp/tools/examples/authoring/mark_tool_walkthrough.rb"; MarkToolWalkthrough.setup'
-uv run tools/hostkit/host_bridge.py eval 'MarkToolWalkthrough.instrument'
-uv run tools/hostkit/host_bridge.py eval 'MarkToolWalkthrough.arm(1.0)'
-```
-
-Then drag across the four Volume Faces, read `report` (one Undo step per gesture, the factor frozen
-at button-down), and read `flags`: each held move must carry `MK_LBUTTON`, or the tool's lost-release
-check cancels every drag on this host. `limit(2)` checks a drag past the limit refuses whole. Open
-the Space and click its root Face for a new Volume; click a loose Face for the Create Space offer
-and right-click with the tool running for "Create Space…". With the Zone open and three loose Faces
-selected, the wall among them, choose Create Space from SketchUp's context menu: the panel's review
-must accept two, leave the wall out with its reason, and Create must make one Space in one Undo
-step.
-
-## Spaces: Colour-by modes and readouts with the panel closed
-
-`spaces_colour_by_walkthrough.rb` turns each Spaces mode on through `ph_composer.colour_by.activate`,
-reads its legend (labels, counts and summed figures) back from `ph_composer.colour_by.state`, shows
-Show Spaces with every optional line and the selection totals, and puts the readouts back as it found them. It writes
-nothing; `revision_moved` says so.
-
-```sh
-uv run tools/hostkit/host_bridge.py eval \
-  'load "/absolute/path/to/ph-composer/ph-composer-skp/tools/examples/authoring/spaces_colour_by_walkthrough.rb"; SpacesColourByWalkthrough.run'
-```
-
-## Thermal Bridge Types with the panel closed
-
-`thermal_bridge_types_walkthrough.rb` creates three Thermal Bridge Types, edits one psi-value,
-duplicates one and deletes one, each a registered action and one native Undo step, and reads the
-catalog back through `ph_composer.thermal_bridges.types.all`. `verify` compares that read with the
-expected catalog, so it serves after Undo and Redo and after a save and reopen.
-
-```sh
-uv run tools/hostkit/host_bridge.py eval \
-  'load "/absolute/path/to/ph-composer/ph-composer-skp/tools/examples/authoring/thermal_bridge_types_walkthrough.rb"; ThermalBridgeTypesWalkthrough.run'
-uv run tools/hostkit/host_bridge.py eval 'AuthoringExample.undo'     # six times, reading state between
-uv run tools/hostkit/host_bridge.py eval 'ThermalBridgeTypesWalkthrough.state'
-uv run tools/hostkit/host_bridge.py eval 'AuthoringExample.redo'     # six times
-uv run tools/hostkit/host_bridge.py eval 'ThermalBridgeTypesWalkthrough.verify'
 ```
 
 ## Ventilators with the panel closed
@@ -429,70 +298,6 @@ uv run tools/hostkit/host_bridge.py save
 
 After a fresh-process reopen, load the script and run `DuctTypesWalkthrough.verify` with the same ids: later ducts
 store them, so a type restored under another id fails.
-
-## Edge assignment with the panel closed
-
-`thermal_bridge_assignment_walkthrough.rb` works on the Edges selected natively inside a Zone:
-`selection` reads them through `ph_composer.thermal_bridges.edges.selection` with each Edge's type
-name, quantity, `copied` flag and refusal; `assign` and `clear` send the references and values that
-read returned, one native Undo step each; `replace` deletes a type with `replacement_id`, moving its
-Edges to another type in the same step. `thermal_bridge_reference_model.rb` builds the host gate's model in an empty one: two adjacent
-Zones, a Zone in a turned wrapper, the five reference types, a Window Unit on Zone A's south wall, the
-Balcony line across Zone B's south wall and a line at the Model root, every Face classified as Zones
-suggests, with `select(name)` standing in for a native selection of the named Edges.
-
-```sh
-uv run tools/hostkit/host_bridge.py eval \
-  'load "/absolute/path/to/ph-composer/ph-composer-skp/tools/examples/authoring/thermal_bridge_assignment_walkthrough.rb"; ThermalBridgeAssignmentWalkthrough.selection'
-uv run tools/hostkit/host_bridge.py eval 'ThermalBridgeAssignmentWalkthrough.assign("Parapet")'
-uv run tools/hostkit/host_bridge.py eval 'AuthoringExample.undo'
-uv run tools/hostkit/host_bridge.py eval 'ThermalBridgeAssignmentWalkthrough.replace("Footing", "Slab edge")'
-```
-
-## The thermal-bridge schedule with the panel closed
-
-`thermal_bridge_schedule_walkthrough.rb` works on the model `ThermalBridgeReferenceModel.build` makes,
-with every Edge named by path. `assign_reference` assigns ACCEPTANCE's five runs through
-`ph_composer.thermal_bridges.edges.assign`; `verify` reads `ph_composer.thermal_bridges.schedule.all`
-and checks every run, type total, group total and the Model total against the hand calculation to
-0.001. `coincident`, `outside_zone` and `locate_nested` add the T04 cases one at a time, the last
-sending a run's `locate` params to `ph_composer.thermal_bridges.runs.locate` and reading the edit
-path and selection back.
-
-```sh
-uv run tools/hostkit/host_bridge.py eval \
-  'load "/absolute/path/to/ph-composer/ph-composer-skp/tools/examples/authoring/thermal_bridge_schedule_walkthrough.rb"; ThermalBridgeReferenceModel.build'
-uv run tools/hostkit/host_bridge.py eval 'ThermalBridgeScheduleWalkthrough.assign_reference'
-uv run tools/hostkit/host_bridge.py eval 'ThermalBridgeScheduleWalkthrough.verify'
-uv run tools/hostkit/host_bridge.py eval 'ThermalBridgeScheduleWalkthrough.locate_nested'
-```
-
-`thermal_bridge_measurement.rb` builds the D3b-13 measurement model in an empty Model, ten Zones of
-417 one-metre boxes (50,040 Edges), assigns 5,000 of them in calls of 250, and times the schedule read
-phase by phase and a whole panel snapshot. Save the model under `_private/host/t04/` for the later
-draw-cost and export-snapshot measurements.
-
-```sh
-uv run tools/hostkit/host_bridge.py eval \
-  'load "/absolute/path/to/ph-composer/ph-composer-skp/tools/examples/authoring/thermal_bridge_measurement.rb"; ThermalBridgeMeasurement.build'
-uv run tools/hostkit/host_bridge.py eval 'ThermalBridgeMeasurement.assign'
-uv run tools/hostkit/host_bridge.py eval 'ThermalBridgeMeasurement.measure'
-```
-
-`thermal_bridge_colour_by_walkthrough.rb` reads the Thermal bridges Colour-by mode on the reference model
-after `assign` (the five runs and Parapet on Zone W's roof): `report` gives the legend as
-`ph_composer.colour_by.state` answers it, the HUD lines the overlay draws and the line batches; `hide_tag`,
-`hide_ancestor` and `show_all` change visibility as the Tags panel and Entity Info would; `locate` and
-`only` send the legend's select and isolate commands. Turn the mode on from the native Colour by menu.
-`cost` times a rebuild, the overlay's Ruby draw and a forced redraw with the mode on and off, on the
-measurement model's 5,000 assigned Edges.
-
-```sh
-uv run tools/hostkit/host_bridge.py eval \
-  'load "/absolute/path/to/ph-composer/ph-composer-skp/tools/examples/authoring/thermal_bridge_colour_by_walkthrough.rb"; ThermalBridgeColourByWalkthrough.assign'
-uv run tools/hostkit/host_bridge.py eval 'ThermalBridgeColourByWalkthrough.report'
-uv run tools/hostkit/host_bridge.py eval 'ThermalBridgeColourByWalkthrough.cost'
-```
 
 ## Piping groups and pipes with the panel closed
 
