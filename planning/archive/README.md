@@ -9,6 +9,7 @@ reached.
 
 | Slug | Date | Outcome | Issue or PR |
 | --- | --- | --- | --- |
+| [panel-performance](panel-performance/README.md) | 2026-12-19 | Reduced repeated panel reads, geometry calculations and hidden table paints across six PRs. [Verification and work counts](panel-performance/STATUS.md) | [#898](https://github.com/ph-composer/ph-composer-skp/issues/898) |
 | [ci-900](ci-900.md) | 2026-12-18 | Added deterministic lint, test, CI and merge checks for repository rules. | [#900](https://github.com/ph-composer/ph-composer-skp/issues/900) |
 | [sketchup-2023-floor](sketchup-2023-floor/README.md) | 2026-12-11 | Superseded, never run: BV-55 moved the compatibility floor to SketchUp 2026, where its premises were measured or sit below the floor; the carried Climate cross-version check lives in SU27-02. | [#746](https://github.com/ph-composer/ph-composer-skp/issues/746) |
 | [extensions-menu-cleanup](extensions-menu-cleanup/README.md) | 2026-12-10 | Cut the Extensions menu from 28 entries to 10: selection actions are right-click only, setup items sit in one Setup submenu, through a `menu_item` `extensions_menu:` placement (`false`, `true`, `:setup`); host check confirmed the menu, the right-click items and what Shortcuts lists ([evidence](../native-acceptance/evidence/extensions-menu-em02-2026-12-10.md)). | [#733](https://github.com/ph-composer/ph-composer-skp/issues/733); PRs [#734](https://github.com/ph-composer/ph-composer-skp/pull/734), [#736](https://github.com/ph-composer/ph-composer-skp/pull/736) |

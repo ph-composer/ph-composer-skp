@@ -1,7 +1,7 @@
 # Panel performance stages
 
 DATE: 2026-12-18
-STATUS: In progress
+STATUS: Complete 2026-12-19. Six PRs merged. Verified offline.
 AUTHOR: Codex
 ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/898
 
@@ -12,7 +12,7 @@ ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/898
 | 3 | H3, H5, H6. Scope equipment, product, settings and no-effect invalidation. | Merged to main in [#907](https://github.com/ph-composer/ph-composer-skp/pull/907). 1,749 focused Ruby tests passed, one private climate corpus test skipped. |
 | 4 | M1–M6. Share projections and splice stable record rows. | Merged to main in [#908](https://github.com/ph-composer/ph-composer-skp/pull/908). 379 focused Ruby tests, 78 JS tests and seven preview checks passed. |
 | 5 | M7–M10. Reuse Library, table and Type projections. | Merged to main in [#909](https://github.com/ph-composer/ph-composer-skp/pull/909). 43 focused JS tests and nine preview scripts passed. |
-| 6 | L1–L7. Address measured costs and document remaining profiling. | Implemented on branch. 109 Ruby, 100 JS and 68 Python tests and seven preview checks passed. |
+| 6 | L1–L7. Address measured costs and document remaining profiling. | Merged to main in [#910](https://github.com/ph-composer/ph-composer-skp/pull/910). 109 Ruby, 100 JS and 68 Python tests and seven preview checks passed. |
 
 Stage 1 also restores viewport Convert review delivery. The existing Windows check timed out
 on main at 53c0683e because the unopened pane skipped its pending review. The same check
@@ -82,3 +82,31 @@ an action result. The assignment check reproduced 54.25 under the ft² header wh
 full repaint showed 583.94. The corrected check matched every area against a full IP
 paint and restored the original SI values. An unchanged display profile still allowed
 zero ordinary cell paints on an unrelated result.
+
+## Final verification
+
+All six stages passed `make ci`. The last run recorded 4,587 Ruby runs, 316 JavaScript
+passes and 766 Python passes. Ruby and Python each skipped one test. On the reviewed
+Stage 6 commit, `make ci-diff BASE=32ad5407` passed the API comparison, 100 PHX
+round trips and the full Chromium preview suite. The public API shape comparison also
+passed against the parent of Stage 1 (`53c0683e`).
+
+The two-Zone fixture in `tests/panel_blast_radius_test.rb` gave these section reads
+before Stage 1 and after Stage 6. Intermediate counts above describe each stage at merge.
+
+| Edit | Before | After | Work avoided |
+| --- | ---: | ---: | --- |
+| Project Details | 67 | 16 | All four Face measurements |
+| Unchanged or stale Assembly edit | 67 | 15 | All four line-group walks per attempt |
+| Pump name | 29 | 17 | All five heat pump plans |
+| Attached Zone reduction factor | 27 | 22 | All four Face measurements |
+| Unused Frame name | 23 | 17 | Both Unit scans and the Window thermal calculation |
+| Unused Material name | 20 | 19 | Both Assembly thermal previews |
+
+The final Site, Zone classification and Window defaults edits read 18, 17 and 20
+sections respectively. Reuse requires a current authoritative snapshot. After Undo
+or an invalidated base, the panel rebuilds all 66 sections. The compatibility alias
+keeps all 67 names available to API clients.
+
+These checks establish work counts on synthetic models. Native SketchUp acceptance
+and timing on populated models remain unverified. This work did not publish a release.
