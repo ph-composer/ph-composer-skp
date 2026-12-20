@@ -1,4 +1,4 @@
-.PHONY: ci ci-run ci-docs syntax lint lint-ruby lint-architecture lint-js lint-css lint-python lint-citations lint-paths test fixtures fixtures-check coverage hostkit-test python-check \
+.PHONY: ci ci-run ci-docs syntax lint lint-ruby lint-architecture lint-js lint-css lint-python lint-citations lint-paths test test-ruby test-js fixtures fixtures-check coverage hostkit-test python-check \
         panel-manifest panel-manifest-check typecheck-js rbs-generate typecheck-ruby ui-preview ui-deps ui-checks ui-fuzz ui-gallery mockup-new rbz rbz-check install clean bridge-install \
         bridge-uninstall runtime-check runtime-pin-check runtime-manifest runtime-browser-check \
         hooks hooks-auto help help-check
@@ -98,7 +98,7 @@ JS_TEST_MAX_RSS_MB ?= 4096
 NODE_TEST_TIMEOUT_MS ?= 60000
 export JS_TEST_MAX_RSS_MB ESLINT TSC
 ifdef IN_WORKTREE
-test ci-diff: export NODE_PATH := $(MAIN_CHECKOUT)/node_modules$(if $(NODE_PATH),:$(NODE_PATH))
+test test-js ci-diff: export NODE_PATH := $(MAIN_CHECKOUT)/node_modules$(if $(NODE_PATH),:$(NODE_PATH))
 endif
 
 # One run reports every language's failures instead of stopping at the first. The JavaScript files
@@ -112,6 +112,26 @@ test: hooks-auto
 	 else echo "JavaScript suite: no tests found"; js_status=1; fi; \
 	 uv run pytest; py_status=$$?; \
 	 exit $$((ruby_status | js_status | py_status))
+
+# Focused runs of the test files a change touches (the `verify` skill); `T` names them, separated by
+# spaces or newlines. Ruby runs on the pinned interpreter, which a bare `ruby` on PATH may not be.
+# JavaScript runs through the guard, as the suite does: a failed assertion on a stub DOM node can print
+# without bound. The list reaches the shell as one environment variable and is split there, so nothing in
+# it is read as recipe text, and every named file must exist before anything runs: Node would otherwise
+# pass a run that skipped a misspelt file.
+test-ruby test-js: export FOCUSED_TESTS := $(T)
+
+FOCUSED_FILES = set -f; set -- $$FOCUSED_TESTS; \
+	if [ -z "$$1" ]; then echo '$@: name the files, as in: make $@ T="$(1)"'; exit 1; fi; \
+	for file in "$$@"; do [ -f "$$file" ] || { echo "$@: no such test file: $$file"; exit 1; }; done
+
+test-ruby:
+	@$(call FOCUSED_FILES,tests/feature_map_test.rb); \
+	for file in "$$@"; do $(RUBY) -Itests "$$file" || exit 1; done
+
+test-js:
+	@$(call FOCUSED_FILES,tests/feature_map_test.js); \
+	node tools/js_test_guard.js node --require ./tools/js_test_stdout.js --test --test-force-exit --test-timeout=$(NODE_TEST_TIMEOUT_MS) "$$@"
 
 # Three rule sets, one target. Rubocop and eslint are developer tools the extension does not
 # need, so each prints a named skip when absent and `make test` keeps working on a checkout with
@@ -159,7 +179,7 @@ lint-citations:
 	    ':!src/ph_composer/vendor' \
 	    ':!tests/fixtures'; status=$$?; \
 	if [ $$status -eq 0 ]; then \
-	  echo "lint-citations: cite context/ instead of planning (context/CODING_STANDARDS.md)"; exit 1; \
+	  echo "lint-citations: cite context/ instead of planning (context/CODING_STANDARDS.md). A test that needs such a path or id as data builds it from parts, as tests/python/test_ci_scope.py does."; exit 1; \
 	elif [ $$status -eq 1 ]; then echo "lint-citations: ok"; \
 	else echo "lint-citations: git grep failed ($$status)"; exit 1; \
 	fi

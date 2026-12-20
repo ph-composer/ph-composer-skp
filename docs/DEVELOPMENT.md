@@ -55,7 +55,9 @@ prevent rewriting earlier rows. See the [fault evidence procedure](../tools/host
 `make fixtures-check` records each generating test even if its output is unchanged. Use
 the fixture helper or explicitly register a direct writer with `PHC_FIXTURE_OWNERS`.
 
-Use `make lint` and `make test` for focused work. Ruby tests run in shards and print their seeds.
+Use `make lint` and `make test` for focused work. To run only the test files a change touches, use
+`make test-ruby T="tests/<name>_test.rb"` and `make test-js T="tests/<name>_test.js"`. Ruby tests run in
+shards and print their seeds.
 Set `RUBY_TEST_JOBS=1` or use `ruby -Itests tests/all_tests.rb` to investigate order-dependent
 failures. Run `make coverage` for an informational line-coverage report (pass `RUBY_COVERAGE_MIN`,
 `JS_COVERAGE_MIN` or `PYTHON_COVERAGE_MIN` to enforce a floor on a specific run).
