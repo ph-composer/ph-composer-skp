@@ -902,10 +902,12 @@ Segments within the same Model.
    checked Zones** in the panel (or **Solve adjacencies for selected Zones** in the SketchUp menu) across touching
    Zones so the boundary between two Building Segments becomes paired Surface Faces. Assign an Interior Assembly on one
    side of each pair.
-2. **Phius certification settings.** Open each Building Segment's settings. On a non-residential Segment, set
-   **Building category** to **Non-residential** before switching **Single dwelling** off. Switching **Single dwelling**
-   off while the category is still **Residential** creates a Dwelling named after the Segment; if that happens, set its
-   Zones' Dwellings to **Not a dwelling**. Choose the **Certification program** (**Phius 2024 CORE** or **Phius 2024
+2. **Phius certification settings.** Open each Building Segment's settings. On a non-residential Segment, **Single
+   dwelling** becomes inactive once **Building category** is **Non-residential**. To switch **Single dwelling** off
+   without creating a Dwelling, uncheck it while the category is still **Residential**, change **Building category** to
+   **Non-residential** in the same dialog, and save once. If you already saved it off while the category was
+   **Residential**, PH-Composer created a Dwelling named after the Segment; set its Zones' Dwellings to **Not a
+   dwelling**. Choose the **Certification program** (**Phius 2024 CORE** or **Phius 2024
    ZERO** for Phius 2024; WUFI-Passive has neither and receives the Phius 2021 program of the same level), **Building
    use**, **Number of floors** (every full-height floor in that Segment), **Factors by fuel** if they differ from the
    program's published US values, and **Performance limits** (the four space conditioning limits are per floor area,

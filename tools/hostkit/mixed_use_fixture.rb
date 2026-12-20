@@ -110,9 +110,12 @@ module PhComposerMixedUseFixture
   module_function
 
   def build!(context: nil)
-    erase_template_figures!
+    model = Sketchup.active_model
+    unless model && model.entities.to_a.empty? && Array(model.active_path).empty?
+      raise "Build the mixed-use fixture in an empty Model with no open edit path."
+    end
+
     ctx = context || connect
-    @ctx = ctx
     @seq = 0
     next_seq = method(:next_sequence)
 
@@ -127,7 +130,9 @@ module PhComposerMixedUseFixture
     configure_climate!(ctx, next_seq)
 
     preflight = API.export_preflight(:context => ctx)
-    findings = preflight.dig("value", "findings").to_a
+    raise "export_preflight failed: #{preflight.inspect}" unless preflight["status"] == "completed"
+
+    findings = preflight.fetch("value").fetch("findings")
     blocking = findings.select { |row| row["blocks_export"] }
     raise "Blocking preflight findings: #{blocking.inspect}" unless blocking.empty?
 
@@ -142,8 +147,7 @@ module PhComposerMixedUseFixture
   end
 
   def set_retail_certified!(certified, context: nil)
-    ctx = context || @ctx || connect
-    @ctx = ctx
+    ctx = context || connect
     options = query!(ctx, "ph_composer.zones.options.all", {})
     default_id = options.fetch("default_segment_id")
     retail = options.fetch("building_segments").find { |row| row.dig("values", "name") == RETAIL_SEG }
@@ -166,8 +170,7 @@ module PhComposerMixedUseFixture
 
   def start_metr_export!(dest_path, context: nil)
     FileUtils.mkdir_p(File.dirname(dest_path))
-    ctx = context || @ctx || connect
-    @ctx = ctx
+    ctx = context || connect
     res = PhComposer::Dispatch.new.export_task(
       ctx, :start,
       :exporter => "metr",
@@ -177,9 +180,9 @@ module PhComposerMixedUseFixture
     { "res" => res, "task_id" => @last_task_id }
   end
 
-  def export_status(context: nil)
-    ctx = context || @ctx || connect
-    API.export_status(:context => ctx, :task_id => @last_task_id)
+  def export_status(context: nil, task_id: nil)
+    ctx = context || connect
+    API.export_status(:context => ctx, :task_id => task_id || @last_task_id)
   end
 
   def connect
@@ -214,16 +217,6 @@ module PhComposerMixedUseFixture
     raise "query #{name} failed: #{res.inspect}" unless res["status"] == "completed"
 
     res.fetch("value")
-  end
-
-  def erase_template_figures!
-    model = Sketchup.active_model
-    instances = model.entities.grep(Sketchup::ComponentInstance)
-    return if instances.empty?
-
-    model.start_operation("Erase template scale figure", true)
-    model.entities.erase_entities(instances)
-    model.commit_operation
   end
 
   def draw_zones!(ctx, next_seq)

@@ -19,4 +19,44 @@ class MixedUseFixtureTest < PhComposerTestCase
     )
     assert_equal false, cert.dig("values", "certified")
   end
+
+  def test_refuses_populated_model_and_open_edit_path_without_erasing_geometry
+    model = Sketchup.active_model
+    group = model.entities.add_group
+    err = assert_raises(RuntimeError) { PhComposerMixedUseFixture.build! }
+    assert_match(/empty Model/, err.message)
+    assert_equal [group], model.entities.to_a
+
+    model.active_path = [group]
+    err = assert_raises(RuntimeError) { PhComposerMixedUseFixture.build! }
+    assert_match(/open edit path/, err.message)
+    assert_equal [group], model.entities.to_a
+  end
+
+  def test_raises_when_export_preflight_is_refused
+    refusal = PhComposer::Outcome.refused("session.busy", "busy", :revision => 0)
+    PhComposer::API.stub(:export_preflight, refusal) do
+      err = assert_raises(RuntimeError) { PhComposerMixedUseFixture.build! }
+      assert_match(/export_preflight failed/, err.message)
+    end
+  end
+
+  def test_helpers_connect_to_active_session_instead_of_caching_context
+    summary = PhComposerMixedUseFixture.build!
+    fresh_ctx = PhComposerMixedUseFixture.connect
+    calls = 0
+    fake_connect = lambda do
+      calls += 1
+      fresh_ctx
+    end
+    PhComposerMixedUseFixture.stub(:connect, fake_connect) do
+      PhComposerMixedUseFixture.set_retail_certified!(false)
+      PhComposerMixedUseFixture.export_status(:task_id => "missing")
+    end
+    assert_equal 2, calls
+    cert = PhComposerMixedUseFixture.query!(
+      fresh_ctx, "ph_composer.certification.segment.get", { "id" => summary.fetch("retail_segment_id") }
+    )
+    assert_equal false, cert.dig("values", "certified")
+  end
 end

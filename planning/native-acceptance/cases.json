@@ -6748,10 +6748,13 @@
       "native_control_required": true,
       "paths": [
         "src/ph_composer/features/certification/*",
+        "src/ph_composer/html/features/certification/*",
         "src/ph_composer/features/programs/*",
         "src/ph_composer/features/shading/*",
         "src/ph_composer/features/foundation_interface/*",
         "src/ph_composer/features/mechanical/*",
+        "src/ph_composer/features/zones/adjacency/*",
+        "src/ph_composer/features/zones/options/segment_settings.rb",
         "src/ph_composer/features/zones/export.rb",
         "src/ph_composer/features/zones/faces/export.rb",
         "src/ph_composer/features/windows/export.rb",

@@ -527,11 +527,13 @@ overhanging 2.0 m south over `Retail` non-residential, both Phius 2024 CORE, `36
 1. `sketchup-export-both-certified`: Build with 0 blocking findings and 0 warnings, save, reopen, and export HBJSON,
    METr JSON, and report (plus offline `PHX.to_WUFI_XML` inspection). Confirm both Variants, `(1, 1)` shared separation,
    mutual `<Other Segment> Shading`, `Retail` `nOcc == 2` (`7.2` design people), `468 kWh/yr` process load,
-   `Apartments` multifamily loads (`2` units, `5` occupants), and foundation isolation.
+   `Apartments` multifamily loads (`2` units, `5` occupants), foundation isolation, and report row
+   `Apartments / Retail | 2 | 36.00 | Zone 1 (code 1) | Excluded`.
 2. `sketchup-toggle-uncertified-undo-redo`: In SketchUp panel, uncheck **Included in Passive House certification** on
    `Retail`, Save (confirm **Not certified** tag), Undo (`super+z`, tag clears), Redo (`super+shift+z`, tag returns),
    then export `retail-uncertified` and confirm `(1, -3)` shared exposure, `Apartments` `tightEnv50` drop for
-   `+36.0 m²`, and report text `Space with the same inner conditions (code -3)`.
+   `+36.0 m²`, and report row
+   `Apartments / Retail (not certified) | 2 | 36.00 | Space with the same inner conditions (code -3) | Included`.
 3. `metr-load-both-certified`: Load `both-certified.metr.json` locally in METr (never cloud-synced), calculate both
    `Apartments` and `Retail` with 0 errors and 0 manual edits for the split, and record loads, shading factors,
    foundation isolation, demands, peak loads, site energy, and finite source energy.

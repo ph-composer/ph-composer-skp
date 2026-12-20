@@ -286,6 +286,7 @@ def test_mixed_use_both_certified_round_trip() -> None:
     report = _render_report(result)
     assert "Certified" in report
     assert "<h3>Shared faces between Building Segments</h3>" in report
+    assert "<td>Apartments / Retail</td><td>2</td><td>36.00</td><td>Zone 1 (code 1)</td><td>Excluded</td>" in report
     assert "<h3>Shading between Building Segments</h3>" in report
     assert "Apartments Shading" in report
     assert "Retail Shading" in report
@@ -333,5 +334,7 @@ def test_mixed_use_retail_uncertified_switches_shared_faces_and_envelope_area() 
     assert _phx_airtightness(result)["Apartments"][1] == pytest.approx(APT_N50, abs=0.01)
 
     report = _render_report(result)
-    assert "Retail (not certified)" in report
-    assert "Space with the same inner conditions (code -3)" in report
+    assert (
+        "<td>Apartments / Retail (not certified)</td><td>2</td><td>36.00</td>"
+        "<td>Space with the same inner conditions (code -3)</td><td>Included</td>" in report
+    )
