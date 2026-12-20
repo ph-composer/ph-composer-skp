@@ -177,10 +177,8 @@ module PhComposerMixedUseFixture
       :approval => PhComposer::NativeApproval::Granted.new(:path => dest_path, :replace => true)
     )
     task_id = res.dig("value", "task_id") || res["task_id"]
-    if task_id
-      @last_task_id = task_id
-      (@export_tasks ||= {})[task_id] = ctx
-    end
+    @last_task_id = task_id
+    (@export_tasks ||= {})[task_id] = ctx if task_id
     { "res" => res, "task_id" => task_id }
   end
 

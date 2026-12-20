@@ -73,6 +73,11 @@ class MixedUseFixtureTest < PhComposerTestCase
       assert_equal "completed", polled["status"], polled.inspect
       by_id = PhComposerMixedUseFixture.export_status(:task_id => started["task_id"])
       assert_equal "completed", by_id["status"], by_id.inspect
+
+      refused = PhComposerMixedUseFixture.start_metr_export!(File.join(dir, "bad.metr.json"))
+      assert_equal "refused", refused.dig("res", "status"), refused.inspect
+      assert_nil refused["task_id"]
+      assert_equal "refused", PhComposerMixedUseFixture.export_status["status"]
     end
   end
 end
