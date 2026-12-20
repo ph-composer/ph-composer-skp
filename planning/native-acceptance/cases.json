@@ -6739,6 +6739,32 @@
         "src/ph_composer/html/features/underlays/*",
         "src/ph_composer/html/features/zones/overview.js"
       ]
+    },
+    {
+      "id": "MU01",
+      "label": "Mixed-use two-Segment overhanging model: build, export both-certified and retail-uncertified, toggle certification with Undo/Redo, and calculate both cases in METr.",
+      "mode": "mixed",
+      "authority": "planning/features/unscheduled/github-issue-sweep-2026-12.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/features/certification/*",
+        "src/ph_composer/html/features/certification/*",
+        "src/ph_composer/html/features/zones/segment_settings.js",
+        "src/ph_composer/html/features/zones/segment_rows.js",
+        "src/ph_composer/features/programs/*",
+        "src/ph_composer/features/shading/*",
+        "src/ph_composer/features/foundation_interface/*",
+        "src/ph_composer/features/mechanical/*",
+        "src/ph_composer/features/zones/adjacency/*",
+        "src/ph_composer/features/zones/options/segment_settings.rb",
+        "src/ph_composer/features/zones/export.rb",
+        "src/ph_composer/features/zones/faces/export.rb",
+        "src/ph_composer/features/windows/export.rb",
+        "src/ph_composer/features/spaces/export.rb",
+        "src/ph_composer/features/climate/export.rb",
+        "src/ph_composer/python/ph_composer_translation/*",
+        "tools/hostkit/mixed_use_fixture.rb"
+      ]
     }
   ]
 }

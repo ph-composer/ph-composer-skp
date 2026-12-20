@@ -1,0 +1,4069 @@
+{
+  "run_id": "mixed-use-export",
+  "schema_version": 1,
+  "sections": {
+    "ph_composer.assemblies.export.constructions": {
+      "records": [
+        {
+          "id": "asm_FIXED0000001",
+          "layers": [
+            {
+              "id": "lyr_MixedUse0004",
+              "segments": [
+                {
+                  "id": "seg_MixedUse0004",
+                  "material_id": "mat_FIXED0000001",
+                  "steel_stud_spacing_mm": null,
+                  "width_mm": 1000.0
+                }
+              ],
+              "thickness_mm": 300.0
+            }
+          ],
+          "materials": [
+            {
+              "category": "",
+              "color": "#ffffff",
+              "conductivity_w_mk": 0.04,
+              "density_kg_m3": 100.0,
+              "id": "mat_FIXED0000001",
+              "name": "Synthetic Insulation",
+              "specific_heat_j_kgk": 1000.0
+            }
+          ],
+          "name": "Exposed Floor 300mm",
+          "orientation": "first_layer_outside"
+        },
+        {
+          "id": "asm_FIXED0000002",
+          "layers": [
+            {
+              "id": "lyr_MixedUse0001",
+              "segments": [
+                {
+                  "id": "seg_MixedUse0001",
+                  "material_id": "mat_FIXED0000001",
+                  "steel_stud_spacing_mm": null,
+                  "width_mm": 1000.0
+                }
+              ],
+              "thickness_mm": 300.0
+            }
+          ],
+          "materials": [
+            {
+              "category": "",
+              "color": "#ffffff",
+              "conductivity_w_mk": 0.04,
+              "density_kg_m3": 100.0,
+              "id": "mat_FIXED0000001",
+              "name": "Synthetic Insulation",
+              "specific_heat_j_kgk": 1000.0
+            }
+          ],
+          "name": "Exterior Wall 300mm",
+          "orientation": "first_layer_outside"
+        },
+        {
+          "id": "asm_FIXED0000003",
+          "layers": [
+            {
+              "id": "lyr_MixedUse0003",
+              "segments": [
+                {
+                  "id": "seg_MixedUse0003",
+                  "material_id": "mat_FIXED0000001",
+                  "steel_stud_spacing_mm": null,
+                  "width_mm": 1000.0
+                }
+              ],
+              "thickness_mm": 300.0
+            }
+          ],
+          "materials": [
+            {
+              "category": "",
+              "color": "#ffffff",
+              "conductivity_w_mk": 0.04,
+              "density_kg_m3": 100.0,
+              "id": "mat_FIXED0000001",
+              "name": "Synthetic Insulation",
+              "specific_heat_j_kgk": 1000.0
+            }
+          ],
+          "name": "Ground Slab 300mm",
+          "orientation": "first_layer_outside"
+        },
+        {
+          "id": "asm_FIXED0000004",
+          "layers": [
+            {
+              "id": "lyr_MixedUse0006",
+              "segments": [
+                {
+                  "id": "seg_MixedUse0006",
+                  "material_id": "mat_FIXED0000001",
+                  "steel_stud_spacing_mm": null,
+                  "width_mm": 1000.0
+                }
+              ],
+              "thickness_mm": 250.0
+            }
+          ],
+          "materials": [
+            {
+              "category": "",
+              "color": "#ffffff",
+              "conductivity_w_mk": 0.04,
+              "density_kg_m3": 100.0,
+              "id": "mat_FIXED0000001",
+              "name": "Synthetic Insulation",
+              "specific_heat_j_kgk": 1000.0
+            }
+          ],
+          "name": "Interior Party Wall 250mm",
+          "orientation": "first_layer_outside"
+        },
+        {
+          "id": "asm_FIXED0000005",
+          "layers": [
+            {
+              "id": "lyr_MixedUse0005",
+              "segments": [
+                {
+                  "id": "seg_MixedUse0005",
+                  "material_id": "mat_FIXED0000001",
+                  "steel_stud_spacing_mm": null,
+                  "width_mm": 1000.0
+                }
+              ],
+              "thickness_mm": 250.0
+            }
+          ],
+          "materials": [
+            {
+              "category": "",
+              "color": "#ffffff",
+              "conductivity_w_mk": 0.04,
+              "density_kg_m3": 100.0,
+              "id": "mat_FIXED0000001",
+              "name": "Synthetic Insulation",
+              "specific_heat_j_kgk": 1000.0
+            }
+          ],
+          "name": "Interior Separation 250mm",
+          "orientation": "first_layer_outside"
+        },
+        {
+          "id": "asm_FIXED0000006",
+          "layers": [
+            {
+              "id": "lyr_MixedUse0002",
+              "segments": [
+                {
+                  "id": "seg_MixedUse0002",
+                  "material_id": "mat_FIXED0000001",
+                  "steel_stud_spacing_mm": null,
+                  "width_mm": 1000.0
+                }
+              ],
+              "thickness_mm": 350.0
+            }
+          ],
+          "materials": [
+            {
+              "category": "",
+              "color": "#ffffff",
+              "conductivity_w_mk": 0.04,
+              "density_kg_m3": 100.0,
+              "id": "mat_FIXED0000001",
+              "name": "Synthetic Insulation",
+              "specific_heat_j_kgk": 1000.0
+            }
+          ],
+          "name": "Roof 350mm",
+          "orientation": "first_layer_outside"
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.assemblies.export.material_sources": {
+      "records": [],
+      "version": 1
+    },
+    "ph_composer.certification.export.segments": {
+      "records": [
+        {
+          "category": "residential",
+          "certified": true,
+          "energy_factor_source": null,
+          "energy_factors": [
+            {
+              "co2e_g_kwh": 680.0,
+              "co2e_g_kwh_entered": false,
+              "fuel": "electricity",
+              "source_energy": 2.014,
+              "source_energy_entered": false
+            },
+            {
+              "co2e_g_kwh": 250.0,
+              "co2e_g_kwh_entered": false,
+              "fuel": "natural_gas",
+              "source_energy": 1.1,
+              "source_energy_entered": false
+            },
+            {
+              "co2e_g_kwh": 270.0,
+              "co2e_g_kwh_entered": false,
+              "fuel": "lpg",
+              "source_energy": 1.1,
+              "source_energy_entered": false
+            }
+          ],
+          "export_identifier": "bseg_0000000000000001",
+          "id": "bsg_FIXED0000001",
+          "limits": [
+            {
+              "entered": true,
+              "limit": "heating_demand",
+              "note": "Synthetic mixed-use target",
+              "value": 18.0
+            },
+            {
+              "entered": true,
+              "limit": "cooling_demand",
+              "note": "Synthetic mixed-use target",
+              "value": 12.0
+            },
+            {
+              "entered": true,
+              "limit": "heating_load",
+              "note": "Synthetic mixed-use target",
+              "value": 15.0
+            },
+            {
+              "entered": true,
+              "limit": "cooling_load",
+              "note": "Synthetic mixed-use target",
+              "value": 9.0
+            },
+            {
+              "entered": true,
+              "limit": "source_energy_per_person",
+              "note": "Synthetic mixed-use target",
+              "value": 4200.0
+            }
+          ],
+          "limits_from": "entered",
+          "name": "Apartments",
+          "number_of_floors": 1,
+          "program": "phius_2024_core",
+          "status": "in_planning",
+          "type": "new_construction",
+          "use": "residential"
+        },
+        {
+          "category": "non_residential",
+          "certified": true,
+          "energy_factor_source": null,
+          "energy_factors": [
+            {
+              "co2e_g_kwh": 680.0,
+              "co2e_g_kwh_entered": false,
+              "fuel": "electricity",
+              "source_energy": 2.014,
+              "source_energy_entered": false
+            },
+            {
+              "co2e_g_kwh": 250.0,
+              "co2e_g_kwh_entered": false,
+              "fuel": "natural_gas",
+              "source_energy": 1.1,
+              "source_energy_entered": false
+            },
+            {
+              "co2e_g_kwh": 270.0,
+              "co2e_g_kwh_entered": false,
+              "fuel": "lpg",
+              "source_energy": 1.1,
+              "source_energy_entered": false
+            }
+          ],
+          "export_identifier": "bseg_0000000000000002",
+          "id": "bsg_FIXED0000002",
+          "limits": [
+            {
+              "entered": true,
+              "limit": "heating_demand",
+              "note": "Synthetic mixed-use target",
+              "value": 22.0
+            },
+            {
+              "entered": true,
+              "limit": "cooling_demand",
+              "note": "Synthetic mixed-use target",
+              "value": 14.0
+            },
+            {
+              "entered": true,
+              "limit": "heating_load",
+              "note": "Synthetic mixed-use target",
+              "value": 18.0
+            },
+            {
+              "entered": true,
+              "limit": "cooling_load",
+              "note": "Synthetic mixed-use target",
+              "value": 11.0
+            },
+            {
+              "entered": true,
+              "limit": "source_energy_per_floor_area",
+              "note": "Synthetic mixed-use target",
+              "value": 115.0
+            }
+          ],
+          "limits_from": "entered",
+          "name": "Retail",
+          "number_of_floors": 1,
+          "program": "phius_2024_core",
+          "status": "in_planning",
+          "type": "new_construction",
+          "use": "office_administrative"
+        }
+      ],
+      "version": 5
+    },
+    "ph_composer.climate.export.site": {
+      "records": [
+        {
+          "climate": {
+            "daily_temp_swing_k": 7.8,
+            "monthly": {
+              "air_c": [
+                0.5,
+                1.8,
+                5.6,
+                11.2,
+                16.9,
+                21.8,
+                24.7,
+                23.9,
+                19.9,
+                13.8,
+                8.5,
+                3.1
+              ],
+              "dewpoint_c": [
+                -5.2,
+                -4.3,
+                -1.0,
+                3.8,
+                10.0,
+                15.2,
+                18.0,
+                17.6,
+                13.8,
+                7.6,
+                2.5,
+                -2.5
+              ],
+              "rad_east_kwh_m2": [
+                32.0,
+                42.0,
+                65.0,
+                82.0,
+                98.0,
+                102.0,
+                100.0,
+                88.0,
+                70.0,
+                52.0,
+                34.0,
+                27.0
+              ],
+              "rad_global_kwh_m2": [
+                55.0,
+                72.0,
+                112.0,
+                145.0,
+                175.0,
+                186.0,
+                188.0,
+                165.0,
+                128.0,
+                92.0,
+                58.0,
+                45.0
+              ],
+              "rad_north_kwh_m2": [
+                20.0,
+                24.0,
+                35.0,
+                45.0,
+                58.0,
+                62.0,
+                60.0,
+                50.0,
+                38.0,
+                27.0,
+                20.0,
+                17.0
+              ],
+              "rad_south_kwh_m2": [
+                65.0,
+                74.0,
+                90.0,
+                85.0,
+                78.0,
+                72.0,
+                75.0,
+                82.0,
+                92.0,
+                88.0,
+                68.0,
+                58.0
+              ],
+              "rad_west_kwh_m2": [
+                32.0,
+                42.0,
+                65.0,
+                82.0,
+                98.0,
+                102.0,
+                100.0,
+                88.0,
+                70.0,
+                52.0,
+                34.0,
+                27.0
+              ],
+              "sky_c": [
+                -14.0,
+                -12.5,
+                -8.0,
+                -2.0,
+                4.0,
+                9.0,
+                12.0,
+                11.0,
+                7.0,
+                1.0,
+                -4.5,
+                -10.0
+              ]
+            },
+            "name": "Synthetic Mixed-Use Climate",
+            "peak_loads": {
+              "cool_1": {
+                "air_c": 33.0,
+                "dewpoint_c": 22.0,
+                "rad_east_w_m2": 220.0,
+                "rad_global_w_m2": 520.0,
+                "rad_north_w_m2": 80.0,
+                "rad_south_w_m2": 260.0,
+                "rad_west_w_m2": 220.0,
+                "sky_c": 18.0
+              },
+              "cool_2": {
+                "air_c": 33.0,
+                "dewpoint_c": 22.0,
+                "rad_east_w_m2": 220.0,
+                "rad_global_w_m2": 520.0,
+                "rad_north_w_m2": 80.0,
+                "rad_south_w_m2": 260.0,
+                "rad_west_w_m2": 220.0,
+                "sky_c": 18.0
+              },
+              "heat_1": {
+                "air_c": -12.0,
+                "dewpoint_c": -16.0,
+                "rad_east_w_m2": 50.0,
+                "rad_global_w_m2": 90.0,
+                "rad_north_w_m2": 30.0,
+                "rad_south_w_m2": 120.0,
+                "rad_west_w_m2": 50.0,
+                "sky_c": -25.0
+              },
+              "heat_2": {
+                "air_c": -9.0,
+                "dewpoint_c": -13.0,
+                "rad_east_w_m2": 60.0,
+                "rad_global_w_m2": 110.0,
+                "rad_north_w_m2": 35.0,
+                "rad_south_w_m2": 140.0,
+                "rad_west_w_m2": 60.0,
+                "sky_c": -22.0
+              }
+            },
+            "station_elevation_m": 10.0,
+            "wind_speed_m_s": 5.35
+          },
+          "climate_left_out": null,
+          "id": "Site",
+          "location": {
+            "climate_zone": 14,
+            "elevation_m": 10.0,
+            "hours_from_utc": -5,
+            "latitude_deg": 40.78,
+            "longitude_deg": -73.97
+          },
+          "provenance": {
+            "assumptions": {
+              "ph_composer": {
+                "cooling_load_2": "repeats cooling_load_1",
+                "edited_values": [],
+                "station_latitude_deg": 40.78,
+                "station_longitude_deg": -73.97
+              }
+            },
+            "conversion_method": null,
+            "conversion_method_version": null,
+            "is_certification_approved": null,
+            "monthly_data_available": true,
+            "peak_load_data_available": true,
+            "source_checksum": null,
+            "source_name": "Synthetic Mixed-Use Climate",
+            "source_type": "user_defined",
+            "source_version": null
+          },
+          "report": {
+            "climate": {
+              "dataset_name": null,
+              "name": "Synthetic Mixed-Use Climate",
+              "origin": "hand",
+              "state": null,
+              "station_name": null
+            },
+            "design_temperature_source": null,
+            "design_temperatures": {
+              "cooling_1_c": 35.0,
+              "heating_99_c": -10.0
+            },
+            "edited_cells": [],
+            "limit_check": {
+              "distance_km": 0.0,
+              "distance_ok": true,
+              "elevation_difference_m": 0.0,
+              "elevation_ok": true,
+              "reason": null,
+              "verdict": "pass"
+            },
+            "missing_values": 0
+          }
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.ducting.export.ducting": {
+      "records": [],
+      "version": 1
+    },
+    "ph_composer.foundation_interface.export.interfaces": {
+      "records": [
+        {
+          "building_segment": "Retail",
+          "id": "bseg_0000000000000002_foundation_1",
+          "name": "Slab on grade",
+          "sources": {
+            "exposed_perimeter_m": "model",
+            "floor_area_m2": "model",
+            "floor_u_w_m2k": "model"
+          },
+          "type": "slab_on_grade",
+          "values": {
+            "exposed_perimeter_m": 24.0,
+            "floor_area_m2": 36.0,
+            "floor_u_w_m2k": 0.1304
+          },
+          "zone_id": "zon_FIXED0000003"
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.mechanical.export.electric_heaters": {
+      "records": [],
+      "version": 1
+    },
+    "ph_composer.mechanical.export.fans": {
+      "records": [],
+      "version": 1
+    },
+    "ph_composer.mechanical.export.heat_pumps": {
+      "records": [
+        {
+          "ambient_temp_1_c": -8.333,
+          "ambient_temp_2_c": 8.333,
+          "cooling": {
+            "annual_cop": 4.45591604630715,
+            "capacity_kw": 6.0,
+            "flow_rate_m3_hr": 869.5898205791425,
+            "flow_rate_variable": true,
+            "min_coil_temp_c": 12.0,
+            "percent_coverage": 1.0,
+            "single_speed": false,
+            "used": true
+          },
+          "cop_1": 2.3,
+          "cop_2": 3.8,
+          "dehumidification": {
+            "annual_cop": 1.2,
+            "cop_entered": false,
+            "used": true,
+            "useful_heat_loss": false
+          },
+          "display_name": "Heat pumps: Apartments",
+          "id": "ph_composer_heat_pump_FIXED0000001_zon_FIXED0000001",
+          "percent_coverage": 1.0,
+          "segment": "Apartments",
+          "system_identifier": "ph_composer_heat_pump_FIXED0000001",
+          "zone_id": "zon_FIXED0000001"
+        },
+        {
+          "ambient_temp_1_c": -8.333,
+          "ambient_temp_2_c": 8.333,
+          "cooling": {
+            "annual_cop": 4.45591604630715,
+            "capacity_kw": 6.0,
+            "flow_rate_m3_hr": 869.5898205791425,
+            "flow_rate_variable": true,
+            "min_coil_temp_c": 12.0,
+            "percent_coverage": 1.0,
+            "single_speed": false,
+            "used": true
+          },
+          "cop_1": 2.3,
+          "cop_2": 3.8,
+          "dehumidification": {
+            "annual_cop": 1.2,
+            "cop_entered": false,
+            "used": true,
+            "useful_heat_loss": false
+          },
+          "display_name": "Heat pumps: Apartments",
+          "id": "ph_composer_heat_pump_FIXED0000001_zon_FIXED0000002",
+          "percent_coverage": 1.0,
+          "segment": "Apartments",
+          "system_identifier": "ph_composer_heat_pump_FIXED0000001",
+          "zone_id": "zon_FIXED0000002"
+        },
+        {
+          "ambient_temp_1_c": -8.333,
+          "ambient_temp_2_c": 8.333,
+          "cooling": {
+            "annual_cop": 4.45591604630715,
+            "capacity_kw": 6.0,
+            "flow_rate_m3_hr": 869.5898205791425,
+            "flow_rate_variable": true,
+            "min_coil_temp_c": 12.0,
+            "percent_coverage": 1.0,
+            "single_speed": false,
+            "used": true
+          },
+          "cop_1": 2.3,
+          "cop_2": 3.8,
+          "dehumidification": {
+            "annual_cop": 1.2,
+            "cop_entered": false,
+            "used": true,
+            "useful_heat_loss": false
+          },
+          "display_name": "Heat pumps: Retail",
+          "id": "ph_composer_heat_pump_FIXED0000002_zon_FIXED0000003",
+          "percent_coverage": 1.0,
+          "segment": "Retail",
+          "system_identifier": "ph_composer_heat_pump_FIXED0000002",
+          "zone_id": "zon_FIXED0000003"
+        }
+      ],
+      "version": 2
+    },
+    "ph_composer.mechanical.export.hot_water": {
+      "records": [
+        {
+          "display_name": "Apt DHW",
+          "fixture_effectiveness": null,
+          "fixture_effectiveness_value": null,
+          "heaters": [
+            {
+              "ambient_temp_1_c": null,
+              "ambient_temp_2_c": null,
+              "annual_energy_factor": null,
+              "co2e_factor": null,
+              "cop_1": null,
+              "cop_2": null,
+              "display_name": "Apt H-1",
+              "identifier": "hwh_FIXED0000001",
+              "in_conditioned_space": true,
+              "percent_coverage": 1.0,
+              "performance_ratio": null,
+              "rating": null,
+              "source_energy_factor": null,
+              "total_system_perf_ratio": null,
+              "variant": "electric"
+            }
+          ],
+          "id": "hws_FIXED0000001_zon_FIXED0000001",
+          "item_id": "hws_FIXED0000001",
+          "number_tap_points": null,
+          "piping_calc_method": null,
+          "system_identifier": "hws_FIXED0000001",
+          "tank_1": null,
+          "tank_2": null,
+          "tank_buffer": null,
+          "tank_solar": null,
+          "zone_id": "zon_FIXED0000001"
+        },
+        {
+          "display_name": "Apt DHW",
+          "fixture_effectiveness": null,
+          "fixture_effectiveness_value": null,
+          "heaters": [
+            {
+              "ambient_temp_1_c": null,
+              "ambient_temp_2_c": null,
+              "annual_energy_factor": null,
+              "co2e_factor": null,
+              "cop_1": null,
+              "cop_2": null,
+              "display_name": "Apt H-1",
+              "identifier": "hwh_FIXED0000001",
+              "in_conditioned_space": true,
+              "percent_coverage": 1.0,
+              "performance_ratio": null,
+              "rating": null,
+              "source_energy_factor": null,
+              "total_system_perf_ratio": null,
+              "variant": "electric"
+            }
+          ],
+          "id": "hws_FIXED0000001_zon_FIXED0000002",
+          "item_id": "hws_FIXED0000001",
+          "number_tap_points": null,
+          "piping_calc_method": null,
+          "system_identifier": "hws_FIXED0000001",
+          "tank_1": null,
+          "tank_2": null,
+          "tank_buffer": null,
+          "tank_solar": null,
+          "zone_id": "zon_FIXED0000002"
+        },
+        {
+          "display_name": "Retail DHW",
+          "fixture_effectiveness": null,
+          "fixture_effectiveness_value": null,
+          "heaters": [
+            {
+              "ambient_temp_1_c": null,
+              "ambient_temp_2_c": null,
+              "annual_energy_factor": null,
+              "co2e_factor": null,
+              "cop_1": null,
+              "cop_2": null,
+              "display_name": "Retail H-1",
+              "identifier": "hwh_FIXED0000002",
+              "in_conditioned_space": true,
+              "percent_coverage": 1.0,
+              "performance_ratio": null,
+              "rating": null,
+              "source_energy_factor": null,
+              "total_system_perf_ratio": null,
+              "variant": "electric"
+            }
+          ],
+          "id": "hws_FIXED0000002_zon_FIXED0000003",
+          "item_id": "hws_FIXED0000002",
+          "number_tap_points": null,
+          "piping_calc_method": null,
+          "system_identifier": "hws_FIXED0000002",
+          "tank_1": null,
+          "tank_2": null,
+          "tank_buffer": null,
+          "tank_solar": null,
+          "zone_id": "zon_FIXED0000003"
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.mechanical.export.photovoltaics": {
+      "records": [],
+      "version": 2
+    },
+    "ph_composer.mechanical.export.pumps": {
+      "records": [],
+      "version": 1
+    },
+    "ph_composer.mechanical.export.segments": {
+      "records": [
+        {
+          "daytime_window_ach": 0.0,
+          "export_identifier": "bseg_0000000000000001",
+          "id": "bsg_FIXED0000001",
+          "mech_room_temp_c": 20.0,
+          "mechanical_cooling": true,
+          "name": "Apartments",
+          "nighttime_window_ach": 0.0,
+          "summer_bypass_mode": "always",
+          "ventilation_system_ach": null
+        },
+        {
+          "daytime_window_ach": 0.0,
+          "export_identifier": "bseg_0000000000000002",
+          "id": "bsg_FIXED0000002",
+          "mech_room_temp_c": 20.0,
+          "mechanical_cooling": true,
+          "name": "Retail",
+          "nighttime_window_ach": 0.0,
+          "summer_bypass_mode": "always",
+          "ventilation_system_ach": null
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.mechanical.export.ventilation": {
+      "records": [
+        {
+          "display_name": "Apt ERV",
+          "electric_efficiency_wh_m3": 0.45,
+          "frost_protection_reqd": true,
+          "id": "vnt_FIXED0000001_zon_FIXED0000001",
+          "in_conditioned_space": true,
+          "item_id": "vnt_FIXED0000001",
+          "latent_heat_recovery": 0.65,
+          "preheated_intake_temperature_c": null,
+          "quantity": 1,
+          "sensible_heat_recovery": 0.75,
+          "subsoil_heat_exchange_efficiency": null,
+          "system_identifier": "vnt_FIXED0000001",
+          "temperature_below_defrost_used_c": -5.0,
+          "unit_identifier": "vnt_FIXED0000001_unit",
+          "zone_id": "zon_FIXED0000001"
+        },
+        {
+          "display_name": "Apt ERV",
+          "electric_efficiency_wh_m3": 0.45,
+          "frost_protection_reqd": true,
+          "id": "vnt_FIXED0000001_zon_FIXED0000002",
+          "in_conditioned_space": true,
+          "item_id": "vnt_FIXED0000001",
+          "latent_heat_recovery": 0.65,
+          "preheated_intake_temperature_c": null,
+          "quantity": 1,
+          "sensible_heat_recovery": 0.75,
+          "subsoil_heat_exchange_efficiency": null,
+          "system_identifier": "vnt_FIXED0000001",
+          "temperature_below_defrost_used_c": -5.0,
+          "unit_identifier": "vnt_FIXED0000001_unit",
+          "zone_id": "zon_FIXED0000002"
+        },
+        {
+          "display_name": "Retail ERV",
+          "electric_efficiency_wh_m3": 0.45,
+          "frost_protection_reqd": true,
+          "id": "vnt_FIXED0000002_zon_FIXED0000003",
+          "in_conditioned_space": true,
+          "item_id": "vnt_FIXED0000002",
+          "latent_heat_recovery": 0.65,
+          "preheated_intake_temperature_c": null,
+          "quantity": 1,
+          "sensible_heat_recovery": 0.75,
+          "subsoil_heat_exchange_efficiency": null,
+          "system_identifier": "vnt_FIXED0000002",
+          "temperature_below_defrost_used_c": -5.0,
+          "unit_identifier": "vnt_FIXED0000002_unit",
+          "zone_id": "zon_FIXED0000003"
+        }
+      ],
+      "version": 2
+    },
+    "ph_composer.model.export.model": {
+      "records": [],
+      "version": 1
+    },
+    "ph_composer.piping.export.piping": {
+      "records": [],
+      "version": 1
+    },
+    "ph_composer.programs.export.airtightness": {
+      "records": [
+        {
+          "basis": "n50",
+          "building_segment_id": "bsg_FIXED0000001",
+          "export_identifier": "bseg_0000000000000001",
+          "flow_per_exterior_area": 3.838254630851005e-05,
+          "id": "zon_FIXED0000001",
+          "value": 1.0,
+          "wind_exposure": "several_sides_moderate_screening"
+        },
+        {
+          "basis": "n50",
+          "building_segment_id": "bsg_FIXED0000001",
+          "export_identifier": "bseg_0000000000000001",
+          "flow_per_exterior_area": 3.838254630851005e-05,
+          "id": "zon_FIXED0000002",
+          "value": 1.0,
+          "wind_exposure": "several_sides_moderate_screening"
+        },
+        {
+          "basis": "q50",
+          "building_segment_id": "bsg_FIXED0000002",
+          "export_identifier": "bseg_0000000000000002",
+          "flow_per_exterior_area": 3.227433043692842e-05,
+          "id": "zon_FIXED0000003",
+          "value": 0.6,
+          "wind_exposure": "several_sides_high_screening"
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.programs.export.program_types": {
+      "records": [
+        {
+          "electric_equipment": {
+            "latent_fraction": 0.0,
+            "lost_fraction": 0.0,
+            "radiant_fraction": 0.0,
+            "schedule_id": "sch_FIXED0000003",
+            "watts_per_area": 5.0
+          },
+          "gas_equipment": {
+            "latent_fraction": 0.0,
+            "lost_fraction": 0.0,
+            "radiant_fraction": 0.0,
+            "schedule_id": "sch_PHCDEFAULT05",
+            "watts_per_area": 0.0
+          },
+          "id": "pgm_FIXED0000001",
+          "infiltration": {
+            "flow_per_exterior_area": 0.0003,
+            "schedule_id": "sch_PHCDEFAULT05"
+          },
+          "lighting": {
+            "device": null,
+            "radiant_fraction": 0.32,
+            "return_air_fraction": 0.0,
+            "schedule_id": "sch_FIXED0000003",
+            "visible_fraction": 0.25,
+            "watts_per_area": 8.0
+          },
+          "name": "Retail Program",
+          "people": {
+            "activity_schedule_id": "sch_PHCDEFAULT02",
+            "latent_fraction": null,
+            "occupancy_schedule_id": "sch_FIXED0000003",
+            "people_per_area": 0.2,
+            "radiant_fraction": 0.3
+          },
+          "program_id": "pgm_FIXED0000001",
+          "service_hot_water": {
+            "flow_per_area": 0.0,
+            "latent_fraction": 0.05,
+            "schedule_id": "sch_PHCDEFAULT05",
+            "sensible_fraction": 0.2,
+            "target_temperature_c": 43.3
+          },
+          "setpoint": {
+            "cooling_schedule_id": "pgm_FIXED0000001-cooling_setpoint",
+            "dehumidify_rh": 60.0,
+            "heating_schedule_id": "pgm_FIXED0000001-heating_setpoint",
+            "humidify_rh": null
+          },
+          "ventilation": {
+            "air_changes_per_hour": 0.0,
+            "flow_per_area": 0.0006,
+            "flow_per_person": 0.0,
+            "flow_per_zone": 0.0,
+            "schedule_id": "sch_PHCDEFAULT06"
+          }
+        },
+        {
+          "electric_equipment": {
+            "latent_fraction": 0.0,
+            "lost_fraction": 0.0,
+            "radiant_fraction": 0.0,
+            "schedule_id": "sch_PHCDEFAULT05",
+            "watts_per_area": 0.0
+          },
+          "gas_equipment": {
+            "latent_fraction": 0.0,
+            "lost_fraction": 0.0,
+            "radiant_fraction": 0.0,
+            "schedule_id": "sch_PHCDEFAULT05",
+            "watts_per_area": 0.0
+          },
+          "id": "pgm_PHCDEFAULT01-dwl_FIXED0000001",
+          "infiltration": {
+            "flow_per_exterior_area": 0.0003,
+            "schedule_id": "sch_PHCDEFAULT05"
+          },
+          "lighting": {
+            "device": null,
+            "radiant_fraction": 0.32,
+            "return_air_fraction": 0.0,
+            "schedule_id": "sch_PHCDEFAULT03",
+            "visible_fraction": 0.25,
+            "watts_per_area": 23.762559043211525
+          },
+          "name": "Residential default (Apt 1)",
+          "people": {
+            "activity_schedule_id": "sch_PHCDEFAULT02",
+            "latent_fraction": null,
+            "occupancy_schedule_id": "sch_PHCDEFAULT01",
+            "people_per_area": 0.11560693641618497,
+            "radiant_fraction": 0.3
+          },
+          "program_id": "pgm_PHCDEFAULT01",
+          "service_hot_water": {
+            "flow_per_area": 0.2802256223433333,
+            "latent_fraction": 0.05,
+            "schedule_id": "sch_PHCDEFAULT04",
+            "sensible_fraction": 0.2,
+            "target_temperature_c": 43.3
+          },
+          "setpoint": {
+            "cooling_schedule_id": "pgm_PHCDEFAULT01-cooling_setpoint",
+            "dehumidify_rh": 60.0,
+            "heating_schedule_id": "pgm_PHCDEFAULT01-heating_setpoint",
+            "humidify_rh": null
+          },
+          "ventilation": {
+            "air_changes_per_hour": 0.4,
+            "flow_per_area": 0.0,
+            "flow_per_person": 0.0,
+            "flow_per_zone": 0.0,
+            "schedule_id": "sch_PHCDEFAULT06"
+          }
+        },
+        {
+          "electric_equipment": {
+            "latent_fraction": 0.0,
+            "lost_fraction": 0.0,
+            "radiant_fraction": 0.0,
+            "schedule_id": "sch_PHCDEFAULT05",
+            "watts_per_area": 0.0
+          },
+          "gas_equipment": {
+            "latent_fraction": 0.0,
+            "lost_fraction": 0.0,
+            "radiant_fraction": 0.0,
+            "schedule_id": "sch_PHCDEFAULT05",
+            "watts_per_area": 0.0
+          },
+          "id": "pgm_PHCDEFAULT01-dwl_FIXED0000002",
+          "infiltration": {
+            "flow_per_exterior_area": 0.0003,
+            "schedule_id": "sch_PHCDEFAULT05"
+          },
+          "lighting": {
+            "device": null,
+            "radiant_fraction": 0.32,
+            "return_air_fraction": 0.0,
+            "schedule_id": "sch_PHCDEFAULT03",
+            "visible_fraction": 0.25,
+            "watts_per_area": 23.762559043211525
+          },
+          "name": "Residential default (Apt 2)",
+          "people": {
+            "activity_schedule_id": "sch_PHCDEFAULT02",
+            "latent_fraction": null,
+            "occupancy_schedule_id": "sch_PHCDEFAULT01",
+            "people_per_area": 0.17341040462427745,
+            "radiant_fraction": 0.3
+          },
+          "program_id": "pgm_PHCDEFAULT01",
+          "service_hot_water": {
+            "flow_per_area": 0.33299794287375,
+            "latent_fraction": 0.05,
+            "schedule_id": "sch_PHCDEFAULT04",
+            "sensible_fraction": 0.2,
+            "target_temperature_c": 43.3
+          },
+          "setpoint": {
+            "cooling_schedule_id": "pgm_PHCDEFAULT01-cooling_setpoint",
+            "dehumidify_rh": 60.0,
+            "heating_schedule_id": "pgm_PHCDEFAULT01-heating_setpoint",
+            "humidify_rh": null
+          },
+          "ventilation": {
+            "air_changes_per_hour": 0.4,
+            "flow_per_area": 0.0,
+            "flow_per_person": 0.0,
+            "flow_per_zone": 0.0,
+            "schedule_id": "sch_PHCDEFAULT06"
+          }
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.programs.export.rooms": {
+      "records": [
+        {
+          "devices": [
+            {
+              "attributes": {
+                "comment": "",
+                "display_name": "Kitchen fridge/freeze combo",
+                "energy_demand": 1.22,
+                "energy_demand_per_use": 0.0,
+                "in_conditioned_space": true,
+                "quantity": 1,
+                "reference_energy_norm": 1,
+                "reference_quantity": 4
+              },
+              "bedrooms": 1.0,
+              "class": "PhFridgeFreezer",
+              "floor_area_ft2": 212.6948698341841,
+              "identifier": "eqs_PHCDEFAULT01-dev_PHCDEFAULT01",
+              "occupants": 2.0,
+              "process_id": "zon_FIXED0000001-eqs_PHCDEFAULT01-dev_PHCDEFAULT01"
+            },
+            {
+              "attributes": {
+                "capacity": 12.0,
+                "capacity_type": 1,
+                "comment": "",
+                "display_name": "Kitchen dishwasher",
+                "energy_demand": 269.0,
+                "energy_demand_per_use": 0.0,
+                "in_conditioned_space": true,
+                "quantity": 1,
+                "reference_energy_norm": 2,
+                "reference_quantity": 1,
+                "water_connection": "2-COLD WATER CONNECTION"
+              },
+              "bedrooms": 1.0,
+              "class": "PhDishwasher",
+              "floor_area_ft2": 212.6948698341841,
+              "identifier": "eqs_PHCDEFAULT01-dev_PHCDEFAULT02",
+              "occupants": 2.0,
+              "process_id": "zon_FIXED0000001-eqs_PHCDEFAULT01-dev_PHCDEFAULT02"
+            },
+            {
+              "attributes": {
+                "capacity": 0.1274,
+                "comment": "",
+                "display_name": "Laundry - washer",
+                "energy_demand": 120.0,
+                "energy_demand_per_use": 0.0,
+                "in_conditioned_space": true,
+                "modified_energy_factor": 2.7,
+                "quantity": 1,
+                "reference_energy_norm": 2,
+                "reference_quantity": 1,
+                "utilization_factor": 1.0,
+                "water_connection": "2-COLD WATER CONNECTION"
+              },
+              "bedrooms": 1.0,
+              "class": "PhClothesWasher",
+              "floor_area_ft2": 212.6948698341841,
+              "identifier": "eqs_PHCDEFAULT01-dev_PHCDEFAULT03",
+              "occupants": 2.0,
+              "process_id": "zon_FIXED0000001-eqs_PHCDEFAULT01-dev_PHCDEFAULT03"
+            },
+            {
+              "attributes": {
+                "combined_energy_factor": 3.93,
+                "comment": "",
+                "display_name": "Laundry - dryer",
+                "dryer_type": "5-ELECTRIC EXHAUST AIR DRYER",
+                "energy_demand_per_use": 0.0,
+                "field_utilization_factor": 1.18,
+                "field_utilization_factor_type": 1,
+                "gas_consumption": 0.0,
+                "gas_efficiency_factor": 2.67,
+                "in_conditioned_space": true,
+                "quantity": 1,
+                "reference_energy_norm": 2,
+                "reference_quantity": 1
+              },
+              "bedrooms": 1.0,
+              "class": "PhClothesDryer",
+              "floor_area_ft2": 212.6948698341841,
+              "identifier": "eqs_PHCDEFAULT01-dev_PHCDEFAULT04",
+              "occupants": 2.0,
+              "process_id": "zon_FIXED0000001-eqs_PHCDEFAULT01-dev_PHCDEFAULT04"
+            },
+            {
+              "attributes": {
+                "comment": "",
+                "cooktop_type": "1-ELECTRICITY",
+                "display_name": "Kitchen cooking",
+                "energy_demand": 0.2,
+                "energy_demand_per_use": 0.0,
+                "in_conditioned_space": true,
+                "quantity": 1,
+                "reference_energy_norm": 1,
+                "reference_quantity": 1
+              },
+              "bedrooms": 1.0,
+              "class": "PhCooktop",
+              "floor_area_ft2": 212.6948698341841,
+              "identifier": "eqs_PHCDEFAULT01-dev_PHCDEFAULT05",
+              "occupants": 2.0,
+              "process_id": "zon_FIXED0000001-eqs_PHCDEFAULT01-dev_PHCDEFAULT05"
+            }
+          ],
+          "dwelling": {
+            "identifier": "dwl_FIXED0000001",
+            "num_dwellings": 1
+          },
+          "floor_area_m2": 24.0,
+          "id": "zon_FIXED0000001",
+          "multifamily": true,
+          "name": "Apt 1",
+          "number_bedrooms": 1.0,
+          "number_people": 2.0,
+          "plug_load_w": 61.69427685379977,
+          "program_type_id": "pgm_PHCDEFAULT01-dwl_FIXED0000001",
+          "volume_m3": 72.0
+        },
+        {
+          "devices": [
+            {
+              "attributes": {
+                "comment": "",
+                "display_name": "Kitchen fridge/freeze combo",
+                "energy_demand": 1.22,
+                "energy_demand_per_use": 0.0,
+                "in_conditioned_space": true,
+                "quantity": 1,
+                "reference_energy_norm": 1,
+                "reference_quantity": 4
+              },
+              "bedrooms": 2.0,
+              "class": "PhFridgeFreezer",
+              "floor_area_ft2": 212.6948698341841,
+              "identifier": "eqs_PHCDEFAULT01-dev_PHCDEFAULT01",
+              "occupants": 3.0,
+              "process_id": "zon_FIXED0000002-eqs_PHCDEFAULT01-dev_PHCDEFAULT01"
+            },
+            {
+              "attributes": {
+                "capacity": 12.0,
+                "capacity_type": 1,
+                "comment": "",
+                "display_name": "Kitchen dishwasher",
+                "energy_demand": 269.0,
+                "energy_demand_per_use": 0.0,
+                "in_conditioned_space": true,
+                "quantity": 1,
+                "reference_energy_norm": 2,
+                "reference_quantity": 1,
+                "water_connection": "2-COLD WATER CONNECTION"
+              },
+              "bedrooms": 2.0,
+              "class": "PhDishwasher",
+              "floor_area_ft2": 212.6948698341841,
+              "identifier": "eqs_PHCDEFAULT01-dev_PHCDEFAULT02",
+              "occupants": 3.0,
+              "process_id": "zon_FIXED0000002-eqs_PHCDEFAULT01-dev_PHCDEFAULT02"
+            },
+            {
+              "attributes": {
+                "capacity": 0.1274,
+                "comment": "",
+                "display_name": "Laundry - washer",
+                "energy_demand": 120.0,
+                "energy_demand_per_use": 0.0,
+                "in_conditioned_space": true,
+                "modified_energy_factor": 2.7,
+                "quantity": 1,
+                "reference_energy_norm": 2,
+                "reference_quantity": 1,
+                "utilization_factor": 1.0,
+                "water_connection": "2-COLD WATER CONNECTION"
+              },
+              "bedrooms": 2.0,
+              "class": "PhClothesWasher",
+              "floor_area_ft2": 212.6948698341841,
+              "identifier": "eqs_PHCDEFAULT01-dev_PHCDEFAULT03",
+              "occupants": 3.0,
+              "process_id": "zon_FIXED0000002-eqs_PHCDEFAULT01-dev_PHCDEFAULT03"
+            },
+            {
+              "attributes": {
+                "combined_energy_factor": 3.93,
+                "comment": "",
+                "display_name": "Laundry - dryer",
+                "dryer_type": "5-ELECTRIC EXHAUST AIR DRYER",
+                "energy_demand_per_use": 0.0,
+                "field_utilization_factor": 1.18,
+                "field_utilization_factor_type": 1,
+                "gas_consumption": 0.0,
+                "gas_efficiency_factor": 2.67,
+                "in_conditioned_space": true,
+                "quantity": 1,
+                "reference_energy_norm": 2,
+                "reference_quantity": 1
+              },
+              "bedrooms": 2.0,
+              "class": "PhClothesDryer",
+              "floor_area_ft2": 212.6948698341841,
+              "identifier": "eqs_PHCDEFAULT01-dev_PHCDEFAULT04",
+              "occupants": 3.0,
+              "process_id": "zon_FIXED0000002-eqs_PHCDEFAULT01-dev_PHCDEFAULT04"
+            },
+            {
+              "attributes": {
+                "comment": "",
+                "cooktop_type": "1-ELECTRICITY",
+                "display_name": "Kitchen cooking",
+                "energy_demand": 0.2,
+                "energy_demand_per_use": 0.0,
+                "in_conditioned_space": true,
+                "quantity": 1,
+                "reference_energy_norm": 1,
+                "reference_quantity": 1
+              },
+              "bedrooms": 2.0,
+              "class": "PhCooktop",
+              "floor_area_ft2": 212.6948698341841,
+              "identifier": "eqs_PHCDEFAULT01-dev_PHCDEFAULT05",
+              "occupants": 3.0,
+              "process_id": "zon_FIXED0000002-eqs_PHCDEFAULT01-dev_PHCDEFAULT05"
+            },
+            {
+              "attributes": {
+                "comment": "Interior",
+                "display_name": "Interior lighting",
+                "energy_demand": 416.0,
+                "in_conditioned_space": true,
+                "quantity": 1,
+                "reference_quantity": 5
+              },
+              "bedrooms": 0.0,
+              "class": "PhCustomAnnualLighting",
+              "floor_area_ft2": 0.0,
+              "identifier": "bseg_0000000000000001-multifamily-interior_lighting",
+              "load": "interior_lighting",
+              "occupants": 0.0,
+              "process_id": "zon_FIXED0000002-multifamily-interior_lighting",
+              "watts": 0.0
+            },
+            {
+              "attributes": {
+                "comment": "Exterior",
+                "display_name": "Exterior lighting",
+                "energy_demand": 44.0,
+                "in_conditioned_space": false,
+                "quantity": 1,
+                "reference_quantity": 5
+              },
+              "bedrooms": 0.0,
+              "class": "PhCustomAnnualLighting",
+              "floor_area_ft2": 0.0,
+              "identifier": "bseg_0000000000000001-multifamily-exterior_lighting",
+              "load": "exterior_lighting",
+              "occupants": 0.0,
+              "process_id": "zon_FIXED0000002-multifamily-exterior_lighting",
+              "watts": 0.0
+            },
+            {
+              "attributes": {
+                "comment": "Plug loads",
+                "display_name": "Plug loads",
+                "energy_demand": 1136.0,
+                "in_conditioned_space": true,
+                "quantity": 1,
+                "reference_quantity": 5
+              },
+              "bedrooms": 0.0,
+              "class": "PhCustomAnnualMEL",
+              "floor_area_ft2": 0.0,
+              "identifier": "bseg_0000000000000001-multifamily-plug_loads",
+              "load": "plug_loads",
+              "occupants": 0.0,
+              "process_id": "zon_FIXED0000002-multifamily-plug_loads",
+              "watts": 0.0
+            }
+          ],
+          "dwelling": {
+            "identifier": "dwl_FIXED0000002",
+            "num_dwellings": 1
+          },
+          "floor_area_m2": 24.0,
+          "id": "zon_FIXED0000002",
+          "multifamily": true,
+          "name": "Apt 2",
+          "number_bedrooms": 2.0,
+          "number_people": 3.0,
+          "plug_load_w": 67.99564671681348,
+          "program_type_id": "pgm_PHCDEFAULT01-dwl_FIXED0000002",
+          "volume_m3": 72.0
+        },
+        {
+          "devices": [],
+          "dwelling": null,
+          "floor_area_m2": 36.0,
+          "id": "zon_FIXED0000003",
+          "name": "Retail Shop",
+          "number_bedrooms": 0.0,
+          "number_people": 0.0,
+          "program_type_id": "pgm_FIXED0000001",
+          "volume_m3": 108.0
+        }
+      ],
+      "version": 4
+    },
+    "ph_composer.programs.export.schedules": {
+      "records": [
+        {
+          "days_per_week": 7,
+          "id": "pgm_FIXED0000001-cooling_setpoint",
+          "name": "Retail Program cooling set point",
+          "off_day": null,
+          "operating_dates": [
+            [
+              [
+                1,
+                1
+              ],
+              [
+                12,
+                31
+              ]
+            ]
+          ],
+          "operating_day": [
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0
+          ],
+          "operating_periods": [],
+          "operating_weekdays": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "type_limit": "Temperature",
+          "weeks_per_year": 52
+        },
+        {
+          "days_per_week": 7,
+          "id": "pgm_FIXED0000001-heating_setpoint",
+          "name": "Retail Program heating set point",
+          "off_day": null,
+          "operating_dates": [
+            [
+              [
+                1,
+                1
+              ],
+              [
+                12,
+                31
+              ]
+            ]
+          ],
+          "operating_day": [
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0
+          ],
+          "operating_periods": [],
+          "operating_weekdays": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "type_limit": "Temperature",
+          "weeks_per_year": 52
+        },
+        {
+          "days_per_week": 7,
+          "id": "pgm_PHCDEFAULT01-cooling_setpoint",
+          "name": "Residential default cooling set point",
+          "off_day": null,
+          "operating_dates": [
+            [
+              [
+                1,
+                1
+              ],
+              [
+                12,
+                31
+              ]
+            ]
+          ],
+          "operating_day": [
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0,
+            25.0
+          ],
+          "operating_periods": [],
+          "operating_weekdays": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "type_limit": "Temperature",
+          "weeks_per_year": 52
+        },
+        {
+          "days_per_week": 7,
+          "id": "pgm_PHCDEFAULT01-heating_setpoint",
+          "name": "Residential default heating set point",
+          "off_day": null,
+          "operating_dates": [
+            [
+              [
+                1,
+                1
+              ],
+              [
+                12,
+                31
+              ]
+            ]
+          ],
+          "operating_day": [
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0,
+            20.0
+          ],
+          "operating_periods": [],
+          "operating_weekdays": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "type_limit": "Temperature",
+          "weeks_per_year": 52
+        },
+        {
+          "days_per_week": 5,
+          "id": "sch_FIXED0000003",
+          "name": "Retail weekday",
+          "off_day": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "operating_dates": [
+            [
+              [
+                1,
+                1
+              ],
+              [
+                12,
+                31
+              ]
+            ]
+          ],
+          "operating_day": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "operating_periods": [],
+          "operating_weekdays": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday"
+          ],
+          "type_limit": "Fractional",
+          "weeks_per_year": 52
+        },
+        {
+          "days_per_week": 7,
+          "id": "sch_PHCDEFAULT01",
+          "name": "Residential occupancy",
+          "off_day": null,
+          "operating_dates": [
+            [
+              [
+                1,
+                1
+              ],
+              [
+                12,
+                31
+              ]
+            ]
+          ],
+          "operating_day": [
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333,
+            0.7208333333333333
+          ],
+          "operating_periods": [],
+          "operating_weekdays": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "type_limit": "Fractional",
+          "weeks_per_year": 52
+        },
+        {
+          "days_per_week": 7,
+          "id": "sch_PHCDEFAULT02",
+          "name": "Residential activity",
+          "off_day": null,
+          "operating_dates": [
+            [
+              [
+                1,
+                1
+              ],
+              [
+                12,
+                31
+              ]
+            ]
+          ],
+          "operating_day": [
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194,
+            112.53934481000194
+          ],
+          "operating_periods": [],
+          "operating_weekdays": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "type_limit": "Activity Level",
+          "weeks_per_year": 52
+        },
+        {
+          "days_per_week": 7,
+          "id": "sch_PHCDEFAULT03",
+          "name": "Residential lighting",
+          "off_day": null,
+          "operating_dates": [
+            [
+              [
+                1,
+                1
+              ],
+              [
+                12,
+                31
+              ]
+            ]
+          ],
+          "operating_day": [
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664,
+            0.041666666666666664
+          ],
+          "operating_periods": [],
+          "operating_weekdays": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "type_limit": "Fractional",
+          "weeks_per_year": 52
+        },
+        {
+          "days_per_week": 7,
+          "id": "sch_PHCDEFAULT04",
+          "name": "Residential hot water",
+          "off_day": null,
+          "operating_dates": [
+            [
+              [
+                1,
+                1
+              ],
+              [
+                12,
+                31
+              ]
+            ]
+          ],
+          "operating_day": [
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625,
+            0.041625
+          ],
+          "operating_periods": [],
+          "operating_weekdays": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "type_limit": "Fractional",
+          "weeks_per_year": 52
+        },
+        {
+          "days_per_week": 7,
+          "id": "sch_PHCDEFAULT05",
+          "name": "Always on",
+          "off_day": null,
+          "operating_dates": [
+            [
+              [
+                1,
+                1
+              ],
+              [
+                12,
+                31
+              ]
+            ]
+          ],
+          "operating_day": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "operating_periods": [],
+          "operating_weekdays": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "type_limit": "Fractional",
+          "weeks_per_year": 52
+        },
+        {
+          "days_per_week": 7,
+          "id": "sch_PHCDEFAULT06",
+          "name": "Constant ventilation",
+          "off_day": null,
+          "operating_dates": [
+            [
+              [
+                1,
+                1
+              ],
+              [
+                12,
+                31
+              ]
+            ]
+          ],
+          "operating_day": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "operating_periods": [
+            {
+              "end_hour": 0,
+              "fraction": 1.0,
+              "name": "high",
+              "start_hour": 0
+            },
+            {
+              "end_hour": 24,
+              "fraction": 1.0,
+              "name": "standard",
+              "start_hour": 0
+            },
+            {
+              "end_hour": 24,
+              "fraction": 0.5,
+              "name": "basic",
+              "start_hour": 24
+            },
+            {
+              "end_hour": 24,
+              "fraction": 0.3,
+              "name": "minimum",
+              "start_hour": 24
+            }
+          ],
+          "operating_weekdays": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "type_limit": "Fractional",
+          "weeks_per_year": 52
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.programs.export.set_points": {
+      "records": [
+        {
+          "agree": true,
+          "dwellings": [
+            {
+              "bedrooms": 1,
+              "name": "Apt 1",
+              "occupants": 2,
+              "units": 1
+            },
+            {
+              "bedrooms": 2,
+              "name": "Apt 2",
+              "occupants": 3,
+              "units": 1
+            }
+          ],
+          "export_identifier": "bseg_0000000000000001",
+          "id": "bsg_FIXED0000001",
+          "multifamily": {
+            "loads": [
+              {
+                "kwh": 416,
+                "load": "interior_lighting",
+                "source": "calculated"
+              },
+              {
+                "kwh": 44,
+                "load": "exterior_lighting",
+                "source": "calculated"
+              },
+              {
+                "kwh": 0,
+                "load": "garage_lighting",
+                "source": "calculated"
+              },
+              {
+                "kwh": 1136,
+                "load": "plug_loads",
+                "source": "calculated"
+              },
+              {
+                "kwh": 0,
+                "load": "plug_loads_outside",
+                "source": "calculated"
+              }
+            ],
+            "typed_source": null,
+            "workbook_version": null
+          },
+          "name": "Apartments",
+          "summer_c": 25.0,
+          "winter_c": 20.0
+        },
+        {
+          "agree": true,
+          "dwellings": [],
+          "export_identifier": "bseg_0000000000000002",
+          "id": "bsg_FIXED0000002",
+          "name": "Retail",
+          "summer_c": 25.0,
+          "winter_c": 20.0
+        }
+      ],
+      "version": 4
+    },
+    "ph_composer.project.export.details": {
+      "records": [],
+      "version": 1
+    },
+    "ph_composer.shading.export.shades": {
+      "records": [],
+      "version": 1
+    },
+    "ph_composer.spaces.export.spaces": {
+      "records": [
+        {
+          "airflow_mode": "by_program",
+          "id": "spc_FIXED0000001",
+          "name": "101 Retail",
+          "number": "1",
+          "offset_from_zone": false,
+          "volumes": [
+            {
+              "avg_ceiling_height_m": 2.7,
+              "display_name": "",
+              "floor_id": "flr_FIXED0000001",
+              "floor_segments": [
+                {
+                  "display_name": "",
+                  "id": "fsg_FIXED0000001",
+                  "loops_m": [
+                    [
+                      [
+                        0.3,
+                        0.3,
+                        0.0
+                      ],
+                      [
+                        5.7,
+                        0.3,
+                        0.0
+                      ],
+                      [
+                        5.7,
+                        5.7,
+                        0.0
+                      ],
+                      [
+                        0.3,
+                        5.7,
+                        0.0
+                      ]
+                    ]
+                  ],
+                  "net_area_factor": 1.0,
+                  "weighting_factor": 1.0
+                }
+              ],
+              "geometry": [
+                [
+                  [
+                    0.3,
+                    0.3,
+                    0.0
+                  ],
+                  [
+                    5.7,
+                    0.3,
+                    0.0
+                  ],
+                  [
+                    5.7,
+                    5.7,
+                    0.0
+                  ],
+                  [
+                    0.3,
+                    5.7,
+                    0.0
+                  ]
+                ],
+                [
+                  [
+                    0.3,
+                    0.3,
+                    2.7
+                  ],
+                  [
+                    5.7,
+                    0.3,
+                    2.7
+                  ],
+                  [
+                    5.7,
+                    5.7,
+                    2.7
+                  ],
+                  [
+                    0.3,
+                    5.7,
+                    2.7
+                  ]
+                ],
+                [
+                  [
+                    0.3,
+                    0.3,
+                    0.0
+                  ],
+                  [
+                    5.7,
+                    0.3,
+                    0.0
+                  ],
+                  [
+                    5.7,
+                    0.3,
+                    2.7
+                  ],
+                  [
+                    0.3,
+                    0.3,
+                    2.7
+                  ]
+                ],
+                [
+                  [
+                    5.7,
+                    0.3,
+                    0.0
+                  ],
+                  [
+                    5.7,
+                    5.7,
+                    0.0
+                  ],
+                  [
+                    5.7,
+                    5.7,
+                    2.7
+                  ],
+                  [
+                    5.7,
+                    0.3,
+                    2.7
+                  ]
+                ],
+                [
+                  [
+                    5.7,
+                    5.7,
+                    0.0
+                  ],
+                  [
+                    0.3,
+                    5.7,
+                    0.0
+                  ],
+                  [
+                    0.3,
+                    5.7,
+                    2.7
+                  ],
+                  [
+                    5.7,
+                    5.7,
+                    2.7
+                  ]
+                ],
+                [
+                  [
+                    0.3,
+                    5.7,
+                    0.0
+                  ],
+                  [
+                    0.3,
+                    0.3,
+                    0.0
+                  ],
+                  [
+                    0.3,
+                    0.3,
+                    2.7
+                  ],
+                  [
+                    0.3,
+                    5.7,
+                    2.7
+                  ]
+                ]
+              ],
+              "id": "vol_FIXED0000001"
+            }
+          ],
+          "zone_id": "zon_FIXED0000003"
+        },
+        {
+          "airflow_mode": "by_program",
+          "id": "spc_FIXED0000002",
+          "name": "201 Apt 1",
+          "number": "1",
+          "offset_from_zone": false,
+          "volumes": [
+            {
+              "avg_ceiling_height_m": 2.6,
+              "display_name": "",
+              "floor_id": "flr_FIXED0000002",
+              "floor_segments": [
+                {
+                  "display_name": "",
+                  "id": "fsg_FIXED0000002",
+                  "loops_m": [
+                    [
+                      [
+                        0.2,
+                        -1.8,
+                        3.0
+                      ],
+                      [
+                        2.8,
+                        -1.8,
+                        3.0
+                      ],
+                      [
+                        2.8,
+                        5.8,
+                        3.0
+                      ],
+                      [
+                        0.2,
+                        5.8,
+                        3.0
+                      ]
+                    ]
+                  ],
+                  "net_area_factor": 1.0,
+                  "weighting_factor": 1.0
+                }
+              ],
+              "geometry": [
+                [
+                  [
+                    0.2,
+                    -1.8,
+                    3.0
+                  ],
+                  [
+                    2.8,
+                    -1.8,
+                    3.0
+                  ],
+                  [
+                    2.8,
+                    5.8,
+                    3.0
+                  ],
+                  [
+                    0.2,
+                    5.8,
+                    3.0
+                  ]
+                ],
+                [
+                  [
+                    0.2,
+                    -1.8,
+                    5.6
+                  ],
+                  [
+                    2.8,
+                    -1.8,
+                    5.6
+                  ],
+                  [
+                    2.8,
+                    5.8,
+                    5.6
+                  ],
+                  [
+                    0.2,
+                    5.8,
+                    5.6
+                  ]
+                ],
+                [
+                  [
+                    0.2,
+                    -1.8,
+                    3.0
+                  ],
+                  [
+                    2.8,
+                    -1.8,
+                    3.0
+                  ],
+                  [
+                    2.8,
+                    -1.8,
+                    5.6
+                  ],
+                  [
+                    0.2,
+                    -1.8,
+                    5.6
+                  ]
+                ],
+                [
+                  [
+                    2.8,
+                    -1.8,
+                    3.0
+                  ],
+                  [
+                    2.8,
+                    5.8,
+                    3.0
+                  ],
+                  [
+                    2.8,
+                    5.8,
+                    5.6
+                  ],
+                  [
+                    2.8,
+                    -1.8,
+                    5.6
+                  ]
+                ],
+                [
+                  [
+                    2.8,
+                    5.8,
+                    3.0
+                  ],
+                  [
+                    0.2,
+                    5.8,
+                    3.0
+                  ],
+                  [
+                    0.2,
+                    5.8,
+                    5.6
+                  ],
+                  [
+                    2.8,
+                    5.8,
+                    5.6
+                  ]
+                ],
+                [
+                  [
+                    0.2,
+                    5.8,
+                    3.0
+                  ],
+                  [
+                    0.2,
+                    -1.8,
+                    3.0
+                  ],
+                  [
+                    0.2,
+                    -1.8,
+                    5.6
+                  ],
+                  [
+                    0.2,
+                    5.8,
+                    5.6
+                  ]
+                ]
+              ],
+              "id": "vol_FIXED0000002"
+            }
+          ],
+          "zone_id": "zon_FIXED0000001"
+        },
+        {
+          "airflow_mode": "by_program",
+          "id": "spc_FIXED0000003",
+          "name": "202 Apt 2",
+          "number": "1",
+          "offset_from_zone": false,
+          "volumes": [
+            {
+              "avg_ceiling_height_m": 2.6,
+              "display_name": "",
+              "floor_id": "flr_FIXED0000003",
+              "floor_segments": [
+                {
+                  "display_name": "",
+                  "id": "fsg_FIXED0000003",
+                  "loops_m": [
+                    [
+                      [
+                        3.2,
+                        -1.8,
+                        3.0
+                      ],
+                      [
+                        5.8,
+                        -1.8,
+                        3.0
+                      ],
+                      [
+                        5.8,
+                        5.8,
+                        3.0
+                      ],
+                      [
+                        3.2,
+                        5.8,
+                        3.0
+                      ]
+                    ]
+                  ],
+                  "net_area_factor": 1.0,
+                  "weighting_factor": 1.0
+                }
+              ],
+              "geometry": [
+                [
+                  [
+                    3.2,
+                    -1.8,
+                    3.0
+                  ],
+                  [
+                    5.8,
+                    -1.8,
+                    3.0
+                  ],
+                  [
+                    5.8,
+                    5.8,
+                    3.0
+                  ],
+                  [
+                    3.2,
+                    5.8,
+                    3.0
+                  ]
+                ],
+                [
+                  [
+                    3.2,
+                    -1.8,
+                    5.6
+                  ],
+                  [
+                    5.8,
+                    -1.8,
+                    5.6
+                  ],
+                  [
+                    5.8,
+                    5.8,
+                    5.6
+                  ],
+                  [
+                    3.2,
+                    5.8,
+                    5.6
+                  ]
+                ],
+                [
+                  [
+                    3.2,
+                    -1.8,
+                    3.0
+                  ],
+                  [
+                    5.8,
+                    -1.8,
+                    3.0
+                  ],
+                  [
+                    5.8,
+                    -1.8,
+                    5.6
+                  ],
+                  [
+                    3.2,
+                    -1.8,
+                    5.6
+                  ]
+                ],
+                [
+                  [
+                    5.8,
+                    -1.8,
+                    3.0
+                  ],
+                  [
+                    5.8,
+                    5.8,
+                    3.0
+                  ],
+                  [
+                    5.8,
+                    5.8,
+                    5.6
+                  ],
+                  [
+                    5.8,
+                    -1.8,
+                    5.6
+                  ]
+                ],
+                [
+                  [
+                    5.8,
+                    5.8,
+                    3.0
+                  ],
+                  [
+                    3.2,
+                    5.8,
+                    3.0
+                  ],
+                  [
+                    3.2,
+                    5.8,
+                    5.6
+                  ],
+                  [
+                    5.8,
+                    5.8,
+                    5.6
+                  ]
+                ],
+                [
+                  [
+                    3.2,
+                    5.8,
+                    3.0
+                  ],
+                  [
+                    3.2,
+                    -1.8,
+                    3.0
+                  ],
+                  [
+                    3.2,
+                    -1.8,
+                    5.6
+                  ],
+                  [
+                    3.2,
+                    5.8,
+                    5.6
+                  ]
+                ]
+              ],
+              "id": "vol_FIXED0000003"
+            }
+          ],
+          "zone_id": "zon_FIXED0000002"
+        }
+      ],
+      "version": 2
+    },
+    "ph_composer.thermal_bridges.export.thermal_bridges": {
+      "records": [],
+      "version": 1
+    },
+    "ph_composer.windows.export.apertures": {
+      "records": [
+        {
+          "construction_id": "wwc_0000000000000000000000000000000000000000000000000000000000000001",
+          "element_id": "wel_FIXED0000001",
+          "host_face_id": "fac_FIXED0000005",
+          "id": "wap_0000000000000000000000000000000000000000000000000000000000000001",
+          "install_depth_m": 0.1,
+          "is_operable": false,
+          "name": "Apt South 1.5x1.5 / Element",
+          "polygon_m": [
+            [
+              0.75,
+              -2.0,
+              3.9000000000000004
+            ],
+            [
+              2.25,
+              -2.0,
+              3.9000000000000004
+            ],
+            [
+              2.25,
+              -2.0,
+              5.4
+            ],
+            [
+              0.75,
+              -2.0,
+              5.4
+            ]
+          ],
+          "type_id": "wnt_FIXED0000001",
+          "unit_id": "wun_FIXED0000001",
+          "variant_type": "Apt South 1.5x1.5",
+          "zone_id": "zon_FIXED0000001"
+        },
+        {
+          "construction_id": "wwc_0000000000000000000000000000000000000000000000000000000000000002",
+          "element_id": "wel_FIXED0000002",
+          "host_face_id": "fac_FIXED0000019",
+          "id": "wap_0000000000000000000000000000000000000000000000000000000000000002",
+          "install_depth_m": 0.1,
+          "is_operable": false,
+          "name": "Retail South 2x1.5 / Element",
+          "polygon_m": [
+            [
+              2.0,
+              0.0,
+              0.7999999999999998
+            ],
+            [
+              4.0,
+              0.0,
+              0.7999999999999998
+            ],
+            [
+              4.0,
+              0.0,
+              2.3
+            ],
+            [
+              2.0,
+              0.0,
+              2.3
+            ]
+          ],
+          "type_id": "wnt_FIXED0000002",
+          "unit_id": "wun_FIXED0000002",
+          "variant_type": "Retail South 2x1.5",
+          "zone_id": "zon_FIXED0000003"
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.windows.export.window_constructions": {
+      "records": [
+        {
+          "glazing": {
+            "g_value": 0.5,
+            "id": "glz_FIXED0000001",
+            "name": "Synthetic glass",
+            "ug_w_m2k": 0.6
+          },
+          "id": "wwc_0000000000000000000000000000000000000000000000000000000000000001",
+          "name": "Synthetic glass",
+          "sides": {
+            "bottom": {
+              "frame": {
+                "id": "frm_FIXED0000001",
+                "name": "Synthetic frame",
+                "psi_g_w_mk": 0.03,
+                "uf_w_m2k": 1.0,
+                "width_m": 0.08
+              },
+              "install_id": "psi_FIXED0000001",
+              "install_name": "Synthetic junction",
+              "psi_install_w_mk": 0.04
+            },
+            "left": {
+              "frame": {
+                "id": "frm_FIXED0000001",
+                "name": "Synthetic frame",
+                "psi_g_w_mk": 0.03,
+                "uf_w_m2k": 1.0,
+                "width_m": 0.08
+              },
+              "install_id": "psi_FIXED0000001",
+              "install_name": "Synthetic junction",
+              "psi_install_w_mk": 0.04
+            },
+            "right": {
+              "frame": {
+                "id": "frm_FIXED0000001",
+                "name": "Synthetic frame",
+                "psi_g_w_mk": 0.03,
+                "uf_w_m2k": 1.0,
+                "width_m": 0.08
+              },
+              "install_id": "psi_FIXED0000001",
+              "install_name": "Synthetic junction",
+              "psi_install_w_mk": 0.04
+            },
+            "top": {
+              "frame": {
+                "id": "frm_FIXED0000001",
+                "name": "Synthetic frame",
+                "psi_g_w_mk": 0.03,
+                "uf_w_m2k": 1.0,
+                "width_m": 0.08
+              },
+              "install_id": "psi_FIXED0000001",
+              "install_name": "Synthetic junction",
+              "psi_install_w_mk": 0.04
+            }
+          },
+          "uw_w_m2k": 0.7522488888888889
+        },
+        {
+          "glazing": {
+            "g_value": 0.5,
+            "id": "glz_FIXED0000001",
+            "name": "Synthetic glass",
+            "ug_w_m2k": 0.6
+          },
+          "id": "wwc_0000000000000000000000000000000000000000000000000000000000000002",
+          "name": "Synthetic glass",
+          "sides": {
+            "bottom": {
+              "frame": {
+                "id": "frm_FIXED0000001",
+                "name": "Synthetic frame",
+                "psi_g_w_mk": 0.03,
+                "uf_w_m2k": 1.0,
+                "width_m": 0.08
+              },
+              "install_id": "psi_FIXED0000001",
+              "install_name": "Synthetic junction",
+              "psi_install_w_mk": 0.04
+            },
+            "left": {
+              "frame": {
+                "id": "frm_FIXED0000001",
+                "name": "Synthetic frame",
+                "psi_g_w_mk": 0.03,
+                "uf_w_m2k": 1.0,
+                "width_m": 0.08
+              },
+              "install_id": "psi_FIXED0000001",
+              "install_name": "Synthetic junction",
+              "psi_install_w_mk": 0.04
+            },
+            "right": {
+              "frame": {
+                "id": "frm_FIXED0000001",
+                "name": "Synthetic frame",
+                "psi_g_w_mk": 0.03,
+                "uf_w_m2k": 1.0,
+                "width_m": 0.08
+              },
+              "install_id": "psi_FIXED0000001",
+              "install_name": "Synthetic junction",
+              "psi_install_w_mk": 0.04
+            },
+            "top": {
+              "frame": {
+                "id": "frm_FIXED0000001",
+                "name": "Synthetic frame",
+                "psi_g_w_mk": 0.03,
+                "uf_w_m2k": 1.0,
+                "width_m": 0.08
+              },
+              "install_id": "psi_FIXED0000001",
+              "install_name": "Synthetic junction",
+              "psi_install_w_mk": 0.04
+            }
+          },
+          "uw_w_m2k": 0.7348533333333331
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.zones.export.zones": {
+      "records": [
+        {
+          "building_segment": "Apartments",
+          "building_segment_export_identifier": "bseg_0000000000000001",
+          "building_segment_id": "bsg_FIXED0000001",
+          "face_ids": [
+            "fac_FIXED0000001",
+            "fac_FIXED0000002",
+            "fac_FIXED0000003",
+            "fac_FIXED0000004",
+            "fac_FIXED0000005",
+            "fac_FIXED0000006",
+            "fac_FIXED0000007"
+          ],
+          "id": "zon_FIXED0000001",
+          "level": null,
+          "name": "Apt 1"
+        },
+        {
+          "building_segment": "Apartments",
+          "building_segment_export_identifier": "bseg_0000000000000001",
+          "building_segment_id": "bsg_FIXED0000001",
+          "face_ids": [
+            "fac_FIXED0000008",
+            "fac_FIXED0000009",
+            "fac_FIXED0000010",
+            "fac_FIXED0000011",
+            "fac_FIXED0000012",
+            "fac_FIXED0000013",
+            "fac_FIXED0000014"
+          ],
+          "id": "zon_FIXED0000002",
+          "level": null,
+          "name": "Apt 2"
+        },
+        {
+          "building_segment": "Retail",
+          "building_segment_export_identifier": "bseg_0000000000000002",
+          "building_segment_id": "bsg_FIXED0000002",
+          "face_ids": [
+            "fac_FIXED0000015",
+            "fac_FIXED0000016",
+            "fac_FIXED0000017",
+            "fac_FIXED0000018",
+            "fac_FIXED0000019",
+            "fac_FIXED0000020",
+            "fac_FIXED0000021"
+          ],
+          "id": "zon_FIXED0000003",
+          "level": null,
+          "name": "Retail Shop"
+        }
+      ],
+      "version": 2
+    },
+    "ph_composer.zones.faces.export.faces": {
+      "records": [
+        {
+          "assembly_id": "asm_FIXED0000001",
+          "boundary_condition": "Outdoors",
+          "face_type": "Floor",
+          "geometry": {
+            "area_m2": 6.0,
+            "digest": "sha256:1f8179d807843f686808d26b3812ce4e68669b4d2cfc105326a4eff2b0167d5b",
+            "loops_m": [
+              [
+                [
+                  3.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  -2.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  -2.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  3.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              -1.0
+            ],
+            "plane_offset_m": -3.0
+          },
+          "id": "fac_FIXED0000001",
+          "zone_id": "zon_FIXED0000001"
+        },
+        {
+          "adjacency": {
+            "counterpart": {
+              "entity_id": "fac_FIXED0000016",
+              "entity_path": [
+                100
+              ],
+              "zone_id": "zon_FIXED0000003",
+              "zone_path": [
+                101,
+                102
+              ]
+            },
+            "counterpart_geometry": {
+              "area_m2": 18.0,
+              "digest": "sha256:b874def15e45a3a36b0c15920e52131653eb10aca6d45d609b781f81deecc158"
+            },
+            "pair_id": "adj_FIXED0000001",
+            "schema_version": 1,
+            "self": {
+              "entity_id": "fac_FIXED0000002",
+              "entity_path": [
+                103
+              ],
+              "zone_id": "zon_FIXED0000001",
+              "zone_path": [
+                101,
+                104
+              ]
+            },
+            "self_geometry": {
+              "area_m2": 18.0,
+              "digest": "sha256:c34791a40dc8f2d74e3dd9ce6349ccb8a1cf1c8aec4e657d536b64cd67c98435"
+            }
+          },
+          "assembly_id": "asm_FIXED0000005",
+          "boundary_condition": "Surface",
+          "face_type": "Floor",
+          "geometry": {
+            "area_m2": 18.0,
+            "digest": "sha256:c34791a40dc8f2d74e3dd9ce6349ccb8a1cf1c8aec4e657d536b64cd67c98435",
+            "loops_m": [
+              [
+                [
+                  0.0,
+                  6.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  6.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  3.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              -1.0
+            ],
+            "plane_offset_m": -3.0
+          },
+          "id": "fac_FIXED0000002",
+          "zone_id": "zon_FIXED0000001"
+        },
+        {
+          "assembly_id": "asm_FIXED0000006",
+          "boundary_condition": "Outdoors",
+          "face_type": "RoofCeiling",
+          "geometry": {
+            "area_m2": 24.0,
+            "digest": "sha256:4f37ecef2018258d8651e80bc28ca9f3bd621729f95ab9dcc06dd3f7a4d1e52f",
+            "loops_m": [
+              [
+                [
+                  0.0,
+                  -2.0,
+                  6.0
+                ],
+                [
+                  3.0,
+                  -2.0,
+                  6.0
+                ],
+                [
+                  3.0,
+                  6.0,
+                  6.0
+                ],
+                [
+                  0.0,
+                  6.0,
+                  6.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "plane_offset_m": 6.0
+          },
+          "id": "fac_FIXED0000003",
+          "zone_id": "zon_FIXED0000001"
+        },
+        {
+          "assembly_id": "asm_FIXED0000002",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 24.0,
+            "digest": "sha256:f271a7ba2bd74292e3200726d4c064f0af76e84dd259e4e86a511001d4c3c396",
+            "loops_m": [
+              [
+                [
+                  0.0,
+                  6.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  -2.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  -2.0,
+                  6.0
+                ],
+                [
+                  0.0,
+                  6.0,
+                  6.0
+                ]
+              ]
+            ],
+            "normal": [
+              -1.0,
+              0.0,
+              0.0
+            ],
+            "plane_offset_m": 0.0
+          },
+          "id": "fac_FIXED0000004",
+          "zone_id": "zon_FIXED0000001"
+        },
+        {
+          "assembly_id": "asm_FIXED0000002",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 9.0,
+            "digest": "sha256:74a1c0a68864be86967cd8d0343c1c9e4064ae632cd768069bc1c79206c2385d",
+            "loops_m": [
+              [
+                [
+                  0.0,
+                  -2.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  -2.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  -2.0,
+                  6.0
+                ],
+                [
+                  0.0,
+                  -2.0,
+                  6.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "plane_offset_m": 2.0
+          },
+          "id": "fac_FIXED0000005",
+          "zone_id": "zon_FIXED0000001"
+        },
+        {
+          "assembly_id": "asm_FIXED0000002",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 9.0,
+            "digest": "sha256:5513f6213395784f6b9f4e305f63e7b3f0d51760dd106b51862cf99db4aaa4d4",
+            "loops_m": [
+              [
+                [
+                  3.0,
+                  6.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  6.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  6.0,
+                  6.0
+                ],
+                [
+                  3.0,
+                  6.0,
+                  6.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "plane_offset_m": 6.0
+          },
+          "id": "fac_FIXED0000006",
+          "zone_id": "zon_FIXED0000001"
+        },
+        {
+          "adjacency": {
+            "counterpart": {
+              "entity_id": "fac_FIXED0000014",
+              "entity_path": [
+                105
+              ],
+              "zone_id": "zon_FIXED0000002",
+              "zone_path": [
+                101,
+                106
+              ]
+            },
+            "counterpart_geometry": {
+              "area_m2": 24.0,
+              "digest": "sha256:85bd2b8e5b537378c35e6aa703e373448f9e93cdfc1b0138d9ffc357cf10fde4"
+            },
+            "pair_id": "adj_FIXED0000002",
+            "schema_version": 1,
+            "self": {
+              "entity_id": "fac_FIXED0000007",
+              "entity_path": [
+                107
+              ],
+              "zone_id": "zon_FIXED0000001",
+              "zone_path": [
+                101,
+                104
+              ]
+            },
+            "self_geometry": {
+              "area_m2": 24.0,
+              "digest": "sha256:730f0da61aa435973d213213516bad789376fb54a7b963c50588e4f1fcbad647"
+            }
+          },
+          "assembly_id": "asm_FIXED0000004",
+          "boundary_condition": "Surface",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 24.0,
+            "digest": "sha256:4e99acdfc74545732a715b7e92beebef72dc83cbe3918d0853df886274fe8b9b",
+            "loops_m": [
+              [
+                [
+                  3.0,
+                  -2.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  6.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  6.0,
+                  6.0
+                ],
+                [
+                  3.0,
+                  -2.0,
+                  6.0
+                ]
+              ]
+            ],
+            "normal": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "plane_offset_m": 3.0
+          },
+          "id": "fac_FIXED0000007",
+          "zone_id": "zon_FIXED0000001"
+        },
+        {
+          "assembly_id": "asm_FIXED0000001",
+          "boundary_condition": "Outdoors",
+          "face_type": "Floor",
+          "geometry": {
+            "area_m2": 6.0,
+            "digest": "sha256:1741941fb8a36710eecdca0389e45dbf8a96a65d8c2f0273117327763d66a00a",
+            "loops_m": [
+              [
+                [
+                  6.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  6.0,
+                  -2.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  -2.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  0.0,
+                  3.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              -1.0
+            ],
+            "plane_offset_m": -3.0
+          },
+          "id": "fac_FIXED0000008",
+          "zone_id": "zon_FIXED0000002"
+        },
+        {
+          "adjacency": {
+            "counterpart": {
+              "entity_id": "fac_FIXED0000017",
+              "entity_path": [
+                108
+              ],
+              "zone_id": "zon_FIXED0000003",
+              "zone_path": [
+                101,
+                102
+              ]
+            },
+            "counterpart_geometry": {
+              "area_m2": 18.0,
+              "digest": "sha256:4bc7eae9b97adc1cdec6fa6147ce6af8c548ff71ee5cbb417492e82c2006dd75"
+            },
+            "pair_id": "adj_FIXED0000003",
+            "schema_version": 1,
+            "self": {
+              "entity_id": "fac_FIXED0000009",
+              "entity_path": [
+                109
+              ],
+              "zone_id": "zon_FIXED0000002",
+              "zone_path": [
+                101,
+                106
+              ]
+            },
+            "self_geometry": {
+              "area_m2": 18.0,
+              "digest": "sha256:5759da7fc93ee46f7d9182e4e40aaf1da1e40429d4083e9d89a7cf0e85b32b40"
+            }
+          },
+          "assembly_id": "asm_FIXED0000005",
+          "boundary_condition": "Surface",
+          "face_type": "Floor",
+          "geometry": {
+            "area_m2": 18.0,
+            "digest": "sha256:5759da7fc93ee46f7d9182e4e40aaf1da1e40429d4083e9d89a7cf0e85b32b40",
+            "loops_m": [
+              [
+                [
+                  3.0,
+                  6.0,
+                  3.0
+                ],
+                [
+                  6.0,
+                  6.0,
+                  3.0
+                ],
+                [
+                  6.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  0.0,
+                  3.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              -1.0
+            ],
+            "plane_offset_m": -3.0
+          },
+          "id": "fac_FIXED0000009",
+          "zone_id": "zon_FIXED0000002"
+        },
+        {
+          "assembly_id": "asm_FIXED0000006",
+          "boundary_condition": "Outdoors",
+          "face_type": "RoofCeiling",
+          "geometry": {
+            "area_m2": 24.0,
+            "digest": "sha256:ebd1e8eb688d12f04bb55bf9dbe4006d93864c648f280c669074b40c93c20705",
+            "loops_m": [
+              [
+                [
+                  3.0,
+                  -2.0,
+                  6.0
+                ],
+                [
+                  6.0,
+                  -2.0,
+                  6.0
+                ],
+                [
+                  6.0,
+                  6.0,
+                  6.0
+                ],
+                [
+                  3.0,
+                  6.0,
+                  6.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "plane_offset_m": 6.0
+          },
+          "id": "fac_FIXED0000010",
+          "zone_id": "zon_FIXED0000002"
+        },
+        {
+          "assembly_id": "asm_FIXED0000002",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 9.0,
+            "digest": "sha256:329f92dbb9bf7409d097521d9e23f674c2712a34e42a5c6af7d393d1bbf8ba0d",
+            "loops_m": [
+              [
+                [
+                  3.0,
+                  -2.0,
+                  3.0
+                ],
+                [
+                  6.0,
+                  -2.0,
+                  3.0
+                ],
+                [
+                  6.0,
+                  -2.0,
+                  6.0
+                ],
+                [
+                  3.0,
+                  -2.0,
+                  6.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "plane_offset_m": 2.0
+          },
+          "id": "fac_FIXED0000011",
+          "zone_id": "zon_FIXED0000002"
+        },
+        {
+          "assembly_id": "asm_FIXED0000002",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 9.0,
+            "digest": "sha256:06d3f912115bd8849e561b352adb81190146edf27d767a382c7a8a1228cf64c6",
+            "loops_m": [
+              [
+                [
+                  6.0,
+                  6.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  6.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  6.0,
+                  6.0
+                ],
+                [
+                  6.0,
+                  6.0,
+                  6.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "plane_offset_m": 6.0
+          },
+          "id": "fac_FIXED0000012",
+          "zone_id": "zon_FIXED0000002"
+        },
+        {
+          "assembly_id": "asm_FIXED0000002",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 24.0,
+            "digest": "sha256:792253f5f6446d64e819a75c5f491e62175aa4e28cc55aa9a212c8fad601788c",
+            "loops_m": [
+              [
+                [
+                  6.0,
+                  -2.0,
+                  3.0
+                ],
+                [
+                  6.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  6.0,
+                  6.0,
+                  3.0
+                ],
+                [
+                  6.0,
+                  6.0,
+                  6.0
+                ],
+                [
+                  6.0,
+                  -2.0,
+                  6.0
+                ]
+              ]
+            ],
+            "normal": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "plane_offset_m": 6.0
+          },
+          "id": "fac_FIXED0000013",
+          "zone_id": "zon_FIXED0000002"
+        },
+        {
+          "adjacency": {
+            "counterpart": {
+              "entity_id": "fac_FIXED0000007",
+              "entity_path": [
+                107
+              ],
+              "zone_id": "zon_FIXED0000001",
+              "zone_path": [
+                101,
+                104
+              ]
+            },
+            "counterpart_geometry": {
+              "area_m2": 24.0,
+              "digest": "sha256:730f0da61aa435973d213213516bad789376fb54a7b963c50588e4f1fcbad647"
+            },
+            "pair_id": "adj_FIXED0000002",
+            "schema_version": 1,
+            "self": {
+              "entity_id": "fac_FIXED0000014",
+              "entity_path": [
+                105
+              ],
+              "zone_id": "zon_FIXED0000002",
+              "zone_path": [
+                101,
+                106
+              ]
+            },
+            "self_geometry": {
+              "area_m2": 24.0,
+              "digest": "sha256:85bd2b8e5b537378c35e6aa703e373448f9e93cdfc1b0138d9ffc357cf10fde4"
+            }
+          },
+          "assembly_id": "asm_FIXED0000004",
+          "assembly_reversed": true,
+          "boundary_condition": "Surface",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 24.0,
+            "digest": "sha256:98ab3dcaeccd55197b04e3628e3715dafb18fd118e3da1074c10ec7a70891fb9",
+            "loops_m": [
+              [
+                [
+                  3.0,
+                  6.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  -2.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  -2.0,
+                  6.0
+                ],
+                [
+                  3.0,
+                  6.0,
+                  6.0
+                ]
+              ]
+            ],
+            "normal": [
+              -1.0,
+              0.0,
+              0.0
+            ],
+            "plane_offset_m": -3.0
+          },
+          "id": "fac_FIXED0000014",
+          "zone_id": "zon_FIXED0000002"
+        },
+        {
+          "assembly_id": "asm_FIXED0000003",
+          "boundary_condition": "Ground",
+          "face_type": "Floor",
+          "geometry": {
+            "area_m2": 36.0,
+            "digest": "sha256:9d1ee958954754dddd6f8f4153a5e75ceeeb005758b3b130b3df8fec71b49d07",
+            "loops_m": [
+              [
+                [
+                  0.0,
+                  6.0,
+                  0.0
+                ],
+                [
+                  6.0,
+                  6.0,
+                  0.0
+                ],
+                [
+                  6.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              -1.0
+            ],
+            "plane_offset_m": 0.0
+          },
+          "id": "fac_FIXED0000015",
+          "zone_id": "zon_FIXED0000003"
+        },
+        {
+          "adjacency": {
+            "counterpart": {
+              "entity_id": "fac_FIXED0000002",
+              "entity_path": [
+                103
+              ],
+              "zone_id": "zon_FIXED0000001",
+              "zone_path": [
+                101,
+                104
+              ]
+            },
+            "counterpart_geometry": {
+              "area_m2": 18.0,
+              "digest": "sha256:c34791a40dc8f2d74e3dd9ce6349ccb8a1cf1c8aec4e657d536b64cd67c98435"
+            },
+            "pair_id": "adj_FIXED0000001",
+            "schema_version": 1,
+            "self": {
+              "entity_id": "fac_FIXED0000016",
+              "entity_path": [
+                100
+              ],
+              "zone_id": "zon_FIXED0000003",
+              "zone_path": [
+                101,
+                102
+              ]
+            },
+            "self_geometry": {
+              "area_m2": 18.0,
+              "digest": "sha256:b874def15e45a3a36b0c15920e52131653eb10aca6d45d609b781f81deecc158"
+            }
+          },
+          "assembly_id": "asm_FIXED0000005",
+          "assembly_reversed": true,
+          "boundary_condition": "Surface",
+          "face_type": "RoofCeiling",
+          "geometry": {
+            "area_m2": 18.0,
+            "digest": "sha256:b874def15e45a3a36b0c15920e52131653eb10aca6d45d609b781f81deecc158",
+            "loops_m": [
+              [
+                [
+                  0.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  6.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  6.0,
+                  3.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "plane_offset_m": 3.0
+          },
+          "id": "fac_FIXED0000016",
+          "zone_id": "zon_FIXED0000003"
+        },
+        {
+          "adjacency": {
+            "counterpart": {
+              "entity_id": "fac_FIXED0000009",
+              "entity_path": [
+                109
+              ],
+              "zone_id": "zon_FIXED0000002",
+              "zone_path": [
+                101,
+                106
+              ]
+            },
+            "counterpart_geometry": {
+              "area_m2": 18.0,
+              "digest": "sha256:5759da7fc93ee46f7d9182e4e40aaf1da1e40429d4083e9d89a7cf0e85b32b40"
+            },
+            "pair_id": "adj_FIXED0000003",
+            "schema_version": 1,
+            "self": {
+              "entity_id": "fac_FIXED0000017",
+              "entity_path": [
+                108
+              ],
+              "zone_id": "zon_FIXED0000003",
+              "zone_path": [
+                101,
+                102
+              ]
+            },
+            "self_geometry": {
+              "area_m2": 18.0,
+              "digest": "sha256:4bc7eae9b97adc1cdec6fa6147ce6af8c548ff71ee5cbb417492e82c2006dd75"
+            }
+          },
+          "assembly_id": "asm_FIXED0000005",
+          "assembly_reversed": true,
+          "boundary_condition": "Surface",
+          "face_type": "RoofCeiling",
+          "geometry": {
+            "area_m2": 18.0,
+            "digest": "sha256:4bc7eae9b97adc1cdec6fa6147ce6af8c548ff71ee5cbb417492e82c2006dd75",
+            "loops_m": [
+              [
+                [
+                  3.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  6.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  6.0,
+                  6.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  6.0,
+                  3.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "plane_offset_m": 3.0
+          },
+          "id": "fac_FIXED0000017",
+          "zone_id": "zon_FIXED0000003"
+        },
+        {
+          "assembly_id": "asm_FIXED0000002",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 18.0,
+            "digest": "sha256:5f498bf95794df9181993470967eb297b60cdd34131b301adf93c82ac5322bca",
+            "loops_m": [
+              [
+                [
+                  0.0,
+                  6.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  6.0,
+                  3.0
+                ]
+              ]
+            ],
+            "normal": [
+              -1.0,
+              0.0,
+              0.0
+            ],
+            "plane_offset_m": 0.0
+          },
+          "id": "fac_FIXED0000018",
+          "zone_id": "zon_FIXED0000003"
+        },
+        {
+          "assembly_id": "asm_FIXED0000002",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 18.0,
+            "digest": "sha256:642b83f14b3bdd076bf6f358223f703e544db85139568e5ce0020c32ef82c0ed",
+            "loops_m": [
+              [
+                [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  6.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  6.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  3.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "plane_offset_m": 0.0
+          },
+          "id": "fac_FIXED0000019",
+          "zone_id": "zon_FIXED0000003"
+        },
+        {
+          "assembly_id": "asm_FIXED0000002",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 18.0,
+            "digest": "sha256:626af4bb93e8db0e48495e80b6da1bbdfa6e7e50439e84b4569a6380e85291ab",
+            "loops_m": [
+              [
+                [
+                  6.0,
+                  6.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  6.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  6.0,
+                  3.0
+                ],
+                [
+                  3.0,
+                  6.0,
+                  3.0
+                ],
+                [
+                  6.0,
+                  6.0,
+                  3.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "plane_offset_m": 6.0
+          },
+          "id": "fac_FIXED0000020",
+          "zone_id": "zon_FIXED0000003"
+        },
+        {
+          "assembly_id": "asm_FIXED0000002",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 18.0,
+            "digest": "sha256:68a9778e32cf19654f34b6556a073c973096dd98f75048ab608b1411cf4ff5d3",
+            "loops_m": [
+              [
+                [
+                  6.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  6.0,
+                  6.0,
+                  0.0
+                ],
+                [
+                  6.0,
+                  6.0,
+                  3.0
+                ],
+                [
+                  6.0,
+                  0.0,
+                  3.0
+                ]
+              ]
+            ],
+            "normal": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "plane_offset_m": 6.0
+          },
+          "id": "fac_FIXED0000021",
+          "zone_id": "zon_FIXED0000003"
+        }
+      ],
+      "version": 2
+    }
+  }
+}

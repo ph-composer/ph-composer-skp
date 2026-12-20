@@ -260,6 +260,11 @@ class CatalogPathsTest(unittest.TestCase):
             ("LH1", "src/ph_composer/html/request.js"),
             ("LH1", "src/ph_composer/export/task.rb"),
             ("LH1", "src/ph_composer/library/connection/credential_store.rb"),
+            ("MU01", "src/ph_composer/html/features/certification/section.js"),
+            ("MU01", "src/ph_composer/html/features/zones/segment_settings.js"),
+            ("MU01", "src/ph_composer/html/features/zones/segment_rows.js"),
+            ("MU01", "src/ph_composer/features/zones/options/segment_settings.rb"),
+            ("MU01", "src/ph_composer/features/zones/adjacency/operations.rb"),
         ]
         for case_id, name in reached:
             with self.subTest(case=case_id, name=name):
