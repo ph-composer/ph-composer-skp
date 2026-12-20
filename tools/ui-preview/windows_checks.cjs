@@ -10,8 +10,10 @@ async function checkScheduleScroll(page, width) {
   await page.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=windows`);
   await page.getByRole("button", { name: "Window Types", exact: true }).click();
   const zone = "North_Wing_Level_02_Apartment_204";
-  await page.evaluate(name => {
-    previewHost.zones[0].values.name = name;
+  const level = "North Wing Residential Level 02";
+  await page.evaluate(({ zone, level }) => {
+    previewHost.zones[0].values.name = zone;
+    previewHost.zones[0].display = { level };
     const units = previewHost.windows.units.units;
     units[0].findings.push({ code: "window.overlap" }, { code: "window.scaled" });
     // More rows than the tallest panel can fit.
@@ -20,11 +22,12 @@ async function checkScheduleScroll(page, width) {
       units.push({ ...units[0], id, reference: { unit_id: id, entity_path: [100, 300 + i] }, findings: [] });
     }
     previewHost.snapshot();
-  }, zone);
+  }, { zone, level });
   await page.locator("[data-pane=windows]").getByRole("tab", { name: "Schedule" }).click();
   const mount = page.locator(".window-schedule .phc-table-mount");
   const row = mount.locator("[data-row-key='[100,300]']");
   await row.getByText(zone, { exact: true }).waitFor();
+  assert.strictEqual(await row.locator(".col-level").textContent(), level);
   assert.strictEqual(await row.locator(".col-state").textContent(), "Detached definition; Overlapping; Scaled");
   await settle(page);
   const facts = await paneFacts(page, { floating: [], header: ".window-schedule thead" });
@@ -61,7 +64,7 @@ async function checkScheduleScroll(page, width) {
         return [box.left + 5, box.right - 5].every(x => node.contains(document.elementFromPoint(x, box.y + 12)));
       }), `${field} is unobscured at ${width}`);
     }
-    if (field === "zone" || field === "state") {
+    if (["zone", "level", "state"].includes(field)) {
       assert(await row.locator("td.col-" + field).evaluate(td => td.scrollWidth <= td.clientWidth),
         `${field} text fits at ${width}`);
       await page.screenshot({ path: path.join(directory, `schedule-${field}-${width}.png`) });
@@ -71,6 +74,25 @@ async function checkScheduleScroll(page, width) {
   assert.strictEqual(await region.evaluate(node => node.tabIndex), 0);
   await region.press("ArrowRight");
   await page.waitForFunction(() => document.querySelector(".window-schedule .phc-table-mount").scrollLeft > 0);
+  if (width === 360) {
+    await mount.getByRole("button", { name: "Place Three elements" }).click();
+    await page.getByRole("button", { name: "Stop placing" }).waitFor();
+    await page.evaluate(() => {
+      previewHost.selectedUnits = [previewHost.windows.units.units[0].reference];
+      previewHost.snapshot();
+    });
+    await mount.locator("tr.host-selected").waitFor();
+    await mount.hover();
+    await page.mouse.wheel(2000, 0);
+    await settle(page);
+    await page.screenshot({ path: path.join(directory, "schedule-placing-360.png") });
+    assert(await row.locator(".col-state").evaluate(cell => {
+      const frame = cell.closest(".phc-table-mount"), box = cell.getBoundingClientRect();
+      return box.top >= frame.querySelector("th").getBoundingClientRect().bottom - 1 &&
+        cell.contains(document.elementFromPoint(box.left + 12, box.bottom - 2)) &&
+        frame.getBoundingClientRect().bottom <= frame.closest(".panel-panes").getBoundingClientRect().bottom + 1;
+    }), "Place leaves the selected Unit's State and scrollbar in view");
+  }
 }
 
 // Playwright otherwise hides the very scrollbar exercised below.

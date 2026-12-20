@@ -671,9 +671,9 @@
       "sha256": "189346b3a3b60f04fbb23080a755e7d94522a80621069f4fbc5405e79a65dfbc"
     },
     "html/features/windows/windows.css": {
-      "bytes": 38242,
+      "bytes": 38811,
       "mime": "text/css; charset=utf-8",
-      "sha256": "ec4b3cbbadb64306651fe08ff8e6ddc8fd242343c9d4356455368924018faf6d"
+      "sha256": "d314ad880698a2f987617150ce1f15dc5fdc25c5682c9ee7b2b992c02e52cbfc"
     },
     "html/features/zones/assembly_assignment.js": {
       "bytes": 15002,
