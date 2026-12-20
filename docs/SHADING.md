@@ -55,8 +55,8 @@ area.
 
 Every export writes each shading surface as a honeybee Shade on the Model, outside every Room: one
 Shade per Face and per placement, so a component of two Faces placed three times gives six Shades,
-each with its shading component's name. Converted to WUFI-Passive XML and METr JSON, each name becomes one
-shading component in every Building Segment's file. Shading is opaque: no transmittance,
+each with its shading component's name. Converted to WUFI-Passive XML and METr JSON, each tagged
+shading name becomes one shading component in every Building Segment's file. Shading is opaque: no transmittance,
 reflectance or schedule is stored or written. A Face with a hole is written with its hole.
 
 Shading does not stop an export for its own reasons. A Face with no area is left out, and the
@@ -68,7 +68,8 @@ report's Shading section lists each shading component with its Face count and ar
 
 When a Model has two or more Building Segments, each Segment's exported WUFI-Passive and METr case
 also receives the other Segments' exterior (Outdoors, non-AirBoundary) Faces as one opaque shading
-component per other Segment, named `<Other Segment> Shading`. Shared Surface Faces, Ground Faces,
+component per other Segment, named `<Other Segment> Shading`. These generated components stay
+separate from tagged shading components even if both share the same name. Shared Surface Faces, Ground Faces,
 Adiabatic Faces, Attached zone Faces, AirBoundary Faces, and each Segment's own Faces are left out.
 Exterior Faces use their unpunched geometry (preserving true geometric holes, without punching window
 openings), and a Segment with no exterior Faces adds no shading component. The canonical HBJSON holds
