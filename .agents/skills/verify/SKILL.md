@@ -8,8 +8,8 @@ description: Exercise a PH-Composer code change before committing it by running 
 The pre-commit hook and `make ci` check that the tree is sound. This step checks that the change does what
 it was meant to do: run the part you changed, read the result, and see it fail once without the change.
 Keep it to a few minutes. Do not run `make ci` here. Do not start, quit or drive SketchUp: host checks
-belong to the [native acceptance skill](../ph-composer-native-acceptance/SKILL.md), and the bridge's
-`launch` and `quit` close open documents without saving them.
+belong to the [native acceptance skill](../ph-composer-native-acceptance/SKILL.md), and `launch` and `quit`
+are guarded against closing non-fixture documents unless `--discard-open-documents` is passed.
 
 | You changed | Run | Then confirm |
 | --- | --- | --- |

@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import io
 import json
 import os
 import shutil
 import socket
 import subprocess
+import tempfile
 import threading
 import time
 import unittest
@@ -334,7 +336,7 @@ class QuitTest(unittest.TestCase):
             patch.object(hb, "request", side_effect=lambda _state, payload, **_kw: calls.append(payload["code"])),
             patch.object(hb.time, "sleep"),
         ):
-            return hb.quit_sketchup("2026"), calls
+            return hb.quit_sketchup("2026", discard_open_documents=True), calls
 
     def test_each_open_document_is_closed_until_none_is_left_then_terminate(self) -> None:
         outcome, calls = self.quit_with(['"phc_closed:g1"', '"phc_closed:g2"', '"phc_no_document"'])
@@ -724,6 +726,292 @@ class ShowModelTest(unittest.TestCase):
         ):
             with patch.object(hb, "show_model", return_value=result), patch("builtins.print"):
                 self.assertEqual(hb.run_show_model(args, "2026"), code, result)
+
+
+class OpenDocumentGuardTest(unittest.TestCase):
+    """`launch` and `quit` refuse to discard an open SketchUp document unless it is the sole
+    verified disposable fixture or the caller passed `--discard-open-documents`."""
+
+    def test_fixture_path_classification_accepts_repo_host_worktree_and_temp_only(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            main_repo = root / "main"
+            worktree = main_repo / ".claude" / "worktrees" / "wt1"
+            fake_temp = root / "tmp"
+            (main_repo / ".git" / "worktrees" / "wt1").mkdir(parents=True)
+            worktree.mkdir(parents=True)
+            fake_temp.mkdir(parents=True)
+            (worktree / ".git").write_text(f"gitdir: {main_repo / '.git' / 'worktrees' / 'wt1'}\n")
+            host_dir = main_repo / "_private" / "host" / "run"
+            host_dir.mkdir(parents=True)
+            outside = root / "Projects" / "house.skp"
+            outside.parent.mkdir(parents=True)
+            outside.write_text("real")
+            escape_link = host_dir / "escape.skp"
+            escape_link.symlink_to(outside)
+
+            with (
+                patch.object(hb, "REPO_ROOT", worktree),
+                patch.object(hb, "TEMP_ROOTS", (fake_temp,)),
+                patch.object(hb.tempfile, "gettempdir", return_value=str(fake_temp)),
+            ):
+                self.assertTrue(hb.is_disposable_fixture(str(worktree / "_private" / "host" / "a09.skp")))
+                self.assertTrue(hb.is_disposable_fixture(str(host_dir / "a09.skp")))
+                self.assertTrue(hb.is_disposable_fixture(str(fake_temp / "scratch.skp")))
+
+                self.assertFalse(hb.is_disposable_fixture(str(main_repo / "_private" / "clients" / "house.skp")))
+                self.assertFalse(hb.is_disposable_fixture(str(host_dir / ".." / ".." / "clients" / "house.skp")))
+                self.assertFalse(hb.is_disposable_fixture(str(escape_link)))
+                self.assertFalse(hb.is_disposable_fixture(str(outside)))
+                self.assertFalse(hb.is_disposable_fixture(str(main_repo / "_private" / "host")))
+                self.assertFalse(hb.is_disposable_fixture(""))
+                self.assertFalse(hb.is_disposable_fixture("_private/host/a09.skp"))
+
+        self.assertTrue(hb.is_disposable_fixture("/private/tmp/scratch.skp"))
+        self.assertTrue(hb.is_disposable_fixture("/tmp/scratch.skp"))
+        self.assertTrue(hb.is_disposable_fixture(str(Path(tempfile.gettempdir()) / "scratch.skp")))
+        self.assertFalse(hb.is_disposable_fixture("/Users/someone/Projects/house.skp"))
+
+    def test_quit_and_launch_refuse_non_fixture_and_unsaved_active_documents(self) -> None:
+        cases = (
+            ({"open": True, "path": "/Users/someone/Projects/house.skp", "title": "house"}, "house.skp"),
+            (
+                {"open": True, "path": str(hb.REPO_ROOT / "_private" / "clients" / "tower.skp"), "title": "tower"},
+                "tower.skp",
+            ),
+            ({"open": True, "path": "", "title": ""}, "Untitled"),
+        )
+        for active, expected_name in cases:
+            with (
+                self.subTest(expected_name=expected_name),
+                patch.object(hb, "sketchup_running", return_value=True),
+                patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
+                patch.object(hb, "evaluate", return_value=active),
+                patch.object(hb, "close_documents") as close_mock,
+                patch.object(hb, "request") as request_mock,
+                patch.object(hb.subprocess, "run") as run_mock,
+                patch.object(hb.time, "sleep"),
+            ):
+                with self.assertRaises(hb.BridgeError) as quit_error:
+                    hb.quit_sketchup("2026")
+                self.assertIn(expected_name, str(quit_error.exception))
+                self.assertIn(hb.DISCARD_FLAG, str(quit_error.exception))
+                close_mock.assert_not_called()
+                request_mock.assert_not_called()
+                run_mock.assert_not_called()
+
+                with self.assertRaises(hb.BridgeError) as launch_error:
+                    hb.launch("2026", Path("/private/tmp/next.skp"), None, 5.0)
+                self.assertIn(expected_name, str(launch_error.exception))
+                self.assertIn(hb.DISCARD_FLAG, str(launch_error.exception))
+                close_mock.assert_not_called()
+                request_mock.assert_not_called()
+                run_mock.assert_not_called()
+
+    def test_refused_launch_with_fresh_from_does_not_overwrite_target_or_quit(self) -> None:
+        with TemporaryDirectory() as directory:
+            target = Path(directory) / "target.skp"
+            source = Path(directory) / "blank.skp"
+            target.write_bytes(b"original-bytes")
+            source.write_bytes(b"fresh-bytes")
+            with (
+                patch.object(hb, "sketchup_running", return_value=True),
+                patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
+                patch.object(
+                    hb,
+                    "evaluate",
+                    return_value={"open": True, "path": "/Users/someone/Projects/house.skp", "title": "house"},
+                ),
+                patch.object(hb, "quit_sketchup") as quit_mock,
+                patch.object(hb.subprocess, "run") as run_mock,
+                patch.object(hb, "wait") as wait_mock,
+                self.assertRaises(hb.BridgeError),
+            ):
+                hb.launch("2026", target, source, 5.0)
+            self.assertEqual(target.read_bytes(), b"original-bytes")
+            quit_mock.assert_not_called()
+            run_mock.assert_not_called()
+            wait_mock.assert_not_called()
+
+    def test_running_sketchup_without_answering_bridge_is_refused(self) -> None:
+        def answer_or_raise(value: object) -> Callable[..., object]:
+            def call(*_args: object, **_kwargs: object) -> object:
+                if isinstance(value, BaseException):
+                    raise value
+                return value
+
+            return call
+
+        failures: list[tuple[str, object, object]] = [
+            ("no state file", None, None),
+            ("corrupt state file", json.JSONDecodeError("bad", "{", 1), None),
+            ("connection refused", {"port": 1, "token": "t"}, ConnectionRefusedError("refused")),
+            ("timeout", {"port": 1, "token": "t"}, TimeoutError("timed out")),
+            ("ruby error", {"port": 1, "token": "t"}, hb.BridgeError("RuntimeError")),
+            ("malformed reply", {"port": 1, "token": "t"}, "unexpected"),
+        ]
+        for label, state_result, eval_result in failures:
+            with (
+                self.subTest(label=label),
+                patch.object(hb, "sketchup_running", return_value=True),
+                patch.object(hb, "read_state", side_effect=answer_or_raise(state_result)),
+                patch.object(hb, "evaluate", side_effect=answer_or_raise(eval_result)),
+                self.assertRaises(hb.BridgeError) as raised,
+            ):
+                hb.guard_open_documents("2026", "quit")
+            self.assertIn(hb.DISCARD_FLAG, str(raised.exception))
+
+    def test_fixture_active_document_allows_without_flag_only_when_it_is_the_sole_window(self) -> None:
+        fixture_path = str((hb.REPO_ROOT / "_private" / "host" / "run" / "a09.skp").resolve())
+        active = {"open": True, "path": fixture_path, "title": "a09"}
+
+        for windows_reply in (
+            (True, "a09.skp - SketchUp 2026"),
+            (True, "a09 - SketchUp Pro 2026"),
+            (True, "a09.skp — Edited - SketchUp 2026"),
+            (True, ""),
+        ):
+            with (
+                self.subTest(windows=windows_reply),
+                patch.object(hb, "sketchup_running", return_value=True),
+                patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
+                patch.object(hb, "evaluate", return_value=active),
+                patch.object(hb, "osascript", return_value=windows_reply),
+            ):
+                hb.guard_open_documents("2026", "launch")
+
+        refused_windows = (
+            (True, "a09.skp - SketchUp 2026\nhouse.skp - SketchUp 2026", "house.skp - SketchUp 2026"),
+            (True, "a09.skp - SketchUp 2026\na09.skp - SketchUp 2026", "2 SketchUp document windows"),
+            (True, "house.skp - SketchUp 2026", "house.skp - SketchUp 2026"),
+            (False, "not allowed assistive access", "not allowed assistive access"),
+        )
+        for ok, listing, expected in refused_windows:
+            with (
+                self.subTest(listing=listing),
+                patch.object(hb, "sketchup_running", return_value=True),
+                patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
+                patch.object(hb, "evaluate", return_value=active),
+                patch.object(hb, "osascript", return_value=(ok, listing)),
+                self.assertRaises(hb.BridgeError) as raised,
+            ):
+                hb.guard_open_documents("2026", "quit")
+            self.assertIn(expected, str(raised.exception))
+            self.assertIn(hb.DISCARD_FLAG, str(raised.exception))
+
+    def test_single_letter_fixture_stem_does_not_match_unrelated_window(self) -> None:
+        fixture_path = str((hb.REPO_ROOT / "_private" / "host" / "run" / "a.skp").resolve())
+        with (
+            patch.object(hb, "sketchup_running", return_value=True),
+            patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
+            patch.object(hb, "evaluate", return_value={"open": True, "path": fixture_path, "title": "a"}),
+            patch.object(hb, "osascript", return_value=(True, "plan_b.skp - SketchUp 2026")),
+            self.assertRaises(hb.BridgeError) as raised,
+        ):
+            hb.guard_open_documents("2026", "quit")
+        self.assertIn("plan_b.skp - SketchUp 2026", str(raised.exception))
+
+    def test_no_active_model_allows_only_when_no_document_windows_are_open(self) -> None:
+        with (
+            patch.object(hb, "sketchup_running", return_value=True),
+            patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
+            patch.object(hb, "evaluate", return_value={"open": False}),
+            patch.object(hb, "osascript", return_value=(True, "")),
+        ):
+            hb.guard_open_documents("2026", "quit")
+
+        for ok, listing, expected in (
+            (True, "house.skp - SketchUp 2026", "house.skp - SketchUp 2026"),
+            (False, "not allowed assistive access", "not allowed assistive access"),
+        ):
+            with (
+                self.subTest(listing=listing),
+                patch.object(hb, "sketchup_running", return_value=True),
+                patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
+                patch.object(hb, "evaluate", return_value={"open": False}),
+                patch.object(hb, "osascript", return_value=(ok, listing)),
+                self.assertRaises(hb.BridgeError) as raised,
+            ):
+                hb.guard_open_documents("2026", "quit")
+            self.assertIn(expected, str(raised.exception))
+            self.assertIn(hb.DISCARD_FLAG, str(raised.exception))
+
+    def test_discard_open_documents_flag_bypasses_the_guard_on_quit_and_launch(self) -> None:
+        running = iter([True, False])
+        with (
+            patch.object(hb, "sketchup_running", side_effect=lambda: next(running)),
+            patch.object(hb, "read_state", return_value=None),
+            patch.object(hb.subprocess, "run") as run_mock,
+            patch.object(hb.time, "sleep"),
+        ):
+            outcome = hb.quit_sketchup("2026", discard_open_documents=True)
+        self.assertIn("SketchUp quit cleanly", outcome)
+        run_mock.assert_not_called()
+
+        model = Path("/private/tmp/a09.skp")
+        with (
+            patch.object(hb, "guard_open_documents") as guard_mock,
+            patch.object(hb, "quit_sketchup", return_value="SketchUp quit cleanly") as quit_mock,
+            patch.object(hb, "recovery_copy", return_value=None),
+            patch.object(hb, "sketchup_running", return_value=False),
+            patch.object(hb.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)),
+            patch.object(hb, "wait", return_value={"port": 1, "pid": 2}),
+            patch.object(hb, "evaluate", side_effect=[None, model.name]),
+            patch.object(hb.time, "sleep"),
+            patch("builtins.print"),
+        ):
+            hb.launch("2026", model, None, 5.0, discard_open_documents=True)
+        guard_mock.assert_not_called()
+        quit_mock.assert_called_once_with("2026", discard_open_documents=True)
+
+    def test_cli_parses_discard_open_documents_for_launch_and_quit_and_exits_one_on_refusal(self) -> None:
+        stderr = io.StringIO()
+        with (
+            patch.object(hb.sys, "argv", ["host_bridge.py", "quit"]),
+            patch.object(
+                hb,
+                "quit_sketchup",
+                side_effect=hb.BridgeError(f"refusing to quit: pass {hb.DISCARD_FLAG}"),
+            ),
+            patch.object(hb.sys, "stderr", stderr),
+        ):
+            self.assertEqual(hb.main(), 1)
+        self.assertIn(hb.DISCARD_FLAG, stderr.getvalue())
+
+        with (
+            patch.object(hb.sys, "argv", ["host_bridge.py", "quit", hb.DISCARD_FLAG]),
+            patch.object(hb, "quit_sketchup", return_value="SketchUp not running") as quit_mock,
+            patch("builtins.print"),
+        ):
+            self.assertEqual(hb.main(), 0)
+        quit_mock.assert_called_once_with("2026", discard_open_documents=True)
+
+        with (
+            patch.object(hb.sys, "argv", ["host_bridge.py", "launch", "/private/tmp/a.skp", hb.DISCARD_FLAG]),
+            patch.object(hb, "launch", return_value={"port": 1, "pid": 2}) as launch_mock,
+            patch("builtins.print"),
+        ):
+            self.assertEqual(hb.main(), 0)
+        self.assertTrue(launch_mock.call_args.kwargs["discard_open_documents"])
+
+    @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the active-document read")
+    def test_active_document_ruby_reads_path_and_title_without_touching_shared_binding(self) -> None:
+        stub = (
+            'require "json"; '
+            "class M; def initialize(p, t); @p = p; @t = t; end; def path; @p; end; def title; @t; end; end; "
+            "module Sketchup; def self.active_model; $model; end; end; "
+        )
+        cases = (
+            ("nil", {"open": False}),
+            ('M.new("/tmp/a09.skp", "a09")', {"open": True, "path": "/tmp/a09.skp", "title": "a09"}),
+            ('M.new("", "")', {"open": True, "path": "", "title": ""}),
+        )
+        for model, expected in cases:
+            script = f"{stub}m = 42; $model = {model}; puts JSON.generate({hb.ACTIVE_DOCUMENT}); puts m"
+            result = subprocess.run(["ruby", "-e", script], capture_output=True, text=True, check=True)
+            lines = result.stdout.splitlines()
+            self.assertEqual(json.loads(lines[0]), expected, model)
+            self.assertEqual(lines[1], "42", model)
 
 
 class RecoveryCopyTest(unittest.TestCase):
