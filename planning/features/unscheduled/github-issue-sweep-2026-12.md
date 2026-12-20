@@ -101,7 +101,7 @@ ships the published formulas and typed limits, and takes location values from th
 
 | Issue | Waits on | What can be done now |
 | --- | --- | --- |
-| [#766](https://github.com/ph-composer/ph-composer-skp/issues/766) | Phius, on shared Faces when both parts are certified | Record what each writer emits |
+| [#766](https://github.com/ph-composer/ph-composer-skp/issues/766) | Live SketchUp + live METr verification | Offline implementation merged 2026-12-20 in [PR #924](https://github.com/ph-composer/ph-composer-skp/pull/924) (API 1.182; `honeybee-ph 1.33.92` via [honeybee_ph#176](https://github.com/PH-Tools/honeybee_ph/pull/176), `PHX 1.61.30` via [PHX#251](https://github.com/PH-Tools/PHX/pull/251)) |
 | [#767](https://github.com/ph-composer/ph-composer-skp/issues/767) | A honeybee-ph or PHX contract for shades per Variant | Design note with `zone-shading.md` |
 | [#768](https://github.com/ph-composer/ph-composer-skp/issues/768) | #765, #766 and #767 | Tracking issue |
 | [#797](https://github.com/ph-composer/ph-composer-skp/issues/797) | Phius, on the METr input for the seasonal method | The permanent or deciduous marker and the export choice |
@@ -577,7 +577,7 @@ Ed asked the run to finish the phase in hand and stop at the next good break poi
 
 - **Not started:** [#804](https://github.com/ph-composer/ph-composer-skp/issues/804), C8 [#796](https://github.com/ph-composer/ph-composer-skp/issues/796)
   (window comfort), C9 [#798](https://github.com/ph-composer/ph-composer-skp/issues/798) (CAD underlays), the marker half of
-  [#797](https://github.com/ph-composer/ph-composer-skp/issues/797). Group D (#766, #767, #768) still waits on outside answers;
+  [#797](https://github.com/ph-composer/ph-composer-skp/issues/797). In Group D, [#766](https://github.com/ph-composer/ph-composer-skp/issues/766) merged offline in [PR #924](https://github.com/ph-composer/ph-composer-skp/pull/924) (awaiting live SketchUp + METr verification); #767 and #768 still wait on outside answers;
   C3 (#786) is research and a prototype only.
 - **C7 [#791](https://github.com/ph-composer/ph-composer-skp/issues/791), RI-05's plan is rewritten (2026-12-17) and ready
   to build.** Ed answered RI-D28 with option A: Import runs the proposal's commit checks after its last item, so
