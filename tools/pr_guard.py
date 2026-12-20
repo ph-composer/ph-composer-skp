@@ -44,7 +44,8 @@ def check_merge(number: int, head: str, nonvisual: bool) -> list[str]:
     # not change how the next is read.
     endpoint = f"repos/{{owner}}/{{repo}}/issues/{number}/comments"
     lines = read("gh", "api", "--paginate", endpoint, "--jq", ".[].body | tojson")
-    comments = [json.loads(line) for line in lines.splitlines()]
+    # Split on LF only: gh leaves U+2028, U+2029 and U+0085 raw inside a JSON string, and splitlines() breaks there.
+    comments = [json.loads(line) for line in lines.split("\n") if line]
     return merge_errors(paths, [pr["body"], *comments], nonvisual)
 
 

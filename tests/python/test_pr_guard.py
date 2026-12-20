@@ -63,7 +63,11 @@ class FakeGitHub:
         if args[:2] == ("gh", "api"):
             # gh prints each string the --jq filter yields raw, followed by a newline. Teach this table
             # any new filter the guard uses, with what gh would print for it.
-            output = {".[].body": lambda body: body, ".[].body | tojson": json.dumps}
+            # gh's tojson leaves non-ASCII characters, line separators included, unescaped.
+            output = {
+                ".[].body": lambda body: body,
+                ".[].body | tojson": lambda body: json.dumps(body, ensure_ascii=False),
+            }
             filter_ = args[args.index("--jq") + 1]
             assert filter_ in output, f"the fake does not know gh's output for --jq {filter_!r}"
             return "".join(output[filter_](body) + "\n" for body in self.comments)
@@ -85,6 +89,11 @@ def test_an_unclosed_fence_in_one_comment_does_not_hide_a_screenshot_in_the_next
 def test_a_fenced_image_example_after_a_bare_fence_in_another_comment_is_not_evidence(github: FakeGitHub) -> None:
     github.comments = ["```", f"```\n{SHOT}\n```"]
     assert check_merge(1, HEAD, False)
+
+
+def test_a_unicode_line_separator_inside_a_comment_keeps_the_comment_whole(github: FakeGitHub) -> None:
+    github.comments = ["one\u2028two\u2029three\u0085four", SHOT]
+    assert not check_merge(1, HEAD, False)
 
 
 @pytest.mark.parametrize("change", [{"state": "CLOSED"}, {"state": "MERGED"}, {"headRefOid": "c" * 40}])
