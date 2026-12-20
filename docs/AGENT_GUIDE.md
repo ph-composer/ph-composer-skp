@@ -1072,7 +1072,7 @@ three times gives three, each with the shading component's name. In WUFI-Passive
 shading forms one shading component per name. When a Model has two or more Building Segments, PHX
 also adds each other Segment's exterior (Outdoors, non-AirBoundary) Faces as a separate opaque
 component named `<Other Segment> Shading`, kept distinct from tagged shading even if names coincide,
-and `ph_composer.zones.export.zones` reports those entries in `segment_shading`. Shading never stops an export. A Face with no area is left out, and so is
+and the export result's `segment_shading` entries and Export report list which Segments shade which. Shading never stops an export. A Face with no area is left out, and so is
 each of two Faces that share one path; the export report and `ph_composer.shading.export_preflight`
 name each one with its path (`shading.geometry_invalid`, `target.ambiguous`). A mark whose text cannot
 be read still marks its Faces and is noted as `record.unreadable`. User data on a mark stays in the
