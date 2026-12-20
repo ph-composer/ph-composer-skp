@@ -7,7 +7,7 @@ commit. Three things still read more: the type check reads its whole configured 
 changes its verdict; the manifest checks read the tree they hash; and a change to a linter's own
 configuration lints the whole tree. `commit-msg` refuses a message without a DCO sign-off (docs/DCO.md).
 `pre-push` guards `main` on the canonical remote: planning, agent instructions and prose may be pushed
-there directly, and every other path is refused, because a direct push skips the CI gate a pull request
+there directly, and every other change is refused, because a direct push skips the CI gate a pull request
 waits for.
 
 Nothing here fixes or re-stages a file. A failure names the command that fixes it and writes nothing.
@@ -26,6 +26,7 @@ import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 from types import ModuleType
+from urllib.parse import urlsplit
 
 # The roots `make lint-python` lints. The type check (ty) reads its own include list, so any staged `.py`,
 # added, changed or removed, runs it.
@@ -68,12 +69,15 @@ RUBY_TYPECHECK_FILES = (
 )
 
 SIGNOFF = re.compile(r"^Signed-off-by: .+ <[^<>@\s]+@[^<>\s]+>\s*$", re.MULTILINE)
-# The canonical remote in any of its URL spellings. A push to a fork is its owner's business.
-CANONICAL_REMOTE = re.compile(r"github\.com[:/]ph-composer/ph-composer-skp(?:\.git)?/?$", re.IGNORECASE)
+# The canonical remote. A push to a fork, or to a mirror on another host, is its owner's business.
+CANONICAL_HOSTS = ("github.com", "ssh.github.com")
+CANONICAL_REPOSITORY = "ph-composer/ph-composer-skp"
 GUARDED_REF = "refs/heads/main"
-# Whole trees that may reach `main` without a pull request. Prose elsewhere is matched with CI's own
-# patterns (tools/ci_scope.py), so the hook and the CI route cannot drift apart.
-DIRECT_ROOTS = ("planning/", ".agents/")
+# The one tree that may reach `main` whole: packets are archived by moving and deleting them, and their
+# evidence is images, mockups and logs. Everything else follows CI's own docs route (tools/ci_scope.py),
+# plus the agent notes beside the skills, which CI sends to the full suite only because nothing reads them.
+PLANNING_ROOT = "planning/"
+AGENT_NOTE = re.compile(r"\.agents/.+\.md")
 
 
 @dataclass(frozen=True)
@@ -318,52 +322,95 @@ def _ci_scope() -> ModuleType:
     return ci_scope
 
 
-def needs_pull_request(paths: Sequence[str]) -> list[str]:
+@dataclass(frozen=True)
+class Change:
+    """One path in a push, as `git diff --raw` reports it."""
+
+    path: str
+    status: str = "M"
+    old_mode: str = "100644"
+    new_mode: str = "100644"
+
+
+def needs_pull_request(changes: Sequence[Change]) -> list[str]:
     """The paths that may not reach `main` in a direct push.
 
-    Planning and agent instructions may, and so may the prose CI sends down its docs route. The documents
-    CI sends to the full suite are test inputs or ship generated copies, so they go with the code.
+    Anything under planning may. Elsewhere a change passes when CI would keep it on its docs route (an added
+    or edited plain prose or skill file, or a skill mirror symlink), or when it adds or edits a plain
+    Markdown note under `.agents/`. A deletion, a rename, an executable file, a symlink in prose's place, a
+    script and the documents CI sends to the full suite all go through a pull request with the code.
     """
     scope = _ci_scope()
 
-    def direct(path: str) -> bool:
-        if path.startswith(DIRECT_ROOTS):
+    def direct(change: Change) -> bool:
+        if change.path.startswith(PLANNING_ROOT):
             return True
-        prose = scope.PROSE.fullmatch(path) or scope.MIRROR.fullmatch(path)
-        return bool(prose) and path not in scope.FULL_CI_DOCS
+        if scope.docs_entry(change.path, change.status, change.old_mode, change.new_mode):
+            return True
+        plain = change.new_mode == "100644" and (change.status != "M" or change.old_mode == "100644")
+        return bool(AGENT_NOTE.fullmatch(change.path)) and change.status in ("A", "M") and plain
 
-    return [path for path in paths if not direct(path)]
+    return [change.path for change in changes if not direct(change)]
+
+
+def _canonical(url: str) -> bool:
+    """Whether a remote URL names the canonical repository, in scheme form (with or without a port) or
+    scp form (`git@host:owner/name`)."""
+    if "://" in url:
+        parts = urlsplit(url)
+        host, repository = parts.hostname or "", parts.path
+    else:
+        head, _, repository = url.partition(":")
+        host = head.rsplit("@", 1)[-1]
+    repository = repository.strip("/")
+    if repository.endswith(".git"):
+        repository = repository[: -len(".git")]
+    return host.lower() in CANONICAL_HOSTS and repository.lower() == CANONICAL_REPOSITORY
+
+
+def _pushed_changes(remote_sha: str, local_sha: str) -> list[Change]:
+    """What a push changes on the remote ref. A ref the remote does not have yet is compared with an empty tree."""
+    if set(remote_sha) == {"0"}:
+        remote_sha = _git("hash-object", "-t", "tree", os.devnull)[0].strip()
+    fields = _git("diff", "--raw", "--no-renames", "-z", remote_sha, local_sha, "--")
+    changes = []
+    for index in range(0, len(fields) - 1, 2):
+        old_mode, new_mode, _old, _new, status = fields[index].lstrip(":").split()
+        changes.append(Change(fields[index + 1], status, old_mode, new_mode))
+    return changes
 
 
 def pre_push(url: str, updates: Sequence[str]) -> int:
     """Refuse a push to the canonical `main` that carries anything but planning, agent instructions and prose.
 
-    `updates` holds git's lines, `<local ref> <local sha> <remote ref> <remote sha>`. Branches, tags and forks
-    pass unread. A deletion is left to the branch rule on the remote.
+    `updates` holds git's lines, `<local ref> <local sha> <remote ref> <remote sha>`. The local ref is what
+    the user typed and may hold spaces, so the three fixed fields are read from the right. Branches, tags
+    and forks pass unread. A deletion is left to the branch rule on the remote.
     """
-    if not CANONICAL_REMOTE.search(url):
+    if not _canonical(url):
         return 0
     for update in updates:
-        fields = update.split()
+        fields = update.rsplit(" ", 3)
         if len(fields) != 4 or fields[2] != GUARDED_REF:
             continue
         local_sha, remote_sha = fields[1], fields[3]
-        if set(local_sha) == {"0"} or set(remote_sha) == {"0"}:
+        if set(local_sha) == {"0"}:
             continue
         try:
-            paths = _git("diff", "--name-only", "-z", "--no-renames", remote_sha, local_sha, "--")
+            changes = _pushed_changes(remote_sha, local_sha)
         except subprocess.CalledProcessError:
             print("pre-push: cannot compare with the remote main. Run 'git fetch origin' and push again.")
             print("  Nothing was pushed.")
             return 1
-        held = needs_pull_request(paths)
+        held = needs_pull_request(changes)
         if held:
             print("pre-push: main takes planning, agent instructions and prose directly. These paths need a")
             print("  pull request, where the CI gate runs before the merge:")
-            for path in held[:10]:
-                print(f"    {path}")
+            for held_path in held[:10]:
+                print(f"    {held_path}")
             if len(held) > 10:
                 print(f"    and {len(held) - 10} more")
+            print("  Outside planning, a deleted, renamed, executable or linked file counts as well.")
             print("  Push a branch and open a pull request (docs/DEVELOPMENT.md, Git hooks). Nothing was pushed.")
             print("  Do not bypass the hook with --no-verify.")
             return 1

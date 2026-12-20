@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import re
 import subprocess
+import sys
 from pathlib import Path
 from types import ModuleType
 
@@ -12,7 +13,7 @@ import pytest
 
 import ci_scope
 import staged_checks
-from staged_checks import has_signoff, needs_pull_request, plan, pre_push
+from staged_checks import Change, has_signoff, needs_pull_request, plan, pre_push
 
 MAKEFILE = Path(__file__).resolve().parents[2] / "Makefile"
 
@@ -309,19 +310,31 @@ CANONICAL = "https://github.com/ph-composer/ph-composer-skp.git"
 STATUS = Path("planning", "STATUS.md").as_posix()
 
 
+def raw(*changes: Change) -> list[str]:
+    """`git diff --raw -z` fields for the given changes, as `_git` returns them."""
+    fields: list[str] = []
+    for change in changes:
+        fields += [f":{change.old_mode} {change.new_mode} {'0' * 7} {'1' * 7} {change.status}", change.path]
+    return fields
+
+
 def test_main_takes_planning_agent_instructions_and_prose_directly() -> None:
     direct = [
-        STATUS,
-        Path("planning", "archive", "some-packet", "evidence", "shot.png").as_posix(),
-        Path("planning", "native-acceptance", "results.jsonl").as_posix(),
-        ".agents/stage-brief.md",
-        ".agents/skills/verify/SKILL.md",
-        ".claude/skills/verify",
-        "docs/PRODUCT.md",
-        "context/.index.md",
-        "AGENTS.md",
-        "REVIEW.md",
-        "README.md",
+        Change(STATUS),
+        Change(Path("planning", "archive", "some-packet", "evidence", "shot.png").as_posix(), "A", "000000"),
+        Change(Path("planning", "native-acceptance", "results.jsonl").as_posix()),
+        Change(Path("planning", "bugs", "old-packet", "PLAN.md").as_posix(), "D", "100644", "000000"),
+        Change(Path("planning", "features", "probe.sh").as_posix(), "A", "000000", "100755"),
+        Change(".agents/stage-brief.md"),
+        Change(".agents/skills/verify/SKILL.md", "A", "000000"),
+        Change(".agents/skills/verify/agents/openai.yaml", "A", "000000"),
+        Change(".agents/skills/ph-composer-ui-polish/references/patterns.md"),
+        Change(".claude/skills/verify", "A", "000000", "120000"),
+        Change("docs/PRODUCT.md"),
+        Change("context/.index.md"),
+        Change("AGENTS.md"),
+        Change("REVIEW.md"),
+        Change("README.md"),
     ]
     assert needs_pull_request(direct) == []
 
@@ -336,16 +349,51 @@ def test_code_configuration_and_full_route_documents_need_a_pull_request() -> No
         ".githooks/pre-push",
         "docs/shot.png",
         "tools/hostkit/ACCEPTANCE_RUN.md",
+        ".agents/skills/example/scripts/helper.py",
         *sorted(ci_scope.FULL_CI_DOCS),
     ]
-    assert needs_pull_request([*held, STATUS]) == held
+    assert needs_pull_request([*(Change(path) for path in held), Change(STATUS)]) == held
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        Change("docs/PRODUCT.md", "D", "100644", "000000"),
+        Change("docs/GUIDE.md", "A", "000000", "100755"),
+        Change("docs/GUIDE.md", "M", "100644", "100755"),
+        Change("docs/GUIDE.md", "A", "000000", "120000"),
+        Change("docs/GUIDE.md", "T", "100644", "120000"),
+        Change(".agents/stage-brief.md", "D", "100644", "000000"),
+        Change(".agents/skills/verify/notes.md", "A", "000000", "100755"),
+        Change(".claude/skills/verify", "A", "000000", "100644"),
+    ],
+)
+def test_outside_planning_a_deleted_executable_or_linked_file_needs_a_pull_request(change: Change) -> None:
+    # CI sends each of these to the full suite (tools/ci_scope.py), and a rename arrives as a delete and an add.
+    assert needs_pull_request([change]) == [change.path]
+
+
+def test_the_hook_and_the_ci_docs_route_agree_outside_planning() -> None:
+    samples = [
+        Change("docs/PRODUCT.md"),
+        Change("docs/HELP.md"),
+        Change("context/CONTRACTS.md"),
+        Change("docs/PRODUCT.md", "D", "100644", "000000"),
+        Change(".agents/skills/verify/SKILL.md", "A", "000000"),
+        Change(".claude/skills/verify", "A", "000000", "120000"),
+        Change("src/ph_composer.rb"),
+        Change("Makefile"),
+    ]
+    for change in samples:
+        on_docs_route = ci_scope.docs_entry(change.path, change.status, change.old_mode, change.new_mode)
+        assert (needs_pull_request([change]) == []) is on_docs_route, change
 
 
 def test_pre_push_refuses_code_on_main_and_names_the_paths(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    pushed = [f"tools/script_{n}.py" for n in range(12)]
-    monkeypatch.setattr(staged_checks, "_git", lambda *_a: [STATUS, *pushed])
+    pushed = [Change(f"tools/script_{n}.py") for n in range(12)]
+    monkeypatch.setattr(staged_checks, "_git", lambda *_a: raw(Change(STATUS), *pushed))
     assert pre_push(CANONICAL, [MAIN]) == 1
     out = capsys.readouterr().out
     assert "tools/script_0.py" in out and "and 2 more" in out and STATUS not in out
@@ -353,7 +401,7 @@ def test_pre_push_refuses_code_on_main_and_names_the_paths(
 
 
 def test_pre_push_lets_a_planning_push_through(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(staged_checks, "_git", lambda *_a: [STATUS, "AGENTS.md"])
+    monkeypatch.setattr(staged_checks, "_git", lambda *_a: raw(Change(STATUS), Change("AGENTS.md")))
     assert pre_push(CANONICAL, [MAIN]) == 0
 
 
@@ -365,9 +413,10 @@ def test_pre_push_lets_a_planning_push_through(monkeypatch: pytest.MonkeyPatch) 
         (CANONICAL, "(delete) " + "0" * 40 + " refs/heads/main " + "b" * 40),
         ("https://github.com/someone/ph-composer-skp.git", MAIN),
         ("git@github.com:someone/ph-composer-skp-fork.git", MAIN),
+        ("https://mirror.example/github.com/ph-composer/ph-composer-skp.git", MAIN),
     ],
 )
-def test_pre_push_leaves_branches_tags_deletions_and_forks_alone(
+def test_pre_push_leaves_branches_tags_deletions_forks_and_mirrors_alone(
     url: str, update: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def refuse(*_args: str) -> list[str]:
@@ -382,14 +431,22 @@ def test_pre_push_leaves_branches_tags_deletions_and_forks_alone(
     [
         "https://github.com/ph-composer/ph-composer-skp",
         "https://github.com/ph-composer/ph-composer-skp.git",
+        "https://github.com:443/ph-composer/ph-composer-skp.git",
         "git@github.com:ph-composer/ph-composer-skp.git",
         "ssh://git@github.com/ph-composer/ph-composer-skp.git",
+        "ssh://git@ssh.github.com:443/ph-composer/ph-composer-skp.git",
         "https://github.com/PH-Composer/PH-Composer-SKP/",
     ],
 )
 def test_pre_push_knows_the_canonical_remote_in_each_spelling(url: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(staged_checks, "_git", lambda *_a: ["Makefile"])
+    monkeypatch.setattr(staged_checks, "_git", lambda *_a: raw(Change("Makefile")))
     assert pre_push(url, [MAIN]) == 1
+
+
+def test_pre_push_reads_a_local_ref_that_holds_spaces(monkeypatch: pytest.MonkeyPatch) -> None:
+    # `git push origin "HEAD@{1 day ago}:main"` hands the hook the expression as typed.
+    monkeypatch.setattr(staged_checks, "_git", lambda *_a: raw(Change("Makefile")))
+    assert pre_push(CANONICAL, ["HEAD@{1 day ago} " + "a" * 40 + " refs/heads/main " + "b" * 40]) == 1
 
 
 def test_pre_push_fails_closed_when_the_remote_commit_is_missing(
@@ -401,6 +458,42 @@ def test_pre_push_fails_closed_when_the_remote_commit_is_missing(
     monkeypatch.setattr(staged_checks, "_git", missing)
     assert pre_push(CANONICAL, [MAIN]) == 1
     assert "git fetch origin" in capsys.readouterr().out
+
+
+def test_the_pre_push_entry_point_reads_git_s_arguments_and_every_stdin_line(tmp_path: Path) -> None:
+    # A real repository and the real script, started the way .githooks/pre-push starts it: the remote name
+    # and URL as arguments, one line per pushed ref on stdin, with the guarded ref after an unguarded one.
+    def git(*args: str) -> str:
+        identity = ["-c", "user.name=T", "-c", "user.email=t@example.test"]
+        return subprocess.run(
+            ["git", *identity, *args], cwd=tmp_path, capture_output=True, text=True, check=True
+        ).stdout
+
+    git("init", "-q", "-b", "main")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "GUIDE.md").write_text("one\n", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-q", "-m", "base")
+    base = git("rev-parse", "HEAD").strip()
+    (tmp_path / "docs" / "GUIDE.md").write_text("two\n", encoding="utf-8")
+    git("commit", "-q", "-am", "prose")
+    prose = git("rev-parse", "HEAD").strip()
+    (tmp_path / "tool.py").write_text("print(1)\n", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-q", "-m", "code")
+    code = git("rev-parse", "HEAD").strip()
+
+    def push(local: str, remote: str) -> subprocess.CompletedProcess[str]:
+        lines = f"refs/heads/topic {code} refs/heads/topic {'0' * 40}\nHEAD {local} refs/heads/main {remote}\n"
+        command = [sys.executable, staged_checks.__file__, "pre-push", "origin", CANONICAL]
+        return subprocess.run(command, cwd=tmp_path, input=lines, capture_output=True, text=True, check=False)
+
+    assert push(prose, base).returncode == 0
+    refused = push(code, base)
+    assert refused.returncode == 1 and "    tool.py" in refused.stdout and "docs/GUIDE.md" not in refused.stdout
+    # A main the remote does not have yet is compared with an empty tree, so its code is still seen.
+    assert push(code, "0" * 40).returncode == 1
+    assert push(prose, "0" * 40).returncode == 0
 
 
 def test_the_pre_push_hook_is_executable_and_runs_the_check() -> None:
