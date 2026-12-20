@@ -22,6 +22,9 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
     owner.page.scheduleExpanded = this.expanded;
     this.root = ui.element("div", "window-schedule"); this.summary = ui.element("p", "muted");
     this.root.appendChild(this.summary); this.mount = ui.element("div", "phc-table-mount");
+    this.mount.tabIndex = 0;
+    this.mount.setAttribute("role", "region");
+    this.mount.setAttribute("aria-label", "Window Schedule");
     this.root.appendChild(this.mount);
     this.edits = request.channel(owner.session, owner.send, "window-schedule");
     this.views = request.channel(owner.session, owner.send, "window-schedule-locate", "view.invoke");

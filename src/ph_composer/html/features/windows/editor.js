@@ -23,7 +23,7 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     this.notice = { show: function (text, options) { panel.notify(text, options && options.tone); },
       clear: function () { panel.notify(""); } };
     this.layout = el("div", "window-layout"); this.audit = el("div", "window-audit");
-    this.scheduleSurface = el("div");
+    this.scheduleSurface = el("div", "window-schedule-surface");
     this.tabs = new Subtabs({ label: "Window Types sections", state: this.page, stateKey: "surface",
       tabs: [{ id: "builder", label: "Types", surface: this.layout },
         { id: "audit", label: "U-Values", surface: this.audit },

@@ -1,10 +1,87 @@
 "use strict";
 const assert = require("assert"), fs = require("fs"), os = require("os"), path = require("path");
 const { check } = require("./support/browser_evidence.cjs");
+const { PANEL_SIZES, paneFacts, settle } = require("./support/pane_fit.cjs");
 const port = process.env.UI_PREVIEW_PORT || "8765";
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), "phc-windows-"));
 console.log("Evidence: " + directory);
-check({ name: "windows", output: directory }, async ({ newPage, step }) => {
+
+async function checkScheduleScroll(page, width) {
+  await page.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=windows`);
+  await page.getByRole("button", { name: "Window Types", exact: true }).click();
+  const zone = "North_Wing_Level_02_Apartment_204";
+  await page.evaluate(name => {
+    previewHost.zones[0].values.name = name;
+    const units = previewHost.windows.units.units;
+    units[0].findings.push({ code: "window.overlap" }, { code: "window.scaled" });
+    // More rows than the tallest panel can fit.
+    for (let i = 3; i < 36; i++) {
+      const id = "wun_" + i;
+      units.push({ ...units[0], id, reference: { unit_id: id, entity_path: [100, 300 + i] }, findings: [] });
+    }
+    previewHost.snapshot();
+  }, zone);
+  await page.locator("[data-pane=windows]").getByRole("tab", { name: "Schedule" }).click();
+  const mount = page.locator(".window-schedule .phc-table-mount");
+  const row = mount.locator("[data-row-key='[100,300]']");
+  await row.getByText(zone, { exact: true }).waitFor();
+  assert.strictEqual(await row.locator(".col-state").textContent(), "Detached definition; Overlapping; Scaled");
+  await settle(page);
+  const facts = await paneFacts(page, { floating: [], header: ".window-schedule thead" });
+  assert(!facts.sideways, `Schedule stays inside the pane at ${width}`);
+  await mount.hover();
+  for (const field of ["zone", "host", "sill_m", "offset_m", "net_area", "level", "state", "actions"]) {
+    const heading = mount.locator("th.col-" + field);
+    const delta = await heading.evaluate(th => {
+      const frame = th.closest(".phc-table-mount");
+      return th.getBoundingClientRect().right - frame.getBoundingClientRect().left - frame.clientWidth + 8;
+    });
+    if (field === "actions") {
+      // At State the thumb is at the right end. Drag it all the way back to Actions.
+      const { x, y } = await mount.evaluate(node => {
+        const box = node.getBoundingClientRect();
+        return { x: box.left + node.clientWidth, y: box.top + node.clientHeight + 6 };
+      });
+      await page.mouse.move(x - 12, y);
+      await page.mouse.down();
+      await page.mouse.move(0, y, { steps: 5 });
+      await page.mouse.up();
+      await settle(page);
+      assert.strictEqual(await mount.evaluate(node => node.scrollLeft), 0, `dragging back to Actions at ${width}`);
+    } else if (delta > 0) {
+      await page.mouse.wheel(delta, 0);
+      await settle(page);
+    }
+    assert(await heading.locator(".phc-th-label").evaluate(node => getComputedStyle(node).opacity !== "0"),
+      `${field} heading is visible at ${width}`);
+    // Check both edges: a cell can be in the frame but painted under a sticky column.
+    for (const cell of [heading, row.locator("td.col-" + field)]) {
+      assert(await cell.evaluate(node => {
+        const box = node.getBoundingClientRect();
+        return [box.left + 5, box.right - 5].every(x => node.contains(document.elementFromPoint(x, box.y + 12)));
+      }), `${field} is unobscured at ${width}`);
+    }
+    if (field === "zone" || field === "state") {
+      assert(await row.locator("td.col-" + field).evaluate(td => td.scrollWidth <= td.clientWidth),
+        `${field} text fits at ${width}`);
+      await page.screenshot({ path: path.join(directory, `schedule-${field}-${width}.png`) });
+    }
+  }
+  const region = page.getByRole("region", { name: "Window Schedule" });
+  assert.strictEqual(await region.evaluate(node => node.tabIndex), 0);
+  await region.press("ArrowRight");
+  await page.waitForFunction(() => document.querySelector(".window-schedule .phc-table-mount").scrollLeft > 0);
+}
+
+// Playwright otherwise hides the very scrollbar exercised below.
+const launchOptions = { headless: true, channel: "chrome", ignoreDefaultArgs: ["--hide-scrollbars"] };
+check({ name: "windows", output: directory, launchOptions }, async ({ newPage, step }) => {
+  for (const [width, height] of [[620, 804], ...PANEL_SIZES]) {
+    step(`Schedule scrolling: ${width}px`);
+    const page = await newPage({ viewport: { width, height } });
+    await checkScheduleScroll(page, width);
+    await page.close();
+  }
   for (const width of [1280, 420]) {
     const page = await newPage({ viewport: { width: width, height: 900 } });
     step(`convert review: ${width}px`);
