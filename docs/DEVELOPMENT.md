@@ -106,6 +106,13 @@ has no configured hooks path. Pre-commit runs checks for the staged paths. Chang
 shared linter configuration run its full check. The commit message hook requires the
 [DCO sign-off](DCO.md).
 
+The pre-push hook guards `main` on the canonical remote. A direct push to `main` may change planning
+files, agent instructions (`AGENTS.md`, `REVIEW.md`, `.agents/`) and prose under `docs/` and `context/`.
+The hook refuses any other path and names it. It also refuses the documents that
+[CI sends to the full suite](../tools/ci_scope.py), because those are test inputs or ship as generated
+copies. Refused changes go through a pull request, where the CI gate runs before the merge. The hook
+does not read pushes to a branch, a tag or a fork.
+
 For a code change, run the final gate before committing:
 
 ```sh

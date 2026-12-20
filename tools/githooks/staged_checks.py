@@ -6,6 +6,9 @@ files, because the checkout is shared and another contributor's unfinished file 
 commit. Three things still read more: the type check reads its whole configured set, since a subset
 changes its verdict; the manifest checks read the tree they hash; and a change to a linter's own
 configuration lints the whole tree. `commit-msg` refuses a message without a DCO sign-off (docs/DCO.md).
+`pre-push` guards `main` on the canonical remote: planning, agent instructions and prose may be pushed
+there directly, and every other path is refused, because a direct push skips the CI gate a pull request
+waits for.
 
 Nothing here fixes or re-stages a file. A failure names the command that fixes it and writes nothing.
 The hook starts this file with whatever `python3` is on PATH, which on macOS can be 3.9, so it uses the
@@ -22,6 +25,7 @@ import subprocess
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
+from types import ModuleType
 
 # The roots `make lint-python` lints. The type check (ty) reads its own include list, so any staged `.py`,
 # added, changed or removed, runs it.
@@ -64,6 +68,12 @@ RUBY_TYPECHECK_FILES = (
 )
 
 SIGNOFF = re.compile(r"^Signed-off-by: .+ <[^<>@\s]+@[^<>\s]+>\s*$", re.MULTILINE)
+# The canonical remote in any of its URL spellings. A push to a fork is its owner's business.
+CANONICAL_REMOTE = re.compile(r"github\.com[:/]ph-composer/ph-composer-skp(?:\.git)?/?$", re.IGNORECASE)
+GUARDED_REF = "refs/heads/main"
+# Whole trees that may reach `main` without a pull request. Prose elsewhere is matched with CI's own
+# patterns (tools/ci_scope.py), so the hook and the CI route cannot drift apart.
+DIRECT_ROOTS = ("planning/", ".agents/")
 
 
 @dataclass(frozen=True)
@@ -298,12 +308,76 @@ def commit_msg(message_file: str) -> int:
     return 1
 
 
+def _ci_scope() -> ModuleType:
+    """CI's path rules. Imported for a push to `main` only, so no other hook depends on that file."""
+    tools = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    import ci_scope
+
+    return ci_scope
+
+
+def needs_pull_request(paths: Sequence[str]) -> list[str]:
+    """The paths that may not reach `main` in a direct push.
+
+    Planning and agent instructions may, and so may the prose CI sends down its docs route. The documents
+    CI sends to the full suite are test inputs or ship generated copies, so they go with the code.
+    """
+    scope = _ci_scope()
+
+    def direct(path: str) -> bool:
+        if path.startswith(DIRECT_ROOTS):
+            return True
+        prose = scope.PROSE.fullmatch(path) or scope.MIRROR.fullmatch(path)
+        return bool(prose) and path not in scope.FULL_CI_DOCS
+
+    return [path for path in paths if not direct(path)]
+
+
+def pre_push(url: str, updates: Sequence[str]) -> int:
+    """Refuse a push to the canonical `main` that carries anything but planning, agent instructions and prose.
+
+    `updates` holds git's lines, `<local ref> <local sha> <remote ref> <remote sha>`. Branches, tags and forks
+    pass unread. A deletion is left to the branch rule on the remote.
+    """
+    if not CANONICAL_REMOTE.search(url):
+        return 0
+    for update in updates:
+        fields = update.split()
+        if len(fields) != 4 or fields[2] != GUARDED_REF:
+            continue
+        local_sha, remote_sha = fields[1], fields[3]
+        if set(local_sha) == {"0"} or set(remote_sha) == {"0"}:
+            continue
+        try:
+            paths = _git("diff", "--name-only", "-z", "--no-renames", remote_sha, local_sha, "--")
+        except subprocess.CalledProcessError:
+            print("pre-push: cannot compare with the remote main. Run 'git fetch origin' and push again.")
+            print("  Nothing was pushed.")
+            return 1
+        held = needs_pull_request(paths)
+        if held:
+            print("pre-push: main takes planning, agent instructions and prose directly. These paths need a")
+            print("  pull request, where the CI gate runs before the merge:")
+            for path in held[:10]:
+                print(f"    {path}")
+            if len(held) > 10:
+                print(f"    and {len(held) - 10} more")
+            print("  Push a branch and open a pull request (docs/DEVELOPMENT.md, Git hooks). Nothing was pushed.")
+            print("  Do not bypass the hook with --no-verify.")
+            return 1
+    return 0
+
+
 def main(argv: Sequence[str]) -> int:
     if len(argv) >= 1 and argv[0] == "pre-commit":
         return pre_commit()
     if len(argv) >= 2 and argv[0] == "commit-msg":
         return commit_msg(argv[1])
-    print("usage: staged_checks.py pre-commit | commit-msg <message-file>", file=sys.stderr)
+    if len(argv) >= 3 and argv[0] == "pre-push":
+        return pre_push(argv[2], sys.stdin.read().splitlines())
+    print("usage: staged_checks.py pre-commit | commit-msg <message-file> | pre-push <remote> <url>", file=sys.stderr)
     return 2
 
 

@@ -6,11 +6,13 @@ import ast
 import re
 import subprocess
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
+import ci_scope
 import staged_checks
-from staged_checks import has_signoff, plan
+from staged_checks import has_signoff, needs_pull_request, plan, pre_push
 
 MAKEFILE = Path(__file__).resolve().parents[2] / "Makefile"
 
@@ -241,7 +243,11 @@ def test_the_sign_off_trailer(message: str, signed: bool) -> None:
     assert has_signoff(message) is signed
 
 
-def test_commit_msg_refuses_an_unsigned_message(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_commit_msg_refuses_an_unsigned_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The checkout running the suite may itself be concluding a merge, which the hook lets through unsigned.
+    monkeypatch.setattr(staged_checks, "_merging", lambda: False)
     message = tmp_path / "COMMIT_EDITMSG"
     message.write_text("Add a thing\n", encoding="utf-8")
     assert staged_checks.main(["commit-msg", str(message)]) == 1
@@ -289,10 +295,118 @@ def test_pre_commit_reports_each_failure_and_its_fix(
     assert "Nothing was committed." in out
 
 
-def test_the_hook_script_parses_as_python_3_9() -> None:
-    # The hooks start it on the system python3, which on macOS is 3.9 (staged_checks.py, module docstring).
-    source = Path(staged_checks.__file__).read_text(encoding="utf-8")
+@pytest.mark.parametrize("module", [staged_checks, ci_scope])
+def test_the_hook_script_parses_as_python_3_9(module: ModuleType) -> None:
+    # The hooks start staged_checks.py on the system python3, which on macOS is 3.9 (its module docstring),
+    # and a push to main imports ci_scope.py for its path patterns.
+    source = Path(str(module.__file__)).read_text(encoding="utf-8")
     ast.parse(source, feature_version=(3, 9))
+
+
+MAIN = "aaaa000 " + "a" * 40 + " refs/heads/main " + "b" * 40
+CANONICAL = "https://github.com/ph-composer/ph-composer-skp.git"
+# Built from parts: the citation lint reads this file and refuses the folder's name followed by a slash.
+STATUS = Path("planning", "STATUS.md").as_posix()
+
+
+def test_main_takes_planning_agent_instructions_and_prose_directly() -> None:
+    direct = [
+        STATUS,
+        Path("planning", "archive", "some-packet", "evidence", "shot.png").as_posix(),
+        Path("planning", "native-acceptance", "results.jsonl").as_posix(),
+        ".agents/stage-brief.md",
+        ".agents/skills/verify/SKILL.md",
+        ".claude/skills/verify",
+        "docs/PRODUCT.md",
+        "context/.index.md",
+        "AGENTS.md",
+        "REVIEW.md",
+        "README.md",
+    ]
+    assert needs_pull_request(direct) == []
+
+
+def test_code_configuration_and_full_route_documents_need_a_pull_request() -> None:
+    held = [
+        "src/ph_composer/shell/api.rb",
+        "tools/ci_scope.py",
+        "tests/zones_test.rb",
+        "Makefile",
+        ".github/workflows/ci.yml",
+        ".githooks/pre-push",
+        "docs/shot.png",
+        "tools/hostkit/ACCEPTANCE_RUN.md",
+        *sorted(ci_scope.FULL_CI_DOCS),
+    ]
+    assert needs_pull_request([*held, STATUS]) == held
+
+
+def test_pre_push_refuses_code_on_main_and_names_the_paths(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pushed = [f"tools/script_{n}.py" for n in range(12)]
+    monkeypatch.setattr(staged_checks, "_git", lambda *_a: [STATUS, *pushed])
+    assert pre_push(CANONICAL, [MAIN]) == 1
+    out = capsys.readouterr().out
+    assert "tools/script_0.py" in out and "and 2 more" in out and STATUS not in out
+    assert "pull request" in out and "Nothing was pushed." in out
+
+
+def test_pre_push_lets_a_planning_push_through(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(staged_checks, "_git", lambda *_a: [STATUS, "AGENTS.md"])
+    assert pre_push(CANONICAL, [MAIN]) == 0
+
+
+@pytest.mark.parametrize(
+    ("url", "update"),
+    [
+        (CANONICAL, "aaaa000 " + "a" * 40 + " refs/heads/fix/thing " + "b" * 40),
+        (CANONICAL, "refs/tags/v1.2.3 " + "a" * 40 + " refs/tags/v1.2.3 " + "0" * 40),
+        (CANONICAL, "(delete) " + "0" * 40 + " refs/heads/main " + "b" * 40),
+        ("https://github.com/someone/ph-composer-skp.git", MAIN),
+        ("git@github.com:someone/ph-composer-skp-fork.git", MAIN),
+    ],
+)
+def test_pre_push_leaves_branches_tags_deletions_and_forks_alone(
+    url: str, update: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(*_args: str) -> list[str]:
+        raise AssertionError("nothing may be read")
+
+    monkeypatch.setattr(staged_checks, "_git", refuse)
+    assert pre_push(url, [update]) == 0
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://github.com/ph-composer/ph-composer-skp",
+        "https://github.com/ph-composer/ph-composer-skp.git",
+        "git@github.com:ph-composer/ph-composer-skp.git",
+        "ssh://git@github.com/ph-composer/ph-composer-skp.git",
+        "https://github.com/PH-Composer/PH-Composer-SKP/",
+    ],
+)
+def test_pre_push_knows_the_canonical_remote_in_each_spelling(url: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(staged_checks, "_git", lambda *_a: ["Makefile"])
+    assert pre_push(url, [MAIN]) == 1
+
+
+def test_pre_push_fails_closed_when_the_remote_commit_is_missing(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def missing(*args: str) -> list[str]:
+        raise subprocess.CalledProcessError(128, ["git", *args])
+
+    monkeypatch.setattr(staged_checks, "_git", missing)
+    assert pre_push(CANONICAL, [MAIN]) == 1
+    assert "git fetch origin" in capsys.readouterr().out
+
+
+def test_the_pre_push_hook_is_executable_and_runs_the_check() -> None:
+    hook = MAKEFILE.parent / ".githooks" / "pre-push"
+    assert hook.stat().st_mode & 0o111
+    assert "staged_checks.py pre-push" in hook.read_text(encoding="utf-8")
 
 
 def test_make_syntax_checks_valid_broken_and_missing_ruby_files(tmp_path: Path) -> None:
