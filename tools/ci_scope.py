@@ -25,6 +25,20 @@ def git(*args: str) -> bytes:
     return subprocess.check_output(["git", *args], stderr=subprocess.PIPE)
 
 
+def docs_entry(path: str, status: str, old_mode: str, new_mode: str) -> bool:
+    """Whether one changed path keeps a diff on the docs route: an added or edited plain prose or skill file,
+    or a skill mirror that is a symlink. The pre-push hook applies the same rule to a direct push."""
+    if status not in {"A", "M"} or path in FULL_CI_DOCS or path.startswith("planning/native-acceptance/"):
+        return False
+    if PROSE.fullmatch(path) or SKILL.fullmatch(path):
+        expected_mode = "100644"
+    elif MIRROR.fullmatch(path):
+        expected_mode = "120000"
+    else:
+        return False
+    return new_mode == expected_mode and (status != "M" or old_mode == expected_mode)
+
+
 def docs_changes(base: str) -> dict[Path, str] | None:
     """Return the added or edited docs and their Git status, or select full CI."""
     if not base or base.startswith("-"):
@@ -39,15 +53,7 @@ def docs_changes(base: str) -> dict[Path, str] | None:
     for header, name in zip(fields[::2], fields[1::2], strict=True):
         old_mode, new_mode, _, _, status = header[1:].decode("ascii").split()
         path = os.fsdecode(name)
-        if status not in {"A", "M"} or path in FULL_CI_DOCS or path.startswith("planning/native-acceptance/"):
-            return None
-        if PROSE.fullmatch(path) or SKILL.fullmatch(path):
-            expected_mode = "100644"
-        elif MIRROR.fullmatch(path):
-            expected_mode = "120000"
-        else:
-            return None
-        if new_mode != expected_mode or (status == "M" and old_mode != expected_mode):
+        if not docs_entry(path, status, old_mode, new_mode):
             return None
         changes[Path(path)] = status
     return changes or None
