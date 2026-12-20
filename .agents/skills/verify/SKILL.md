@@ -13,7 +13,7 @@ belong to the [native acceptance skill](../ph-composer-native-acceptance/SKILL.m
 
 | You changed | Run | Then confirm |
 | --- | --- | --- |
-| Ruby under `src/ph_composer/`, or a Ruby test | `make test-ruby T="tests/<name>_test.rb"`, naming each test file that covers the change | A new or changed test fails without the change. |
+| Ruby under `src/ph_composer/`, or a Ruby test | `make test-ruby T="tests/<name>_test.rb"`, naming each test file that covers the change | A new or changed test fails without the change. See that by running it before you write the code, or against `origin/main` in a separate worktree. Do not stash your work to check. |
 | Panel JavaScript under `src/ph_composer/html/`, or a JavaScript test | `make test-js T="tests/<name>_test.js"` | The same. The target runs through the test guard, so do not run `node --test` bare. |
 | What a tab, menu or dialog shows or does | `make ui-checks UI_CHECKS="<scripts>"`, with the scripts [`feature_map.json`](../../../tools/ui-preview/feature_map.json) lists for that surface | Look at the screenshot the check wrote. When it wrote none, capture the surface from the preview (`make ui-gallery`) or the native host and look at that. A check declares an intended browser error with `expect`, as the [preview guide](../../../tools/ui-preview/.index.md) describes. |
 | Python translation under `src/ph_composer/python/` | `uv run pytest tests/python/<file>`, and `make phx-check` when the exported HBJSON changes | Read a changed golden against the contract it records. |
