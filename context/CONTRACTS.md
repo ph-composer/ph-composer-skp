@@ -3519,22 +3519,24 @@ temperatures (`heating_99_c`, `cooling_1_c`, null while not set), as stored and 
 Mechanical's heat pump export reads it.
 
 Phius certification is the first section to attach at `SEGMENT`: `ph_composer.certification.export.segments`
-(section version 4, Ruby `features/certification/export.rb`, Python `certification_sections.py`) writes one record per exported
-Building Segment record, `{id, export_identifier, name, category, program, use, status, type, number_of_floors, energy_factors,
+(section version 5, Ruby `features/certification/export.rb`, Python `certification_sections.py`) writes one record per exported
+Building Segment record, `{id, export_identifier, name, certified, category, program, use, status, type, number_of_floors, energy_factors,
 energy_factor_source, limits_from, limits}`, from the
 Segment's `ph_composer.certification.segment` settings, which it claims on the Building Segment kind
 (`entity_projections`, "Exporting a payload on another feature's entity", above), or their defaults where
 it has none. The Zones section's projection names the exported Segments and their export identifiers.
-Python maps each choice to honeybee-ph's `PhiusCertification` enum and sets it on the shared `BldgSegment`, and sets
+`certified` is a boolean defaulting to `true` (also when omitted in older stored payloads, so existing Models stay
+understood). Python sets `host.is_certified = record.certified` on the shared `BldgSegment`, maps each choice to
+honeybee-ph's `PhiusCertification` enum, and sets
 `num_floor_levels` to `number_of_floors`, or to 1 where that is null. `number_of_floors` is the number of total full-height
 floors, a whole number of 1 or more; a payload may leave it out, which reads null, so settings stored before it existed
 stay understood.
-It is required for export: a record with a value it does not map, or naming no exported Segment, withholds
-the model. Its result fields list each Segment's export identifier, name, the five honeybee-ph values, the
+It is required for export: a record with a value it does not map, a non-boolean `certified`, or naming no exported Segment, withholds
+the model. Its result fields list each Segment's export identifier, name, `certified`, the five honeybee-ph values, the
 `number_of_floors` exported, `number_of_floors_entered` and the two factor fields, and its
-conformance reads the values back from every reloaded Building Segment. The export report's Building Segments section
-lists each certification program and number of floors, the floors marked when none was entered. The section's preflight,
-`ph_composer.certification.export_preflight`, warns `certification.floors_not_set`, which never blocks, where none is
+conformance reads the values (including `is_certified`) back from every reloaded Building Segment. The export report's Building Segments section
+lists each Segment's certification scope (`Yes`/`No`), certification program and number of floors (the floors marked when none was entered), plus a **Shared faces between Building Segments** table (`shared_faces_report.rb`) summarizing each touching Segment pair from `ph_composer.zones.export.zones`'s `shared_segment_boundaries` result field (`segment_a_export_identifier`, `segment_b_export_identifier`, `face_count`, `gross_area_m2`; single-sided face pair count and average gross area). The section's preflight,
+`ph_composer.certification.export_preflight`, skips a Segment whose `certified` is `false`; otherwise it warns `certification.floors_not_set`, which never blocks, where none is
 entered and the Segment's exported Zones are on more than one Level; the Level count is Zones' own, also each Building
 Segment's `usage.levels`, and is never written as the number of floors. PHX writes the values to the WUFI XML
 (`BuildingCategory`, `PH_CertificateCriteria`, `OccupancyTypeResidential`, `BuildingStatus`,
@@ -3610,8 +3612,13 @@ writes no record. The conversion inverts the pinned PHX's (`from_HBJSON/create_v
 times (50/4)^0.65 × 3600, with flow exponent 0.65 and air density 1, and n50 is q50 times the Segment's gross
 envelope area over its net volume. The envelope is PHX's merged Room of the Segment (`cleanup.merge_rooms`):
 every Face the Faces section writes for the Segment's Zones (`Faces::ExportProjection.segment_envelope`), less each
-Surface Face whose other side is in the same Segment; a Surface Face to another Segment, an Adiabatic Face and
-an Attached zone's Face stay, and a shading Face is in no Zone's Faces. The net volume is the Spaces section's
+Surface Face whose other side is in the same Segment and less each Surface Face shared with another certified Segment
+(both Segments have `certified: true`); a Surface Face to a non-certified Segment (`certified: false`), an Adiabatic Face and
+an Attached zone's Face stay, and a shading Face is in no Zone's Faces. In PHX, cross-Segment Surface pairs between two
+certified Segments export in both Variants as the Variant's own simulated Zone (`idIC = 1`, `idEC = 1`, `OuterAttachment = 1`,
+`is_inner_partition = True`, excluded from gross envelope area and airtightness); pairs where either Segment is not certified
+export in both Variants as `"Space with the same inner conditions"` (`idEC = -3`, `OuterAttachment = -3`, kept in gross
+envelope area and airtightness). The net volume is the Spaces section's
 projection, each Zone's Volumes' net floor area times average clear ceiling height. PHX's merge weights each
 Room's flow by its Outdoors and Ground area, which returns the one flow every Room of the Segment carries, so
 that area only has to be greater than 0. Export refuses `airtightness.no_exposed_face` for a

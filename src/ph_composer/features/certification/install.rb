@@ -12,6 +12,7 @@
 #   export.rb           the export section, one record per exported Building Segment, and its part of the report
 #   factor_report.rb    the factors in that part of the report, and where they come from
 #   limit_report.rb     the limits in that part of the report, and where they come from
+#   shared_faces_report.rb the shared boundary areas by Segment pair in that part of the report
 #   preflight.rb        the warnings for the number of floors and the factors
 #
 # The panel half is html/features/certification/section.js.
@@ -33,6 +34,7 @@ require_relative "segment"
 require_relative "preflight"
 require_relative "factor_report"
 require_relative "limit_report"
+require_relative "shared_faces_report"
 require_relative "export"
 
 module PhComposer
@@ -55,9 +57,18 @@ module PhComposer
                 "description" => "Where the entered #{field.delete_suffix('_note').tr('_', ' ')} limit comes " \
                                  "from, as free text; null when there is no note." }]
     end).freeze
-    VALUES = SchemaShapes.object(Segment::CHOICES.to_h do |field, values|
+    CERTIFIED_FIELD = {
+      Segment::CERTIFIED => {
+        "type" => "boolean",
+        "description" => "Whether this Building Segment is in Passive House certification scope. " \
+                         "Defaults to true when omitted. Faces shared between two certified Segments export " \
+                         "as Zone 1 (excluded from envelope area); Faces shared with a non-certified Segment " \
+                         "export as Space with the same inner conditions (code -3, included in envelope area)."
+      }
+    }.freeze
+    VALUES = SchemaShapes.object(CERTIFIED_FIELD.merge(Segment::CHOICES.to_h do |field, values|
       [field, { "type" => "string", "enum" => values }]
-    end.merge(
+    end).merge(
       Segment::FLOORS => { "type" => %w[integer null], "minimum" => 1,
                            "description" => "The number of total full-height floors, a basement included; null while " \
                                             "none is entered, which exports as #{Segment::DEFAULT_FLOORS}." }

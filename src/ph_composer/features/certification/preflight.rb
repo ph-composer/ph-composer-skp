@@ -49,12 +49,14 @@ module PhComposer
       end
 
       # One Segment's rows. A Segment whose record or settings cannot be read gives none: the Zones check blocks
-      # the export on it.
+      # the export on it. A Segment marked not certified gets no certification preflight warnings.
       def segment_rows(request, id, zones)
         read = Segment.read(request, id)
         return [] unless [nil, "understood"].include?(read.fetch("extension_status"))
 
         values = read.fetch("values")
+        return [] unless values.fetch(Segment::CERTIFIED)
+
         name = request.engine.find(Segment::SEGMENT_KIND, id).fetch("name")
         [[FLOORS_NOT_SET, floors_message(name, values, Zones::Options.level_count(zones))],
          [FACTOR_MISMATCH, mismatch_message(name, values)],

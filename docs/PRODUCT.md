@@ -269,7 +269,8 @@ to create the Groups and preserve the original Face identities.
    join it, and the settings other features add. Its delete icon asks where its Zones go. Set the
    optional Level in the Level column, whose menu manages the Levels and their colours.
 3. In each Segment's settings, set its **Occupancy** (Single dwelling, and the house's counts), its
-   **Phius certification** (building category, program, use, status and type, and the **Number of
+   **Phius certification** (whether the Segment is **Included in Passive House certification**, building category,
+   program, use, status and type, and the **Number of
    floors**: every full-height floor, a basement included), its **Airtightness**
    (the blower-door result as n50 or q50, and the wind exposure), read its **Comfort** set points,
    which come from its Zones' Programs, set its **Mechanical** settings (whether the building has
@@ -301,6 +302,14 @@ to create the Groups and preserve the original Face identities.
    report lists. To have METr calculate the four from the climate data instead, choose **Calculated by METr from
    climate data** under **Space conditioning limits**. The climate data PH-Composer exports has no degree days or
    electricity price, which that calculation needs, so check the limits METr shows against the Phius calculator.
+   Every Segment starts **Included in Passive House certification** (checked). Uncheck it for a conditioned
+   neighbour outside certification scope; its heading row shows a **Not certified** tag, and certification export
+   warnings skip that Segment. When two Building Segments share paired Surface Faces, both certified Segments export
+   the shared Faces as **Zone 1** (code 1), leaving them out of gross envelope area and airtightness; if either
+   Segment is not certified, both Variants export them as **Space with the same inner conditions** (code -3),
+   keeping them in gross envelope area and airtightness. The Export report's **Building Segments** section lists
+   each Segment's certification scope and a **Shared faces between Building Segments** table with the face pair
+   count, shared area, exported outer exposure and whether each pair counts toward envelope area.
 4. Set Face Type, Face Boundary and Face Assembly from the context menu. To paint a value onto
    several Faces, use the paint icon beside it in the column menu. An Attached zone, such as
    a garage or attic, defines a boundary with a temperature reduction factor.

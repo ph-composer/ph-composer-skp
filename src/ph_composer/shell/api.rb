@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 181
+    MINOR = 182
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1062,7 +1062,12 @@ module PhComposer
                     "placed underlays against them, worst result per drawing, and draw one line of the result in " \
                     "the viewport. Each ph_composer.underlays.list row and grid.check entry gives drawing_state, " \
                     "which changes when the drawing may have moved or changed. The underlays feature now " \
-                    "requires ph_composer.zones." }
+                    "requires ph_composer.zones." },
+      { "minor" => 182, "date" => "2026-12-20",
+        "change" => "ph_composer.certification.segment and segment.get add certified (boolean, default true; " \
+                    "missing means true) and certification.export.segments moves to version 5 carrying certified. " \
+                    "ph_composer.zones.export.zones adds shared_segment_boundaries (segment_a_export_identifier, " \
+                    "segment_b_export_identifier, face_count, gross_area_m2)." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

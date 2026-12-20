@@ -58,6 +58,7 @@
       "records": [
         {
           "category": "residential",
+          "certified": true,
           "energy_factor_source": null,
           "energy_factors": [
             {
@@ -126,6 +127,7 @@
         },
         {
           "category": "residential",
+          "certified": true,
           "energy_factor_source": null,
           "energy_factors": [
             {
@@ -193,7 +195,7 @@
           "use": "residential"
         }
       ],
-      "version": 4
+      "version": 5
     },
     "ph_composer.climate.export.site": {
       "records": [

@@ -14558,6 +14558,7 @@ Result:
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "certified",
         "category",
         "program",
         "use",
@@ -14586,6 +14587,10 @@ Result:
         "source_energy_per_floor_area_note"
       ],
       "properties": {
+        "certified": {
+          "type": "boolean",
+          "description": "Whether this Building Segment is in Passive House certification scope. Defaults to true when omitted. Faces shared between two certified Segments export as Zone 1 (excluded from envelope area); Faces shared with a non-certified Segment export as Space with the same inner conditions (code -3, included in envelope area)."
+        },
         "category": {
           "type": "string",
           "enum": [
@@ -147093,3 +147098,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.179 | 2026-12-19 | ph_composer.underlays.files.choose, import, mark, fit, place, rename, remove, list, edges.list, selection, set_visible and locate are new: import a chosen DXF or DWG as a locked, tagged underlay in one Undo step, or mark a Group of Edges as one, then place it by two points. ph_composer.locations.approve_file's picker also offers DXF and DWG drawings. |
 | 1.180 | 2026-12-19 | ph_composer.underlays.point_tool.start and point_tool.stop are new view commands, with point_tool.state and the point_tool snapshot section: the two points the Place step picks on a drawing or in the Model; point_tool.stop takes the run it ends. A placed row of ph_composer.underlays.list gives placement.point_2_off_m when point 2 landed over 1.6 mm from its target. The CAD Underlays… menu item opens the panel's dialog. |
 | 1.181 | 2026-12-19 | ph_composer.underlays.grid.get, grid.update, grid.check, grid.locate and grid.clear_locate are new: read and replace the project's grid lines and height lines in one Undo step, check placed underlays against them, worst result per drawing, and draw one line of the result in the viewport. Each ph_composer.underlays.list row and grid.check entry gives drawing_state, which changes when the drawing may have moved or changed. The underlays feature now requires ph_composer.zones. |
+| 1.182 | 2026-12-20 | ph_composer.certification.segment and segment.get add certified (boolean, default true; missing means true) and certification.export.segments moves to version 5 carrying certified. ph_composer.zones.export.zones adds shared_segment_boundaries (segment_a_export_identifier, segment_b_export_identifier, face_count, gross_area_m2). |

@@ -32,11 +32,12 @@ class SegmentAirtightnessTest < PhComposerTestCase
   CHOICES = File.join(TESTS_ROOT, "fixtures", "segments", "airtightness_choices.json")
   HOUSE = { "basis" => "n50", "value" => 2.0, "wind_exposure" => "one_side_moderate_screening" }.freeze
   ADU = { "basis" => "q50", "value" => 0.6, "wind_exposure" => "several_sides_high_screening" }.freeze
-  # House keeps every Face but the interior pair: floor and roof 20 m² each, west 12, east 12 (to the ADU, across
-  # the boundary), and Living's south or Kitchen's Adiabatic north 15, per Zone; the ADU keeps all six: 32, 32, two
-  # west halves of 12, east 24, south 12 and the Adiabatic north 12. Outdoors and Ground only, House is 119 m².
+  # House keeps every Face except the interior pair and, when both House and ADU are certified, the 24 m² of east
+  # wall shared with the ADU: floor and roof 20 m² each, west 12, and Living's south or Kitchen's Adiabatic north 15,
+  # per Zone (134 m² total). When ADU is marked not certified, those two 12 m² east Faces stay counted (158 m² total).
   # House's Spaces hold 20 × 0.9 × 2.5 and 20 × 2.5 m³.
-  HOUSE_GROSS_M2 = 158.0
+  HOUSE_GROSS_M2 = 134.0
+  HOUSE_GROSS_WITH_UNCERTIFIED_ADU_M2 = 158.0
   HOUSE_VOLUME_M3 = 95.0
 
   def setup
@@ -145,6 +146,33 @@ class SegmentAirtightnessTest < PhComposerTestCase
                     1e-15
     assert_equal ADU.fetch("wind_exposure"), by_zone.fetch("ADU").fetch("wind_exposure")
     write_or_compare(FIXTURE, stable(extract.document))
+  end
+
+  def test_an_uncertified_neighbour_keeps_shared_faces_in_house_envelope_area
+    reference
+    completed(save(segment_id("House"), HOUSE))
+    completed(save(segment_id("ADU"), ADU))
+    adu_id = segment_id("ADU")
+    all = query("#{O::PREFIX}.all")
+    row = all.fetch("building_segments").find { |candidate| candidate.fetch("id") == adu_id }
+    values = row.fetch("values").slice("name", "colour")
+    cert_ns = PhComposer::Certification::Segment::NAMESPACE
+    cert_payload = PhComposer::Certification::Segment::DEFAULTS.merge("certified" => false)
+    completed(invoke(O::SegmentSettings::SAVE,
+                     "id" => adu_id, "values" => values, "expected_values" => values,
+                     "default" => all.fetch("default_segment_id") == adu_id,
+                     "expected_default_segment_id" => all.fetch("default_segment_id"),
+                     "extension_payloads" => { cert_ns => cert_payload },
+                     "expected_extension_data" => row.fetch("extension_data", {})))
+
+    records = extract.document.dig("sections", SECTION, "records")
+    by_zone = records.to_h { |record| [zone_name(record.fetch("id")), record] }
+    house = P::Conversion.flow_per_exterior_area(2.0 * HOUSE_VOLUME_M3 / HOUSE_GROSS_WITH_UNCERTIFIED_ADU_M2)
+    %w[Living Kitchen].each do |name|
+      assert_in_delta house, by_zone.fetch(name).fetch("flow_per_exterior_area"), 1e-15, name
+    end
+    assert_in_delta P::Conversion.flow_per_exterior_area(0.6), by_zone.fetch("ADU").fetch("flow_per_exterior_area"),
+                    1e-15
   end
 
   # Occupancy payloads are claimed and read by the Program export: a house's counts on its Segment and a Zone's

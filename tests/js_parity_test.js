@@ -55,7 +55,7 @@ test("Building Segment settings choices and defaults match Ruby fixtures", funct
     "features/certification/section",
     "features/mechanical/segment_settings",
     "features/mechanical/segment_heat_pump"
-  ], { segment_settings: stub });
+  ], { segment_settings: stub, table_views: { heading: function () {} } });
 
   var airtightness = modules["features/programs/airtightness"];
   var airChoices = readJson("tests/fixtures/segments/airtightness_choices.json");

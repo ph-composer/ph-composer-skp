@@ -16,6 +16,7 @@ import pytest
 from ph_composer_translation import stack
 from ph_composer_translation.certification_sections import (
     CERTIFICATION_SECTION_ID,
+    CERTIFIED,
     FACTOR_NOTE,
     FACTORS,
     FIELDS,
@@ -36,7 +37,8 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "segments"
 CHOICES = FIXTURES / "certification_choices.json"
 #: The two-Segment extraction with non-default values on both, written by the same test.
 EXTRACTION = FIXTURES / "certification_extraction.json"
-ANNEX: dict[str, str | int | None] = {
+ANNEX: dict[str, str | int | bool | None] = {
+    "certified": True,
     "category": "non_residential",
     "program": "phius_2018_core",
     "use": "other",
@@ -86,7 +88,7 @@ def limit_rows(heating_demand: float = 15.0, entered: bool = False) -> list[dict
 
 
 def record(identifier: str, export_identifier: str, payload: dict[str, Any], **changes: Any) -> dict[str, Any]:
-    values = {key: payload[key] for key in (*FIELDS, FLOORS)}
+    values = {CERTIFIED: payload.get(CERTIFIED, True), **{key: payload[key] for key in (*FIELDS, FLOORS)}}
     factors = {FACTORS: factor_rows(), FACTOR_NOTE: None, LIMITS_FROM: "entered", LIMITS: limit_rows()}
     row = {"id": identifier, "export_identifier": export_identifier, "name": export_identifier}
     return {**row, **values, **factors, **changes}
@@ -121,6 +123,8 @@ def test_every_value_ruby_offers_maps_to_a_value_the_pinned_honeybee_ph_enum_acc
             assert getattr(certification, attribute).value == mapped[value]
     assert FIELDS["program"][1] == {key: facts["honeybee_ph"] for key, facts in choices["programs"].items()}
     defaults = phius.PhiusCertification()
+    assert choices["defaults"].pop(CERTIFIED) is True
+    assert stack.load("honeybee_ph.bldg_segment").BldgSegment().is_certified is None
     assert choices["defaults"].pop(FLOORS) is None
     assert SELECTION[choices["defaults"].pop(LIMITS_FROM)] == defaults.localization_selection_type
     assert set(choices["limits"]["from"]) == set(SELECTION)
@@ -140,13 +144,14 @@ def test_each_segment_carries_its_values_and_the_site_the_site_section_set() -> 
     value = document(annex=True)
     defaults = json.loads(CHOICES.read_text())["defaults"]
     value["sections"][CERTIFICATION_SECTION_ID] = {
-        "version": 4,
+        "version": 5,
         "records": [
             record("bsg_AAAAAAAAAAAA", "bseg_main_building", defaults),
             record(
                 "bsg_BBBBBBBBBBBB",
                 "bseg_annex",
                 ANNEX,
+                certified=False,
                 energy_factors=factor_rows(2.9, entered=True),
                 energy_factor_source="Synthetic letter",
                 limits=limit_rows(21.5, entered=True),
@@ -159,6 +164,7 @@ def test_each_segment_carries_its_values_and_the_site_the_site_section_set() -> 
     assert result["summary"]["publishable"] is True, result["findings"]
     check(result["canonical_model"], result, SECTIONS)
     found = segments(result)
+    assert (found["Zone A"].is_certified, found["Zone B"].is_certified) == (True, False)
     assert values(found["Zone B"]) == {field: FIELDS[field][1][str(ANNEX[field])] for field in FIELDS}
     assert (found["Zone A"].num_floor_levels, found["Zone B"].num_floor_levels) == (1, 3)
     assert values(found["Zone A"])["category"] == "1-RESIDENTIAL BUILDING"
@@ -211,6 +217,9 @@ def test_the_ruby_extraction_reloads_with_both_segments_non_default_values() -> 
 def test_a_record_for_no_exported_segment_or_with_an_unknown_value_withholds_the_model() -> None:
     for change in (
         {"export_identifier": "bseg_0000000000000000"},
+        {CERTIFIED: "yes"},
+        {CERTIFIED: None},
+        {CERTIFIED: 1},
         {"use": "hotel"},
         {FLOORS: 0},
         {FLOORS: 2.5},
@@ -255,9 +264,10 @@ def test_a_co2e_factor_of_zero_exports() -> None:
     assert {electricity(segment) for segment in segments(result).values()} == {(1.832, 0.0)}
 
 
-def test_version_3_records_which_hold_no_limits_are_not_read() -> None:
+@pytest.mark.parametrize("version", [3, 4])
+def test_older_certification_versions_are_not_read(version: int) -> None:
     value = json.loads(EXTRACTION.read_text())
-    value["sections"][CERTIFICATION_SECTION_ID]["version"] = 3
+    value["sections"][CERTIFICATION_SECTION_ID]["version"] = version
 
     result = run(value)
 
@@ -267,6 +277,10 @@ def test_version_3_records_which_hold_no_limits_are_not_read() -> None:
 @pytest.mark.parametrize(
     ("change", "message"),
     [
+        (
+            lambda segment: segment.update(is_certified=False),
+            "certified is False, not True",
+        ),
         (
             lambda segment: segment["phius_certification"].update(building_type={"value": "1-NEW_CONSTRUCTION"}),
             "type is",

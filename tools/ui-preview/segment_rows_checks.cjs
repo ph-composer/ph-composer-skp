@@ -212,6 +212,22 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   await main.getByRole("button", { name: "Settings for Main house", exact: true }).click();
   await settings.waitFor();
   const certification = settings.locator("[data-namespace='ph_composer.certification.segment']");
+  const scopeBox = certification.getByRole("checkbox", { name: "In certification scope", exact: true });
+  assert.equal(await scopeBox.isChecked(), true, "a Segment with no settings defaults to certified");
+  await scopeBox.uncheck();
+  await settings.getByRole("button", { name: "Save", exact: true }).click();
+  await settings.waitFor({ state: "detached" });
+  const uncertifiedPayload = await page.evaluate(() => window.previewHost.zoneOptions.building_segments
+    .filter(entry => entry.id === "bsg_house")[0].extension_data["ph_composer.certification.segment"].payload);
+  assert.equal(uncertifiedPayload.certified, false, "unchecking saves certified: false");
+  await main.getByText("Not certified", { exact: true }).waitFor();
+  await main.screenshot({ path: path.join(output, "segment-heading-not-certified.png") });
+  await main.hover();
+  await main.getByRole("button", { name: "Settings for Main house", exact: true }).click();
+  await settings.waitFor();
+  assert.equal(await scopeBox.isChecked(), false, "reopening shows the unchecked scope");
+  await certification.screenshot({ path: path.join(output, "certification-not-certified.png") });
+  await scopeBox.check();
   const floors = certification.getByRole("textbox", { name: "Number of floors", exact: true });
   const applied = settings.getByRole("button", { name: "Save", exact: true });
   assert.equal(await floors.inputValue(), "", "the Levels are said, not entered");
@@ -296,13 +312,13 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
     .filter(entry => entry.id === "bsg_house")[0].extension_data["ph_composer.certification.segment"].payload);
   assert.equal(Math.round(certified.natural_gas_co2e_g_kwh), 250, "a CO2e factor typed in g/kBtu is stored in g/kWh");
   delete certified.natural_gas_co2e_g_kwh;
-  assert.deepEqual(certified, { category: "residential", program: "phius_2024_zero", use: "residential",
-    status: "in_planning", type: "new_construction", number_of_floors: 3, electricity_source_energy: 1.96,
-    electricity_co2e_g_kwh: null, natural_gas_source_energy: null, lpg_source_energy: null, lpg_co2e_g_kwh: null,
-    energy_factor_source: "Synthetic letter", limits_from: "entered", heating_demand_kwh_m2: 20.8,
-    cooling_demand_kwh_m2: null, heating_load_w_m2: null, cooling_load_w_m2: null, source_energy_kwh_person: 4100,
-    source_energy_kwh_m2: null, heating_demand_note: "Synthetic calculator", cooling_demand_note: null,
-    heating_load_note: null, cooling_load_note: null, source_energy_per_person_note: null,
+  assert.deepEqual(certified, { certified: true, category: "residential", program: "phius_2024_zero",
+    use: "residential", status: "in_planning", type: "new_construction", number_of_floors: 3,
+    electricity_source_energy: 1.96, electricity_co2e_g_kwh: null, natural_gas_source_energy: null,
+    lpg_source_energy: null, lpg_co2e_g_kwh: null, energy_factor_source: "Synthetic letter", limits_from: "entered",
+    heating_demand_kwh_m2: 20.8, cooling_demand_kwh_m2: null, heating_load_w_m2: null, cooling_load_w_m2: null,
+    source_energy_kwh_person: 4100, source_energy_kwh_m2: null, heating_demand_note: "Synthetic calculator",
+    cooling_demand_note: null, heating_load_note: null, cooling_load_note: null, source_energy_per_person_note: null,
     source_energy_per_floor_area_note: null });
 
   step("Mechanical: each number beside its unit, every panel size, six values in one Save");
