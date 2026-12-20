@@ -1303,6 +1303,10 @@ module Sketchup
       end
     end
 
+    def group?
+      false
+    end
+
     def attribute_dictionary(name, create = false)
       return @dictionaries[name] unless create
 
@@ -1428,6 +1432,10 @@ module Sketchup
 
     def instances
       @entities.group_instances
+    end
+
+    def group?
+      true
     end
 
     def persistent_id

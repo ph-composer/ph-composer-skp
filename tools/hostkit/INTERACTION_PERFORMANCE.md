@@ -80,19 +80,17 @@ uv run tools/hostkit/host_bridge.py eval 'PhComposerVersionsFixture.repair_timin
 uv run tools/hostkit/host_bridge.py eval 'PhComposerVersionsFixture.save("<abs>/medium-v2.skp")'
 ```
 
-The root file is the control: the building as today's files have it. `wrap` puts the Zones and
-Spaces in a storey Group, and the storey, Ducting and Piping groups in the Building Group. It
-solves again, since every pair's stored path changes, and copies the version-owned records onto
-the Building Group through the record store. It refuses if any table reads a different count
-afterwards. `add_versions(n)` adds Ruby copies of the Building Group until there are `n`. Each
-copy is made unique at every nested level, given the records and hidden, in one operation per
-copy. It stands beside the last copy, because co-located Window Units read `window.overlap`,
-which blocks export. Today's build then repairs each copy's ids after the commit, and
-`repair_timings` reports the Zones, Spaces and Window Unit passes. `save` refuses while any
-Group definition has more than one placement; Window Types share their definition by design and
-are not counted. `counts` reports repeated Zone, Space and Window Unit ids and findings by code.
-It counts Window Units from their records: the Windows read checks every Unit against every
-other Unit in the file, which takes minutes once a file holds a few thousand.
+On current builds, `make_zones` creates the active Building Group automatically and `start` resets
+any active native tool to Select. `wrap` renames the active Building Version to `Building Version 1`,
+wraps its Zones and Spaces in a storey Group inside that Building Group, and solves again since
+every pair's stored path gains a step. It refuses if any table reads a different count afterwards.
+`add_versions(n)` duplicates the first Building Version through `ph_composer.building_versions.duplicate`
+until there are `n` and ensures the first version is active so every copy stays hidden and locked.
+`save` refuses while any Group definition has more than one placement; Window Types share their
+definition by design and are not counted. `counts` reports active-version Zone, Space and Window
+Unit counts, repeated ids, and findings by code. On unversioned Models (files with no Building
+Versions state record), `wrap` and `add_versions` fall back to raw Building Group wrapping and
+deep-unique copying.
 
 Measure each file in a fresh process. Load the script, then make one bridge call per step:
 `identity` (bytes, SHA-256, versions and resident memory; it refuses a file with a shared Group
