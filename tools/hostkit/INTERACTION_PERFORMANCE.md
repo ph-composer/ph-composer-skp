@@ -85,11 +85,12 @@ any active native tool to Select. `wrap` renames the active Building Version to 
 wraps its Zones and Spaces in a storey Group inside that Building Group, and solves again since
 every pair's stored path gains a step. It refuses if any table reads a different count afterwards.
 `add_versions(n)` duplicates the first Building Version through `ph_composer.building_versions.duplicate`
-until there are `n` and switches back to the first version so the copies stay hidden and locked.
+until there are `n` and ensures the first version is active so every copy stays hidden and locked.
 `save` refuses while any Group definition has more than one placement; Window Types share their
 definition by design and are not counted. `counts` reports active-version Zone, Space and Window
-Unit counts, repeated ids, and findings by code. On legacy unversioned builds, `wrap` and
-`add_versions` fall back to raw Building Group wrapping and deep-unique copying.
+Unit counts, repeated ids, and findings by code. On unversioned Models (files with no Building
+Versions state record), `wrap` and `add_versions` fall back to raw Building Group wrapping and
+deep-unique copying.
 
 Measure each file in a fresh process. Load the script, then make one bridge call per step:
 `identity` (bytes, SHA-256, versions and resident memory; it refuses a file with a shared Group

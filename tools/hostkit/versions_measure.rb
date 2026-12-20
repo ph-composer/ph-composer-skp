@@ -156,13 +156,12 @@ module PhComposerVersionsMeasure
   end
 
   # Redraw time of the viewport: the camera moved round the visible building `frames` times, each a forced
-  # redraw. Run with the inactive versions as saved (hidden), then with them hidden and locked; the lock is
-  # undone at the end, outside the timing.
-  # A last pass frames every version, hidden ones included, since the copies stand side by side.
+  # redraw. Runs once with hidden versions unlocked and once with them locked, each inside an aborted
+  # operation so the saved lock state is restored at the end, outside the timing.
   def orbit(frames = 36)
     visible = buildings.reject(&:hidden?).first&.bounds || Sketchup.active_model.bounds
-    { "hidden" => orbit_frames(frames, visible),
-      "hidden_and_locked" => with_locked_versions { orbit_frames(frames, visible) },
+    { "hidden" => with_hidden_lock_state(false) { orbit_frames(frames, visible) },
+      "hidden_and_locked" => with_hidden_lock_state(true) { orbit_frames(frames, visible) },
       "all_versions_framed" => orbit_frames(frames, Sketchup.active_model.bounds), "selection" => selection_frames }
   end
 
@@ -211,16 +210,19 @@ module PhComposerVersionsMeasure
     nil
   end
 
-  # Locks the hidden versions inside an operation that is aborted afterwards, so the lock is undone and
-  # leaves no Undo step and no version's own lock changed.
-  def with_locked_versions
+  # Sets hidden versions' lock state to `locked` inside an operation that is aborted afterwards, so the saved
+  # lock state is restored with no Undo step left behind. When there are no hidden versions, `locked: false`
+  # runs directly and `locked: true` reports skipped.
+  def with_hidden_lock_state(locked)
     hidden = buildings.select(&:hidden?)
-    return { "skipped" => "no hidden version" } if hidden.empty?
+    if hidden.empty?
+      return locked ? { "skipped" => "no hidden version" } : yield
+    end
 
     model = Sketchup.active_model
     model.start_operation("Versions measure lock", true)
     begin
-      hidden.each { |group| group.locked = true }
+      hidden.each { |group| group.locked = locked }
       yield
     ensure
       model.abort_operation

@@ -25,8 +25,8 @@ require_relative "../examples/authoring/piping_assignment_walkthrough"
 #   uv run tools/hostkit/host_bridge.py eval 'PhComposerVersionsFixture.save("<abs>/small-v2.skp")'
 #
 # Geometry and the outlines, lines and storey Group are labelled development setup; every product
-# record is written by a shipping operation. On legacy unversioned builds, `wrap` and `add_versions`
-# fall back to raw Building Group wrapping and copying.
+# record is written by a shipping operation. On unversioned Models (no Building Versions state record),
+# `wrap` and `add_versions` fall back to raw Building Group wrapping and copying.
 module PhComposerVersionsFixture
   Client = AuthoringExample::Client
   ZoneEntry = Data.define(:reference, :path, :group, :transform)
@@ -420,9 +420,9 @@ module PhComposerVersionsFixture
   end
 
   # Adds versions until there are `total`. On versioned Models, duplicates the first Building Version
-  # through `ph_composer.building_versions.duplicate` and switches back to it so Version 1 stays visible
-  # while every copy is hidden and locked. On legacy unversioned Models, falls back to a deep-unique Ruby
-  # copy placed beside the previous one.
+  # through `ph_composer.building_versions.duplicate` and ensures the first version is active so every
+  # copy stays hidden and locked. On unversioned Models, falls back to a deep-unique Ruby copy placed
+  # beside the previous one.
   def add_versions(total)
     model = Sketchup.active_model
     ensure_select_tool(model)
@@ -433,8 +433,10 @@ module PhComposerVersionsFixture
 
   def add_versions_versioned(total)
     client = Client.new
-    versions = checked(client, "ph_composer.building_versions.list").fetch("versions")
+    listing = checked(client, "ph_composer.building_versions.list")
+    versions = listing.fetch("versions")
     first = versions.first || raise("Wrap the building first.")
+    active_id = listing["active_id"]
     made = []
     (versions.length...total).each do |index|
       started = clock
@@ -443,12 +445,13 @@ module PhComposerVersionsFixture
                                          "source_id" => first.fetch("id"), "name" => name),
                            "building_versions.duplicate")
       copy_id = outcome.dig("value", "id")
+      active_id = copy_id
       copy_entry = PhComposer::BuildingVersions.index(Sketchup.active_model).find { |entry| entry.id == copy_id }
       records = copy_entry ? version_record_counts(copy_entry.entity).values.sum : 0
       made << { "version" => index + 1, "id" => copy_id, "name" => name, "records" => records,
                 "operation_ms" => ((clock - started) * 1000).round(1) }
     end
-    unless made.empty?
+    if active_id != first.fetch("id")
       committed!(client.invoke("ph_composer.building_versions.switch", "version_id" => first.fetch("id")),
                  "building_versions.switch", :unchanged => true)
     end
@@ -701,7 +704,8 @@ module PhComposerVersionsFixture
   end
 
   def committed!(outcome, label, unchanged: false)
-    return outcome if outcome["effect"] == "committed" || (unchanged && outcome["effect"] == "none")
+    return outcome if outcome["status"] == "completed" &&
+                      (outcome["effect"] == "committed" || (unchanged && outcome["effect"] == "none"))
 
     raise "#{label} failed: #{outcome['code']}: #{outcome['message']}"
   end

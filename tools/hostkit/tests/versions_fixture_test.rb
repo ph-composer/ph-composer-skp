@@ -3,9 +3,15 @@
 require "tmpdir"
 require "test_helper"
 require_relative "../versions_fixture"
+require_relative "../versions_measure"
 
 class VersionsFixtureTest < PhComposerTestCase
   FIXTURE = PhComposerVersionsFixture
+  GroupDef = Struct.new(:name, :instances) do
+    def group?
+      true
+    end
+  end
 
   def test_small_build_wrap_add_versions_and_save_complete_under_building_group
     model = Sketchup.active_model
@@ -40,6 +46,69 @@ class VersionsFixtureTest < PhComposerTestCase
     assert_equal [false, true, true], FIXTURE.buildings.map(&:locked?)
     assert_equal counts, FIXTURE.counts
     assert_saved_without_shared_definitions(model)
+    assert_orbit_lock_comparison_restores_saved_state
+  end
+
+  def test_add_versions_restores_first_version_when_no_new_copies_are_needed
+    FIXTURE.start("small")
+    run_all_steps
+    FIXTURE.wrap
+    FIXTURE.add_versions(3)
+
+    client = FIXTURE::Client.new
+    versions = FIXTURE.checked(client, "ph_composer.building_versions.list").fetch("versions")
+    second_id = versions[1].fetch("id")
+    FIXTURE.committed!(client.invoke("ph_composer.building_versions.switch", "version_id" => second_id), "switch")
+    assert_equal [true, false, true], FIXTURE.buildings.map(&:hidden?)
+
+    result = FIXTURE.add_versions(3)
+    assert_equal 3, result.fetch("versions")
+    assert_equal [], result.fetch("made")
+    assert_equal [false, true, true], FIXTURE.buildings.map(&:hidden?)
+    assert_equal [false, true, true], FIXTURE.buildings.map(&:locked?)
+  end
+
+  def test_wrap_raises_on_duplicate_version_name_without_mutating_zone_paths
+    FIXTURE.start("small")
+    run_until_step([:window_type])
+    before_paths = FIXTURE.zone_entries.map(&:path)
+
+    client = FIXTURE::Client.new
+    first_id = FIXTURE.active_building_entry.id
+    FIXTURE.committed!(client.invoke("ph_composer.building_versions.duplicate",
+                                     "source_id" => first_id, "name" => "Building Version 1"),
+                       "duplicate")
+    FIXTURE.committed!(client.invoke("ph_composer.building_versions.switch", "version_id" => first_id), "switch")
+
+    err = assert_raises(RuntimeError) { FIXTURE.wrap }
+    assert_match(/building_versions\.rename failed/, err.message)
+    assert_equal before_paths, FIXTURE.zone_entries.map(&:path)
+  end
+
+  def test_save_refuses_shared_group_definition_before_writing
+    model = Sketchup.active_model
+    FIXTURE.start("small")
+    run_until_step([:window_type])
+    first = FIXTURE.active_building_entry.entity
+    first.copy
+    all_defs = collect_definitions(model)
+    refute_empty PhComposerVersionsCheck.shared_group_definitions(all_defs)
+
+    save_called = false
+    writer = lambda do |_path|
+      save_called = true
+      true
+    end
+    Dir.mktmpdir do |dir|
+      dest = File.join(dir, "shared.skp")
+      model.stub(:definitions, all_defs) do
+        model.stub(:save, writer) do
+          err = assert_raises(RuntimeError) { FIXTURE.save(dest) }
+          assert_match(/Group definitions are shared/, err.message)
+        end
+      end
+    end
+    refute save_called
   end
 
   def test_ducting_and_piping_reset_active_tool_before_context_open
@@ -51,7 +120,6 @@ class VersionsFixtureTest < PhComposerTestCase
     steps = FIXTURE.instance_variable_get(:@steps)
     steps << [:equipment] << [:ducting, 0] << [:piping, 0]
 
-    # Re-select RectangleTool right before ducting/piping to prove assign_in_group resets it too.
     until steps.empty?
       model.tools.use_native_tool("RectangleTool") if %i[ducting piping].include?(steps.first.first)
       run_next_step
@@ -80,7 +148,7 @@ class VersionsFixtureTest < PhComposerTestCase
     assert_equal [FIXTURE::WINDOWS_PER_ZONE], place_calls
   end
 
-  def test_spaces_composes_building_and_zone_transformations
+  def test_spaces_composes_nonidentity_building_and_zone_transformations
     FIXTURE.start("small")
     run_until_step([:spaces, 0])
 
@@ -88,28 +156,26 @@ class VersionsFixtureTest < PhComposerTestCase
     offset = [FIXTURE.metres(5), FIXTURE.metres(7), FIXTURE.metres(1)]
     building.transformation = Geom::Transformation.translation(offset) * building.transformation
 
-    FIXTURE.spaces(0)
+    # Zone 1 sits at local x = 12 m, so both Building and Zone transforms are non-identity.
+    FIXTURE.spaces(1)
 
     counts = FIXTURE.counts
     assert_equal FIXTURE::SPACES_PER_ZONE, counts.fetch("spaces")
     assert_equal({}, counts.fetch("findings"))
 
-    # Each created Space sits at the Building Group's offset plus the Zone's local coordinates.
-    entry = FIXTURE.zone_entry(0)
-    expected_z = Geom::Point3d.new(0, 0, FIXTURE.metres(0.5)).transform(entry.transform).z
+    expected_x_min = FIXTURE.metres(5 + 12 + 0.3)
+    expected_x_max = FIXTURE.metres(5 + 12 + 8.3 + 3.6)
+    expected_y_min = FIXTURE.metres(7 + 0.3)
+    expected_y_max = FIXTURE.metres(7 + 3.3 + 2.6)
+    expected_z = FIXTURE.metres(1 + 0.5)
     space_groups = building.entities.grep(Sketchup::Group).select { |group| FIXTURE.space_group?(group) }
     assert_equal FIXTURE::SPACES_PER_ZONE, space_groups.length
-    space_groups.each do |space_group|
-      volume = space_group.entities.grep(Sketchup::Group).first
-      world = building.transformation * space_group.transformation * volume.transformation
-      face = volume.entities.grep(Sketchup::Face).first
-      xs = face.vertices.map { |vertex| vertex.position.transform(world).x }
-      ys = face.vertices.map { |vertex| vertex.position.transform(world).y }
-      zs = face.vertices.map { |vertex| vertex.position.transform(world).z }
-      assert_in_delta expected_z, zs.min, 0.01
-      assert_operator xs.min, :>=, offset[0]
-      assert_operator ys.min, :>=, offset[1]
-    end
+    xs, ys, zs = space_world_bounds(building, space_groups)
+    assert_in_delta expected_x_min, xs.min, 0.01
+    assert_in_delta expected_x_max, xs.max, 0.01
+    assert_in_delta expected_y_min, ys.min, 0.01
+    assert_in_delta expected_y_max, ys.max, 0.01
+    assert_in_delta expected_z, zs.min, 0.01
   end
 
   def test_assign_in_group_raises_when_context_open_refuses
@@ -138,17 +204,57 @@ class VersionsFixtureTest < PhComposerTestCase
   end
 
   def assert_saved_without_shared_definitions(model)
-    assert_equal [], PhComposerVersionsCheck.shared_group_definitions(model.definitions)
+    all_defs = collect_definitions(model)
+    assert all_defs.any?(&:group?), "expected reachable Group definitions"
+    assert_equal [], PhComposerVersionsCheck.shared_group_definitions(all_defs)
     Dir.mktmpdir do |dir|
       dest = File.join(dir, "small-v3.skp")
       writer = lambda do |path|
         File.write(path, "synthetic skp")
         true
       end
-      saved = model.stub(:save, writer) { FIXTURE.save(dest) }
+      saved = model.stub(:definitions, all_defs) { model.stub(:save, writer) { FIXTURE.save(dest) } }
       assert_equal "small-v3.skp", saved.fetch("file")
       assert_operator saved.fetch("bytes"), :>, 0
     end
+  end
+
+  def assert_orbit_lock_comparison_restores_saved_state
+    assert_equal [true, true], FIXTURE.buildings.select(&:hidden?).map(&:locked?)
+    unlocked_states = nil
+    locked_states = nil
+    PhComposerVersionsMeasure.with_hidden_lock_state(false) do
+      unlocked_states = FIXTURE.buildings.select(&:hidden?).map(&:locked?)
+    end
+    PhComposerVersionsMeasure.with_hidden_lock_state(true) do
+      locked_states = FIXTURE.buildings.select(&:hidden?).map(&:locked?)
+    end
+    assert_equal [false, false], unlocked_states
+    assert_equal [true, true], locked_states
+    assert_equal [true, true], FIXTURE.buildings.select(&:hidden?).map(&:locked?)
+  end
+
+  def collect_definitions(model)
+    seen = {}
+    walk = lambda do |entities|
+      entities.each do |entity|
+        next unless entity.is_a?(Sketchup::Group)
+
+        seen[entity.definition.persistent_id] ||= GroupDef.new(entity.name, entity.definition.instances)
+        walk.call(entity.entities)
+      end
+    end
+    walk.call(model.entities)
+    model.definitions.to_a + seen.values
+  end
+
+  def space_world_bounds(building, space_groups)
+    points = space_groups.flat_map do |space_group|
+      volume = space_group.entities.grep(Sketchup::Group).first
+      world = building.transformation * space_group.transformation * volume.transformation
+      volume.entities.grep(Sketchup::Face).first.vertices.map { |vertex| vertex.position.transform(world) }
+    end
+    [points.map(&:x), points.map(&:y), points.map(&:z)]
   end
 
   def run_all_steps
