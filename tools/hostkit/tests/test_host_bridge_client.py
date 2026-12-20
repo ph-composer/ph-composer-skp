@@ -734,32 +734,29 @@ class OpenDocumentGuardTest(unittest.TestCase):
 
     def test_fixture_path_classification_accepts_repo_host_worktree_and_temp_only(self) -> None:
         with TemporaryDirectory() as directory:
+            # TemporaryDirectory itself lives under a macOS temp root (`/var/folders`), so this also
+            # proves checkout boundaries take precedence over temp roots for `_private/clients/` and
+            # non-host files inside a checkout or worktree located under a temp directory.
             root = Path(directory).resolve()
             main_repo = root / "main"
             worktree = main_repo / ".claude" / "worktrees" / "wt1"
-            fake_temp = root / "tmp"
             (main_repo / ".git" / "worktrees" / "wt1").mkdir(parents=True)
             worktree.mkdir(parents=True)
-            fake_temp.mkdir(parents=True)
             (worktree / ".git").write_text(f"gitdir: {main_repo / '.git' / 'worktrees' / 'wt1'}\n")
             host_dir = main_repo / "_private" / "host" / "run"
             host_dir.mkdir(parents=True)
-            outside = root / "Projects" / "house.skp"
-            outside.parent.mkdir(parents=True)
-            outside.write_text("real")
+            outside = Path("/Users/someone/Projects/house.skp")
             escape_link = host_dir / "escape.skp"
             escape_link.symlink_to(outside)
 
-            with (
-                patch.object(hb, "REPO_ROOT", worktree),
-                patch.object(hb, "TEMP_ROOTS", (fake_temp,)),
-                patch.object(hb.tempfile, "gettempdir", return_value=str(fake_temp)),
-            ):
+            with patch.object(hb, "REPO_ROOT", worktree):
                 self.assertTrue(hb.is_disposable_fixture(str(worktree / "_private" / "host" / "a09.skp")))
                 self.assertTrue(hb.is_disposable_fixture(str(host_dir / "a09.skp")))
-                self.assertTrue(hb.is_disposable_fixture(str(fake_temp / "scratch.skp")))
+                self.assertTrue(hb.is_disposable_fixture(str(root / "scratch.skp")))
 
                 self.assertFalse(hb.is_disposable_fixture(str(main_repo / "_private" / "clients" / "house.skp")))
+                self.assertFalse(hb.is_disposable_fixture(str(worktree / "_private" / "clients" / "house.skp")))
+                self.assertFalse(hb.is_disposable_fixture(str(main_repo / "working.skp")))
                 self.assertFalse(hb.is_disposable_fixture(str(host_dir / ".." / ".." / "clients" / "house.skp")))
                 self.assertFalse(hb.is_disposable_fixture(str(escape_link)))
                 self.assertFalse(hb.is_disposable_fixture(str(outside)))
@@ -964,6 +961,40 @@ class OpenDocumentGuardTest(unittest.TestCase):
         guard_mock.assert_not_called()
         quit_mock.assert_called_once_with("2026", discard_open_documents=True)
 
+    def test_discard_open_documents_handles_corrupt_bridge_state_on_quit_and_launch(self) -> None:
+        running = iter([True, False])
+        with (
+            patch.object(hb, "sketchup_running", side_effect=lambda: next(running)),
+            patch.object(hb, "read_state", side_effect=json.JSONDecodeError("bad", "{", 1)),
+            patch.object(hb.subprocess, "run") as run_mock,
+            patch.object(hb.time, "sleep"),
+        ):
+            outcome = hb.quit_sketchup("2026", discard_open_documents=True)
+        self.assertIn("SketchUp quit cleanly", outcome)
+        self.assertIn("bridge state unreadable", outcome)
+        run_mock.assert_not_called()
+
+        with TemporaryDirectory() as directory:
+            support = Path(directory)
+            state_file = support / "SketchUp 2026" / "SketchUp" / "ph_composer_host_bridge.json"
+            state_file.parent.mkdir(parents=True)
+            state_file.write_text("{corrupt")
+            model = Path("/private/tmp/a09.skp")
+            running_launch = iter([True, False, False])
+            with (
+                patch.object(hb, "SUPPORT", support),
+                patch.object(hb, "sketchup_running", side_effect=lambda: next(running_launch)),
+                patch.object(hb, "recovery_copy", return_value=None),
+                patch.object(hb.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)),
+                patch.object(hb, "wait", return_value={"port": 1, "pid": 2}),
+                patch.object(hb, "evaluate", side_effect=[None, model.name]),
+                patch.object(hb.time, "sleep"),
+                patch("builtins.print"),
+            ):
+                state = hb.launch("2026", model, None, 5.0, discard_open_documents=True)
+            self.assertEqual(state, {"port": 1, "pid": 2})
+            self.assertFalse(state_file.exists())
+
     def test_cli_parses_discard_open_documents_for_launch_and_quit_and_exits_one_on_refusal(self) -> None:
         stderr = io.StringIO()
         with (
@@ -993,6 +1024,23 @@ class OpenDocumentGuardTest(unittest.TestCase):
         ):
             self.assertEqual(hb.main(), 0)
         self.assertTrue(launch_mock.call_args.kwargs["discard_open_documents"])
+
+        for abbreviated in (
+            ["host_bridge.py", "quit", "--d"],
+            ["host_bridge.py", "launch", "/private/tmp/a.skp", "--d"],
+        ):
+            with (
+                self.subTest(argv=abbreviated),
+                patch.object(hb.sys, "argv", abbreviated),
+                patch.object(hb, "quit_sketchup") as quit_mock,
+                patch.object(hb, "launch") as launch_mock,
+                patch.object(hb.sys, "stderr", io.StringIO()),
+                self.assertRaises(SystemExit) as exited,
+            ):
+                hb.main()
+            self.assertEqual(exited.exception.code, 2)
+            quit_mock.assert_not_called()
+            launch_mock.assert_not_called()
 
     @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the active-document read")
     def test_active_document_ruby_reads_path_and_title_without_touching_shared_binding(self) -> None:

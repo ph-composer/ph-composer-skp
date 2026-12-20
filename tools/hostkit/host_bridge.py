@@ -41,7 +41,6 @@ import signal
 import socket
 import subprocess
 import sys
-import tempfile
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -519,10 +518,10 @@ def close_documents(version: str) -> str:
     return f"closed {closed} documents; stopped at the limit of {MAX_DOCUMENTS}"
 
 
-def fixture_roots() -> tuple[Path, ...]:
-    """Directories whose `.skp` files count as disposable host fixtures."""
+def checkout_roots() -> tuple[Path, ...]:
+    """Repository roots whose `_private/host/` counts as disposable (this checkout and, in a worktree, main)."""
     repo_root = REPO_ROOT.resolve()
-    roots = [repo_root / "_private" / "host"]
+    roots = [repo_root]
     git_marker = repo_root / ".git"
     if git_marker.is_file():
         # A linked worktree's `.git` file points into `<main>/.git/worktrees/<name>`; allow its `_private/host/`.
@@ -531,25 +530,32 @@ def fixture_roots() -> tuple[Path, ...]:
             raw_gitdir = Path(text.removeprefix("gitdir:").strip())
             gitdir = raw_gitdir.resolve() if raw_gitdir.is_absolute() else (repo_root / raw_gitdir).resolve()
             if gitdir.parent.name == "worktrees" and gitdir.parent.parent.name == ".git":
-                main_host = gitdir.parent.parent.parent / "_private" / "host"
-                if main_host not in roots:
-                    roots.append(main_host)
-    for temp in (*TEMP_ROOTS, Path(tempfile.gettempdir())):
-        resolved = temp.resolve()
-        if resolved not in roots:
-            roots.append(resolved)
+                main_root = gitdir.parent.parent.parent
+                if main_root not in roots:
+                    roots.append(main_root)
     return tuple(roots)
 
 
 def is_disposable_fixture(raw_path: str) -> bool:
-    """Whether `raw_path` is a disposable fixture under `_private/host/` or a temporary folder."""
+    """Whether `raw_path` is a disposable fixture under `_private/host/` or a fixed OS temporary folder.
+
+    Checkout boundaries take precedence over temporary roots so a checkout or worktree under `/tmp` or
+    `/var/folders` still protects `_private/clients/` and other non-host files inside it.
+    """
     if not raw_path:
         return False
     candidate = Path(raw_path)
     if not candidate.is_absolute():
         return False
     resolved = candidate.resolve()
-    return any(resolved != root and resolved.is_relative_to(root) for root in fixture_roots())
+    for repo_root in checkout_roots():
+        if resolved.is_relative_to(repo_root):
+            host_root = repo_root / "_private" / "host"
+            return resolved != host_root and resolved.is_relative_to(host_root)
+    return any(
+        resolved != temp_root and resolved.is_relative_to(temp_root)
+        for temp_root in (root.resolve() for root in TEMP_ROOTS)
+    )
 
 
 def window_matches_model(window: str, raw_path: str, title: str) -> bool:
@@ -666,8 +672,13 @@ def quit_sketchup(version: str, *, discard_open_documents: bool = False) -> str:
         return "SketchUp not running"
     if not discard_open_documents:
         guard_open_documents(version, "quit")
-    state = read_state(version)
-    note = "no live bridge, so no document could be closed"
+    try:
+        state = read_state(version)
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        state = None
+        note = f"bridge state unreadable ({error}), so no document could be closed"
+    else:
+        note = "no live bridge, so no document could be closed"
     if state is not None:
         note = close_documents(version)
         with contextlib.suppress(BridgeError, OSError, TimeoutError):
@@ -1064,7 +1075,8 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300.0, help="seconds to wait for a reply or a completion")
     sub = parser.add_subparsers(dest="command", required=True)
     for name, (configure, _run) in COMMANDS.items():
-        configure(sub.add_parser(name))
+        # Require the full `--discard-open-documents` spelling on destructive lifecycle commands.
+        configure(sub.add_parser(name, allow_abbrev=name not in ("launch", "quit")))
     args = parser.parse_args()
 
     try:
