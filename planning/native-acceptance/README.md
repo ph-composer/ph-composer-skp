@@ -6,7 +6,7 @@ ISSUE: none (local tooling work)
 
 [`cases.json`](cases.json) holds case identities, owning authorities, deferred scope and source
 dependency patterns. [`results.jsonl`](results.jsonl) is an append-only result index with
-15 historical evidence pointers and 369 observed results. Historical pointers are not reconstructed host runs. Detailed case requirements
+15 historical evidence pointers and 375 observed results. Historical pointers are not reconstructed host runs. Detailed case requirements
 and closure remain in [the owning acceptance register](../archive/phase-01-faces-and-zones/ACCEPTANCE.md). Add finer case IDs
 when a gate needs independent reruns; a partial subcase does not close its parent.
 
@@ -38,6 +38,7 @@ not make them disposable.
 
 | Summary | Purpose |
 | --- | --- |
+| [Mixed-use two-Segment model](evidence/issue-768-mixed-use-2026-12-20.md) | `MU01` passed on SketchUp 26.1.188 (`59d1172d080b`, `build 73b69a3f4820`, `PHX 1.61.31`, PR #932) and live METr v.1.98/2.75 Load A/B (`0` errors, `0` manual edits, `+387.5 ft²`, `Apartments` `q50` `0.039` to `0.0312 cfm/ft²`, `Retail` mean shading `0.4748`); Windows WUFI-Passive desktop open-and-calculate stays owed under #768 |
 | [Inter-Segment shading](evidence/issue-767-inter-segment-shading-2026-12-20.md) | Issue #767: SketchUp 26.1.188 overhanging two-Segment and 1-Segment control exports (`PHX 1.61.31`, 0 `orphaned_shades`, `House Shading` `162.00 m²` / 6 polys, `Retail Shading` `72.00 m²` / 4 unpunched walls, HTML table) and live METr v.1.98/2.75 Load A/B (`Retail` mean shading factor `1.0` to `0.40075`, heating `+1.29` / cooling `-4.29 kBtu/ft²yr`, 0 errors); host and consumer check only, no ledger row |
 | [Shared Building Segment exposure](evidence/issue-766-shared-segment-exposure-2026-12-20.md) | Issue #766: SketchUp 26.1.188 certification toggle, `Not certified` tag, Undo/Redo, preflight (`17` to `16`), fresh reopen, artifact checks and live METr v1.98/2.75 Load A/B (`Zone 1` to `Space with the same conditions`, `+129.2 ft²`, `q50` `0.0499` to `0.0435 cfm/ft²`, 0 errors); host and consumer check only, no ledger row |
 | [Foundation interface](evidence/foundation-interface-2026-12-19.md) | `FI01` to `FI05` passed on SketchUp 26.1.188 and live METr v1.98/2.75 (`FI01` to `FI04` on `0c47acdbe038`, `FI05` Run 2 on `d94fce2a8a68` with `PHX 1.61.29` after Run 1 caught `PHX 1.61.28` import errors) |
