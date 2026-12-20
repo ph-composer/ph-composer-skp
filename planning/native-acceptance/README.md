@@ -38,6 +38,7 @@ not make them disposable.
 
 | Summary | Purpose |
 | --- | --- |
+| [Inter-Segment shading](evidence/issue-767-inter-segment-shading-2026-12-20.md) | Issue #767: SketchUp 26.1.188 overhanging two-Segment and 1-Segment control exports (`PHX 1.61.31`, 0 `orphaned_shades`, `House Shading` `162.00 m²` / 6 polys, `Retail Shading` `72.00 m²` / 4 unpunched walls, HTML table) and live METr v.1.98/2.75 Load A/B (`Retail` mean shading factor `1.0` to `0.40075`, heating `+1.29` / cooling `-4.29 kBtu/ft²yr`, 0 errors); host and consumer check only, no ledger row |
 | [Shared Building Segment exposure](evidence/issue-766-shared-segment-exposure-2026-12-20.md) | Issue #766: SketchUp 26.1.188 certification toggle, `Not certified` tag, Undo/Redo, preflight (`17` to `16`), fresh reopen, artifact checks and live METr v1.98/2.75 Load A/B (`Zone 1` to `Space with the same conditions`, `+129.2 ft²`, `q50` `0.0499` to `0.0435 cfm/ft²`, 0 errors); host and consumer check only, no ledger row |
 | [Foundation interface](evidence/foundation-interface-2026-12-19.md) | `FI01` to `FI05` passed on SketchUp 26.1.188 and live METr v1.98/2.75 (`FI01` to `FI04` on `0c47acdbe038`, `FI05` Run 2 on `d94fce2a8a68` with `PHX 1.61.29` after Run 1 caught `PHX 1.61.28` import errors) |
 | [CAD underlays](evidence/cad-underlays-2026-12-19.md) | CU01 and CU03 through CU06 passed on the branch. CU02 exceeded the 10% Make Zone timing limit. See [#912](https://github.com/ph-composer/ph-composer-skp/issues/912). |

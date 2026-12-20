@@ -385,6 +385,9 @@ Since API 1.182 `ph_composer.certification.segment` and `ph_composer.certificati
 `false`). `ph_composer.certification.export.segments` moves to version 5 carrying `certified`, certification preflight
 skips non-certified Segments, and `ph_composer.zones.export.zones` adds `shared_segment_boundaries`
 (`segment_a_export_identifier`, `segment_b_export_identifier`, `face_count`, `gross_area_m2`).
+Since API 1.183 `ph_composer.zones.export.zones` adds `segment_shading` (`export_identifier`, `name`,
+`shade_component_name`, `face_count`, `gross_area_m2`; empty when fewer than two Building Segments export),
+reporting the per-Segment inter-Segment shading components that PHX derives from other Segments' exterior Faces.
 Since API 1.139 `ph_composer.zones.solve_adjacency` cuts concave Faces and Faces with holes, can return several
 `pair_ids` for two Faces that share separate regions, and names the Zones and Faces in a `geometry.split_failed`.
 A pair it makes stays `current` when a straight edge of either Face gains or loses a vertex; so does an older pair,
