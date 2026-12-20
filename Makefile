@@ -1,4 +1,4 @@
-.PHONY: ci ci-run ci-docs syntax lint lint-ruby lint-architecture lint-js lint-css lint-python lint-citations lint-paths test fixtures fixtures-check coverage hostkit-test python-check \
+.PHONY: ci ci-run ci-docs syntax lint lint-ruby lint-architecture lint-js lint-css lint-python lint-citations lint-paths test test-ruby test-js fixtures fixtures-check coverage hostkit-test python-check \
         panel-manifest panel-manifest-check typecheck-js rbs-generate typecheck-ruby ui-preview ui-deps ui-checks ui-fuzz ui-gallery mockup-new rbz rbz-check install clean bridge-install \
         bridge-uninstall runtime-check runtime-pin-check runtime-manifest runtime-browser-check \
         hooks hooks-auto help help-check
@@ -113,6 +113,17 @@ test: hooks-auto
 	 uv run pytest; py_status=$$?; \
 	 exit $$((ruby_status | js_status | py_status))
 
+# Focused runs of the test files a change touches (the `verify` skill); `T` names them. Ruby runs on the
+# pinned interpreter, which a bare `ruby` on PATH may not be. JavaScript runs through the guard, as the
+# suite does: a failed assertion on a stub DOM node can print without bound.
+test-ruby:
+	@test -n "$(strip $(T))" || { echo 'test-ruby: name the files, as in: make test-ruby T="tests/zones_test.rb"'; exit 1; }
+	@for file in $(T); do $(RUBY) -Itests "$$file" || exit 1; done
+
+test-js:
+	@test -n "$(strip $(T))" || { echo 'test-js: name the files, as in: make test-js T="tests/panel_test.js"'; exit 1; }
+	@node tools/js_test_guard.js node --require ./tools/js_test_stdout.js --test --test-force-exit --test-timeout=$(NODE_TEST_TIMEOUT_MS) $(T)
+
 # Three rule sets, one target. Rubocop and eslint are developer tools the extension does not
 # need, so each prints a named skip when absent and `make test` keeps working on a checkout with
 # neither. CI installs both, so nothing skips there; a local skip is not gate evidence.
@@ -159,7 +170,7 @@ lint-citations:
 	    ':!src/ph_composer/vendor' \
 	    ':!tests/fixtures'; status=$$?; \
 	if [ $$status -eq 0 ]; then \
-	  echo "lint-citations: cite context/ instead of planning (context/CODING_STANDARDS.md)"; exit 1; \
+	  echo "lint-citations: cite context/ instead of planning (context/CODING_STANDARDS.md). A test that needs such a path or id as data builds it from parts, as tests/python/test_ci_scope.py does."; exit 1; \
 	elif [ $$status -eq 1 ]; then echo "lint-citations: ok"; \
 	else echo "lint-citations: git grep failed ($$status)"; exit 1; \
 	fi

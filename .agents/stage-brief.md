@@ -41,8 +41,9 @@ where they differ.
   `docs/AGENT_GUIDE.md` or `docs/API_REFERENCE.md`, run `make fixtures-check` too; edits to
   `context/CONTRACTS.md` or `planning/native-acceptance/` gate with `make ci`. CI runs the selected gate on
   the push.
-- If the push fails twice with HTTP 400 "unexpected disconnect while reading sideband packet", push with
-  `git -c http.version=HTTP/1.1 -c http.postBuffer=524288000 push --no-thin ...`.
+- Other sessions may hold the main checkout on their own branch. Make a commit that goes straight to `main`
+  in a separate worktree of `main`, and confirm the push with `git log -1 origin/main`. The pre-push hook
+  refuses anything but planning, agent instructions and prose on that route.
 - Commit messages end with the DCO sign-off and the agent attribution trailer the conductor names. The PR
   body ends with the attribution line, includes `Risk: Low | Medium | High (<why>)` and
   `Rollback: <how to undo>`, and says `Closes #N` (or `Part of #N` for one stage of a multi-stage issue).

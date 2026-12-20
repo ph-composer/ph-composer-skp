@@ -1,0 +1,4 @@
+interface:
+  display_name: "PH-Composer Verify"
+  short_description: "Run the part you changed before each commit"
+  default_prompt: "Use $verify to exercise the current change before committing it."

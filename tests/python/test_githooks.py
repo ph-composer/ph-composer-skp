@@ -206,6 +206,7 @@ def test_the_citation_lint_catches_stage_register_and_svg_bypass_ids(tmp_path: P
     completed = subprocess.run(run, cwd=tmp_path, capture_output=True, text=True, check=False)
     lines = completed.stdout.strip().splitlines()
     assert completed.returncode != 0 and lines[-1].startswith("lint-citations: cite context/"), completed.stdout
+    assert "builds it from parts" in lines[-1]  # the way out for a test that holds such a path as data
     flagged = {int(line.split(":")[1]) for line in lines if line.startswith("planted.rb:")}
     assert flagged == set(range(1, len(caught) + 1)), (flagged, lines)
 
@@ -558,3 +559,16 @@ def test_preview_requires_playwright_in_ci(tmp_path: Path, monkeypatch: pytest.M
     assert result.returncode != 0 and b"missing Playwright" in result.stdout
     local = subprocess.run([*run, "CI="], cwd=tmp_path, capture_output=True, check=False)
     assert local.returncode == 0 and b"skipped" in local.stdout
+
+
+@pytest.mark.parametrize("target", ["test-ruby", "test-js"])
+def test_a_focused_test_target_needs_its_files_named(tmp_path: Path, target: str) -> None:
+    run = ["make", "-s", "-f", str(MAKEFILE), target]
+    result = subprocess.run(run, cwd=tmp_path, capture_output=True, text=True, check=False)
+    assert result.returncode != 0 and f"make {target} T=" in result.stdout
+
+
+def test_the_focused_javascript_target_runs_through_the_guard() -> None:
+    # A bare `node --test` on a failed stub-DOM assertion can print without bound; the guard ends it.
+    recipe = MAKEFILE.read_text(encoding="utf-8").split("\ntest-js:\n", 1)[1].split("\n\n", 1)[0]
+    assert "node tools/js_test_guard.js node " in recipe
