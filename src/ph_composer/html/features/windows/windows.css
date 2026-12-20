@@ -84,6 +84,11 @@
 [data-pane="windows"]:has(.window-schedule-surface:not([hidden])) { height:100%; }
 /* Keep Stop beside the chosen Type so the selected Unit still fits below the hint. */
 @media (max-height:620px) {
+  /* On macOS the minimum window leaves 492 px below the title bar. */
+  .window-workspace:has(.window-schedule-surface:not([hidden])):has(.window-placement:not([hidden])) {
+    > .phc-heading { min-height:32px; padding:4px 0; }
+    > .phc-subtabs button { min-height:var(--control-height); }
+  }
   .window-workspace:has(.window-schedule-surface:not([hidden])) .window-placement {
     display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; padding:4px 0 0;
   }
@@ -95,7 +100,7 @@
 .window-schedule-surface { flex:1; min-height:0; }
 .window-schedule { display:flex; flex-direction:column; height:100%; min-width:0; }
 /* Below the supported panel minimum, still leave room for a header and one selected row. */
-.window-schedule .phc-table-mount { overflow:auto; min-height:132px; max-height:none; }
+.window-schedule .phc-table-mount { overflow:auto; min-height:124px; max-height:none; }
 /* Give mouse users a draggable thumb even when the system hides overlay scrollbars. */
 .window-schedule .phc-table-mount::-webkit-scrollbar { height:12px; width:12px; background:var(--surface-alt); }
 .window-schedule .phc-table-mount::-webkit-scrollbar-thumb {

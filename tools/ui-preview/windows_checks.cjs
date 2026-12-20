@@ -1,7 +1,7 @@
 "use strict";
 const assert = require("assert"), fs = require("fs"), os = require("os"), path = require("path");
 const { check } = require("./support/browser_evidence.cjs");
-const { PANEL_SIZES, paneFacts, settle } = require("./support/pane_fit.cjs");
+const { PANEL_SIZES, paneFacts, setPanelSize, settle } = require("./support/pane_fit.cjs");
 const port = process.env.UI_PREVIEW_PORT || "8765";
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), "phc-windows-"));
 console.log("Evidence: " + directory);
@@ -75,6 +75,8 @@ async function checkScheduleScroll(page, width) {
   await region.press("ArrowRight");
   await page.waitForFunction(() => document.querySelector(".window-schedule .phc-table-mount").scrollLeft > 0);
   if (width === 360) {
+    // The 360 × 520 window on SketchUp 26.1 for macOS leaves 492 px below its title bar.
+    await setPanelSize(page, 360, 492);
     await mount.getByRole("button", { name: "Place Three elements" }).click();
     await page.getByRole("button", { name: "Stop placing" }).waitFor();
     await page.evaluate(() => {
