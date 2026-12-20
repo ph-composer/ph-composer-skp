@@ -9,7 +9,7 @@ care on macOS: launching with one document (and no recovered-version prompt for 
 quitting without a save dialog however many documents are open, saving past the Purge Unused prompt,
 and waiting for deferred work.
 
-    uv run tools/hostkit/host_bridge.py launch <model.skp> [--fresh-from <accepted.skp>]
+    uv run tools/hostkit/host_bridge.py launch <model.skp> [--fresh-from <accepted.skp>] [--discard-open-documents]
     uv run tools/hostkit/host_bridge.py eval 'PhComposerHost.state'
     uv run tools/hostkit/host_bridge.py eval --file scenario.rb
     uv run tools/hostkit/host_bridge.py state
@@ -21,7 +21,7 @@ and waiting for deferred work.
     uv run tools/hostkit/host_bridge.py wait-for session_settled --param session=<uuid> --deadline 30 --json
     uv run tools/hostkit/host_bridge.py diagnostics --session <uuid> --severity warning --json
     uv run tools/hostkit/host_bridge.py fault arm failed_write --session <uuid> --key unit_system --json
-    uv run tools/hostkit/host_bridge.py quit
+    uv run tools/hostkit/host_bridge.py quit [--discard-open-documents]
 
 `eval` prints captured stdout, then the result (JSON when the value serializes, else `inspect`).
 Exit status 1 on a Ruby error, 2 when the bridge is unreachable. `wait-for` polls a named read-only
@@ -54,10 +54,19 @@ import host_wait  # ty: ignore[unresolved-import]
 
 SUPPORT = Path.home() / "Library" / "Application Support"
 APP = Path("/Applications/SketchUp {version}/SketchUp.app")
+REPO_ROOT = Path(__file__).resolve().parents[2]
+TEMP_ROOTS = (Path("/tmp"), Path("/private/tmp"), Path("/var/folders"), Path("/private/var/folders"))
 HELPERS = Path(__file__).resolve().parent / "host_helpers.rb"
 ESCAPE_KEY_CODE = 53
+DISCARD_FLAG = "--discard-open-documents"
 # A wait poll's reply is a small projection; anything larger is not one, and parsing it could outlast the budget.
 MAX_WHOLE_REPLY_BYTES = 1024 * 1024
+# Side-effect-free active document identity for the open-document guard: works even when SketchUp was
+# opened manually without loading `host_helpers.rb`, and keeps absolute paths out of `PhComposerHost.state`.
+ACTIVE_DOCUMENT = (
+    "->(; m) { m = Sketchup.active_model; "
+    'm ? { "open" => true, "path" => m.path.to_s, "title" => m.title.to_s } : { "open" => false } }.call'
+)
 
 
 class BridgeError(RuntimeError):
@@ -509,13 +518,167 @@ def close_documents(version: str) -> str:
     return f"closed {closed} documents; stopped at the limit of {MAX_DOCUMENTS}"
 
 
-def quit_sketchup(version: str) -> str:
+def checkout_roots() -> tuple[Path, ...]:
+    """Repository roots whose `_private/host/` counts as disposable (this checkout and, in a worktree, main)."""
+    repo_root = REPO_ROOT.resolve()
+    roots = [repo_root]
+    git_marker = repo_root / ".git"
+    if git_marker.is_file():
+        # A linked worktree's `.git` file points into `<main>/.git/worktrees/<name>`; allow its `_private/host/`.
+        text = git_marker.read_text(encoding="utf-8", errors="replace").strip()
+        if text.startswith("gitdir:"):
+            raw_gitdir = Path(text.removeprefix("gitdir:").strip())
+            gitdir = raw_gitdir.resolve() if raw_gitdir.is_absolute() else (repo_root / raw_gitdir).resolve()
+            if gitdir.parent.name == "worktrees" and gitdir.parent.parent.name == ".git":
+                main_root = gitdir.parent.parent.parent
+                if main_root not in roots:
+                    roots.append(main_root)
+    return tuple(roots)
+
+
+def is_disposable_fixture(raw_path: str) -> bool:
+    """Whether `raw_path` is a disposable fixture under `_private/host/` or a fixed OS temporary folder.
+
+    Checkout boundaries take precedence over temporary roots so a checkout or worktree under `/tmp` or
+    `/var/folders` still protects `_private/clients/` and other non-host files inside it.
+    """
+    if not raw_path:
+        return False
+    candidate = Path(raw_path)
+    if not candidate.is_absolute():
+        return False
+    resolved = candidate.resolve()
+    for repo_root in checkout_roots():
+        if resolved.is_relative_to(repo_root):
+            host_root = repo_root / "_private" / "host"
+            return resolved != host_root and resolved.is_relative_to(host_root)
+    return any(
+        resolved != temp_root and resolved.is_relative_to(temp_root)
+        for temp_root in (root.resolve() for root in TEMP_ROOTS)
+    )
+
+
+def window_matches_model(window: str, raw_path: str, title: str) -> bool:
+    """Whether a SketchUp document window title corresponds to the active Model."""
+    title_part = window.rpartition(DOCUMENT_MARK)[0].strip().casefold()
+    candidates = [c.casefold() for c in (Path(raw_path).name, Path(raw_path).stem, title) if c]
+    return any(
+        title_part == candidate
+        or title_part == f"{candidate}.skp"
+        or title_part.startswith((f"{candidate} ", f"{candidate}\u2014"))
+        for candidate in candidates
+    )
+
+
+def list_document_windows() -> tuple[bool, list[str], str]:
+    """Read SketchUp's open document window titles via System Events without fronting SketchUp."""
+    ok, listing = osascript(DOCUMENT_WINDOWS)
+    if not ok:
+        return False, [], listing
+    windows = [name for name in listing.splitlines() if DOCUMENT_MARK in name]
+    return True, windows, ""
+
+
+def guard_open_documents(version: str, command: str) -> None:
+    """Refuse to quit a running SketchUp unless every open document is verified to be a disposable fixture."""
+    if not sketchup_running():
+        return
+    try:
+        state = read_state(version)
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        raise BridgeError(
+            f"refusing to {command}: SketchUp is running and the host bridge state could not be read ({error}); "
+            f"save or close open documents, or pass {DISCARD_FLAG} to discard them"
+        ) from error
+    if state is None:
+        raise BridgeError(
+            f"refusing to {command}: SketchUp is running and the host bridge is not answering, "
+            f"so open documents cannot be checked; save or close them, or pass {DISCARD_FLAG} to discard them"
+        )
+    try:
+        active = evaluate(version, ACTIVE_DOCUMENT, timeout=10.0)
+    except (BridgeError, OSError, TimeoutError, ValueError, TypeError, KeyError) as error:
+        raise BridgeError(
+            f"refusing to {command}: SketchUp is running and the host bridge did not answer ({error}), "
+            f"so open documents cannot be checked; save or close them, or pass {DISCARD_FLAG} to discard them"
+        ) from error
+    if not isinstance(active, dict) or not isinstance(active.get("open"), bool):
+        raise BridgeError(
+            f"refusing to {command}: SketchUp is running and returned an unexpected active-document reply "
+            f"({active!r}); save or close open documents, or pass {DISCARD_FLAG} to discard them"
+        )
+    if not active["open"]:
+        ok, windows, detail = list_document_windows()
+        if not ok:
+            raise BridgeError(
+                f"refusing to {command}: no SketchUp Model is active and open document windows could not be read "
+                f"({detail}); save or close open documents, or pass {DISCARD_FLAG} to discard them"
+            )
+        if windows:
+            listed = ", ".join(windows)
+            raise BridgeError(
+                f"refusing to {command}: no SketchUp Model is active, but document window(s) are open ({listed}) "
+                f"and cannot be verified as disposable fixtures; save or close them, or pass {DISCARD_FLAG} "
+                f"to discard them"
+            )
+        return
+    raw_path = active.get("path")
+    title = active.get("title")
+    if not isinstance(raw_path, str) or not isinstance(title, str):
+        raise BridgeError(
+            f"refusing to {command}: SketchUp returned a malformed active-document identity ({active!r}); "
+            f"save or close open documents, or pass {DISCARD_FLAG} to discard them"
+        )
+    if not raw_path:
+        label = f"{title} (unsaved)" if title else f"{UNSAVED_TITLE} (unsaved)"
+        raise BridgeError(
+            f"refusing to {command}: active document {label!r} is unsaved and not a disposable fixture; "
+            f"save or close it, or pass {DISCARD_FLAG} to discard open documents"
+        )
+    display = Path(raw_path).name or raw_path
+    if not is_disposable_fixture(raw_path):
+        raise BridgeError(
+            f"refusing to {command}: active document {display!r} is not a disposable fixture "
+            f"(expected under _private/host/ or a temporary folder); "
+            f"save or close it, or pass {DISCARD_FLAG} to discard open documents"
+        )
+    ok, windows, detail = list_document_windows()
+    if not ok:
+        raise BridgeError(
+            f"refusing to {command}: active document {display!r} is a disposable fixture, "
+            f"but open SketchUp windows could not be read ({detail}) to confirm no other document is open; "
+            f"close other documents or pass {DISCARD_FLAG} to discard open documents"
+        )
+    if len(windows) > 1:
+        listed = ", ".join(windows)
+        raise BridgeError(
+            f"refusing to {command}: {len(windows)} SketchUp document windows are open ({listed}); "
+            f"the bridge can only verify the active document ({display!r}), so other open documents may not be "
+            f"disposable fixtures; close them or pass {DISCARD_FLAG} to discard open documents"
+        )
+    if len(windows) == 1 and not window_matches_model(windows[0], raw_path, title):
+        raise BridgeError(
+            f"refusing to {command}: open SketchUp window {windows[0]!r} does not match the active disposable "
+            f"fixture ({display!r}); close other documents or pass {DISCARD_FLAG} to discard open documents"
+        )
+
+
+def quit_sketchup(version: str, *, discard_open_documents: bool = False) -> str:
     """Quit without a save dialog: close every open document, discarding its changes, then terminate.
-    A host the bridge cannot reach, or one still on a prompt after 30 seconds, is killed."""
+    Refuses when a running SketchUp has an open document that cannot be verified as a sole disposable
+    fixture unless `discard_open_documents` is set. A host the bridge cannot reach, or one still on a
+    prompt after 30 seconds, is killed."""
     if not sketchup_running():
         return "SketchUp not running"
-    state = read_state(version)
-    note = "no live bridge, so no document could be closed"
+    if not discard_open_documents:
+        guard_open_documents(version, "quit")
+    try:
+        state = read_state(version)
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        state = None
+        note = f"bridge state unreadable ({error}), so no document could be closed"
+    else:
+        note = "no live bridge, so no document could be closed"
     if state is not None:
         note = close_documents(version)
         with contextlib.suppress(BridgeError, OSError, TimeoutError):
@@ -576,11 +739,16 @@ def wait_for_launch(version: str, timeout: float) -> dict[str, Any]:
         raise TimeoutError(f"no host bridge within {timeout:.0f}s{note}") from None
 
 
-def launch(version: str, model: Path, fresh_from: Path | None, timeout: float) -> dict[str, Any]:
+def launch(
+    version: str, model: Path, fresh_from: Path | None, timeout: float, *, discard_open_documents: bool = False
+) -> dict[str, Any]:
     """Quit any running SketchUp, open `model` as the only document, wait for the bridge, load helpers."""
-    if fresh_from is not None:
-        model.write_bytes(fresh_from.read_bytes())
-    print(quit_sketchup(version))
+    if not discard_open_documents:
+        guard_open_documents(version, "launch")
+    fresh_bytes = fresh_from.read_bytes() if fresh_from is not None else None
+    print(quit_sketchup(version, discard_open_documents=True))
+    if fresh_bytes is not None:
+        model.write_bytes(fresh_bytes)
     if (copy := recovery_copy(version, model)) is not None:
         copy.unlink(missing_ok=True)
     for _ in range(20):
@@ -654,13 +822,26 @@ def run_ping(args: argparse.Namespace, version: str) -> None:
     print(evaluate(version, ":pong"))
 
 
+def configure_quit(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        DISCARD_FLAG,
+        action="store_true",
+        help="close open SketchUp documents even if they are not known disposable fixtures",
+    )
+
+
 def run_quit(args: argparse.Namespace, version: str) -> None:
-    print(quit_sketchup(version))
+    print(quit_sketchup(version, discard_open_documents=args.discard_open_documents))
 
 
 def configure_launch(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("model")
     parser.add_argument("--fresh-from")
+    parser.add_argument(
+        DISCARD_FLAG,
+        action="store_true",
+        help="close open SketchUp documents even if they are not known disposable fixtures",
+    )
 
 
 def run_launch(args: argparse.Namespace, version: str) -> None:
@@ -669,6 +850,7 @@ def run_launch(args: argparse.Namespace, version: str) -> None:
         Path(args.model).resolve(),
         Path(args.fresh_from).resolve() if args.fresh_from else None,
         min(args.timeout, 180.0),
+        discard_open_documents=args.discard_open_documents,
     )
     print(f"launched {args.model}; bridge on port {state['port']} (pid {state['pid']}); helpers loaded")
 
@@ -869,7 +1051,7 @@ def run_fault(args: argparse.Namespace, version: str) -> int:
 COMMANDS: dict[str, tuple[Callable[[argparse.ArgumentParser], None], Callable[..., Any]]] = {
     "wait": (takes_nothing, run_wait),
     "ping": (takes_nothing, run_ping),
-    "quit": (takes_nothing, run_quit),
+    "quit": (configure_quit, run_quit),
     "launch": (configure_launch, run_launch),
     "eval": (configure_eval, run_eval),
     "state": (takes_nothing, run_state),
@@ -893,7 +1075,8 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=300.0, help="seconds to wait for a reply or a completion")
     sub = parser.add_subparsers(dest="command", required=True)
     for name, (configure, _run) in COMMANDS.items():
-        configure(sub.add_parser(name))
+        # Require the full `--discard-open-documents` spelling on destructive lifecycle commands.
+        configure(sub.add_parser(name, allow_abbrev=name not in ("launch", "quit")))
     args = parser.parse_args()
 
     try:
