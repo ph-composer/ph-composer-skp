@@ -561,14 +561,39 @@ def test_preview_requires_playwright_in_ci(tmp_path: Path, monkeypatch: pytest.M
     assert local.returncode == 0 and b"skipped" in local.stdout
 
 
-@pytest.mark.parametrize("target", ["test-ruby", "test-js"])
-def test_a_focused_test_target_needs_its_files_named(tmp_path: Path, target: str) -> None:
-    run = ["make", "-s", "-f", str(MAKEFILE), target]
-    result = subprocess.run(run, cwd=tmp_path, capture_output=True, text=True, check=False)
-    assert result.returncode != 0 and f"make {target} T=" in result.stdout
+FOCUSED = {"test-ruby": "tests/feature_map_test.rb", "test-js": "tests/feature_map_test.js"}
+
+
+def focused(target: str, files: str) -> subprocess.CompletedProcess[str]:
+    """One focused target from the repository root. `RUBY=false` and a missing file keep a test from running."""
+    run = ["make", "-s", target, f"T={files}", "RUBY=false"]
+    return subprocess.run(run, cwd=MAKEFILE.parent, capture_output=True, text=True, check=False)
+
+
+@pytest.mark.parametrize("target", sorted(FOCUSED))
+def test_a_focused_test_target_needs_its_files_named_and_names_a_real_example(target: str) -> None:
+    result = focused(target, "")
+    assert result.returncode != 0 and f'make {target} T="{FOCUSED[target]}"' in result.stdout
+    assert (MAKEFILE.parent / FOCUSED[target]).is_file()
+
+
+@pytest.mark.parametrize("target", sorted(FOCUSED))
+@pytest.mark.parametrize("separator", [" ", "\n"])
+def test_a_focused_test_target_refuses_a_missing_file_beside_a_real_one(target: str, separator: str) -> None:
+    # Node passes a run that skipped a misspelt file, so every name is checked first. A newline between
+    # the names, as from `git diff --name-only`, must reach the same check and not become recipe text.
+    missing = Path("tests", "no_such" + Path(FOCUSED[target]).suffix).as_posix()
+    result = focused(target, FOCUSED[target] + separator + missing)
+    assert result.returncode != 0 and f"{target}: no such test file: {missing}" in result.stdout
+
+
+def test_a_focused_test_target_does_not_read_its_list_as_shell(tmp_path: Path) -> None:
+    marker = tmp_path / "ran"
+    result = focused("test-ruby", f"tests/x.rb; touch {marker}")
+    assert result.returncode != 0 and not marker.exists()
 
 
 def test_the_focused_javascript_target_runs_through_the_guard() -> None:
     # A bare `node --test` on a failed stub-DOM assertion can print without bound; the guard ends it.
     recipe = MAKEFILE.read_text(encoding="utf-8").split("\ntest-js:\n", 1)[1].split("\n\n", 1)[0]
-    assert "node tools/js_test_guard.js node " in recipe
+    assert "node tools/js_test_guard.js node " in recipe and '"$$@"' in recipe
