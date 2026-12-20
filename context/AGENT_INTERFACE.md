@@ -380,6 +380,11 @@ Since API 1.137 each Building Segment exports its program's source energy and CO
 hold a number per fuel in their place and `energy_factor_source`, `ph_composer.certification.segment.get` answers
 `energy_factors`, what the Segment exports, and the export preflight warns `certification.energy_factor_mismatch` and
 `certification.energy_factor_not_published`.
+Since API 1.182 `ph_composer.certification.segment` and `ph_composer.certification.segment.get` add `certified`
+(boolean, default `true`; omitted reads `true`, and replacement writes must send back the value last read to preserve
+`false`). `ph_composer.certification.export.segments` moves to version 5 carrying `certified`, certification preflight
+skips non-certified Segments, and `ph_composer.zones.export.zones` adds `shared_segment_boundaries`
+(`segment_a_export_identifier`, `segment_b_export_identifier`, `face_count`, `gross_area_m2`).
 Since API 1.139 `ph_composer.zones.solve_adjacency` cuts concave Faces and Faces with holes, can return several
 `pair_ids` for two Faces that share separate regions, and names the Zones and Faces in a `geometry.split_failed`.
 A pair it makes stays `current` when a straight edge of either Face gains or loses a vertex; so does an older pair,

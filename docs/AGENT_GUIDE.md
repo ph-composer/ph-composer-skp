@@ -421,7 +421,8 @@ A Segment's settings dialog saves through `ph_composer.zones.save_segment_settin
 ### Phius certification
 
 Each Building Segment carries its Phius certification settings as the `ph_composer.certification.segment`
-payload: `category` (`residential`, `non_residential`), `program` (`phius_2024_core`,
+payload: `certified` (boolean, default `true`; whether the Building Segment is in Passive House certification
+scope; omitted in older stored payloads, which read `true`), `category` (`residential`, `non_residential`), `program` (`phius_2024_core`,
 `phius_2024_zero`, `phius_2021_core`, `phius_2021_zero`, `phius_2018_core`, `phius_2018_zero`, `phius_2018`,
 `phius_2015`), `use`
 (`residential`, `office_administrative`, `school`, `other`, `undefined_unfinished`), `status`
@@ -439,7 +440,7 @@ or more or null for none entered, and a note on where each comes from: `heating_
 (text, or null).
 
 1. Read one Segment's values with `ph_composer.certification.segment.get` and its `id`. A Segment with no
-   payload reads the defaults (residential, Phius 2021 CORE, residential, in planning, new construction,
+   payload reads the defaults (`certified` true, residential, Phius 2021 CORE, residential, in planning, new construction,
    no number of floors, no factor entered) with `stored` false. So does one whose stored payload this version cannot read: check
    `extension_status`, which is null with no payload and `understood` for a payload the values come from.
    `energy_factors` in the same answer gives the factors the Segment exports, one row per fuel, and whether
@@ -448,13 +449,19 @@ or more or null for none entered, and a note on where each comes from: `heating_
 2. Write them with `ph_composer.zones.save_segment_settings` (above), all of them in
    `extension_payloads["ph_composer.certification.segment"]`. A missing choice, an extra field or a value not
    allowed refuses `validation.failed` and writes nothing. The payload replaces the stored one, so leaving out
-   `number_of_floors` or a factor clears it.
-3. Export writes each exported Segment's values, or the defaults, to its honeybee-ph `BldgSegment`, and
-   PHX carries them to the WUFI-Passive and METr Variant. WUFI-Passive has no Phius 2024 program, so there
+   `number_of_floors` or a factor clears it, and leaving out `certified` resets an excluded Segment back to `true`:
+   always send back the `certified` value last read when editing other fields.
+3. Export writes each exported Segment's values, or the defaults, to its honeybee-ph `BldgSegment` (setting
+   `is_certified` from `certified`), and PHX carries them to the WUFI-Passive and METr Variant. Cross-Segment paired
+   Surface Faces export as Zone 1 (code 1, excluded from envelope area and airtightness) when both Segments are
+   certified, and as Space with the same inner conditions (code -3, included in envelope area and airtightness) when
+   either Segment is not certified. The Export report's Building Segments section lists each Segment's certification
+   scope and shared faces by Segment pair. WUFI-Passive has no Phius 2024 program, so there
    PHX writes the Phius 2021 program of the same level and the export report says so; METr gets Phius 2024.
    A Segment with no settings exports as Phius 2021 CORE, so set the program of a Phius 2024 project. Ask the
    user which program applies: the date of the project's certification contract decides it. A Segment no
-   exported Zone names keeps its settings in the Model. With no number of floors entered the Segment exports as 1, and
+   exported Zone names keeps its settings in the Model. A Segment whose `certified` is `false` is skipped by
+   `ph_composer.certification.export_preflight` (no floors, factor or limit warnings). With no number of floors entered the Segment exports as 1, and
    `ph_composer.certification.export_preflight` warns `certification.floors_not_set` where its Zones are on more
    than one Level; the warning never blocks. The Segment's `usage.levels` in `ph_composer.zones.options.list`
    is how many Levels its Zones are on. Ask the user before entering that number, because a Level is not always
@@ -537,8 +544,9 @@ values: `basis` (`n50`, air changes per hour at 50 Pa, or `q50`, m³/h per m² o
    `extension_payloads["ph_composer.programs.airtightness"]`. A value of 0 or less, a missing or extra field
    or a value not listed refuses `validation.failed` and writes nothing.
 3. Export converts the test result into each of the Segment's Zones' Infiltration, so PHX reads back the
-   value entered: q50 directly, n50 over the Segment's gross envelope area (every Face but the Surface pairs
-   inside the Segment) and the net volume of its Spaces. The WUFI-Passive and METr files carry q50. An n50
+   value entered: q50 directly, n50 over the Segment's gross envelope area (every Face except Surface pairs
+   inside the Segment and Surface pairs shared with another certified Segment; Surface pairs to a non-certified
+   Segment stay) and the net volume of its Spaces. The WUFI-Passive and METr files carry q50. An n50
    result on a Segment with no Spaces refuses `airtightness.no_net_volume`, and a result on a Segment with no
    Outdoors or Ground Face refuses `airtightness.no_exposed_face`. With no test result, each Zone keeps its
    Program's infiltration, and the wind exposure still reaches the Segment.
