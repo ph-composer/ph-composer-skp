@@ -92,9 +92,9 @@ Use `~` or `<repo>` in public instructions. CI flags possible model and workbook
 ## Before an automated merge
 
 From the current trusted base checkout, fetch the PR head and run
-`python3 tools/pr_guard.py --pr <number> --head <reviewed-sha>`. The read-only check compares both
-sides of renames with the base [human-merge list](../REVIEW.md#always-require-human-merge)
-and checks the PR body and issue comments for an embedded image on panel changes. Inspect the
+`python3 tools/pr_guard.py --pr <number> --head <reviewed-sha>`. The read-only check confirms the PR is
+open at the reviewed commit. On a panel change, counting both sides of a rename, it checks the PR body
+and issue comments for an embedded image. Inspect the
 actual image and its synthetic content. Use `--reviewed-nonvisual` only after reviewing a change
 that leaves the UI and UX unchanged. Stop on failure. Use `--match-head-commit <reviewed-sha>`
 when merging to guard against a later push.

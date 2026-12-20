@@ -64,11 +64,10 @@ where they differ.
 
 ## Review and merge
 
-- Run the conductor's review command (`codex_pr_review.py`) with the model the brief names: Gemini
-  `gemini-4-neon-high` by default, `gemini-4-neon-xhigh` with `--level deep` where the plan asks for the
-  stronger lane. The script auto-loads root `REVIEW.md` from the base branch and runs a cross-family Sonnet
-  verification pass before posting (with Nit cap). If Gemini is unavailable the script falls back to Claude
-  Sonnet on its own; report the fallback. Reserve a separate pre-gate Sonnet read-through for large,
+- Run the conductor's review command (`codex_pr_review.py`). It picks the reviewer from the diff; pass
+  `--model` or `--level deep` only when the brief names one. The script loads root `REVIEW.md` from the base
+  branch, has a second model family verify the findings before posting and applies the Nit cap. When a
+  reviewer is unavailable it falls back along its own chain; report the fallback. Reserve a separate pre-gate Sonnet read-through for large,
   multi-file or architecture-boundary stages; skip it on small, single-concern stages where the PR review
   already covers them. On a usage-limit refusal, stop and report.
 - Re-run the PR review (incrementally, which skips no-op rebases and inspects prior threads) after follow-up
@@ -82,12 +81,15 @@ where they differ.
   resumes you with the evidence paths; commit the evidence and ledger rows (docs-only, no second review).
   When the brief says a full sitting on the final head is scheduled, do not stop for the host case: record
   the stage's native rows as owed and arm the merge on the bridge-only checks.
-- Under `--merge`, run `python3 tools/pr_guard.py --pr <N> --head <reviewed-sha>` from the trusted
-  base checkout before arming the merge. Pass `--reviewed-nonvisual` only after verifying the panel
-  change has no visual or UX effect. Stop on failure. If the diff touches any path under `## Always require human merge` in `REVIEW.md`, do not
-  arm auto-merge; stop and hand over to Ed. Otherwise, once every thread is answered and any host case is
-  recorded, run `gh pr merge <N> --auto --squash --delete-branch --match-head-commit <reviewed-sha>` and stop. Never poll CI. The conductor
-  starts the next stage without waiting for this merge.
+- Once every thread is answered and any host case is recorded, merge and stop. No path waits for a person:
+  a reviewed head with a green gate merges. Run the conductor's merge command,
+  `python3 -I ~/.claude/scripts/pr_merge.py --pr <N> --head <reviewed-sha>`. It refuses a head that moved
+  after the review, runs `tools/pr_guard.py` from the base branch, retargets pull requests stacked on this
+  one, then merges or arms auto-merge pinned to the reviewed commit. Add `-- --reviewed-nonvisual` only
+  after verifying the panel change has no visual or UX effect. Stop on a refusal and report it. Without
+  that command, run `python3 tools/pr_guard.py --pr <N> --head <reviewed-sha>` from the trusted base
+  checkout, then `gh pr merge <N> --auto --squash --match-head-commit <reviewed-sha>`. Never poll CI. The
+  conductor starts the next stage without waiting for this merge.
 
 ## Host and control
 

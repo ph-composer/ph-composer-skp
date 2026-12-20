@@ -57,8 +57,7 @@ the [Ruby quality criteria](.agents/skills/ph-composer-ruby-quality/SKILL.md). F
 load the [UI polish skill](.agents/skills/ph-composer-ui-polish/SKILL.md) and its reference first,
 and read the [design system](https://github.com/ph-composer/ph-composer-design-system) for tokens and kit-part guidelines.
 Review documentation against its owning sources and check its cross-references. Automated PR reviews and
-local `/code-review` runs follow [REVIEW.md](REVIEW.md) for severity calibration, Nit caps, exclusions,
-and human-merge paths.
+local `/code-review` runs follow [REVIEW.md](REVIEW.md) for severity calibration, Nit caps and exclusions.
 
 ## Verification
 

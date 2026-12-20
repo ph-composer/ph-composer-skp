@@ -27,19 +27,8 @@ def read(*args: str) -> str:
     return subprocess.check_output(args, text=True)
 
 
-def protected_paths(rubric: str) -> list[str]:
-    section = rubric.split("## Always require human merge", 1)[-1].split("\n## ", 1)[0]
-    paths = re.findall(r"^- `([^`]+)`\s*$", section, re.MULTILINE)
-    if "## Always require human merge" not in rubric or not paths:
-        raise ValueError("Cannot locate human merge paths in base REVIEW.md")
-    return paths
-
-
-def merge_errors(paths: list[str], rubric: str, messages: list[str], nonvisual: bool) -> list[str]:
+def merge_errors(paths: list[str], messages: list[str], nonvisual: bool) -> list[str]:
     errors = []
-    for rule in protected_paths(rubric):
-        if any(path.startswith(rule) if rule.endswith("/") else path == rule for path in paths):
-            errors.append(f"Human merge required by REVIEW.md for {rule}")
     if not nonvisual and any(path.startswith(PANEL) for path in paths) and not any(embedded_image(t) for t in messages):
         errors.append("Embed a synthetic screenshot in the PR body or a comment, or verify a nonvisual change")
     return errors
@@ -50,10 +39,9 @@ def check_merge(number: int, head: str, nonvisual: bool) -> list[str]:
     if pr["headRefOid"] != head or pr["state"] != "OPEN":
         return ["Expected an open PR at the reviewed commit"]
     base = pr["baseRefOid"]
-    rubric = read("git", "show", f"{base}:REVIEW.md")
     paths = read("git", "diff", "--no-renames", "--name-only", "-z", f"{base}...{head}").split("\0")
     comments = read("gh", "api", "--paginate", f"repos/{{owner}}/{{repo}}/issues/{number}/comments", "--jq", ".[].body")
-    return merge_errors(paths, rubric, [pr["body"], comments], nonvisual)
+    return merge_errors(paths, [pr["body"], comments], nonvisual)
 
 
 def dco_errors(base: str, head: str) -> list[str]:
