@@ -263,6 +263,7 @@ module Sketchup
     def select_tool(tool)
       previous = @active_tool
       @active_tool = tool
+      @tools.use_native_tool("SelectionTool") if tool.nil? && @tools && @tools.active_tool_name != "SelectionTool"
       previous.deactivate(@active_view) if previous && !previous.equal?(tool)
       tool.activate if tool && !previous.equal?(tool)
       self
