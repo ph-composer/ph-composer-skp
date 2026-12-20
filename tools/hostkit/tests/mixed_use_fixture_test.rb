@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "tmpdir"
 require "test_helper"
 require_relative "../mixed_use_fixture"
 
@@ -58,5 +59,20 @@ class MixedUseFixtureTest < PhComposerTestCase
       fresh_ctx, "ph_composer.certification.segment.get", { "id" => summary.fetch("retail_segment_id") }
     )
     assert_equal false, cert.dig("values", "certified")
+  end
+
+  def test_export_status_reuses_starting_context_for_its_task
+    PhComposerMixedUseFixture.build!
+    Dir.mktmpdir do |dir|
+      dest = File.join(dir, "mixed-use.hbjson")
+      started = PhComposerMixedUseFixture.start_metr_export!(dest)
+      assert_equal "completed", started.dig("res", "status"), started.inspect
+      refute_nil started["task_id"]
+
+      polled = PhComposerMixedUseFixture.export_status
+      assert_equal "completed", polled["status"], polled.inspect
+      by_id = PhComposerMixedUseFixture.export_status(:task_id => started["task_id"])
+      assert_equal "completed", by_id["status"], by_id.inspect
+    end
   end
 end

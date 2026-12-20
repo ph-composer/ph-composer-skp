@@ -6749,6 +6749,8 @@
       "paths": [
         "src/ph_composer/features/certification/*",
         "src/ph_composer/html/features/certification/*",
+        "src/ph_composer/html/features/zones/segment_settings.js",
+        "src/ph_composer/html/features/zones/segment_rows.js",
         "src/ph_composer/features/programs/*",
         "src/ph_composer/features/shading/*",
         "src/ph_composer/features/foundation_interface/*",

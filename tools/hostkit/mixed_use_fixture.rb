@@ -176,13 +176,18 @@ module PhComposerMixedUseFixture
       :exporter => "metr",
       :approval => PhComposer::NativeApproval::Granted.new(:path => dest_path, :replace => true)
     )
-    @last_task_id = res.dig("value", "task_id") || res["task_id"]
-    { "res" => res, "task_id" => @last_task_id }
+    task_id = res.dig("value", "task_id") || res["task_id"]
+    if task_id
+      @last_task_id = task_id
+      (@export_tasks ||= {})[task_id] = ctx
+    end
+    { "res" => res, "task_id" => task_id }
   end
 
   def export_status(context: nil, task_id: nil)
-    ctx = context || connect
-    API.export_status(:context => ctx, :task_id => task_id || @last_task_id)
+    id = task_id || @last_task_id
+    ctx = context || @export_tasks&.[](id) || connect
+    API.export_status(:context => ctx, :task_id => id)
   end
 
   def connect
