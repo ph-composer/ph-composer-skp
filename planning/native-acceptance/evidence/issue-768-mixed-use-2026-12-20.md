@@ -1,8 +1,6 @@
-# Mixed-use two-Segment model in SketchUp 2026 and METr (`MU01`)
+# Mixed-use two-Segment model in SketchUp 2026, METr and WUFI-Passive (`MU01`)
 
-On 2026-12-20, acceptance case `MU01` for [issue #768](https://github.com/ph-composer/ph-composer-skp/issues/768) passed all four assertions on SketchUp 26.1.188 (macOS, Ruby 3.2.2) and live METr v.1.98/2.75 (`metr.c3rro.com`) using the synthetic overhanging mixed-use fixture (`tools/hostkit/mixed_use_fixture.rb`). Raw models, screenshots, exports, offline WUFI XML files and logs remain local outside the repository under gitignored `_private/host/issue-768-2026-12-20/MU01/`.
-
-Windows-only WUFI-Passive desktop open-and-calculate remains owed because no Windows host is available on this macOS machine; issue #768 stays open until that step runs.
+On 2026-12-20, acceptance case `MU01` for [issue #768](https://github.com/ph-composer/ph-composer-skp/issues/768) passed all four assertions on SketchUp 26.1.188 (macOS, Ruby 3.2.2) and live METr v.1.98/2.75 (`metr.c3rro.com`) using the synthetic overhanging mixed-use fixture (`tools/hostkit/mixed_use_fixture.rb`), and both exported WUFI-Passive XML files opened and calculated with `0` errors and `0` manual edits in Windows `WUFI® Passive V.3.6.0.1` (Parallels `Windows 11`). Raw models, screenshots, exports, WUFI XML files and logs remain local outside the repository under gitignored `_private/host/issue-768-2026-12-20/MU01/`.
 
 ## Build provenance
 
@@ -80,6 +78,42 @@ Notes from live METr:
 - In IP mode, METr's Process loads table labels `Total energy use` as `[kBtu/yr]` while showing the raw `468` value from `lProces[0].totEnUse` (`kWh/yr`); upstream PHX notes confirm METr computes process loads in `kWh/yr` and only mislabels the IP display column.
 - Remaining warnings (`6` per case) were expected from the synthetic fixture (targets above baseline, missing ventilation ducts, unadjusted ERV flow for `Apartments` occupants, supportive device energy check, and METr's residential-only note on the default DHW piping calculator for `Retail`).
 
-## Remaining scope (owed)
+## Live WUFI-Passive V.3.6.0.1 desktop consumer checks
 
-- Opening and calculating both two-Variant WUFI-Passive XML cases (`both-certified.xml` and `retail-uncertified.xml`, or fresh exports from the same model) in Windows WUFI-Passive desktop remains owed because no Windows host is available on this macOS machine. Issue #768 stays open until that check is recorded.
+Executed on 2026-12-20 in Parallels `Windows 11` running `WUFI® Passive V.3.6.0.1` (`WUFIplus.exe`, IP units), driven via `prlctl exec` and inspected via full-resolution `4096 x 2076` `prlctl capture` PNGs (`08a` through `08f`, `09-tree-retail`, `09a` through `09k`, `10-b-ph-scope`, and `10a` through `10h`). Both XML files (`both-certified.xml` as Load A and `retail-uncertified.xml` as Load B) were opened directly, accepted the SI-to-IP conversion prompt (`Yes`), and switched `Scope` from `WUFI Plus` to `Passive house verification` (`English/IP/Outer dimensions/Phius CORE 2021`). All four Variants ran **Calculate WUFI shading** with `0` errors and `0` manual edits. Switching from Load A to Load B answered **No** to the save prompt, and no `.mwp`, `.wlp` or `.xml` file was saved or overwritten. WUFI-Passive and Parallels were left running cleanly.
+
+| Metric | Load A `Apartments` | Load A `Retail` | Load B `Apartments` | Load B `Retail` |
+| --- | ---: | ---: | ---: | ---: |
+| Errors / Warnings | `0` / `6` | `0` / `8` | `0` / `6` | `0` / `8` |
+| Certificate criteria | `Phius CORE 2021` | `Phius CORE 2021` | `Phius CORE 2021` | `Phius CORE 2021` |
+| Category / Occupancy | Residential / Residential | Non-residential / Office/Administrative building | Residential / Residential | Non-residential / Office/Administrative building |
+| Units / Occupants / Floors | `2` / `5` / `1` | `1` / `2` / `1` | `2` / `5` / `1` | `1` / `2` / `1` |
+| Shared separation outer side | `Zone 1: Apartments` | `Zone 1: Retail` | `Space with the same inner conditions` | `Space with the same inner conditions` |
+| Envelope area (interior excluded) [ft²] | `1550` | `1162.5` | `1937.5` | `1550` |
+| `q50` [cfm/ft²] | `0.039` | `0.0328` | `0.0312` | `0.0328` |
+| Remaining elements | `Component 1: Retail Shading` | `Component 1: Apartments Shading` | `Component 1: Retail Shading` | `Component 1: Apartments Shading` |
+| Foundation interfaces | `0` | `1` (`Slab on grade`, `387.5008 ft²`, `U=0.023`, `P=78.7402 ft`) | `0` | `1` (`Slab on grade`, unchanged in XML) |
+| Heating demand [kBtu/ft²yr] | `4.94` | `2.43` | `4.94` | `2.56` |
+| Cooling demand [kBtu/ft²yr] | `16.15` | `15.58` | `16.15` | `15.47` |
+| Heating load [Btu/hr ft²] | `8.57` | `6.16` | `8.71` | `6.59` |
+| Cooling load [Btu/hr ft²] | `7.97` | `6.47` | `8.1` | `6.68` |
+| Site energy [kBtu/ft²yr] | `62.67` | `31.55` | `62.67` | `31.55` |
+| Source energy | `3,147 kWh/Person yr` | `63.55 kBtu/ft²yr` | `3,147 kWh/Person yr` | `63.53 kBtu/ft²yr` |
+
+Load A `Retail` monthly shading factors for `South (A180°, 32.29 ft²)` under `Apartments Shading` (arithmetic mean `0.4758`, within `0.002` of METr in every month):
+
+| Jan | Feb | Mar | Apr | May | Jun | Jul | Aug | Sep | Oct | Nov | Dec |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `0.793` | `0.59` | `0.38` | `0.29` | `0.317` | `0.348` | `0.333` | `0.289` | `0.311` | `0.489` | `0.732` | `0.838` |
+
+Notes from live WUFI-Passive V.3.6.0.1:
+
+- Switching from Load A to Load B added `387.5 ft²` (`36.00 m²`) to both `Apartments` (`1550` to `1937.5 ft²`) and `Retail` (`1162.5` to `1550 ft²`), and dropped `Apartments` `q50` by `20%` (`0.039` to `0.0312 cfm/ft²`) while `Retail` stayed at `0.0328 cfm/ft²`.
+- Calculated heating demand, cooling demand, heating load, cooling load, site energy and source energy match live METr v.1.98/2.75 within `0.00` to `0.04` across all four cases.
+- In IP mode, WUFI-Passive desktop labels the Process loads column `Total energy use [kWh/yr]` and shows `468` for `Retail Shop: Electric Equipment`, confirming that METr's `[kBtu/yr]` IP column header is a display-label bug only.
+- On `Case 2: Retail`, `PH case > General` showed `Non-residential`, `Office/Administrative building`, `1` unit, `2` occupants, `1` floor, internal heat gains `3.088 Btu/hr ft²` and floor area `313.8756 ft²`; `Case 1: Apartments` showed `Residential`, `2` units, `5` occupants, `1` floor, internal heat gains `2.88 Btu/hr ft²` and floor area `425.3897 ft²`. (`PH case > General` and `Foundation interface` tabs were directly inspected on Load A and unchanged in Load B XML.)
+- On `Case 1: Apartments` (which has `0` `FoundationInterface` entries), clicking the `Foundation interface` tab in `WUFI® Passive V.3.6.0.1` raised a WinForms unhandled exception dialog (`Index was out of range. Must be non-negative and less than the size of the collection. Parameter name: index.`). Clicking `Continue` dismissed it cleanly with no calculation impact; that tab was not opened on File B.
+- `Case 2: Retail` showed `8` warnings in WUFI-Passive (versus `6` in METr) due to two `Failed to calculate Number of Bedrooms per Unit, NBr= 0 < NUnits= 1` lines, target comparisons under the `Phius CORE 2021` XML fallback (including `primary energy ... above the target value 24.5 kBtu/ft²yr`), missing ventilation ducts, and the residential-only DHW piping calculator note. `Case 1: Apartments` matched METr with `6` warnings.
+- Window `Retail South 2x1.5 / Element` (`32.29 ft²`, `S (100 %)`) imported with `Uw -mounted = 0.1459 Btu/hr ft² °F`, frame factor `0.8219`, `U-value frame = 0.2037 Btu/hr ft² °F`, psi-values `0.0231 Btu/hr ft °F` on all four sides, reveal depth `3.937 in`, and edge-of-glazing distance `3.1496 in`.
+
+Issue #768 is complete and ready to close.
