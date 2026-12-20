@@ -19,8 +19,8 @@ and all `REVIEW.md` contribution and host invariants preserved.
 
 ## Invariants
 
-- Do not touch `REVIEW.md` human-merge paths (`core/records/`, `core/model_operation.rb`, `shell/api.rb`,
-  `agent_access/`, `tools/rbz/`, `tools/runtime/`, `.github/workflows/`, `Makefile`).
+- Do not touch `core/records/`, `core/model_operation.rb`, `shell/api.rb`, `agent_access/`, `tools/rbz/`,
+  `tools/runtime/`, `.github/workflows/` or `Makefile`.
 - Zero feature-specific branches in `shell/` or `session/`.
 - Preserve `assembly_hover_checks.cjs` 120 ms CSS hover delay in `assembly.css`.
 - Regenerate `make panel-manifest && make runtime-manifest` after any `src/ph_composer/html/` edit.

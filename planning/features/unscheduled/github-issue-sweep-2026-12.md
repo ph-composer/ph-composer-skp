@@ -28,8 +28,9 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
   one after the other: nearly every one bumps `shell/api.rb` and regenerates the guide and API reference.
 - The conductor compacts in place and continues. This file is the state of record: a row changes in the same
   turn as its PR.
-- Claude merges every PR once its threads are answered and CI is green, including paths listed under
-  "Always require human merge" in `REVIEW.md` (Ed, 2026-12-11). The final report names those PRs.
+- Claude merges every PR once its threads are answered and CI is green, including the paths `REVIEW.md`
+  then listed under "Always require human merge" (Ed, 2026-12-11; #923 removed the list). The final report
+  names those PRs.
 - Reviewer: `gpt-6.3-astra` through `codex_pr_review.py`, with the script's own fallback chain. Its version
   check exits 2 until Codex 0.178.0 is a day old (2026-12-16, 17:19 EST); the model answered a probe.
 - A stage verifies the issue's cause against the code before it changes anything. An issue found wrong or
