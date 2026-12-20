@@ -40,8 +40,13 @@ def check_merge(number: int, head: str, nonvisual: bool) -> list[str]:
         return ["Expected an open PR at the reviewed commit"]
     base = pr["baseRefOid"]
     paths = read("git", "diff", "--no-renames", "--name-only", "-z", f"{base}...{head}").split("\0")
-    comments = read("gh", "api", "--paginate", f"repos/{{owner}}/{{repo}}/issues/{number}/comments", "--jq", ".[].body")
-    return merge_errors(paths, [pr["body"], comments], nonvisual)
+    # One JSON string per comment keeps each body whole, so a code fence left open in one comment does
+    # not change how the next is read.
+    endpoint = f"repos/{{owner}}/{{repo}}/issues/{number}/comments"
+    lines = read("gh", "api", "--paginate", endpoint, "--jq", ".[].body | tojson")
+    # Split on LF only: gh leaves U+2028, U+2029 and U+0085 raw inside a JSON string, and splitlines() breaks there.
+    comments = [json.loads(line) for line in lines.split("\n") if line]
+    return merge_errors(paths, [pr["body"], *comments], nonvisual)
 
 
 def dco_errors(base: str, head: str) -> list[str]:
