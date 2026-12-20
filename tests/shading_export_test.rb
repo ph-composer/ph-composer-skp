@@ -328,7 +328,61 @@ class ShadingExportTest < PhComposerTestCase
 
     assert_includes html, "<td>&lt;Fin&gt;</td><td>2</td><td>4.00</td>"
     assert_includes html, "8 Shades in 2 shading components, 14.00"
+    refute_includes html, "Shading between Building Segments"
     assert_includes X.report(view, "ip").join, "150.69"
     assert_empty X.report(PhComposer::Export::ResultView.new({}, contributor), "si")
+  end
+
+  def test_the_report_lists_inter_segment_shading_with_and_without_tagged_shades
+    contributor = PhComposer::Registry.current.export_contributors.fetch(X::SECTION)
+    segments = [
+      { "export_identifier" => "bseg_1", "name" => "House <1>", "shade_component_name" => "House <1> Shading",
+        "face_count" => 5, "gross_area_m2" => 135.0 },
+      { "export_identifier" => "bseg_2", "name" => "Retail", "shade_component_name" => "Retail Shading",
+        "face_count" => 2, "gross_area_m2" => 36.0 }
+    ]
+    view = PhComposer::Export::ResultView.new({ X::ZONES => { "segment_shading" => segments } }, contributor)
+    html_si = X.report(view, "si").join
+    assert_includes html_si, "<h2>Shading</h2>"
+    assert_includes html_si, "<h3>Shading between Building Segments</h3>"
+    assert_includes html_si, "<th>Exterior faces</th>"
+    assert_includes html_si, "<th>Area (m²)</th>"
+    assert_includes html_si, "<td>House &lt;1&gt;</td><td>Retail</td><td>Retail Shading</td><td>2</td><td>36.00</td>"
+    assert_includes html_si, "<td>Retail</td><td>House &lt;1&gt;</td><td>House &lt;1&gt; Shading</td><td>5</td>" \
+                             "<td>135.00</td>"
+
+    html_ip = X.report(view, "ip").join
+    assert_includes html_ip, "<th>Area (ft²)</th>"
+    assert_includes html_ip, "<td>387.50</td>"
+
+    with_tagged = PhComposer::Export::ResultView.new(
+      { X::SECTION => { "shading_components" => [{ "display_name" => "Tree", "face_count" => 1, "area_m2" => 4.0 }],
+                        "shade_count" => 1, "area_m2" => 4.0 },
+        X::ZONES => { "segment_shading" => segments } }, contributor
+    )
+    both = X.report(with_tagged, "si").join
+    assert_includes both, "<td>Tree</td><td>1</td><td>4.00</td>"
+    assert_includes both, "<h3>Shading between Building Segments</h3>"
+  end
+
+  def test_the_report_handles_underground_and_single_segments_for_inter_segment_shading
+    assert_empty SH::SegmentShadingReport.call(
+      [{ "export_identifier" => "bseg_1", "name" => "Only", "shade_component_name" => "Only Shading",
+         "face_count" => 5, "gross_area_m2" => 80.0 }], "si"
+    )
+    three = [
+      { "export_identifier" => "bseg_1", "name" => "Basement", "shade_component_name" => "Basement Shading",
+        "face_count" => 0, "gross_area_m2" => 0.0 },
+      { "export_identifier" => "bseg_2", "name" => "Tower A", "shade_component_name" => "Tower A Shading",
+        "face_count" => 5, "gross_area_m2" => 64.0 },
+      { "export_identifier" => "bseg_3", "name" => "Cellar", "shade_component_name" => "Cellar Shading",
+        "face_count" => 0, "gross_area_m2" => 0.0 }
+    ]
+    html = SH::SegmentShadingReport.call(three, "si")
+    assert_includes html, "<td>Tower A</td><td>None</td><td>-</td><td>0</td><td>0.00</td>"
+    assert_includes html, "<td>Basement</td><td>Tower A</td><td>Tower A Shading</td><td>5</td><td>64.00</td>"
+    assert_includes html, "<td>Cellar</td><td>Tower A</td><td>Tower A Shading</td><td>5</td><td>64.00</td>"
+    refute_includes html, "Basement Shading"
+    refute_includes html, "Cellar Shading"
   end
 end

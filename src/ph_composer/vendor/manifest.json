@@ -1221,9 +1221,9 @@
       "sha256": "c9185a0a20c6a2396a82a606174c3b1c30ab08b8b15226990cb39f05f94ac937"
     },
     "python/ph_composer_translation/model_sections.py": {
-      "bytes": 30529,
+      "bytes": 35044,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "6cdf8577b0ee50cfafc74da3e683ba56983e2c32acdb1d852196eb3f59d253c2"
+      "sha256": "1dc304fed4c12cae1f6f8461fc552dcc3225ff9ab6a0e0b90efff326a4680177"
     },
     "python/ph_composer_translation/piping_sections.py": {
       "bytes": 13384,
@@ -1345,10 +1345,10 @@
       "mime": "application/octet-stream",
       "sha256": "ee9963cf573d82401e8fba78ecbb7d6dc267835ae4a81bf33ed4ddf1206d4dbd"
     },
-    "vendor/wheels/phx-1.61.30-py3-none-any.whl": {
-      "bytes": 496844,
+    "vendor/wheels/phx-1.61.31-py3-none-any.whl": {
+      "bytes": 497668,
       "mime": "application/octet-stream",
-      "sha256": "3bd4ca0d949c6bbcc77587530168a6616c310e4a0d9bae619eaa923e77b8cb8e"
+      "sha256": "d224ae1df5078345808b96213031b7c2a03f99c1b85a6f7730288d8e01793f4f"
     }
   },
   "gates": {
@@ -1445,12 +1445,12 @@
     },
     {
       "copyright_holder": "PH-Tools",
-      "filename": "phx-1.61.30-py3-none-any.whl",
+      "filename": "phx-1.61.31-py3-none-any.whl",
       "license": "GPL-3.0-or-later",
       "name": "phx",
-      "sha256": "3bd4ca0d949c6bbcc77587530168a6616c310e4a0d9bae619eaa923e77b8cb8e",
-      "source": "https://files.pythonhosted.org/packages/7d/f6/dce3a67ef40b6c5faca628a65d9531df369de8429378cacf59776ad08153/phx-1.61.30-py3-none-any.whl",
-      "version": "1.61.30"
+      "sha256": "d224ae1df5078345808b96213031b7c2a03f99c1b85a6f7730288d8e01793f4f",
+      "source": "https://files.pythonhosted.org/packages/df/37/a558c0986a0e8c030925a1d7c79016a6faa569cc0828290ca231a4c730a6/phx-1.61.31-py3-none-any.whl",
+      "version": "1.61.31"
     }
   ],
   "pyodide": {
@@ -1541,6 +1541,6 @@
     "honeybee_energy-1.123.23-py3-none-any.whl",
     "ph_units-1.5.38-py3-none-any.whl",
     "honeybee_ph-1.33.92-py3-none-any.whl",
-    "phx-1.61.30-py3-none-any.whl"
+    "phx-1.61.31-py3-none-any.whl"
   ]
 }

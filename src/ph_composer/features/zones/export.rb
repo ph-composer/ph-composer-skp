@@ -24,6 +24,9 @@ module PhComposer
                      "construction_usage" => [Export::Privacy.fields(%w[assembly_id face_count gross_area_m2])],
                      "shared_segment_boundaries" => [Export::Privacy.fields(
                        %w[segment_a_export_identifier segment_b_export_identifier face_count gross_area_m2]
+                     )],
+                     "segment_shading" => [Export::Privacy.fields(
+                       %w[export_identifier name shade_component_name face_count gross_area_m2]
                      )]
                    },
                    :requires => [CONSTRUCTIONS], :report => method(:report), :projection => method(:occurrences)

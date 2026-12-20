@@ -9,6 +9,7 @@
 #   eligibility.rb  pure: what assign and clear do to one target, context/CONTRACTS.md, "The shading mark"
 #   host/           SketchUp host adapters (mark.kind, targets, operations, selection, inventory, preflight)
 #   colour_modes.rb the Shading Colour-by mode, by component name
+#   segment_shading_report.rb the inter-Building-Segment shading table in the Export report
 #   export.rb       the Shades export section: one record per Shading Face occurrence, from the snapshot
 #   codes.rb        the codes under the shading noun
 #   declarations/   what Shading registers: the actions and reads, and Set as Shading and Clear Shading
@@ -23,6 +24,7 @@ require_relative "host/selection"
 require_relative "host/inventory"
 require_relative "colour_modes"
 require_relative "host/preflight"
+require_relative "segment_shading_report"
 require_relative "export"
 require_relative "declarations/operations"
 require_relative "declarations/menu"

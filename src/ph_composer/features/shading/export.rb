@@ -148,11 +148,23 @@ module PhComposer
           "again to repair it."
       end
 
-      # The Shading section: each shading component's name, Face count and area, and the totals; absent when the
-      # export wrote no Shade.
+      # The Shading section: each shading component's name, Face count and area with the totals, followed by the
+      # inter-Building-Segment shading table when two or more Segments export; absent when neither is present.
       def report(result, display_units)
         rows = result.fetch("shading_components", [])
-        return [] if rows.empty?
+        segments = if result.respond_to?(:section)
+                     result.section(ZONES).fetch("segment_shading", [])
+                   else
+                     result.fetch("segment_shading", [])
+                   end
+        return [] if rows.empty? && segments.empty?
+
+        html = components_table(result, rows, display_units) + SegmentShadingReport.call(segments, display_units)
+        [PhComposer::Export::ReportHtml.section("Shading", html)]
+      end
+
+      def components_table(result, rows, display_units)
+        return "" if rows.empty?
 
         unit = PhComposer::Units.label(:quantity => "area", :system => display_units)
         table = rows.map do |row|
@@ -160,9 +172,8 @@ module PhComposer
         end
         total = "#{result.fetch('shade_count')} Shades in #{rows.length} shading components, " \
                 "#{area(result.fetch('area_m2'), display_units)} #{unit} in all."
-        html = PhComposer::Export::ReportHtml.table(["Shading component", "Faces", "Area (#{unit})"], table) +
-               PhComposer::Export::ReportHtml.paragraph(total)
-        [PhComposer::Export::ReportHtml.section("Shading", html)]
+        PhComposer::Export::ReportHtml.table(["Shading component", "Faces", "Area (#{unit})"], table) +
+          PhComposer::Export::ReportHtml.paragraph(total)
       end
 
       def area(value, display_units)
