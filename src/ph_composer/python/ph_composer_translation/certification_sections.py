@@ -64,6 +64,8 @@ FIELDS: dict[str, tuple[str, dict[str, str]]] = {
         {"new_construction": "1-NEW_CONSTRUCTION", "retrofit": "2-RETROFIT", "mixed": "3-MIXED"},
     ),
 }
+#: The record field that sets `BldgSegment.is_certified`.
+CERTIFIED = "certified"
 #: The record field that sets `num_floor_levels`, and what a Segment with none entered exports. Ruby's
 #: `Certification::Segment` names the same two.
 FLOORS = "number_of_floors"
@@ -116,6 +118,7 @@ class CertificationRecord:
     identifier: str
     export_identifier: str
     name: str
+    certified: bool
     #: Each choice's honeybee-ph value, by record field.
     values: tuple[tuple[str, str], ...]
     #: As entered, or None.
@@ -238,13 +241,16 @@ def _limits(raw: object, limits_from: str, label: str) -> tuple[LimitRow, ...]:
 
 class CertificationSection(Section[CertificationRecord, CertificationRecord]):
     id = CERTIFICATION_SECTION_ID
-    versions = frozenset({4})
+    versions = frozenset({5})
     object_type = CertificationRecord
     attaches = Attachment(SEGMENT, lambda item: item.export_identifier)
 
     def read(self, raw: Mapping[str, object]) -> CertificationRecord:
         identifier = as_text(raw.get("id"), "certification id")
         export_identifier = as_text(raw.get("export_identifier"), f"certification {identifier} export_identifier")
+        certified = raw.get(CERTIFIED)
+        if not isinstance(certified, bool):
+            raise RecordError(f"certification {identifier} {CERTIFIED} must be true or false")
         values = []
         for field, (_attribute, choices) in FIELDS.items():
             value = raw.get(field)
@@ -265,7 +271,7 @@ class CertificationSection(Section[CertificationRecord, CertificationRecord]):
             raise RecordError(f"certification {identifier} {LIMITS_FROM} must be one of {', '.join(SELECTION)}")
         limits = _limits(raw.get(LIMITS), limits_from, f"certification {identifier} {LIMITS}")
         return CertificationRecord(
-            identifier, export_identifier, name, tuple(values), floors, factors, note, limits_from, limits
+            identifier, export_identifier, name, certified, tuple(values), floors, factors, note, limits_from, limits
         )
 
     def translate(self, record: CertificationRecord, inputs: Inputs) -> CertificationRecord:
@@ -277,6 +283,7 @@ class CertificationSection(Section[CertificationRecord, CertificationRecord]):
         if len(objects) != 1:
             raise RecordError(f"Building Segment {host.identifier} has more than one certification record")
         record = objects[0]
+        host.is_certified = record.certified
         certification = host.phius_certification
         for field, value in record.values:
             setattr(certification, FIELDS[field][0], value)
@@ -299,6 +306,7 @@ class CertificationSection(Section[CertificationRecord, CertificationRecord]):
             {
                 "export_identifier": item.export_identifier,
                 "name": item.name,
+                CERTIFIED: item.certified,
                 **dict(item.values),
                 FLOORS: _exported_floors(item),
                 f"{FLOORS}_entered": item.floors is not None,
@@ -326,6 +334,11 @@ class CertificationSection(Section[CertificationRecord, CertificationRecord]):
             segment = segments.get(str(row.get("export_identifier")))
             if segment is None:
                 raise ValueError(f"Building Segment {row.get('export_identifier')} is not in the model")
+            if getattr(segment, "is_certified", None) != row.get(CERTIFIED):
+                raise ValueError(
+                    f"Building Segment {segment.identifier} {CERTIFIED} is "
+                    f"{getattr(segment, 'is_certified', None)}, not {row.get(CERTIFIED)} as set"
+                )
             for field, (attribute, _choices) in FIELDS.items():
                 actual = _value(getattr(segment.phius_certification, attribute))
                 if actual != row.get(field):

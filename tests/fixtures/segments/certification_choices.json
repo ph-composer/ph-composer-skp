@@ -34,6 +34,7 @@
   },
   "defaults": {
     "category": "residential",
+    "certified": true,
     "cooling_demand_kwh_m2": null,
     "cooling_demand_note": null,
     "cooling_load_note": null,

@@ -21,7 +21,10 @@ module PhComposer
                    # What the Zone translation writes on each Room (python/ph_composer_translation/model_sections.py).
                    :user_data_keys => %w[ph_composer.level ph_composer.building_segment],
                    :result => {
-                     "construction_usage" => [Export::Privacy.fields(%w[assembly_id face_count gross_area_m2])]
+                     "construction_usage" => [Export::Privacy.fields(%w[assembly_id face_count gross_area_m2])],
+                     "shared_segment_boundaries" => [Export::Privacy.fields(
+                       %w[segment_a_export_identifier segment_b_export_identifier face_count gross_area_m2]
+                     )]
                    },
                    :requires => [CONSTRUCTIONS], :report => method(:report), :projection => method(:occurrences)
         ) { |reader| records(reader) }

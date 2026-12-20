@@ -12,10 +12,14 @@
    says how many Levels the Segment's Zones are on, Zones' own count (`usage.levels`), and never enters it: a
    Level is not always a full-height floor. */
 PhComposerUI.define("features/certification/section", ["panel", "workspace", "units", "unit_preferences",
-  "fields"],
-function (panel, ui, units, preferences, fields) {
+  "fields", "table_views"],
+function (panel, ui, units, preferences, fields, tableViews) {
   "use strict";
   var NAMESPACE = "ph_composer.certification.segment";
+  var CERTIFIED_LABEL = "Included in Passive House certification";
+  var CERTIFIED_NOTE = "Faces shared by two certified Segments export as Zone 1 (left out of envelope area). " +
+    "Uncheck for a conditioned non-certified neighbour: shared Faces export as Space with the same inner " +
+    "conditions (in envelope area).";
   // Each field in the order the section shows it, with its label and each value's label in the order offered.
   var FIELDS = [
     { key: "category", label: "Building category", values: [["residential", "Residential"],
@@ -32,13 +36,14 @@ function (panel, ui, units, preferences, fields) {
     { key: "type", label: "Building type", values: [["new_construction", "New construction"],
       ["retrofit", "Retrofit"], ["mixed", "Mixed"]] }
   ];
-  var DEFAULTS = { category: "residential", program: "phius_2021_core", use: "residential", status: "in_planning",
-    type: "new_construction", number_of_floors: null, electricity_source_energy: null, electricity_co2e_g_kwh: null,
-    natural_gas_source_energy: null, natural_gas_co2e_g_kwh: null, lpg_source_energy: null, lpg_co2e_g_kwh: null,
-    energy_factor_source: null, limits_from: "entered", heating_demand_kwh_m2: null, cooling_demand_kwh_m2: null,
-    heating_load_w_m2: null, cooling_load_w_m2: null, source_energy_kwh_person: null, source_energy_kwh_m2: null,
-    heating_demand_note: null, cooling_demand_note: null, heating_load_note: null, cooling_load_note: null,
-    source_energy_per_person_note: null, source_energy_per_floor_area_note: null };
+  var DEFAULTS = { certified: true, category: "residential", program: "phius_2021_core", use: "residential",
+    status: "in_planning", type: "new_construction", number_of_floors: null, electricity_source_energy: null,
+    electricity_co2e_g_kwh: null, natural_gas_source_energy: null, natural_gas_co2e_g_kwh: null,
+    lpg_source_energy: null, lpg_co2e_g_kwh: null, energy_factor_source: null, limits_from: "entered",
+    heating_demand_kwh_m2: null, cooling_demand_kwh_m2: null, heating_load_w_m2: null, cooling_load_w_m2: null,
+    source_energy_kwh_person: null, source_energy_kwh_m2: null, heating_demand_note: null, cooling_demand_note: null,
+    heating_load_note: null, cooling_load_note: null, source_energy_per_person_note: null,
+    source_energy_per_floor_area_note: null };
   // Each fuel's label and the factors every program shares; grid electricity's source energy factor is the program's.
   var FUELS = [
     { key: "electricity", label: "Grid electricity", co2e_g_kwh: 680 },
@@ -305,6 +310,18 @@ function (panel, ui, units, preferences, fields) {
     return labelled(field.label, select);
   }
 
+  function certifiedRow(draft, context) {
+    var box = ui.element("input");
+    box.type = "checkbox"; box.setAttribute("type", "checkbox"); box.checked = draft.certified === true;
+    box.setAttribute("aria-label", "In certification scope");
+    box.disabled = Boolean(context.readOnly);
+    box.addEventListener("change", function () { draft.certified = box.checked; context.changed(); });
+    var label = ui.element("label", "phc-segment-joins");
+    label.appendChild(box);
+    label.appendChild(ui.element("span", "", CERTIFIED_LABEL));
+    return labelled("Certification scope", label);
+  }
+
   panel.segmentSettingsSection(NAMESPACE, {
     title: "Phius certification", order: 30,
     // `draft` is the stored payload, or {} for a Segment with none: a field it lacks shows its default. A stored
@@ -322,6 +339,8 @@ function (panel, ui, units, preferences, fields) {
       Object.keys(DEFAULTS).forEach(function (key) {
         if (!Object.prototype.hasOwnProperty.call(draft, key)) draft[key] = DEFAULTS[key];
       });
+      part.appendChild(certifiedRow(draft, context));
+      part.appendChild(ui.element("p", "phc-zone-option-help", CERTIFIED_NOTE));
       var showFactors, showSourceEnergy;
       var follow = { program: function (program) { showFactors(program); },
         category: function (category) { showSourceEnergy(category); } };
@@ -337,6 +356,9 @@ function (panel, ui, units, preferences, fields) {
     validate: function (draft) {
       var problems = FIELDS.filter(function (field) { return !offered(field, draft[field.key]); })
         .map(function (field) { return "Choose a " + field.label.toLowerCase() + "."; });
+      if (typeof draft.certified !== "boolean") {
+        problems.unshift("Choose whether this Building Segment is in certification scope.");
+      }
       if (floors(draft.number_of_floors) === undefined) {
         problems.push("Enter the number of floors as a whole number of 1 or more, or leave it blank.");
       }
@@ -357,7 +379,7 @@ function (panel, ui, units, preferences, fields) {
       return problems;
     },
     collect: function (draft) {
-      var payload = { number_of_floors: floors(draft.number_of_floors) };
+      var payload = { certified: Boolean(draft.certified), number_of_floors: floors(draft.number_of_floors) };
       FIELDS.forEach(function (field) { payload[field.key] = draft[field.key]; });
       FUELS.forEach(function (fuel) {
         KINDS.forEach(function (kind) {
@@ -374,6 +396,15 @@ function (panel, ui, units, preferences, fields) {
       return payload;
     }
   });
+
+  tableViews.heading("ph_composer.zones", { id: "ph_composer.certification.scope", order: 15,
+    segmentHeading: function (segment) {
+      var stored = (segment.extension_data || {})[NAMESPACE];
+      if (!stored || stored.schema_version !== 1 || !stored.payload || stored.payload.certified !== false) return null;
+      return { tags: [{ text: "Not certified", tooltip: segment.values.name + " is not certified: Faces shared with " +
+        "another Building Segment export as Space with the same inner conditions (code -3, included in envelope " +
+        "area)." }] };
+    } });
 
   return { NAMESPACE: NAMESPACE, FIELDS: FIELDS, DEFAULTS: DEFAULTS, FUELS: FUELS, GRID_ELECTRICITY: GRID_ELECTRICITY,
     NOT_PUBLISHED: NOT_PUBLISHED, LIMITS_FROM: LIMITS_FROM, SPACE_CONDITIONING: SPACE_CONDITIONING,

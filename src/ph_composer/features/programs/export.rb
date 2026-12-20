@@ -16,6 +16,7 @@ module PhComposer
       ZONES = Zones::ExportProjection::SECTION
       FACES = Zones::Faces::ExportProjection::SECTION
       SPACES = Spaces::ExportProjection::SECTION
+      CERTIFICATION = Certification::SegmentExport::SECTION
       CLAIM = { "namespace" => Airtightness::NAMESPACE, "target_kind" => Airtightness::SEGMENT_KIND,
                 "source_section" => ZONES, "fields" => Airtightness::FIELDS }.freeze
       # PHX's exposed Faces, whose area weights each Room's flow in its merge of a Segment's Rooms.
@@ -32,7 +33,7 @@ module PhComposer
       module_function
 
       def install(feature)
-        feature.export_contributor(SECTION, :section_version => 1, :requires => [ZONES, FACES, SPACES],
+        feature.export_contributor(SECTION, :section_version => 1, :requires => [ZONES, FACES, SPACES, CERTIFICATION],
                                             :result => RESULT, :entity_projections => [CLAIM]) do |reader|
           records(reader)
         end
@@ -43,11 +44,14 @@ module PhComposer
         stored = reader.entity_projection(Airtightness::NAMESPACE, Airtightness::SEGMENT_KIND).to_h do |row|
           [row.fetch("id"), Airtightness.values(row.fetch("payload"))]
         end
+        certified = reader.section(CERTIFICATION).to_h do |row|
+          [row.fetch("id"), row.fetch(Certification::Segment::CERTIFIED)]
+        end
         zones = reader.section(ZONES).select do |row|
           row.fetch("exported") && stored.key?(row.fetch("building_segment_id"))
         end
         flows = zones.map { |row| row.fetch("building_segment_id") }.uniq.sort.to_h do |id|
-          [id, flow(reader, id, stored.fetch(id), zones)]
+          [id, flow(reader, id, stored.fetch(id), zones, certified)]
         end
         zones.map do |row|
           id = row.fetch("building_segment_id")
@@ -62,12 +66,12 @@ module PhComposer
       # The Segment's Infiltration flow per exterior area, or nil with no test result. Refuses when PHX could not
       # read the result back: a Segment with no Outdoors or Ground Face merges to no flow, and n50 needs an
       # envelope and a net volume.
-      def flow(reader, id, values, zones)
+      def flow(reader, id, values, zones, certified)
         value = values.fetch("value")
         return nil if value.nil?
 
         members = zones.select { |row| row.fetch("building_segment_id") == id }
-        envelope = envelope(reader, id, members)
+        envelope = envelope(reader, id, members, certified)
         name = members.first.fetch("building_segment")
         unless envelope.exposed_area_m2.positive?
           raise Export::Blocked.new("airtightness.no_exposed_face",
@@ -85,15 +89,19 @@ module PhComposer
         Conversion.flow_per_exterior_area(q50)
       end
 
-      # The Segment's envelope as PHX merges its Rooms (`Zones::Faces::ExportProjection.segment_envelope`) and the
-      # net volume of its Zones' Spaces.
-      def envelope(reader, id, members)
+      # The Segment's envelope as PHX merges its Rooms (`Zones::Faces::ExportProjection.segment_envelope`, excluding
+      # Surface faces shared with another certified Segment) and the net volume of its Zones' Spaces.
+      def envelope(reader, id, members, certified)
         volumes = reader.section(SPACES).to_h { |row| [row.fetch("zone_id"), row.fetch("net_volume_m3")] }
         zones = members.map { |row| Zones::ExportProjection.zone_entry(reader, row.fetch("zone_id")).first }
         faces = Zones::Faces::ExportProjection.segment_envelope(reader, zones, id)
-        Envelope.new(:gross_area_m2 => faces.sum(0.0, &:area_m2),
-                     :exposed_area_m2 => faces.select { |face| EXPOSED.include?(face.boundary_condition) }
-                                              .sum(0.0, &:area_m2),
+        counted = faces.reject do |face|
+          !face.counterpart_segment_id.nil? &&
+            certified.fetch(id, false) && certified.fetch(face.counterpart_segment_id, false)
+        end
+        Envelope.new(:gross_area_m2 => counted.sum(0.0, &:area_m2),
+                     :exposed_area_m2 => counted.select { |face| EXPOSED.include?(face.boundary_condition) }
+                                                .sum(0.0, &:area_m2),
                      :net_volume_m3 => members.sum(0.0) { |row| volumes.fetch(row.fetch("zone_id"), 0.0) })
       end
     end

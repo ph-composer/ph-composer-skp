@@ -24,23 +24,30 @@ module PhComposer
         "status" => %w[in_planning under_construction complete],
         "type" => %w[new_construction retrofit mixed]
       }.transform_values(&:freeze).freeze
+      # Whether the Building Segment is in Passive House certification scope. Omitted in older stored payloads,
+      # which then read true so existing Models keep working.
+      CERTIFIED = "certified"
+      DEFAULT_CERTIFIED = true
       # The number of total full-height floors, as Phius counts them: a basement included. It may be left out of a
       # payload, which then reads null, so settings stored before it existed stay understood.
       FLOORS = "number_of_floors"
       # What a Segment with none entered exports: honeybee-ph's own default.
       DEFAULT_FLOORS = 1
-      FIELDS = (CHOICES.keys + [FLOORS] + EnergyFactors::FIELDS + Limits::FIELDS).freeze
-      DEFAULTS = { "category" => "residential", "program" => "phius_2021_core", "use" => "residential",
-                   "status" => "in_planning", "type" => "new_construction", FLOORS => nil }
+      FIELDS = ([CERTIFIED] + CHOICES.keys + [FLOORS] + EnergyFactors::FIELDS + Limits::FIELDS).freeze
+      DEFAULTS = { CERTIFIED => DEFAULT_CERTIFIED, "category" => "residential", "program" => "phius_2021_core",
+                   "use" => "residential", "status" => "in_planning", "type" => "new_construction", FLOORS => nil }
                  .merge(EnergyFactors::FIELDS.to_h { |field| [field, nil] }, Limits::DEFAULTS).freeze
 
       module_function
 
-      # Every reason `payload` is not a whole certification payload: each of the five choices holding one of its
-      # values, the number of floors, the factors and the limits where they are given, and nothing else.
+      # Every reason `payload` is not a whole certification payload: certification scope, each of the five choices
+      # holding one of its values, the number of floors, the factors and the limits where they are given, and nothing
+      # else.
       def problems(payload)
         extra = payload.keys - FIELDS
         found = extra.empty? ? [] : ["unknown fields #{extra.sort.join(', ')}"]
+        certified = payload.fetch(CERTIFIED, DEFAULT_CERTIFIED)
+        found << "#{CERTIFIED} must be true or false" unless [true, false].include?(certified)
         found << "#{FLOORS} must be a whole number of 1 or more, or null" unless floors?(payload[FLOORS])
         found + EnergyFactors.problems(payload) + Limits.problems(payload) + CHOICES.filter_map do |field, values|
           "#{field} must be one of #{values.join(', ')}" unless values.include?(payload[field])

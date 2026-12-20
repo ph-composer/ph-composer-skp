@@ -17,7 +17,7 @@ module PhComposer
                 "source_section" => ZONES, "fields" => Segment::FIELDS }.freeze
       FACTORS = "energy_factors"
       LIMITS = "limits"
-      VALUES = (Segment::CHOICES.keys + [Segment::FLOORS]).freeze
+      VALUES = ([Segment::CERTIFIED] + Segment::CHOICES.keys + [Segment::FLOORS]).freeze
       # What the Python section reports for conformance and the report: each Segment's values as it set them, whether
       # its number of floors and each factor was entered, the note on where the entered factors come from, and its
       # limits with where each comes from.
@@ -30,7 +30,7 @@ module PhComposer
       module_function
 
       def install(feature)
-        feature.export_contributor(SECTION, :section_version => 4, :requires => [ZONES], :result => RESULT,
+        feature.export_contributor(SECTION, :section_version => 5, :requires => [ZONES], :result => RESULT,
                                             :entity_projections => [CLAIM], :preflight => Preflight::NAME,
                                             :report => method(:report),
                                             :projection => method(:records)) { |reader| records(reader) }
@@ -69,11 +69,19 @@ module PhComposer
 
         rows = segments.map do |row|
           floors = row.fetch(Segment::FLOORS).to_s
-          [row.fetch("name"), Program.exported(row.fetch("program")).label,
+          [row.fetch("name"), row.fetch(Segment::CERTIFIED) ? "Yes" : "No",
+           Program.exported(row.fetch("program")).label,
            row.fetch("number_of_floors_entered") ? floors : "#{floors} (not entered)"]
         end
-        table = Export::ReportHtml.table(["Building Segment", "Certification program", "Number of floors"], rows.sort)
+        shared = if result.respond_to?(:section)
+                   result.section(ZONES).fetch("shared_segment_boundaries", [])
+                 else
+                   result.fetch("shared_segment_boundaries", [])
+                 end
+        table = Export::ReportHtml.table(["Building Segment", "Certified", "Certification program", "Number of floors"],
+                                         rows.sort)
         [Export::ReportHtml.section("Building Segments", table + wufi_passive_notes(segments) +
+                                                         SharedFacesReport.call(segments, shared, display_units) +
                                                          FactorReport.call(segments, display_units) +
                                                          LimitReport.call(segments, display_units))]
       end

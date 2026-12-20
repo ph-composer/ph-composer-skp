@@ -8,6 +8,7 @@ The module imports no Ladybug Tools package until translation begins.
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -354,16 +355,119 @@ class ZoneSection(Section[ZoneRecord, TranslatedZone]):
 
     def result_fields(self, objects: Mapping[str, TranslatedZone]) -> Mapping[str, JSONValue]:
         usage: dict[str, _ConstructionUsage] = {}
+        shared: dict[tuple[str, str], _SharedBoundary] = {}
+        owners: dict[str, TranslatedZone] = {}
+        specs: dict[str, FaceSpec] = {}
         for zone in objects.values():
             for identifier in zone.faces:
                 specification = zone.specifications[identifier]
+                owners[identifier] = zone
+                specs[identifier] = specification
                 assembly_id = specification.assembly_id
                 if assembly_id is None:
                     continue
                 row = usage.setdefault(assembly_id, _ConstructionUsage())
                 row.face_count += 1
                 row.gross_area_m2 += specification.area_m2
-        return {"construction_usage": [usage[assembly_id].row(assembly_id) for assembly_id in sorted(usage)]}
+        for identifier in sorted(owners):
+            specification = specs[identifier]
+            if specification.boundary_condition != "Surface":
+                continue
+            counterpart_id = _counterpart_id(specification)
+            counterpart_spec = specs.get(counterpart_id)
+            if (
+                identifier >= counterpart_id
+                or counterpart_spec is None
+                or counterpart_spec.boundary_condition != "Surface"
+                or _counterpart_id(counterpart_spec) != identifier
+            ):
+                continue
+            seg_here = owners[identifier].source.building_segment_export_identifier
+            seg_there = owners[counterpart_id].source.building_segment_export_identifier
+            if seg_here == seg_there:
+                continue
+            pair = (seg_here, seg_there) if seg_here < seg_there else (seg_there, seg_here)
+            boundary = shared.setdefault(pair, _SharedBoundary())
+            boundary.face_count += 1
+            boundary.gross_area_m2 += (specification.area_m2 + counterpart_spec.area_m2) / 2.0
+        return {
+            "construction_usage": [usage[assembly_id].row(assembly_id) for assembly_id in sorted(usage)],
+            "shared_segment_boundaries": [shared[pair].row(*pair) for pair in sorted(shared)],
+        }
+
+    def conformance(self, model: Any, fields: Mapping[str, JSONValue]) -> None:
+        """Every reported cross-Segment Surface boundary matches the reloaded HBJSON model."""
+        face_lookup = {face.identifier: (room, face) for room in model.rooms for face in room.faces}
+        expected: dict[tuple[str, str], _SharedBoundary] = {}
+        for identifier in sorted(face_lookup):
+            room, face = face_lookup[identifier]
+            boundary = face.boundary_condition
+            if boundary.name != "Surface":
+                continue
+            counterpart_id = boundary.boundary_condition_objects[0]
+            if identifier >= counterpart_id or counterpart_id not in face_lookup:
+                continue
+            other_room, other_face = face_lookup[counterpart_id]
+            seg_here = room.properties.ph.ph_bldg_segment.identifier
+            seg_there = other_room.properties.ph.ph_bldg_segment.identifier
+            if seg_here == seg_there:
+                continue
+            pair = (seg_here, seg_there) if seg_here < seg_there else (seg_there, seg_here)
+            entry = expected.setdefault(pair, _SharedBoundary())
+            entry.face_count += 1
+            entry.gross_area_m2 += (face.area + other_face.area) / 2.0
+        raw = fields.get("shared_segment_boundaries")
+        if raw is None:
+            raw_rows: list[object] = []
+        elif isinstance(raw, list):
+            raw_rows = raw
+        else:
+            raise ValueError("shared_segment_boundaries must be a list")
+        reported: dict[tuple[str, str], tuple[int, float]] = {}
+        for row in raw_rows:
+            if not isinstance(row, dict):
+                raise ValueError("a shared_segment_boundaries row is not an object")
+            seg_a = row.get("segment_a_export_identifier")
+            seg_b = row.get("segment_b_export_identifier")
+            if not isinstance(seg_a, str) or not isinstance(seg_b, str) or seg_a >= seg_b:
+                raise ValueError(f"invalid shared_segment_boundaries pair {(seg_a, seg_b)!r}")
+            pair = (seg_a, seg_b)
+            if pair in reported:
+                raise ValueError(f"duplicate shared_segment_boundaries pair {pair!r}")
+            face_count = row.get("face_count")
+            gross_area_m2 = row.get("gross_area_m2")
+            if isinstance(face_count, bool) or not isinstance(face_count, int):
+                raise ValueError(f"shared_segment_boundaries {pair} face_count must be an integer")
+            if isinstance(gross_area_m2, bool) or not isinstance(gross_area_m2, (int, float)):
+                raise ValueError(f"shared_segment_boundaries {pair} gross_area_m2 must be a number")
+            reported[pair] = (face_count, float(gross_area_m2))
+        if set(reported) != set(expected):
+            raise ValueError(
+                f"shared_segment_boundaries pairs {sorted(reported)} do not match reloaded model {sorted(expected)}"
+            )
+        for pair, entry in expected.items():
+            rep_count, rep_area = reported[pair]
+            if rep_count != entry.face_count or not math.isclose(rep_area, entry.gross_area_m2, abs_tol=0.001):
+                raise ValueError(
+                    f"shared_segment_boundaries {pair} reported ({rep_count}, {rep_area}), "
+                    f"reloaded ({entry.face_count}, {entry.gross_area_m2})"
+                )
+
+
+@dataclass
+class _SharedBoundary:
+    """One Building Segment pair's running shared Face count and area while result fields are summed."""
+
+    face_count: int = 0
+    gross_area_m2: float = 0.0
+
+    def row(self, seg_a: str, seg_b: str) -> JSONValue:
+        return {
+            "segment_a_export_identifier": seg_a,
+            "segment_b_export_identifier": seg_b,
+            "face_count": self.face_count,
+            "gross_area_m2": self.gross_area_m2,
+        }
 
 
 @dataclass

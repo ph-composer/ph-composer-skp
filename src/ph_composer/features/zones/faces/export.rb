@@ -322,22 +322,26 @@ module PhComposer
           found.slice("id", "name", "temperature_reduction_factor")
         end
 
-        # One Face a Building Segment's merged Room keeps (`segment_envelope`): its gross area in m² and its
-        # boundary condition.
-        EnvelopeFace = Struct.new(:area_m2, :boundary_condition, :keyword_init => true)
+        # One Face a Building Segment's merged Room keeps (`segment_envelope`): its gross area in m², its
+        # boundary condition, and for a Surface Face the counterpart Zone's Building Segment id.
+        EnvelopeFace = Struct.new(:area_m2, :boundary_condition, :counterpart_segment_id, :keyword_init => true)
 
         # The Faces PHX keeps when it merges the Rooms of one Building Segment (from_HBJSON/cleanup.py,
         # merge_rooms), over the snapshot Zone occurrences `zone_entries` of Segment `segment_id`: every Face this
         # section writes for them, less each Surface Face whose other side is in the same Segment, which the merge
-        # drops as interior. A Surface Face to another Segment, an Adiabatic Face and an Attached zone's Face stay;
-        # a Face that has left its Zone's envelope (a shading Face) is in no Zone's Faces, and a Face the section
-        # omits or refuses is not written.
+        # drops as interior. A Surface Face to another Segment carries its counterpart's segment id so callers
+        # (Programs::AirtightnessExport) can exclude boundaries between two certified Segments.
         def segment_envelope(reader, zone_entries, segment_id)
           zone_entries.flat_map { |zone| Zones::ExportProjection.zone_faces(reader, zone) }.filter_map do |entry|
             record = entry.record(FACE_DICTIONARY)
-            next unless record && written?(reader, entry, record) && !interior_to?(reader, record, segment_id)
+            next unless record && written?(reader, entry, record)
 
-            EnvelopeFace.new(:area_m2 => entry.geometry.area_m2, :boundary_condition => record["boundary_condition"])
+            other_segment_id = counterpart_segment_id(reader, record)
+            next if !other_segment_id.nil? && other_segment_id == segment_id
+
+            EnvelopeFace.new(:area_m2 => entry.geometry.area_m2,
+                             :boundary_condition => record["boundary_condition"],
+                             :counterpart_segment_id => other_segment_id)
           end
         end
 
@@ -371,12 +375,12 @@ module PhComposer
           false
         end
 
-        # Whether a Surface Face's other side is in a Zone of Segment `segment_id`.
-        def interior_to?(reader, record, segment_id)
-          return false unless record["boundary_condition"] == "Surface"
+        # The Building Segment id of a Surface Face's other side, or nil.
+        def counterpart_segment_id(reader, record)
+          return nil unless record["boundary_condition"] == "Surface"
 
           _entry, other = Zones::ExportProjection.zone_owner(reader, counterpart_path(record))
-          !other.nil? && other["building_segment_id"] == segment_id
+          other && other["building_segment_id"]
         end
 
         # The snapshot path of a Surface Face's other side, from its stored adjacency.
@@ -420,7 +424,7 @@ module PhComposer
         private_class_method :face_findings, :issue, :assignment_issues, :attached_zone_issues, :attached_record_state,
                              :omission_reason, :construction_issues, :zone_faces, :attached_zones, :attached_zone,
                              :partner_message, :context_record, :partner_issues, :written?, :written_faces,
-                             :interior_to?, :counterpart_path
+                             :counterpart_segment_id, :counterpart_path
       end
     end
   end

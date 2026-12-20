@@ -42,14 +42,15 @@ class SegmentCertificationTest < PhComposerTestCase
     "source_energy_per_person_note" => "Synthetic source energy letter",
     "source_energy_per_floor_area_note" => "Synthetic source energy letter"
   ).freeze
-  HOUSE = { "category" => "residential", "program" => "phius_2018_zero", "use" => "other", "status" => "complete",
-            "type" => "mixed", "number_of_floors" => 4 }.merge(PROGRAM_FACTORS, NO_LIMITS).freeze
-  ADU = { "category" => "non_residential", "program" => "phius_2021_zero", "use" => "school",
+  HOUSE = { "certified" => true, "category" => "residential", "program" => "phius_2018_zero", "use" => "other",
+            "status" => "complete", "type" => "mixed", "number_of_floors" => 4 }
+          .merge(PROGRAM_FACTORS, NO_LIMITS).freeze
+  ADU = { "certified" => true, "category" => "non_residential", "program" => "phius_2021_zero", "use" => "school",
           "status" => "under_construction", "type" => "retrofit", "number_of_floors" => 2 }
         .merge(PROGRAM_FACTORS, ENTERED_LIMITS, "electricity_source_energy" => 1.9, "lpg_co2e_g_kwh" => 260.5,
                                                 "energy_factor_source" => "Synthetic utility letter").freeze
-  SPARE = { "category" => "non_residential", "program" => "phius_2015", "use" => "office_administrative",
-            "status" => "complete", "type" => "retrofit", "number_of_floors" => 3 }
+  SPARE = { "certified" => true, "category" => "non_residential", "program" => "phius_2015",
+            "use" => "office_administrative", "status" => "complete", "type" => "retrofit", "number_of_floors" => 3 }
           .merge(PROGRAM_FACTORS, NO_LIMITS).freeze
   # House in the golden: limits typed and then left to METr, so the typed ones stay in the Model.
   HOUSE_CALCULATED = HOUSE.merge(ENTERED_LIMITS, L::FROM => L::CLIMATE_DATA).freeze
@@ -105,7 +106,8 @@ class SegmentCertificationTest < PhComposerTestCase
     reference
     house = segment_id("House")
     revision = @session.revision
-    [HOUSE.merge("program" => "phius_2099_core"), HOUSE.reject { |field, _| field == "type" },
+    [HOUSE.merge("certified" => "yes"), HOUSE.merge("certified" => nil),
+     HOUSE.merge("program" => "phius_2099_core"), HOUSE.reject { |field, _| field == "type" },
      HOUSE.merge("note" => "x"), HOUSE.merge("number_of_floors" => 0), HOUSE.merge("number_of_floors" => 2.5),
      HOUSE.merge("number_of_floors" => "3"), HOUSE.merge("electricity_source_energy" => 0),
      HOUSE.merge("natural_gas_co2e_g_kwh" => -1), HOUSE.merge("lpg_source_energy" => "1.1"),
@@ -203,6 +205,19 @@ class SegmentCertificationTest < PhComposerTestCase
   def test_the_preflight_leaves_out_zones_with_no_level
     reference(:kitchen_level => nil)
     assert_empty floors_rows
+  end
+
+  def test_an_uncertified_segment_saves_and_suppresses_certification_preflight_warnings
+    reference(:kitchen_level => "L2")
+    house = segment_id("House")
+    completed(save(house, SPARE.merge("certified" => false, "number_of_floors" => nil)))
+
+    assert_equal false, query(C::READ, "id" => house).dig("values", "certified")
+    assert_empty floors_rows.select { |row| row.fetch("object_id") == house }
+    assert_empty factor_rows.select { |row| row.fetch("object_id") == house }
+    assert_empty limit_rows.select { |row| row.fetch("object_id") == house }
+    row = export_record(house)
+    assert_equal false, row.fetch("certified")
   end
 
   # ---------------------------------------------------------------- the source energy and CO2e factors
@@ -353,18 +368,40 @@ class SegmentCertificationTest < PhComposerTestCase
     assert_includes imperial, "<td>House &lt;1&gt;</td><td>6.59</td>"
   end
 
-  REPORT_ROW = { "export_identifier" => "bseg_1", "name" => "House <1>", "program" => "7-PHIUS 2021 CORE",
+  REPORT_ROW = { "export_identifier" => "bseg_1", "name" => "House <1>", "certified" => true,
+                 "program" => "7-PHIUS 2021 CORE",
                  "number_of_floors" => 4, "number_of_floors_entered" => true,
                  "energy_factors" => F.rows(C::Segment::DEFAULTS), "energy_factor_source" => nil,
                  "limits_from" => "entered", "limits" => L.rows(C::Segment::DEFAULTS) }.freeze
 
   def test_the_report_gives_each_program_and_number_of_floors_and_marks_one_not_entered
-    html = report(REPORT_ROW, REPORT_ROW.merge("name" => "ADU", "number_of_floors" => 1,
+    html = report(REPORT_ROW, REPORT_ROW.merge("name" => "ADU", "certified" => false, "number_of_floors" => 1,
                                                "number_of_floors_entered" => false))
-    assert_includes html, "<td>ADU</td><td>Phius 2021 CORE</td><td>1 (not entered)</td>"
-    assert_includes html, "<td>House &lt;1&gt;</td><td>Phius 2021 CORE</td><td>4</td>"
+    assert_includes html, "<th>Certified</th>"
+    assert_includes html, "<td>ADU</td><td>No</td><td>Phius 2021 CORE</td><td>1 (not entered)</td>"
+    assert_includes html, "<td>House &lt;1&gt;</td><td>Yes</td><td>Phius 2021 CORE</td><td>4</td>"
     refute_includes html, "WUFI-Passive has no"
+    refute_includes html, "Shared faces between Building Segments"
     assert_empty C::SegmentExport.report({}, "si")
+  end
+
+  def test_the_report_lists_shared_faces_between_building_segments
+    adu_row = REPORT_ROW.merge("export_identifier" => "bseg_2", "name" => "ADU")
+    shared = [{ "segment_a_export_identifier" => "bseg_1", "segment_b_export_identifier" => "bseg_2",
+                "face_count" => 2, "gross_area_m2" => 24.0 }]
+    both = C::SegmentExport.report({ "building_segments" => [REPORT_ROW, adu_row],
+                                     "shared_segment_boundaries" => shared }, "si").join
+    assert_includes both, "<h3>Shared faces between Building Segments</h3>"
+    assert_includes both, "<th>Face pairs</th>"
+    assert_includes both, "<th>Shared area (m²)</th>"
+    assert_includes both, "<td>ADU / House &lt;1&gt;</td><td>2</td><td>24.00</td><td>Zone 1 (code 1)</td>" \
+                          "<td>Excluded</td>"
+
+    mixed = C::SegmentExport.report({ "building_segments" => [REPORT_ROW, adu_row.merge("certified" => false)],
+                                      "shared_segment_boundaries" => shared }, "ip").join
+    assert_includes mixed, "<th>Shared area (ft²)</th>"
+    assert_includes mixed, "<td>ADU (not certified) / House &lt;1&gt;</td><td>2</td><td>258.33</td>" \
+                           "<td>Space with the same inner conditions (code -3)</td><td>Included</td>"
   end
 
   def test_the_report_gives_each_factor_and_where_it_comes_from

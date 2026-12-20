@@ -58,6 +58,7 @@
       "records": [
         {
           "category": "residential",
+          "certified": true,
           "energy_factor_source": null,
           "energy_factors": [
             {
@@ -126,6 +127,7 @@
         },
         {
           "category": "residential",
+          "certified": true,
           "energy_factor_source": null,
           "energy_factors": [
             {
@@ -193,7 +195,7 @@
           "use": "residential"
         }
       ],
-      "version": 4
+      "version": 5
     },
     "ph_composer.climate.export.site": {
       "records": [
@@ -304,7 +306,7 @@
           "basis": "n50",
           "building_segment_id": "bsg_FIXED0000002",
           "export_identifier": "bseg_2526c620c18174be",
-          "flow_per_exterior_area": 6.468483948329536e-05,
+          "flow_per_exterior_area": 7.627018386836318e-05,
           "id": "zon_KKKKKKKKKKKK",
           "value": 2.0,
           "wind_exposure": "one_side_moderate_screening"
@@ -313,7 +315,7 @@
           "basis": "n50",
           "building_segment_id": "bsg_FIXED0000002",
           "export_identifier": "bseg_2526c620c18174be",
-          "flow_per_exterior_area": 6.468483948329536e-05,
+          "flow_per_exterior_area": 7.627018386836318e-05,
           "id": "zon_LLLLLLLLLLLL",
           "value": 2.0,
           "wind_exposure": "one_side_moderate_screening"
