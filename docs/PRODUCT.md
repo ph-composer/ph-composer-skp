@@ -888,6 +888,52 @@ Copy the definition into your model and edit the local record. PH-Composer keeps
 attribution. The model continues to use the local copy when the source changes or is offline.
 The [library file format](LIBRARY_FILE_FORMAT.md) covers the supported wire kinds and limits.
 
+## Mixed-use buildings
+
+A mixed-use building combines separate residential and non-residential parts in one SketchUp Model. Model each part in
+its own **Building Segment** (Phius Certification Guidebook 2024, sections 0.5.3.2, 1.3.4.1 and 1.4.4.1). PH-Composer
+exports each Building Segment containing Zones as its own case in METr and its own Variant in WUFI-Passive.
+
+**Building Versions** are design alternatives of a building; exporting from the panel exports the active Building
+Version only. Do not put different parts of one building in separate Building Versions; put them in separate Building
+Segments within the same Model.
+
+1. **Zones and shared boundaries.** Assign every Zone of each part to its Building Segment. Run **Solve adjacencies for
+   checked Zones** in the panel (or **Solve adjacencies for selected Zones** in the SketchUp menu) across touching
+   Zones so the boundary between two Building Segments becomes paired Surface Faces. Assign an Interior Assembly on one
+   side of each pair.
+2. **Phius certification settings.** Open each Building Segment's settings. On a non-residential Segment, set
+   **Building category** to **Non-residential** before switching **Single dwelling** off. Switching **Single dwelling**
+   off while the category is still **Residential** creates a Dwelling named after the Segment; if that happens, set its
+   Zones' Dwellings to **Not a dwelling**. Choose the **Certification program** (**Phius 2024 CORE** or **Phius 2024
+   ZERO** for Phius 2024; WUFI-Passive has neither and receives the Phius 2021 program of the same level), **Building
+   use**, **Number of floors** (every full-height floor in that Segment), **Factors by fuel** if they differ from the
+   program's published US values, and **Performance limits** (the four space conditioning limits are per floor area,
+   and **Source energy** is per person for a residential Segment and per floor area for a non-residential one, written
+   to the Export report only). Leave **Included in Passive House certification** checked for every Segment inside
+   certification scope. When both touching Segments are checked, both Variants export the shared Faces as **Zone 1**
+   (code 1), leaving their area out of gross envelope area and airtightness. When either Segment is unchecked, its
+   heading row shows a **Not certified** tag and both Variants export the shared Faces as **Space with the same inner
+   conditions** (code -3), keeping their area in gross envelope area and airtightness.
+3. **Occupancy, Programs and loads.** On a residential Building Segment, use Dwellings for each unit and its bedrooms
+   and occupants; above one unit, PH-Composer switches the Segment to the Phius multifamily lighting and plug-load
+   method by default (an explicit method choice overrides it). On a non-residential Building Segment, choose **Not a
+   dwelling** for its Zones and assign a non-residential Program to each Zone. PHX derives the Variant's 24-hour
+   average occupant count from each Room's Program people density, floor area and occupancy schedule (rounded half up)
+   while Spaces keep their design occupancy for people heat gains. In METr, non-residential lighting density applies to
+   each Space's iCFA, and Program electric equipment exports as process loads.
+4. **Airtightness, foundation and mechanical systems.** Enter each Building Segment's own blower-door result (`n50` or
+   `q50`) and wind exposure. Add **Foundation** interfaces only on Building Segments that have Ground Faces; upper
+   Segments receive none. Assign separate Ventilators, heat pumps, Hot Water Systems and photovoltaic arrays to each
+   Building Segment. A rated electric water heater cannot serve Building Segments with different electricity factors
+   (export blocks), and an outdoor heat pump unit whose indoor units serve two Building Segments raises a warning.
+5. **Inter-Segment shading and Export report.** When a Model has two or more Building Segments, PH-Composer exports
+   each Segment's exterior Outdoors Faces (excluding AirBoundary Faces) as a `<Segment> Shading` component on every
+   other Segment, with no duplicate shading geometry added to the Model. Check the Export report before submission: its
+   **Building Segments** section lists each Segment's certification scope and a **Shared faces between Building
+   Segments** table (face pair count, shared area, exported outer exposure and envelope area status), and its
+   **Shading** section lists the **Shading between Building Segments** table.
+
 ## Export HBJSON
 
 Run preflight in the **Export** tab. Resolve the blocking findings and run Solve if the
