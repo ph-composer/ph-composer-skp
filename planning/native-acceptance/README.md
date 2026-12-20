@@ -38,6 +38,7 @@ not make them disposable.
 
 | Summary | Purpose |
 | --- | --- |
+| [Shared Building Segment exposure](evidence/issue-766-shared-segment-exposure-2026-12-20.md) | Issue #766: SketchUp 26.1.188 certification toggle, `Not certified` tag, Undo/Redo, preflight (`17` to `16`), fresh reopen, artifact checks and live METr v1.98/2.75 Load A/B (`Zone 1` to `Space with the same conditions`, `+129.2 ft²`, `q50` `0.0499` to `0.0435 cfm/ft²`, 0 errors); host and consumer check only, no ledger row |
 | [Foundation interface](evidence/foundation-interface-2026-12-19.md) | `FI01` to `FI05` passed on SketchUp 26.1.188 and live METr v1.98/2.75 (`FI01` to `FI04` on `0c47acdbe038`, `FI05` Run 2 on `d94fce2a8a68` with `PHX 1.61.29` after Run 1 caught `PHX 1.61.28` import errors) |
 | [CAD underlays](evidence/cad-underlays-2026-12-19.md) | CU01 and CU03 through CU06 passed on the branch. CU02 exceeded the 10% Make Zone timing limit. See [#912](https://github.com/ph-composer/ph-composer-skp/issues/912). |
 | [In-app feedback](evidence/in-app-feedback-2026-12-07.md) | Header and native menu entry, live delivery, exact diagnostic bytes, offline recovery, and the Help & Diagnostics incident handoff (`FB01` to `FB06`) |

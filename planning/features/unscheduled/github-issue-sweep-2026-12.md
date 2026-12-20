@@ -101,7 +101,7 @@ ships the published formulas and typed limits, and takes location values from th
 
 | Issue | Waits on | What can be done now |
 | --- | --- | --- |
-| [#766](https://github.com/ph-composer/ph-composer-skp/issues/766) | Live SketchUp + live METr verification | Offline implementation merged 2026-12-20 in [PR #924](https://github.com/ph-composer/ph-composer-skp/pull/924) (API 1.182; `honeybee-ph 1.33.92` via [honeybee_ph#176](https://github.com/PH-Tools/honeybee_ph/pull/176), `PHX 1.61.30` via [PHX#251](https://github.com/PH-Tools/PHX/pull/251)) |
+| [#766](https://github.com/ph-composer/ph-composer-skp/issues/766) | None (closed 2026-12-20) | Done and verified 2026-12-20: merged in [PR #924](https://github.com/ph-composer/ph-composer-skp/pull/924) (API 1.182; `honeybee-ph 1.33.92` via [honeybee_ph#176](https://github.com/PH-Tools/honeybee_ph/pull/176), `PHX 1.61.30` via [PHX#251](https://github.com/PH-Tools/PHX/pull/251)). SketchUp 26.1.188 and live METr v1.98/2.75 passed ([evidence](../../native-acceptance/evidence/issue-766-shared-segment-exposure-2026-12-20.md)). Upstream follow-ups: [honeybee_ph#177](https://github.com/PH-Tools/honeybee_ph/issues/177), [PHX#252](https://github.com/PH-Tools/PHX/issues/252), [PHX#253](https://github.com/PH-Tools/PHX/issues/253) |
 | [#767](https://github.com/ph-composer/ph-composer-skp/issues/767) | A honeybee-ph or PHX contract for shades per Variant | Design note with `zone-shading.md` |
 | [#768](https://github.com/ph-composer/ph-composer-skp/issues/768) | #765, #766 and #767 | Tracking issue |
 | [#797](https://github.com/ph-composer/ph-composer-skp/issues/797) | Phius, on the METr input for the seasonal method | The permanent or deciduous marker and the export choice |
@@ -577,7 +577,7 @@ Ed asked the run to finish the phase in hand and stop at the next good break poi
 
 - **Not started:** [#804](https://github.com/ph-composer/ph-composer-skp/issues/804), C8 [#796](https://github.com/ph-composer/ph-composer-skp/issues/796)
   (window comfort), C9 [#798](https://github.com/ph-composer/ph-composer-skp/issues/798) (CAD underlays), the marker half of
-  [#797](https://github.com/ph-composer/ph-composer-skp/issues/797). In Group D, [#766](https://github.com/ph-composer/ph-composer-skp/issues/766) merged offline in [PR #924](https://github.com/ph-composer/ph-composer-skp/pull/924) (awaiting live SketchUp + METr verification); #767 and #768 still wait on outside answers;
+  [#797](https://github.com/ph-composer/ph-composer-skp/issues/797). In Group D, [#766](https://github.com/ph-composer/ph-composer-skp/issues/766) merged in [PR #924](https://github.com/ph-composer/ph-composer-skp/pull/924), passed SketchUp 26.1.188 and live METr v1.98/2.75 ([evidence](../../native-acceptance/evidence/issue-766-shared-segment-exposure-2026-12-20.md)), and closed 2026-12-20; #767 and #768 still wait on outside answers;
   C3 (#786) is research and a prototype only.
 - **C7 [#791](https://github.com/ph-composer/ph-composer-skp/issues/791), RI-05's plan is rewritten (2026-12-17) and ready
   to build.** Ed answered RI-D28 with option A: Import runs the proposal's commit checks after its last item, so
@@ -588,7 +588,8 @@ Ed asked the run to finish the phase in hand and stop at the next good break poi
   [#831](https://github.com/ph-composer/ph-composer-skp/issues/831),
   [#860](https://github.com/ph-composer/ph-composer-skp/issues/860) (fixed in [PR #887](https://github.com/ph-composer/ph-composer-skp/pull/887)),
   [#888](https://github.com/ph-composer/ph-composer-skp/issues/888) (fixed in [PR #889](https://github.com/ph-composer/ph-composer-skp/pull/889); follow-ups: `ColourBy::Service#select_row` active-context filtering, and `faces.select` discovery description); PH-Tools/PHX#240, #241, #245 (METr's own limit
-  calculation gets no HDD65, CDD50 or electricity price, and fixed design temperatures); PH-Tools/honeybee_ph#171;
+  calculation gets no HDD65, CDD50 or electricity price, and fixed design temperatures); PH-Tools/honeybee_ph#171, #177;
+  PH-Tools/PHX#252, #253;
   PH-Tools/honeybee_grasshopper_ph#108. #855's review left per-row scans in compare paging, Assembly replace and
   `Contributions.preserved!`.
 - **Host rows owed:** every row under "Host rows owed" not marked passed, chiefly MF01 to MF06, PV01 to
