@@ -66,6 +66,16 @@ flattens it. A tagged Group above a Zone does not reach the Zone's Faces, and a 
 after its Group was tagged stays part of the envelope; the Export tab names both cases. The
 report's Shading section lists each shading component with its Face count and area.
 
+When a Model has two or more Building Segments, each Segment's exported WUFI-Passive and METr case
+also receives the other Segments' exterior (Outdoors, non-AirBoundary) Faces as one opaque shading
+component per other Segment, named `<Other Segment> Shading`. Shared Surface Faces, Ground Faces,
+Adiabatic Faces, Attached zone Faces, AirBoundary Faces, and each Segment's own Faces are left out.
+Exterior Faces use their unpunched geometry (preserving true geometric holes, without punching window
+openings), and a Segment with no exterior Faces adds no shading component. The canonical HBJSON holds
+no duplicate shading surfaces for Building Segments, and single-Segment Models do not change. The
+report's Shading section adds a **Shading between Building Segments** table listing which Segments
+shade each exported Segment.
+
 ## Scripts and agents
 
 Set as Shading and Clear Shading call the same actions a script or a connected agent uses:

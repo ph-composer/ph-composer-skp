@@ -3652,6 +3652,20 @@ detached, and per component the reported count and area. The report's Shading se
 and the totals, and is absent with none. PHX 1.59.4 writes one shading component per name in every Variant,
 with `InnerAttachment` and `idIC` -1 (`tests/python/test_shade_phx_round_trip.py`).
 
+For Models with two or more exported Building Segments, PHX 1.61.31 also derives inter-Segment shading in
+`from_HBJSON` rather than through `Model.orphaned_shades` (so the canonical HBJSON holds no duplicate shading
+geometry and EnergyPlus/Radiance does not double-count faces). Each Variant receives one opaque shading
+component per qualifying other Segment (`<OtherSegment> Shading`, `idIC = -1`, `idEC = -1`, `idAssC = -1`)
+built from that other Segment's emitted `Outdoors` non-`AirBoundary` Faces (unpunched geometry preserving true
+geometric holes). Own Faces, `Surface` (internal, shared between Segments, or shared with a third Segment),
+`Ground`, `Adiabatic`, `PhAdditionalZone`, and `AirBoundary` Faces are excluded, and a Segment with zero
+qualifying exterior Faces emits no shading component. Single-Segment Models are unchanged.
+`ph_composer.zones.export.zones` reports `segment_shading` (`[]` for fewer than two exported Segments; else
+one `{export_identifier, name, shade_component_name, face_count, gross_area_m2}` row per exported Segment),
+checked strictly by `ZoneSection.conformance` against the reloaded HBJSON. `Shading::SegmentShadingReport`
+renders **Shading between Building Segments** inside the Export report's **Shading** section when
+`segment_shading` has two or more rows (`tests/python/test_segment_shading_phx_round_trip.py`).
+
 Hot water piping is the first section that adds to another section's required objects:
 `ph_composer.piping.export.piping` (Ruby `features/piping/export.rb` and the pure `runs/extraction.rb`, Python
 `piping_sections.py`, record `contract/piping_records.py`). None of the attachment hosts is a hot water system, so it

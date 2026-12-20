@@ -102,7 +102,7 @@ ships the published formulas and typed limits, and takes location values from th
 | Issue | Waits on | What can be done now |
 | --- | --- | --- |
 | [#766](https://github.com/ph-composer/ph-composer-skp/issues/766) | None (closed 2026-12-20) | Done and verified 2026-12-20: merged in [PR #924](https://github.com/ph-composer/ph-composer-skp/pull/924) (API 1.182; `honeybee-ph 1.33.92` via [honeybee_ph#176](https://github.com/PH-Tools/honeybee_ph/pull/176), `PHX 1.61.30` via [PHX#251](https://github.com/PH-Tools/PHX/pull/251)). SketchUp 26.1.188 and live METr v1.98/2.75 passed ([evidence](../../native-acceptance/evidence/issue-766-shared-segment-exposure-2026-12-20.md)). Upstream follow-ups: [honeybee_ph#177](https://github.com/PH-Tools/honeybee_ph/issues/177), [PHX#252](https://github.com/PH-Tools/PHX/issues/252), [PHX#253](https://github.com/PH-Tools/PHX/issues/253) |
-| [#767](https://github.com/ph-composer/ph-composer-skp/issues/767) | A honeybee-ph or PHX contract for shades per Variant | Design note with `zone-shading.md` |
+| [#767](https://github.com/ph-composer/ph-composer-skp/issues/767) | None (in progress 2026-12-20) | Implemented in [PHX#254](https://github.com/PH-Tools/PHX/pull/254) (`PHX 1.61.31`), derived in `PHX/from_HBJSON` (no `honeybee_ph` change, no duplicate `orphaned_shades`); `ph-composer-skp` adds `segment_shading` + `SegmentShadingReport` (API 1.183) |
 | [#768](https://github.com/ph-composer/ph-composer-skp/issues/768) | #765, #766 and #767 | Tracking issue |
 | [#797](https://github.com/ph-composer/ph-composer-skp/issues/797) | Phius, on the METr input for the seasonal method | The permanent or deciduous marker and the export choice |
 | [#780](https://github.com/ph-composer/ph-composer-skp/issues/780) | Its own checklist | Tracking issue; ticked as rows merge |
@@ -589,7 +589,7 @@ Ed asked the run to finish the phase in hand and stop at the next good break poi
   [#860](https://github.com/ph-composer/ph-composer-skp/issues/860) (fixed in [PR #887](https://github.com/ph-composer/ph-composer-skp/pull/887)),
   [#888](https://github.com/ph-composer/ph-composer-skp/issues/888) (fixed in [PR #889](https://github.com/ph-composer/ph-composer-skp/pull/889); follow-ups: `ColourBy::Service#select_row` active-context filtering, and `faces.select` discovery description); PH-Tools/PHX#240, #241, #245 (METr's own limit
   calculation gets no HDD65, CDD50 or electricity price, and fixed design temperatures); PH-Tools/honeybee_ph#171, #177;
-  PH-Tools/PHX#252, #253;
+  PH-Tools/PHX#252, #253, #255;
   PH-Tools/honeybee_grasshopper_ph#108. #855's review left per-row scans in compare paging, Assembly replace and
   `Contributions.preserved!`.
 - **Host rows owed:** every row under "Host rows owed" not marked passed, chiefly MF01 to MF06, PV01 to

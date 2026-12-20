@@ -27,6 +27,11 @@ an adjoining building, a neighbouring wing that is not part of the certified env
 - METr carries the components as PHX writes them for WUFI-Passive, `idIC` -1
   ([Phase 5 research](../../archive/phase-05-shading/research/honeybee-ph-and-phx-shading.md)). PHX writes no
   transmittance schedule or reflectance, and Phase 5 stores none (SH-3 below).
+- Shared boundary with `#767` (inter-Building-Segment shading, 2026-12-20): exported Building Segments already
+  live in `hb_model.rooms`, so PHX 1.61.31 derives each Variant's shading from the other Segments' `Outdoors`
+  non-`AirBoundary` Faces in `from_HBJSON` (`<OtherSegment> Shading`, kept separate from `orphaned_shades`).
+  No-segment Zones stay outside `hb_model.rooms`, so this packet remains the `Model.orphaned_shades` route
+  through `ph_composer.shading.export.shades`, shading every Variant.
 - Ed, 2026-11-20, in WUFI-Passive: probably apertures only; opaque surfaces keep their own shading factor,
   which these components are not believed to change. Not confirmed by a calculation
   ([Phase 5 research](../../archive/phase-05-shading/research/honeybee-ph-and-phx-shading.md#answered-by-ed-in-wufi-passive-2026-11-20)).

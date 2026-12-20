@@ -356,13 +356,19 @@ class ZoneSection(Section[ZoneRecord, TranslatedZone]):
     def result_fields(self, objects: Mapping[str, TranslatedZone]) -> Mapping[str, JSONValue]:
         usage: dict[str, _ConstructionUsage] = {}
         shared: dict[tuple[str, str], _SharedBoundary] = {}
+        segments: dict[str, _SegmentShading] = {}
         owners: dict[str, TranslatedZone] = {}
         specs: dict[str, FaceSpec] = {}
         for zone in objects.values():
+            seg_id = zone.source.building_segment_export_identifier
+            seg_entry = segments.setdefault(seg_id, _SegmentShading(zone.source.building_segment))
             for identifier in zone.faces:
                 specification = zone.specifications[identifier]
                 owners[identifier] = zone
                 specs[identifier] = specification
+                if specification.boundary_condition == "Outdoors" and specification.face_type != "AirBoundary":
+                    seg_entry.face_count += 1
+                    seg_entry.gross_area_m2 += specification.area_m2
                 assembly_id = specification.assembly_id
                 if assembly_id is None:
                     continue
@@ -390,9 +396,13 @@ class ZoneSection(Section[ZoneRecord, TranslatedZone]):
             boundary = shared.setdefault(pair, _SharedBoundary())
             boundary.face_count += 1
             boundary.gross_area_m2 += (specification.area_m2 + counterpart_spec.area_m2) / 2.0
+        segment_shading: list[JSONValue] = (
+            [] if len(segments) < 2 else [segments[seg_id].row(seg_id) for seg_id in sorted(segments)]
+        )
         return {
             "construction_usage": [usage[assembly_id].row(assembly_id) for assembly_id in sorted(usage)],
             "shared_segment_boundaries": [shared[pair].row(*pair) for pair in sorted(shared)],
+            "segment_shading": segment_shading,
         }
 
     def conformance(self, model: Any, fields: Mapping[str, JSONValue]) -> None:
@@ -452,6 +462,88 @@ class ZoneSection(Section[ZoneRecord, TranslatedZone]):
                     f"shared_segment_boundaries {pair} reported ({rep_count}, {rep_area}), "
                     f"reloaded ({entry.face_count}, {entry.gross_area_m2})"
                 )
+        _check_segment_shading(model, fields)
+
+
+def _segment_shade_name(name: str, export_identifier: str) -> str:
+    return f"{name.strip() or export_identifier} Shading"
+
+
+def _check_segment_shading(model: Any, fields: Mapping[str, JSONValue]) -> None:
+    expected: dict[str, _SegmentShading] = {}
+    for room in model.rooms:
+        segment = room.properties.ph.ph_bldg_segment
+        seg_id = segment.identifier
+        entry = expected.setdefault(seg_id, _SegmentShading(segment.display_name))
+        for face in room.faces:
+            if face.boundary_condition.name == "Outdoors" and str(face.type) != "AirBoundary":
+                entry.face_count += 1
+                entry.gross_area_m2 += face.area
+    if len(expected) < 2:
+        expected = {}
+    raw = fields.get("segment_shading")
+    if raw is None:
+        raw_rows: list[object] = []
+    elif isinstance(raw, list):
+        raw_rows = raw
+    else:
+        raise ValueError("segment_shading must be a list")
+    reported: dict[str, tuple[str, str, int, float]] = {}
+    for row in raw_rows:
+        if not isinstance(row, dict):
+            raise ValueError("a segment_shading row is not an object")
+        seg_id = row.get("export_identifier")
+        name = row.get("name")
+        shade_name = row.get("shade_component_name")
+        face_count = row.get("face_count")
+        gross_area_m2 = row.get("gross_area_m2")
+        if not isinstance(seg_id, str) or not seg_id:
+            raise ValueError(f"invalid segment_shading export_identifier {seg_id!r}")
+        if seg_id in reported:
+            raise ValueError(f"duplicate segment_shading export_identifier {seg_id!r}")
+        if not isinstance(name, str):
+            raise ValueError(f"segment_shading {seg_id} name must be text")
+        if not isinstance(shade_name, str):
+            raise ValueError(f"segment_shading {seg_id} shade_component_name must be text")
+        if isinstance(face_count, bool) or not isinstance(face_count, int):
+            raise ValueError(f"segment_shading {seg_id} face_count must be an integer")
+        if isinstance(gross_area_m2, bool) or not isinstance(gross_area_m2, (int, float)):
+            raise ValueError(f"segment_shading {seg_id} gross_area_m2 must be a number")
+        reported[seg_id] = (name, shade_name, face_count, float(gross_area_m2))
+    if set(reported) != set(expected):
+        raise ValueError(f"segment_shading segments {sorted(reported)} do not match reloaded model {sorted(expected)}")
+    for seg_id, entry in expected.items():
+        rep_name, rep_shade, rep_count, rep_area = reported[seg_id]
+        expected_shade = _segment_shade_name(entry.name, seg_id)
+        if rep_name != entry.name:
+            raise ValueError(f"segment_shading {seg_id} name reported {rep_name!r}, reloaded {entry.name!r}")
+        if rep_shade != expected_shade:
+            raise ValueError(
+                f"segment_shading {seg_id} shade_component_name reported {rep_shade!r}, expected {expected_shade!r}"
+            )
+        if rep_count != entry.face_count or not math.isclose(rep_area, entry.gross_area_m2, abs_tol=0.001):
+            raise ValueError(
+                f"segment_shading {seg_id} reported ({rep_count}, {rep_area}), "
+                f"reloaded ({entry.face_count}, {entry.gross_area_m2})"
+            )
+
+
+@dataclass
+class _SegmentShading:
+    """One Building Segment's exterior Face count and gross area for inter-Segment shading."""
+
+    name: str
+    face_count: int = 0
+    gross_area_m2: float = 0.0
+
+    def row(self, export_identifier: str) -> JSONValue:
+        return {
+            "export_identifier": export_identifier,
+            "name": self.name,
+            "shade_component_name": _segment_shade_name(self.name, export_identifier),
+            "face_count": self.face_count,
+            "gross_area_m2": self.gross_area_m2,
+        }
 
 
 @dataclass

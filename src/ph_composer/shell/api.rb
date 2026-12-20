@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 182
+    MINOR = 183
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1067,7 +1067,13 @@ module PhComposer
         "change" => "ph_composer.certification.segment and segment.get add certified (boolean, default true; " \
                     "missing means true) and certification.export.segments moves to version 5 carrying certified. " \
                     "ph_composer.zones.export.zones adds shared_segment_boundaries (segment_a_export_identifier, " \
-                    "segment_b_export_identifier, face_count, gross_area_m2)." }
+                    "segment_b_export_identifier, face_count, gross_area_m2)." },
+      { "minor" => 183, "date" => "2026-12-20",
+        "change" => "ph_composer.zones.export.zones adds segment_shading (export_identifier, name, " \
+                    "shade_component_name, face_count, gross_area_m2), empty for single-Segment Models. " \
+                    "PHX 1.61.31 adds each other Building Segment's Outdoors non-AirBoundary Faces as an " \
+                    "opaque shading component (<OtherSegment> Shading) in WUFI-Passive and METr Variants; " \
+                    "the Export report's Shading section lists them." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
