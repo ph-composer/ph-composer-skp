@@ -616,9 +616,9 @@
       "sha256": "1a6c62d4631afdf83494ff2f8b838cced260c6ffa2b9e8f3adc88ab82a832250"
     },
     "html/features/windows/editor.js": {
-      "bytes": 32316,
+      "bytes": 32343,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "664d9cd80cf04ac845c306db037bedc77472159a8592cf23c61bc9714d76e943"
+      "sha256": "7d3123457b4e203cad8fb91191f475a799455d24fd64df6c83baeadd63d104df"
     },
     "html/features/windows/editor_shared.pure.js": {
       "bytes": 2531,
@@ -656,9 +656,9 @@
       "sha256": "9d593862f08f7a661187637cdd249ac744fcff01947611709e1ec1ba6506d499"
     },
     "html/features/windows/schedule.js": {
-      "bytes": 22180,
+      "bytes": 22318,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "a6bc83462ef9d4423817db6f99d322af7d454b890d6169acca4977da9bca265f"
+      "sha256": "ca24da58a3d34b73b5026992e715398fa29bc5697ebc58755fb73ae79fdc6cf2"
     },
     "html/features/windows/section.js": {
       "bytes": 2236,
@@ -671,9 +671,9 @@
       "sha256": "189346b3a3b60f04fbb23080a755e7d94522a80621069f4fbc5405e79a65dfbc"
     },
     "html/features/windows/windows.css": {
-      "bytes": 37217,
+      "bytes": 39108,
       "mime": "text/css; charset=utf-8",
-      "sha256": "f3dcb4f3f2bb30c0cfea3a4d0404c17dd2de8224caa201e54108368ebafb3037"
+      "sha256": "9c1b4f1d329fd0fb6136ea1c8369c9b779300adc1c981fa28e71b3d8dbd24683"
     },
     "html/features/zones/assembly_assignment.js": {
       "bytes": 15002,

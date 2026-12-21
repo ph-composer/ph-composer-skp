@@ -80,7 +80,34 @@
 .window-placement-hint-label { font-weight:600; color:var(--interaction-highlight); }
 .window-placement-measure { display:inline-flex; gap:4px; }
 .window-placement-hint code { font-weight:600; color:var(--interaction-highlight); }
-.window-schedule { min-width:0; }
+/* Keep the horizontal scrollbar above the footer, even when the rows scroll vertically. */
+[data-pane="windows"]:has(.window-schedule-surface:not([hidden])) { height:100%; }
+/* Keep Stop beside the chosen Type so the selected Unit still fits below the hint. */
+@media (max-height:620px) {
+  /* On macOS the minimum window leaves 492 px below the title bar. */
+  .window-workspace:has(.window-schedule-surface:not([hidden])):has(.window-placement:not([hidden])) {
+    > .phc-heading { min-height:32px; padding:4px 0; }
+    > .phc-subtabs button { min-height:var(--control-height); }
+  }
+  .window-workspace:has(.window-schedule-surface:not([hidden])) .window-placement {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; padding:4px 0 0;
+  }
+  .window-workspace:has(.window-schedule-surface:not([hidden])) .window-placement-hint {
+    grid-area:2 / 1 / auto / -1; row-gap:2px; padding:3px 8px;
+  }
+  .window-placement:not([hidden]) ~ .window-schedule-surface .window-schedule > p.muted { margin:4px 0; }
+}
+.window-schedule-surface { flex:1; min-height:0; }
+.window-schedule { display:flex; flex-direction:column; height:100%; min-width:0; }
+/* Below the supported panel minimum, still leave room for a header and one selected row. */
+.window-schedule .phc-table-mount { overflow:auto; min-height:124px; max-height:none; }
+/* Give mouse users a draggable thumb even when the system hides overlay scrollbars. */
+.window-schedule .phc-table-mount::-webkit-scrollbar { height:12px; width:12px; background:var(--surface-alt); }
+.window-schedule .phc-table-mount::-webkit-scrollbar-thumb {
+  background:var(--muted); border:2px solid var(--surface-alt); border-radius:var(--radius-pill);
+}
+.window-schedule .phc-table-mount::-webkit-scrollbar-thumb:hover { background:var(--muted-strong); }
+.window-schedule .phc-table td:is(.col-zone, .col-level, .col-state) { white-space:normal; overflow-wrap:anywhere; }
 /* A row followed from SketchUp stops clear of the sticky header. */
 .window-schedule tr { scroll-margin-top:44px; }
 .window-schedule > .muted { margin:8px 0; }
