@@ -972,8 +972,8 @@ occurrence paths as well as counts. Each row's assertion can be reproduced indep
   guardrails for real changes and opening. Record both snapshot cost and end-to-end time.
   If either gate fails, scope the next profiling step with measured spans.
 - Use existing focused tests as the first offline gate. Extend
-  [session tests](../../tests/sessions_test.rb), [snapshot query tests](../../tests/snapshot_queries_test.rb),
-  [panel and message tests](../../tests/panel_test.rb), and [panel application tests](../../tests/panel_app_test.js)
+  [session tests](../../tests/ruby/sessions_test.rb), [snapshot query tests](../../tests/ruby/snapshot_queries_test.rb),
+  [panel and message tests](../../tests/ruby/panel_test.rb), and [panel application tests](../../tests/js/panel_app_test.js)
   for the corresponding contracts. Use the [browser preview](../../tools/ui-preview/.index.md)
   to check render counts, held state and errors. Use the [native case ledger](../native-acceptance/README.md)
   to record observed native behavior. A stub or browser result covers only its own boundary.

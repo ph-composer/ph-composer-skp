@@ -10,7 +10,7 @@ require "tmpdir"
 module RbsGenerate
   ROOT = File.expand_path("..", __dir__)
   GENERATED_DIR = File.join(ROOT, "sig", "generated")
-  # Must match `check` entries in `Steepfile` verbatim; verified by `tests/rbs_steep_pilot_test.rb`.
+  # Must match `check` entries in `Steepfile` verbatim; verified by `tests/ruby/rbs_steep_pilot_test.rb`.
   PILOT_TARGETS = %w[
     src/ph_composer/core/records
     src/ph_composer/core/operations

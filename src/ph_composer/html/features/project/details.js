@@ -11,7 +11,7 @@ function (ui, RecordForm, snapshot, SourceCards) {
   var DETAILS = "ph_composer.project.details", UPDATE = DETAILS + ".update";
   // The page whose sidebar the card joins (features/climate/section.js).
   var PAGE = "climate";
-  // features/project/details.rb sets the same limit; tests/js_parity_test.js compares the parties and it.
+  // features/project/details.rb sets the same limit; tests/js/js_parity_test.js compares the parties and it.
   var MAX_LENGTH = 200;
   var ADDRESS = ["name", "street", "city", "post_code"], CONTACT = ADDRESS.concat(["telephone", "email"]);
   var LABELS = { name: "Name", street: "Street", city: "City", post_code: "Postal code", telephone: "Telephone",

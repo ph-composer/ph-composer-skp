@@ -1,5 +1,5 @@
 """The PHX round trip of the Program export (context/CONTRACTS.md, "Program export"): the canonical HBJSON of the
-five journeys tests/program_export_test.rb writes, converted by the pinned PHX of the optional `phx` group to WUFI
+five journeys tests/ruby/program_export_test.rb writes, converted by the pinned PHX of the optional `phx` group to WUFI
 XML and METr JSON, reads back per Building Segment the dwelling units, occupants and bedrooms, the lighting and
 ventilation PHX takes from each Room's Program, the appliances with their quantities, and the set points, against
 the values Ruby derived in the extraction. The School is non-residential, so PHX drops its devices. Skipped
@@ -282,8 +282,8 @@ def test_a_lighting_density_reaches_metr_over_each_spaces_icfa() -> None:
 
 
 def test_one_air_change_reaches_metr_as_the_volume_ruby_gives_however_the_zone_is_drawn() -> None:
-    """Each Zone of tests/enclosed_volume_test.rb as a copy of the Classroom with that Zone's Faces, at one air change
-    per hour and no other rate, so its `dVFrSup` is its volume."""
+    """Each Zone of tests/ruby/enclosed_volume_test.rb as a copy of the Classroom with that Zone's Faces, at one air
+    change per hour and no other rate, so its `dVFrSup` is its volume."""
     result = run(extraction())
     model = json.loads(result["canonical_model"]["hbjson"])
     for program in model["properties"]["energy"]["program_types"]:

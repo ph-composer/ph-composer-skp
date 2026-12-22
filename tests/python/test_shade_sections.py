@@ -1,5 +1,5 @@
 """The Shades section over the extraction Ruby writes for ACCEPTANCE's reference model
-(tests/shading_export_test.rb): each Shading Face occurrence becomes an orphaned, detached honeybee Shade named for
+(tests/ruby/shading_export_test.rb): each Shading Face occurrence becomes an orphaned, detached honeybee Shade named for
 its shading component, read back from the canonical HBJSON; a Shade that fails is left out without withholding
 the model; and a Model with no shading writes the same HBJSON and result as before the section existed."""
 
@@ -26,7 +26,7 @@ from ph_composer_translation.shade_sections import SHADE_SECTION_ID, ShadeSectio
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 FIXTURE = FIXTURES / "shading" / "extraction.json"
-#: The result fields the Ruby contributor declares, written by tests/shading_export_test.rb.
+#: The result fields the Ruby contributor declares, written by tests/ruby/shading_export_test.rb.
 RESULT_FIELDS = FIXTURE.with_name("result_fields.json")
 PHASE_ONE = FIXTURES / "phase_one" / "two_zones_extraction.json"
 EXPECTED = {"Fin": 2, "Louvre": 6, "Neighbour": 6, "Shading": 3, "Zone A Shading": 1}

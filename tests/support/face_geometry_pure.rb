@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # FaceGeometry's rules in a bare Ruby process: no SketchUp, no stub, no test_helper. It is not a
-# `*_test.rb` file, so the stubbed suite never loads it; tests/face_geometry_test.rb runs it as a
+# `*_test.rb` file, so the stubbed suite never loads it; tests/ruby/face_geometry_test.rb runs it as a
 # subprocess, and `ruby tests/support/face_geometry_pure.rb` runs it alone. A rule that needs the
 # host here belongs in an adapter instead.
 require "minitest/autorun"

@@ -1,7 +1,7 @@
 /* The preview host's stand-in for CAD underlays (ph_composer.underlays.*), with synthetic drawings: the reads, the
    file choice, the writes, Show and Hide, and the point tool's state. It answers on the next turn, as SketchUp does,
-   and guards writes by revision as host.js does. It is not the contract: tests/underlay_operations_test.rb and
-   tests/underlay_point_tool_test.rb check the real host, and Ruby works out every fit (features/underlays/fit.rb).
+   and guards writes by revision as host.js does. It is not the contract: tests/ruby/underlay_operations_test.rb and
+   tests/ruby/underlay_point_tool_test.rb check the real host, and Ruby works out every fit (features/underlays/fit.rb).
    The preview settles a scale the same way only so the dialog shows each kind of answer.
 
    A check drives the tool with `previewHost.underlays.pick(point)`, sets `pickerCancelled` for a dismissed picker,

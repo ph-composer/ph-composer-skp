@@ -1,7 +1,7 @@
 """The PHX round trip of the multifamily lighting and plug loads (context/CONTRACTS.md, "Multifamily loads"), on the
-canonical HBJSON of the five journeys tests/program_export_test.rb writes, converted by the pinned PHX of the optional
-`phx` group to METr JSON and WUFI XML. The Apartments hold 3 units, so they export on the Multifamily method; the
-House holds one and keeps the single-family devices. The six cases the plan was checked on, against Ruby's records:
+canonical HBJSON of the five journeys tests/ruby/program_export_test.rb writes, converted by the pinned PHX of the
+optional `phx` group to METr JSON and WUFI XML. The Apartments hold 3 units, so they export on the Multifamily method;
+the House holds one and keeps the single-family devices. The six cases the plan was checked on, against Ruby's records:
 
 1. A one-unit Segment's devices are the Phius single-family rows, METr types 13 to 16.
 2. Five user-defined loads on one Room are three rows of type 17 and two of 18, quantity 1, each with its own kWh in

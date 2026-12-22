@@ -27,7 +27,7 @@ Existing files to read, none changed by this stage:
 - [shell/api.rb](../../../../src/ph_composer/shell/api.rb): the verbs the tool table maps to; `connect` is the entry an adapter authenticates before calling
 - [session/caller_registry.rb](../../../../src/ph_composer/session/caller_registry.rb): the capability vocabulary
 - [shell/approved_locations.rb](../../../../src/ph_composer/shell/approved_locations.rb): the machine-state storage pattern the token store copies
-- [tests/asset_server_test.rb](../../../../tests/asset_server_test.rb): how a loopback server is tested under the stub
+- [tests/asset_server_test.rb](../../../../tests/ruby/asset_server_test.rb): how a loopback server is tested under the stub
 - [context/SKETCHUP_HOST_BEHAVIOR.md](../../../../context/SKETCHUP_HOST_BEHAVIOR.md): the pump ceiling (7.4 ms) and the rule that UI timers do not fire while the main thread is blocked
 
 The receipt lands as `evidence/p3a1-06-connection-design.md` under this packet; that path is named

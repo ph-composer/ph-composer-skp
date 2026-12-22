@@ -1,5 +1,5 @@
 """The PHX round trip of the Pump section (context/CONTRACTS.md, "Mechanical equipment"): the canonical HBJSON of the
-reference model tests/mechanical_pump_export_test.rb writes, Zones A and B in one Building Segment, each with its
+reference model tests/ruby/mechanical_pump_export_test.rb writes, Zones A and B in one Building Segment, each with its
 Space, P-1 on both and P-2 on Zone A, converted by the pinned PHX of the optional `phx` group. PHX merges the
 Segment's Rooms into one Variant, reads each Room's supportive devices and keys devices by identifier, so the three
 pairs give two supportive devices, each once, with every value as the record has it. The pinned PHX reads the pumps of a

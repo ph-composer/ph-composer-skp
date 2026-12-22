@@ -791,7 +791,7 @@ module Sketchup
     # The host triangulates a Face, holes and concavity included, and hands back a PolygonMesh. This
     # stub fans the outer loop instead, which is only right for a convex outline: it exists so the
     # Colour-by cache can be tested for what it batches and counts, never as evidence about how
-    # SketchUp tessellates. See tests/sketchup_stub_deviations_test.rb.
+    # SketchUp tessellates. See tests/ruby/sketchup_stub_deviations_test.rb.
     def mesh(_flags = 0)
       PolygonMesh.new(@outer_loop.vertices.map(&:position))
     end

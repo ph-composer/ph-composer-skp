@@ -5,8 +5,9 @@
 # the same stubs, in a fraction of the time. `RUBY_TEST_JOBS` sets the process count (default: one per
 # processor) and `RUBY_TEST_TIMEOUT` the seconds the whole run may take (default 900). `all_tests.rb` stays
 # the one-process run, for coverage and for chasing an order-dependent failure; each shard prints its own
-# Minitest seed. One thing only a single process would catch, two files defining the same top-level class, is
-# checked here before anything runs.
+# Minitest seed. Two things are checked here before anything runs: that every test file is in its language's
+# folder, since `make test` finds JavaScript tests only directly in tests/js, and that no two files define the
+# same top-level class, which only a single process would catch.
 
 # The test files and the shards' output hold UTF-8; see the same line in test_helper.rb.
 Encoding.default_external = Encoding::UTF_8
@@ -20,6 +21,12 @@ def positive_integer(name, default)
   Integer(value, 10).tap { |number| raise ArgumentError unless number.positive? }
 rescue ArgumentError
   abort "#{name} must be a positive whole number, not #{value.inspect}"
+end
+
+misplaced = Dir["**/*_test.{rb,js}", base: __dir__].grep_v(%r{\A(ruby/[^/]+\.rb|js/[^/]+\.js)\z}).sort
+unless misplaced.empty?
+  abort "Test files outside their language's folder; move Ruby tests to tests/ruby/ and JavaScript tests to " \
+        "tests/js/ (tests/README.md):\n#{misplaced.map { |file| "  tests/#{file}" }.join("\n")}"
 end
 
 files = Dir[File.join(__dir__, "**", "*_test.rb")].sort

@@ -1,7 +1,7 @@
 // Dev-only static type contracts for the HtmlDialog panel Ruby <-> JS edge and shared kit modules.
 // Checked offline by `make typecheck-js` (`tsc --noEmit`); never shipped in `dist/ph_composer.rbz`.
 // Message keys in `PanelInboundMessages` and `PanelOutboundMessages` are cross-checked against
-// `PhComposer::PanelMessages::INBOUND` and `OUTBOUND` in `tests/panel_messages_test.rb`.
+// `PhComposer::PanelMessages::INBOUND` and `OUTBOUND` in `tests/ruby/panel_messages_test.rb`.
 
 interface Window {
   sketchup?: {

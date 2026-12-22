@@ -1,6 +1,6 @@
 """The piping section (context/CONTRACTS.md, "Translation sections and artifacts") over the reference model
-tests/piping_export_test.rb writes: HWS-1 serves Zones A and B with 8 tap points, and Piping group PG-1 holds the hot
-water piping case, one trunk (multiplier 12) with three branches of two twigs each, and two recirculation runs. The
+tests/ruby/piping_export_test.rb writes: HWS-1 serves Zones A and B with 8 tap points, and Piping group PG-1 holds the
+hot water piping case, one trunk (multiplier 12) with three branches of two twigs each, and two recirculation runs. The
 section adds them to both pairs' hot water systems before the hot water section attaches them; the exact HBJSON
 reloads with both Rooms carrying them, the hot water digests equal, and the recirculation temperature and hours equal
 to Ruby's."""

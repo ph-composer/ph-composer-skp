@@ -1,5 +1,5 @@
 /* The icon registry. Every icon name the panel renders is a key here; an unknown name throws at render
-   rather than painting an empty button, and tests/icons_test.js scans the literal names in html/. */
+   rather than painting an empty button, and tests/js/icons_test.js scans the literal names in html/. */
 /* eslint max-len: ["error", { "code": 120, "ignoreStrings": true }] -- SVG path data is one string per icon. */
 PhComposerUI.define("icons", ["dom"], function (dom) {
   "use strict";

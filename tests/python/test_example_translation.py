@@ -1,5 +1,5 @@
 """The example feature end to end on the Python side: the extraction its Ruby contributors build
-(tests/fixtures/foundation/extraction.json, which tests/export_test.rb also checks) translates to the
+(tests/fixtures/foundation/extraction.json, which tests/ruby/export_test.rb also checks) translates to the
 result document the Ruby report is checked against (result.json). Both fixtures are hand-reviewed
 contract examples, not generated goldens."""
 

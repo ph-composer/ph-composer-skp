@@ -1,5 +1,5 @@
 """The PHX round trip for the synthetic overhanging mixed-use Model (Apartments cantilevered 2 m south over
-Retail) owned by tests/mixed_use_export_test.rb: both Variants export with separate certification settings,
+Retail) owned by tests/ruby/mixed_use_export_test.rb: both Variants export with separate certification settings,
 climate factors and limits, residential multifamily vs non-residential occupancy/loads, airtightness, foundation
 isolation, mechanical systems, shared boundary exposures, and mutual inter-Segment shading in HBJSON, WUFI XML,
 METr JSON, and the Export HTML report. Toggling Retail uncertified switches the 36.0 m² separation from (1, 1) to

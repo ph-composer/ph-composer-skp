@@ -1,7 +1,7 @@
 """The PHX round trip of each Building Segment's heat pump settings (context/CONTRACTS.md, "Heating coverage" and
-"Dehumidification"): the canonical HBJSON of the model tests/mechanical_heating_coverage_test.rb writes, converted by
-the pinned PHX of the optional `phx` group and read as METr gets it, where the space heating coverage of one Variant's
-devices must sum to 1, and as WUFI-Passive gets its dehumidification.
+"Dehumidification"): the canonical HBJSON of the model tests/ruby/mechanical_heating_coverage_test.rb writes, converted
+by the pinned PHX of the optional `phx` group and read as METr gets it, where the space heating coverage of one
+Variant's devices must sum to 1, and as WUFI-Passive gets its dehumidification.
 Skipped without the group: `uv run --group phx pytest tests/python/test_heating_coverage_phx_round_trip.py`."""
 
 from __future__ import annotations

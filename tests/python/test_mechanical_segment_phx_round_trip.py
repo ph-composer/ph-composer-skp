@@ -1,7 +1,7 @@
 """The PHX round trip of each Building Segment's mechanical settings (context/CONTRACTS.md, "Building Segment
-settings"): the canonical HBJSON of the two-Segment extraction tests/segment_mechanical_test.rb writes, Main with every
-value entered and Annex with none, converted by the pinned PHX of the optional `phx` group. Each Segment is its own
-Variant, whose building data carries mechanical cooling, the mechanical room temperature and summer ventilation as
+settings"): the canonical HBJSON of the two-Segment extraction tests/ruby/segment_mechanical_test.rb writes, Main with
+every value entered and Annex with none, converted by the pinned PHX of the optional `phx` group. Each Segment is its
+own Variant, whose building data carries mechanical cooling, the mechanical room temperature and summer ventilation as
 entered, or honeybee-ph's defaults; the WUFI XML and METr JSON carry the room temperature and the bypass mode (PHX
 writes mechanical cooling to neither) and Programs' set points unchanged.
 Skipped without the group: `uv run --group phx pytest tests/python/test_mechanical_segment_phx_round_trip.py`."""

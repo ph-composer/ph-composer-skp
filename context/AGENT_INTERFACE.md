@@ -92,7 +92,7 @@ can hold, an action in `operations` paged by its `owner`: two identifiers (`name
 at most 2,715. A `library_kinds` row holds four identifiers and no prose (about 4.3 KB at the cap),
 and every other row fewer. The cap is 1,024, the same bound every other row value has before
 escaping: the largest row then pages alone at 17,250 bytes, which leaves 7 KB for the other places a
-name is echoed whole, a page cursor and a preview fragment's envelope. `tests/agent_access_discovery_test.rb`
+name is echoed whole, a page cursor and a preview fragment's envelope. `tests/ruby/agent_access_discovery_test.rb`
 pages that row through the executor.
 
 The operating guide is `docs/AGENT_GUIDE.md`, shipped as `agent_access/guide.md` (a golden that

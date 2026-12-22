@@ -16,7 +16,7 @@ module PhComposer
       class Batch
         # The most rows one call takes. An agent's reply is refused whole over Pages::REPLY_BYTES (24 KiB), and
         # both a full list of placed references and a full list of refusals fit that at this length
-        # (tests/window_unit_batch_test.rb).
+        # (tests/ruby/window_unit_batch_test.rb).
         LIMIT = 100
         NOTHING_WRITTEN = " #{Outcome::NOTHING_WRITTEN}".freeze
 
