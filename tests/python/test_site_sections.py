@@ -161,7 +161,7 @@ def test_board_18_reloads_with_its_site_on_the_building_segment_and_owns_the_res
             RESULT.write_text(golden)
     assert RESULT.read_text() == golden, "tests/fixtures/climate/result.json is stale; run `make fixtures`"
     hbjson = json.loads(result["canonical_model"]["hbjson"])
-    texts = strings(fields) + strings(hbjson["properties"]["ph"]["bldg_segments"])
+    texts = strings(fields) + strings(hbjson["properties"]["ph"]["building_segments"])
     assert [text for text in texts if LOCAL_PATH.search(text)] == [], "no folder location in the result or the HBJSON"
     assert record["report"]["climate"]["dataset_name"] in texts
 
@@ -204,7 +204,7 @@ def test_neither_part_leaves_honeybee_phs_default_site_in_place() -> None:
 def test_conformance_fails_when_a_segments_site_is_altered_after_assembly() -> None:
     result = run(document(annex=True))
     hbjson = json.loads(result["canonical_model"]["hbjson"])
-    segment = hbjson["properties"]["ph"]["bldg_segments"][-1]
+    segment = hbjson["properties"]["ph"]["building_segments"][-1]
     segment["site"]["climate"]["peak_loads"]["cooling_load_2"]["temp"] = 99.0
     altered = {**result["canonical_model"], "hbjson": json.dumps(hbjson)}
 

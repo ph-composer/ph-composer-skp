@@ -147,8 +147,8 @@
           ]
         }
       ],
-      "recirculation_hours": 22,
-      "recirculation_temperature_c": 58.24008917003474,
+      "recirculation_hours": 23,
+      "recirculation_temperature_c": 58.24008917003475,
       "system_id": "hws_VECTOR000000",
       "trunks": []
     },
@@ -318,7 +318,7 @@
           ]
         }
       ],
-      "recirculation_hours": 23,
+      "recirculation_hours": 24,
       "recirculation_temperature_c": 56.82190525673265,
       "system_id": "hws_VECTOR000001",
       "trunks": []
@@ -617,7 +617,7 @@
         }
       ],
       "recirculation_hours": 21,
-      "recirculation_temperature_c": 56.28055873789686,
+      "recirculation_temperature_c": 56.28055873789687,
       "system_id": "hws_VECTOR000003",
       "trunks": []
     },
@@ -743,7 +743,7 @@
           ]
         }
       ],
-      "recirculation_hours": 20,
+      "recirculation_hours": 21,
       "recirculation_temperature_c": 55.0,
       "system_id": "hws_VECTOR000004",
       "trunks": []
@@ -995,7 +995,7 @@
           ]
         }
       ],
-      "recirculation_hours": 23,
+      "recirculation_hours": 24,
       "recirculation_temperature_c": 57.497595586173674,
       "system_id": "hws_VECTOR000005",
       "trunks": []
@@ -1172,7 +1172,7 @@
           ]
         }
       ],
-      "recirculation_hours": 20,
+      "recirculation_hours": 21,
       "recirculation_temperature_c": 52.00885164589092,
       "system_id": "hws_VECTOR000006",
       "trunks": []
@@ -1577,7 +1577,7 @@
         }
       ],
       "recirculation_hours": 20,
-      "recirculation_temperature_c": 54.99999999999999,
+      "recirculation_temperature_c": 55.0,
       "system_id": "hws_VECTOR000008",
       "trunks": []
     },
@@ -1697,7 +1697,7 @@
           ]
         }
       ],
-      "recirculation_hours": 22,
+      "recirculation_hours": 23,
       "recirculation_temperature_c": 59.16669520791329,
       "system_id": "hws_VECTOR000009",
       "trunks": []
@@ -1875,7 +1875,7 @@
         }
       ],
       "recirculation_hours": 22,
-      "recirculation_temperature_c": 53.78747184718268,
+      "recirculation_temperature_c": 53.78747184718267,
       "system_id": "hws_VECTOR000010",
       "trunks": []
     },
@@ -2107,7 +2107,7 @@
           ]
         }
       ],
-      "recirculation_hours": 20,
+      "recirculation_hours": 21,
       "recirculation_temperature_c": 52.34336138501587,
       "system_id": "hws_VECTOR000011",
       "trunks": []
@@ -2309,7 +2309,7 @@
           ]
         }
       ],
-      "recirculation_hours": 20,
+      "recirculation_hours": 21,
       "recirculation_temperature_c": 56.852192155928535,
       "system_id": "hws_VECTOR000012",
       "trunks": []
@@ -2567,8 +2567,8 @@
           ]
         }
       ],
-      "recirculation_hours": 20,
-      "recirculation_temperature_c": 53.795128662635626,
+      "recirculation_hours": 21,
+      "recirculation_temperature_c": 53.79512866263562,
       "system_id": "hws_VECTOR000013",
       "trunks": []
     },
@@ -2694,7 +2694,7 @@
           ]
         }
       ],
-      "recirculation_hours": 18,
+      "recirculation_hours": 19,
       "recirculation_temperature_c": 60.0,
       "system_id": "hws_VECTOR000014",
       "trunks": []
@@ -2765,7 +2765,7 @@
           ]
         }
       ],
-      "recirculation_hours": 19,
+      "recirculation_hours": 20,
       "recirculation_temperature_c": 49.99999999999999,
       "system_id": "hws_VECTOR000015",
       "trunks": []
@@ -3074,7 +3074,7 @@
         }
       ],
       "recirculation_hours": 21,
-      "recirculation_temperature_c": 56.01053802143314,
+      "recirculation_temperature_c": 56.010538021433135,
       "system_id": "hws_VECTOR000016",
       "trunks": []
     },
@@ -3664,7 +3664,7 @@
           ]
         }
       ],
-      "recirculation_hours": 23,
+      "recirculation_hours": 24,
       "recirculation_temperature_c": 50.36620764771736,
       "system_id": "hws_VECTOR000018",
       "trunks": []
@@ -3841,7 +3841,7 @@
           ]
         }
       ],
-      "recirculation_hours": 23,
+      "recirculation_hours": 24,
       "recirculation_temperature_c": 56.23909633014478,
       "system_id": "hws_VECTOR000019",
       "trunks": []
@@ -3962,7 +3962,7 @@
           ]
         }
       ],
-      "recirculation_hours": 22,
+      "recirculation_hours": 23,
       "recirculation_temperature_c": 50.00000000000001,
       "system_id": "hws_VECTOR000020",
       "trunks": []
@@ -4133,7 +4133,7 @@
           ]
         }
       ],
-      "recirculation_hours": 23,
+      "recirculation_hours": 24,
       "recirculation_temperature_c": 52.37478216557521,
       "system_id": "hws_VECTOR000021",
       "trunks": []
@@ -4310,8 +4310,8 @@
           ]
         }
       ],
-      "recirculation_hours": 21,
-      "recirculation_temperature_c": 53.16412911615105,
+      "recirculation_hours": 22,
+      "recirculation_temperature_c": 53.164129116151045,
       "system_id": "hws_VECTOR000022",
       "trunks": []
     },
@@ -4456,8 +4456,8 @@
           ]
         }
       ],
-      "recirculation_hours": 19,
-      "recirculation_temperature_c": 53.41609255495637,
+      "recirculation_hours": 20,
+      "recirculation_temperature_c": 53.41609255495638,
       "system_id": "hws_VECTOR000023",
       "trunks": []
     },
@@ -4577,7 +4577,7 @@
           ]
         }
       ],
-      "recirculation_hours": 22,
+      "recirculation_hours": 23,
       "recirculation_temperature_c": 100.00000000000001,
       "system_id": "hws_VECTOR000020",
       "trunks": []

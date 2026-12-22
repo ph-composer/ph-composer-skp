@@ -785,7 +785,7 @@ class ExportTasksTest < PhComposerTestCase
 
   # A warning about the METr file alone is listed in the report's METr section, never among the HBJSON's findings.
   def test_a_warning_about_the_metr_file_alone_is_in_its_section_only
-    warning = { "code" => "thermal_bridge.quantity_not_in_metr", "section" => "fixture", "object_id" => "tb",
+    warning = { "code" => "mechanical.fan_quantity_not_in_metr", "section" => "fixture", "object_id" => "tb",
                 "message" => "Balcony 1 reaches METr once.", "blocks_export" => false, "exporters" => ["metr"] }
     task = start(:exporter => "metr")
     PhComposer::Export.stub(:preflight_findings, [warning]) { drain }

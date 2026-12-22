@@ -29,7 +29,8 @@ module PhComposer
       }.each_value(&:freeze).freeze
       COMMON_SOURCE = "Phius CORE and Phius ZERO Final Modeling Protocol v1.1"
       COUNTRY = "United States"
-      # The grid electricity factor of a program with none published that PH-Composer knows: PHX's own default.
+      # The grid electricity factor of a program with none published that PH-Composer knows: the 1.8 PHX
+      # defaulted to when this was chosen. PH-Composer writes it itself, so PHX's later 1.832 does not change exports.
       NOT_PUBLISHED = 1.8
       # How far an entered number may be from the published one and still be it: the published digits, and for CO2e
       # the rounding between g/kBtu and g/kWh.

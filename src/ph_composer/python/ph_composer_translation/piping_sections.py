@@ -14,9 +14,8 @@ system as it was. The section is required for export: a record that fails would 
 
 The canonical HBJSON is written with its keys sorted, and honeybee-ph writes trunks, branches, fixtures,
 recirculation elements and segments as maps keyed by identifier, so a reloaded system holds them in identifier order.
-`recirc_temp` and `recirc_hours` add in that order, and float addition depends on it, so every collection here is
-added in identifier order too: the system as translated, whose digest the hot water section records, then equals the
-system as reloaded."""
+Every collection here is added in identifier order too: the system as translated, whose digest the hot water section
+records, then equals the system as reloaded."""
 
 from __future__ import annotations
 
@@ -230,7 +229,7 @@ def twig_counts(built: Any) -> list[JSONValue]:
 
 
 def check_recirculation(system: Any, row: Mapping[str, JSONValue]) -> None:
-    """Hours exactly, truncation included; the temperature to float noise."""
+    """Hours exactly, rounding included; the temperature to float noise."""
     temperature = row.get("recirculation_temperature_c")
     read = (system.recirc_temp, system.recirc_hours)
     if read[1] != row.get("recirculation_hours") or not (

@@ -220,6 +220,22 @@ class SegmentCertificationTest < PhComposerTestCase
     assert_equal false, row.fetch("certified")
   end
 
+  # PHX writes a case per certified Segment and refuses a model with none, so METr is blocked and the HBJSON is not.
+  # Spare is certified, but no exported Zone names it.
+  def test_a_model_with_no_exported_certified_segment_blocks_metr_and_not_the_hbjson
+    reference
+    completed(save(segment_id("House"), HOUSE.merge("certified" => false)))
+    assert_empty none_certified_rows, "the ADU is still certified"
+
+    completed(save(segment_id("ADU"), ADU.merge("certified" => false)))
+    row, *rest = none_certified_rows
+    assert_empty rest
+    assert_equal [SECTION, nil, false, ["metr"]], row.values_at("section", "object_id", "blocks_export", "blocks")
+    assert_match(/Check Included in Passive House certification/, row.fetch("message"))
+    refute row.key?("exporters"), "the HBJSON export warns of it too"
+    assert_equal false, export_record(segment_id("ADU")).fetch("certified")
+  end
+
   # ---------------------------------------------------------------- the source energy and CO2e factors
 
   # What a Segment with nothing entered exports for grid electricity under each program.
@@ -621,6 +637,10 @@ class SegmentCertificationTest < PhComposerTestCase
 
   def preflight
     completed(API.export_preflight(:context => @context)).fetch("findings")
+  end
+
+  def none_certified_rows
+    preflight.select { |row| row.fetch("code") == C::NONE_CERTIFIED }
   end
 
   def floors_rows

@@ -124,7 +124,7 @@ def test_every_value_ruby_offers_maps_to_a_value_the_pinned_honeybee_ph_enum_acc
     assert FIELDS["program"][1] == {key: facts["honeybee_ph"] for key, facts in choices["programs"].items()}
     defaults = phius.PhiusCertification()
     assert choices["defaults"].pop(CERTIFIED) is True
-    assert stack.load("honeybee_ph.bldg_segment").BldgSegment().is_certified is None
+    assert stack.load("honeybee_ph.bldg_segment").BldgSegment().is_certified is True
     assert choices["defaults"].pop(FLOORS) is None
     assert SELECTION[choices["defaults"].pop(LIMITS_FROM)] == defaults.localization_selection_type
     assert set(choices["limits"]["from"]) == set(SELECTION)
@@ -305,7 +305,7 @@ def test_conformance_refuses_a_segment_whose_value_changed_after_assembly(
 ) -> None:
     result = run(json.loads(EXTRACTION.read_text()))
     hbjson = json.loads(result["canonical_model"]["hbjson"])
-    for segment in hbjson["properties"]["ph"]["bldg_segments"]:
+    for segment in hbjson["properties"]["ph"]["building_segments"]:
         change(segment)
     altered = {**result["canonical_model"], "hbjson": json.dumps(hbjson)}
 

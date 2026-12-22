@@ -184,7 +184,9 @@ def test_conformance_refuses_a_differing_missing_unreported_or_misdirected_eleme
         section.conformance(model, {**fields, "ventilators": [{**fields["ventilators"][0], "room_count": 2}]})
 
     room = next(room for room in model.rooms if room.identifier == ZONE_A)
-    room.properties.ph_hvac.ventilation_system.supply_ducting[0].duct_type = 2
+    system = room.properties.ph_hvac.ventilation_system.duplicate()
+    system.supply_ducting[0].duct_type = 2
+    room.properties.ph_hvac.set_ventilation_system(system)
     with pytest.raises(ValueError, match="another duct_type"):
         section.conformance(model, fields)
 
@@ -192,7 +194,9 @@ def test_conformance_refuses_a_differing_missing_unreported_or_misdirected_eleme
 def test_a_room_holding_a_differing_element_is_refused() -> None:
     model = reloaded(result := run(document()))
     room = next(room for room in model.rooms if room.identifier == ZONE_B)
-    room.properties.ph_hvac.ventilation_system.exhaust_ducting[1].segments[0].width = 0.3
+    system = room.properties.ph_hvac.ventilation_system.duplicate()
+    system.exhaust_ducting[1].segments[0].width = 0.3
+    room.properties.ph_hvac.set_ventilation_system(system)
     with pytest.raises(ValueError, match="reads back"):
         DuctingSection().conformance(model, result[DUCTING_SECTION_ID])
 

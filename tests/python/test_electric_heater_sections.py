@@ -127,18 +127,14 @@ def test_another_sections_heating_system_on_a_room_is_not_this_sections_to_refus
     ElectricHeaterSection().conformance(model, result[ELECTRIC_HEATER_SECTION_ID])
 
 
-def test_two_rooms_translated_unequal_under_one_identifier_fail_conformance_on_the_overwritten_room() -> None:
+def test_two_rooms_translated_unequal_under_one_identifier_fail_the_run_naming_both_rooms() -> None:
     value = document()
     records(value)[0]["percent_coverage"] = 0.4
     result = run(value)
-    rows = result[ELECTRIC_HEATER_SECTION_ID]["electric_heaters"]
-    assert rows[0]["digest"] != rows[1]["digest"]
-    by_room = heating(result)
-    assert by_room[ZONE_A][EH_1].percent_coverage == by_room[ZONE_B][EH_1].percent_coverage, (
-        "honeybee-ph keeps one heating system for the shared identifier, hiding the difference"
-    )
-    with pytest.raises(ValueError, match="electric heater is"):
-        ElectricHeaterSection().conformance(reloaded(result), result[ELECTRIC_HEATER_SECTION_ID])
+    assert "canonical_model" not in result
+    failure = result["failure"]
+    assert (failure["stage"], failure["code"]) == ("assembly", "payload.contract")
+    assert "Two different" in failure["detail"] and "Zone A" in failure["detail"] and "Zone B" in failure["detail"]
 
 
 @pytest.mark.parametrize(

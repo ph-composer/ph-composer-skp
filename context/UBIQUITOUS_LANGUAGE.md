@@ -121,7 +121,7 @@ Face types and boundary conditions follow Honeybee. A Zone owns its Face assignm
 | Layer-Segment | One side-by-side strip of a Layer: a Material and a width. Always written with its qualifier, as Building-Segment is. Exports as one column of the layer's honeybee-ph `PhDivisionGrid` |
 | Assembly usage | The set of envelope faces assigned to a Model-library assembly, measured by a scan and reported as of the scan time |
 | Thermal Bridge Type | A reusable junction detail stored in the Model: a name, one psi-value, a group, a colour and a link to the psi-value calculation report. A different psi-value is a different type. Maps to the psi-value and group of honeybee-ph's `PhThermalBridge` |
-| Thermal bridge | A run of assigned edges with a measured length and the type's psi-value. HBJSON carries it as a `PhThermalBridge` on the Zone's Building-Segment |
+| Thermal bridge | A run of assigned edges with a measured length and the type's psi-value. HBJSON carries it as a `PhThermalBridge` on the Zone's Room |
 | Thermal bridge assignment | A record on a SketchUp Edge naming its Thermal Bridge Type and quantity. Copies and splits carry it. Deleting the Edge removes the record |
 | Run | Connected assigned edges with the same Zone, type and quantity, ending at a free end or at a junction of three or more. A closed loop is one run. Derived each time the Model is read, never stored |
 | Shading mark | The record that says a Face, Group or ComponentInstance is shading. It carries no values and no id |

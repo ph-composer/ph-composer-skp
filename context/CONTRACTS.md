@@ -1248,9 +1248,8 @@ PHX 1.61.25 writes the three to METr as `dehumC`, `dcopC` and `udhlC`, and to WU
 `DehumdificationCOP` and `UsefullDehumidificationHeatLoss`. Neither format has a capacity or a coverage for it: each
 mechanical system has one switch and one COP. A heat pump's own dehumidification usage (`uHWCVHD`, `UsedFor_Dehumidification`)
 stays false, as it does in files WUFI-Passive saves with dehumidification on. PH-Composer has no other device that
-dehumidifies, so no coverage is divided. Where PHX splits cooling of 200 kW and over for WUFI-Passive it turns
-dehumidification on in every part, whatever the switch says, at the COP written here
-([PH-Tools/PHX#235](https://github.com/PH-Tools/PHX/issues/235)); METr is not affected.
+dehumidifies, so no coverage is divided. Where PHX splits cooling of 200 kW and over for WUFI-Passive, each part
+dehumidifies only if the original does, at its COP; METr is not split.
 
 **Serves.** What serves a Zone is the structured extension `ph_composer.mechanical.zone_serves` (schema version 6)
 on the Zone record, as Programs keeps a Zone's assignment ("Occupancy"): no record, id or reference target of its
@@ -1553,8 +1552,9 @@ shared identifier does not collide. Its result rows (`fans`) carry the pair's id
 exhaust values (flow in m3/s), the supportive device's (null without power), `digest` and `supportive_device_digest`;
 `conformance` compares each reloaded Room's fan objects with its own row, a Room may hold a supportive device under a
 Fan id only where its row has power, and no Room may hold a Fan-id object the run did not report. WUFI-Passive and METr
-have no quantity on an exhaust device, so since 1.61.14 PHX writes a user-defined Fan's flow times its quantity, and a
-kitchen hood's or dryer's for one unit, whose yearly exhaust the target takes from its own usage pattern.
+have no quantity on an exhaust device, so PHX writes a user-defined Fan's flow times its quantity. It writes one kitchen
+hood and one dryer per Building Segment, each at the average flow of one unit weighted by quantity, named
+`<name> (<quantity>)` when it stands for more than one; the target takes the yearly exhaust from its own usage pattern.
 
 **Photovoltaic export.** `ph_composer.mechanical.export.photovoltaics` (section version 2,
 `features/mechanical/photovoltaic_export.rb`) requires the Zones section and the Certification section, and claims
@@ -1717,11 +1717,10 @@ pipe segment carries its pipe's.
 - **Recirculation per Hot Water System** (`runs/recirculation.rb`): honeybee-ph's `recirc_temp` and `recirc_hours`
   copied step for step, so the values equal the export's after reload: each recirculation run is one element, its
   temperature and hours the length-weighted means of its pipes'; the System's are the length-weighted means of its
-  runs', the hours truncated toward zero as `int()` does, 60.0 and 24 with no recirculation pipe (`from_piping` false).
-  Segment lengths are ladybug-geometry's magnitude and every sum adds left to right, as CPython 3.11's `sum` does; runs
-  add in identifier order and pipes in segment identifier order, the order a system reloaded from the canonical HBJSON,
-  whose keys are sorted, holds them in. Two runs of 3.3 m and 1.7 m at 24 h give 23, as honeybee-ph does; one run of
-  both gives 24; three runs of 0.1, 0.2 and 0.7 m give 23 or 24 by their identifiers, as honeybee-ph does.
+  runs', the hours rounded to the nearest whole hour with a half up, after rounding to six decimals, 60.0 and 24 with no
+  recirculation pipe (`from_piping` false). Segment lengths are ladybug-geometry's magnitude and every sum is exact and
+  rounded once, as Python's `math.fsum`, so neither the order nor the grouping of runs changes the hours: 24 h pipes
+  give 24 however they are split.
 - **The schedule** `ph_composer.piping.schedule` (bounded, `limit`, `cursor` and `compact`; refuses `record.unreadable` and
   `validation.failed` for an unreadable Pipe Type or Hot Water System) walks the Model once, with no snapshot section,
   and answers one page of runs, each with `hot_water_system_id` and name, `group`, `role`, `parent` and `parent_name`,
@@ -3409,10 +3408,14 @@ The Honeybee Model is built by the foundation's model assembly (`assembly.py`), 
 no feature. A section whose objects belong inside another declares `attaches = Attachment(host,
 key)`, with `host` one of `MODEL`, `SEGMENT`, `ROOM`, `FACE` or `FINALIZED_ROOM`, and implements
 `attach(host, objects)`. After every section has run, the assembly attaches in that order and calls `attach` once
-per host with that host's objects, in id order. A `SEGMENT` host is the one honeybee-ph `BldgSegment` the
-Rooms of an exported Building Segment share, keyed by its identifier, the Segment's `bseg_` export
-identifier; it is attached after every `MODEL` section, so it already carries what those set (the `Site`),
-and a section changes it in place and never replaces it. A section checks what one object's own record
+per host with that host's objects, in id order. honeybee-ph makes a `BldgSegment` read-only once a Room holds it, so a
+`SEGMENT` host is an editable draft of the one the Rooms of an exported Building Segment share, keyed by its identifier,
+the Segment's `bseg_` export identifier; it is made after every `MODEL` section, so it already carries what those set (the
+`Site`), and a section changes it in place. After the last `SEGMENT` section the assembly gives each finished draft to
+every Room of its Segment as one read-only object (`building_segments.py`). A section that changes a shared `BldgSegment`
+at another host uses `building_segments.edit`. honeybee-ph refuses to serialize two different objects with one
+identifier; that is a `payload.contract` failure at stage `assembly`, whose detail names the object and both Rooms, and no
+canonical model is written. A section checks what one object's own record
 shows in `translate`, so `attach` judges only what needs the host. A missing host, or a
 `RecordError` from `attach`, is an `object.unavailable` finding on each of those objects;
 `AttachmentRefused` names only the objects it refused. The canonical model, `{hbjson, rooms, faces,
@@ -3480,12 +3483,14 @@ preflight alike, and the artifact guard's local-path check.
 
 Thermal bridges are the first optional section: `ph_composer.thermal_bridges.export.thermal_bridges` (Ruby
 `features/thermal_bridges/export.rb`, Python `thermal_bridge_sections.py`) writes one record per run, built
-by the same run functions as the schedule from the snapshot's assigned Edge entries, and attaches at `ROOM`,
-adding each honeybee-ph `PhThermalBridge` to the Room's shared `ph_bldg_segment`. Its only `user_data` is
+by the same run functions as the schedule from the snapshot's assigned Edge entries, and attaches at `MODEL`,
+adding each honeybee-ph `PhThermalBridge` to its own Room's `thermal_bridges`. An identifier two Rooms would hold is
+refused. Its only `user_data` is
 the declared `ph_composer.thermal_bridge_type_id`: a run joins many Edges, so no Edge's own user_data
 leaves. A missing type or psi-value refuses the section; every other finding is a note, and an Edge no Zone
 holds is left out with one. Its result fields list each attached run's length, psi-value, quantity and
-heat loss, and its conformance finds each run on its Zone's Building-Segment in the reloaded model.
+heat loss, and its conformance finds each run on its Zone's Room in the reloaded model. PHX puts a Building Segment's
+Rooms' thermal bridges on its Variant, each at its length times its quantity.
 
 The Site section is the first to attach at `MODEL` after another section: `ph_composer.climate.export.site`
 (Ruby `features/climate/export.rb`, Python `site_sections.py`) `requires:` the Zones section, so in both
@@ -3536,7 +3541,10 @@ the model. Its result fields list each Segment's export identifier, name, `certi
 `number_of_floors` exported, `number_of_floors_entered` and the two factor fields, and its
 conformance reads the values (including `is_certified`) back from every reloaded Building Segment. The export report's Building Segments section
 lists each Segment's certification scope (`Yes`/`No`), certification program and number of floors (the floors marked when none was entered), plus a **Shared faces between Building Segments** table (`shared_faces_report.rb`) summarizing each touching Segment pair from `ph_composer.zones.export.zones`'s `shared_segment_boundaries` result field (`segment_a_export_identifier`, `segment_b_export_identifier`, `face_count`, `gross_area_m2`; single-sided face pair count and average gross area). The section's preflight,
-`ph_composer.certification.export_preflight`, skips a Segment whose `certified` is `false`; otherwise it warns `certification.floors_not_set`, which never blocks, where none is
+`ph_composer.certification.export_preflight`, reports `certification.none_certified` once, with no `object_id`, when no exported
+Segment is certified: PHX writes a Variant for each certified Segment only and refuses a model with none, so the row blocks
+METr (`blocks: ["metr"]`) and not the HBJSON. An unreadable certification counts as certified there, since its own finding
+blocks. The preflight skips a Segment whose `certified` is `false` for the rest; otherwise it warns `certification.floors_not_set`, which never blocks, where none is
 entered and the Segment's exported Zones are on more than one Level; the Level count is Zones' own, also each Building
 Segment's `usage.levels`, and is never written as the number of floors. PHX writes the values to the WUFI XML
 (`BuildingCategory`, `PH_CertificateCriteria`, `OccupancyTypeResidential`, `BuildingStatus`,
@@ -3605,8 +3613,8 @@ Python `airtightness_sections.py`) writes one record per exported Zone whose Bui
 `ph_composer.programs.airtightness` settings, claimed on the Building Segment kind as certification's are:
 `{id, building_segment_id, export_identifier, basis, value, wind_exposure, flow_per_exterior_area}`. Ruby
 converts the test result (`features/programs/conversion.rb`) and Python computes nothing: it sets the Room's
-honeybee `Infiltration` to that flow, in m³/s per m² at 4 Pa, when there is one, and the shared
-`BldgSegment.wind_exposure_type` from each of the Segment's Rooms. A Segment with no test result writes a null
+honeybee `Infiltration` to that flow, in m³/s per m² at 4 Pa, when there is one, and, once every Room is attached, the
+shared `BldgSegment.wind_exposure_type` once per Segment. A Segment with no test result writes a null
 flow, so each Room keeps its Program's Infiltration, or none, and PHX's default; a Segment with no settings
 writes no record. The conversion inverts the pinned PHX's (`from_HBJSON/create_variant.py`): q50 is the flow
 times (50/4)^0.65 × 3600, with flow exponent 0.65 and air density 1, and n50 is q50 times the Segment's gross
@@ -3614,14 +3622,14 @@ envelope area over its net volume. The envelope is PHX's merged Room of the Segm
 every Face the Faces section writes for the Segment's Zones (`Faces::ExportProjection.segment_envelope`), less each
 Surface Face whose other side is in the same Segment and less each Surface Face shared with another certified Segment
 (both Segments have `certified: true`); a Surface Face to a non-certified Segment (`certified: false`), an Adiabatic Face and
-an Attached zone's Face stay, and a shading Face is in no Zone's Faces. In PHX, cross-Segment Surface pairs between two
-certified Segments export in both Variants as the Variant's own simulated Zone (`idIC = 1`, `idEC = 1`, `OuterAttachment = 1`,
-`is_inner_partition = True`, excluded from gross envelope area and airtightness); pairs where either Segment is not certified
-export in both Variants as `"Space with the same inner conditions"` (`idEC = -3`, `OuterAttachment = -3`, kept in gross
+an Attached zone's Face stay, and a shading Face is in no Zone's Faces. In PHX, a non-certified Segment has no Variant.
+Cross-Segment Surface pairs between two certified Segments export in both Variants as the Variant's own simulated Zone (`idIC = 1`, `idEC = 1`, `OuterAttachment = 1`,
+`is_inner_partition = True`, excluded from gross envelope area and airtightness); pairs with a non-certified Segment
+export in the certified one's Variant as `"Space with the same inner conditions"` (`idEC = -3`, `OuterAttachment = -3`, kept in gross
 envelope area and airtightness). The net volume is the Spaces section's
 projection, each Zone's Volumes' net floor area times average clear ceiling height. PHX's merge weights each
-Room's flow by its Outdoors and Ground area, which returns the one flow every Room of the Segment carries, so
-that area only has to be greater than 0. Export refuses `airtightness.no_exposed_face` for a
+Room's flow by its part of that gross envelope area, which returns the one flow every Room of the Segment carries.
+Export refuses `airtightness.no_exposed_face` for a
 Segment with a result and no such Face, and `airtightness.no_net_volume` for an n50 result with no Space net
 volume, where PHX would write an n50 of 1.0. WUFI-Passive (`EnvelopeAirtightnessCoefficient`) and METr
 (`tightEnv50`) carry q50 only; `tests/python/test_airtightness_phx_round_trip.py` reads it back from both and
@@ -3652,10 +3660,10 @@ detached, and per component the reported count and area. The report's Shading se
 and the totals, and is absent with none. PHX 1.59.4 writes one shading component per name in every Variant,
 with `InnerAttachment` and `idIC` -1 (`tests/python/test_shade_phx_round_trip.py`).
 
-For Models with two or more exported Building Segments, PHX 1.61.31 also derives inter-Segment shading in
-`from_HBJSON` rather than through `Model.orphaned_shades` (so the canonical HBJSON holds no duplicate shading
-geometry and EnergyPlus/Radiance does not double-count faces). Each Variant receives one opaque shading
-component per qualifying other Segment (`<OtherSegment> Shading`, `idIC = -1`, `idEC = -1`, `idAssC = -1`)
+For Models with two or more exported Building Segments, PHX also derives inter-Segment shading in `from_HBJSON`, which
+the METr exporter always asks for (`_shade_between_segments=True`; PHX 2.0 leaves it off otherwise), rather than through `Model.orphaned_shades` (so the canonical HBJSON holds no duplicate shading
+geometry and EnergyPlus/Radiance does not double-count faces). Each certified Segment's Variant receives one opaque shading
+component per qualifying other Segment, certified or not, (`<OtherSegment> Shading`, `idIC = -1`, `idEC = -1`, `idAssC = -1`)
 built from that other Segment's emitted `Outdoors` non-`AirBoundary` Faces (unpunched geometry preserving true
 geometric holes). Own Faces, `Surface` (internal, shared between Segments, or shared with a third Segment),
 `Ground`, `Adiabatic`, `PhAdditionalZone`, and `AirBoundary` Faces are excluded, and a Segment with zero
@@ -3691,10 +3699,10 @@ rides on its segment; a Piping group's and a Pipe Type's are left out with `expo
 builds every object for every hot water system before it adds any, so a record that fails leaves each system as it
 was, and the section is required for export. The canonical HBJSON sorts its keys, and honeybee-ph keys trunks,
 branches, fixtures, recirculation elements and segments by identifier, so a reloaded system holds them in
-identifier order and sums `recirc_temp` and `recirc_hours` in that order; Python adds them in identifier order and
-the Ruby recirculation read sums in it too, so the translated system, the reloaded one and Ruby agree to the bit.
+identifier order; Python adds them in it too. Sums of `recirc_temp` and `recirc_hours` do not depend on the order, so the
+translated system, the reloaded one and the Ruby recirculation read agree to the bit.
 Piping and ducting retain their drawing coordinates. The pinned HVAC transforms can change pipe lengths at
-floating-point precision, enough to change truncated recirculation hours by one. Attaching both systems after
+floating-point precision. Attaching both systems after
 finalization preserves their geometry, lengths and schedules through the HBJSON round trip.
 Its result fields are `trunks` (identifier, multiplier, demand recirculation, drawn length, branch count and each
 branch's twig count), `recirculation` (identifier and length) and `systems` (the Rooms reached and Ruby's
@@ -3770,13 +3778,13 @@ file needs each Zone's floor area and the monthly data and peak loads. The no-Sp
 the Zones feature's Faces Locate with `zones`, every occurrence of the Zone up to 500, which reads and outlines
 their Faces when the user asks, so the preflight never walks a Zone's Faces for it. The climate row is the one whose reason
 the Site section gives for writing no climate (`climate.site_not_set` or `climate.incomplete`), or
-`climate.missing`, a METr-only row, when the Model has none. The METr-only warnings `mechanical.fan_quantity_not_in_metr`
-(an exported kitchen hood or dryer of quantity above 1: the pinned PHX writes METr one exhaust device per Building Segment
-with one Fan's flow and no quantity, its Power keeping the quantity; a user-defined Fan's flow is written times its
-quantity and has no finding) and `thermal_bridge.quantity_not_in_metr` (a run whose quantity is not 1:
-PHX writes its length once with no quantity) say what a conversion of the pinned PHX shows
-(`tests/python/test_metr_quantity_phx_round_trip.py`). A duct run of quantity N reaches METr as N rows of quantity 1 at
-full length, which loses nothing, so it has no finding.
+`climate.missing`, a METr-only row, when the Model has none. `certification.none_certified` carries the same `blocks`. The
+METr-only warning `mechanical.fan_quantity_not_in_metr` (an exported kitchen hood or dryer of quantity above 1: the pinned
+PHX writes METr one range hood and one dryer per Building Segment, each at the average flow of one Fan, its Power keeping
+the quantity; a user-defined Fan's flow is written times its quantity and has no finding) says what a conversion of the
+pinned PHX shows (`tests/python/test_metr_quantity_phx_round_trip.py`). A duct run of quantity N reaches METr as N rows of
+quantity 1 at full length and a thermal bridge as its length times its quantity; neither loses anything, so neither has a
+finding.
 Export contributors extend a composed privacy allowlist, one
 optional entry per section; the report embeds their results unchanged. Exporters consume only the HBJSON artifact plus explicit
 options, and an exporter's failure never fails the pair ([the exporter seam](TECH_STACK.md#the-exporter-seam)). The HBJSON and report pair is replaced together: an injected failure leaves the previous

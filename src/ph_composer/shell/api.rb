@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 183
+    MINOR = 184
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1073,7 +1073,17 @@ module PhComposer
                     "shade_component_name, face_count, gross_area_m2), empty for single-Segment Models. " \
                     "PHX 1.61.31 adds each other Building Segment's Outdoors non-AirBoundary Faces as an " \
                     "opaque shading component (<OtherSegment> Shading) in WUFI-Passive and METr Variants; " \
-                    "the Export report's Shading section lists them." }
+                    "the Export report's Shading section lists them." },
+      { "minor" => 184, "date" => "2026-12-22",
+        "change" => "Exports are written by honeybee-ph 2.0.1 and PHX 2.0.0. The HBJSON holds each Building Segment, " \
+                    "foundation and mechanical system once (properties.ph.building_segments, format_version 2), " \
+                    "Rooms name them by identifier, and thermal bridges belong to Rooms. METr and WUFI-Passive " \
+                    "leave out a Building Segment with certified false, which still shades the others; " \
+                    "certification.none_certified is new and blocks METr when no exported Building Segment is " \
+                    "certified. thermal_bridge.quantity_not_in_metr is removed, since METr now gets length times " \
+                    "quantity. mechanical.fan_quantity_not_in_metr stays: METr gets one range hood and one dryer per " \
+                    "Building Segment, at the average flow of one Fan. piping.schedule rounds recirculation hours " \
+                    "to the nearest hour, where it truncated them." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

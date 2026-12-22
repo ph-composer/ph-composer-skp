@@ -4,8 +4,8 @@ settings (Ruby `features/programs/export.rb`; context/CONTRACTS.md, "Building Se
 One record per exported Zone of a Segment with settings. Ruby has converted the Segment's test result into the
 honeybee Infiltration flow per exterior area that PHX reads back as that result; this section takes it as given
 and computes nothing. A record with no flow (no test result) leaves the Room's Infiltration to its Program. The
-wind exposure maps to honeybee-ph's `PhWindExposureType` on the one `BldgSegment` the Segment's Rooms share, the
-same value from each of them. Conformance reads both back from the reloaded model.
+wind exposure maps to honeybee-ph's `PhWindExposureType` on the one `BldgSegment` the Segment's Rooms share. Its records
+must agree on it, and `finalize_model` sets it once per Segment. Conformance reads both back from the reloaded model.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from . import stack
+from . import building_segments, stack
 from .contract import JSONValue, RecordError, as_number, as_text
 from .sections import ROOM, Attachment, Inputs, Section
 
@@ -68,21 +68,35 @@ class AirtightnessSection(Section[AirtightnessRecord, AirtightnessRecord]):
         return record
 
     def attach(self, host: Any, objects: Sequence[AirtightnessRecord]) -> None:
-        """Sets the Room's Infiltration when the Segment has a test result, and the shared `BldgSegment`'s wind
-        exposure."""
+        """Sets the Room's Infiltration when the Segment has a test result."""
         if len(objects) != 1:
             raise RecordError(f"Room {host.identifier} has more than one airtightness record")
         record = objects[0]
         segment = host.properties.ph.ph_bldg_segment
         if segment.identifier != record.export_identifier:
             raise RecordError(f"Room {host.identifier} is not in Building Segment {record.export_identifier}")
-        segment.wind_exposure_type = stack.load("honeybee_ph.bldg_segment").PhWindExposureType(record.wind_exposure)
         if record.flow_per_exterior_area is not None:
             infiltration = stack.load("honeybee_energy.load.infiltration").Infiltration
             always_on = stack.load("honeybee_energy.lib.schedules").always_on
             host.properties.energy.infiltration = infiltration(
                 _infiltration_identifier(record.zone_id), record.flow_per_exterior_area, always_on
             )
+
+    def finalize_model(self, model: Any, records: Sequence[Mapping[str, object]]) -> None:
+        """Sets each Building Segment's wind exposure from its Zones' records."""
+        exposures: dict[str, str] = {}
+        for record in map(self.read, records):
+            if exposures.setdefault(record.export_identifier, record.wind_exposure) != record.wind_exposure:
+                raise RecordError(f"Building Segment {record.export_identifier} has more than one wind exposure")
+        if not exposures:
+            return
+        wind_exposure = stack.load("honeybee_ph.bldg_segment").PhWindExposureType
+
+        def expose(segment: Any) -> None:
+            if (value := exposures.get(segment.identifier)) is not None:
+                segment.wind_exposure_type = wind_exposure(value)
+
+        building_segments.edit(model.rooms, expose)
 
     def result_fields(self, objects: Mapping[str, AirtightnessRecord]) -> Mapping[str, JSONValue]:
         rows: list[JSONValue] = [

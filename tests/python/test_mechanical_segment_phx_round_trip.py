@@ -35,7 +35,7 @@ def test_each_variant_carries_its_segments_mechanical_settings() -> None:
     result = run(document())
     assert result["summary"]["publishable"] is True, result["findings"]
     stack_model = json.loads(result["canonical_model"]["hbjson"])
-    assert len(stack_model["properties"]["ph"]["bldg_segments"]) == 2
+    assert len(stack_model["properties"]["ph"]["building_segments"]) == 2
 
     project = create_project.convert_hb_model_to_PhxProject(_reloaded(result))
     found = {

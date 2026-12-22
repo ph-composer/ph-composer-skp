@@ -306,6 +306,11 @@ def test_one_air_change_reaches_metr_as_the_volume_ruby_gives_however_the_zone_i
         ]
         copy["properties"]["ph"]["spaces"][0].update(identifier=f"case_{index}_space", name=f"case_{index}")
         model["rooms"].append(copy)
+    model["properties"]["ph"]["building_segments"] = [
+        segment
+        for segment in model["properties"]["ph"]["building_segments"]
+        if segment["identifier"] == classroom["properties"]["ph"]["ph_bldg_segment_id"]
+    ]
 
     hbjson = json.dumps(model)
     _xml, metr = convert(dict(result, canonical_model=dict(result["canonical_model"], hbjson=hbjson)))

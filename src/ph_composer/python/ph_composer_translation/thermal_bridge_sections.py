@@ -1,4 +1,4 @@
-"""Thermal bridges, translated through the pinned honeybee-ph stack and added to their Zone's Building-Segment.
+"""Thermal bridges, translated through the pinned honeybee-ph stack and added to their Zone's Room.
 
 One honeybee-ph `PhThermalBridge` per run record: a `LineSegment3D` for one Edge, otherwise a `Polyline3D` (a
 closed run repeats its first point), with the type's psi-value and group and the assignment's quantity;
@@ -7,8 +7,9 @@ carries only the type id under PH-Composer's reserved key: a run joins many Edge
 user_data stands for it.
 
 The section is optional (`required_for_export = False`): a run that fails to translate or attach is left out
-with a non-blocking finding, and the canonical model is still written. Rooms of one Building-Segment share one
-`BldgSegment` (the Zones section's attach), so every run of the segment lands on that one object."""
+with a non-blocking finding, and the canonical model is still written. honeybee-ph keeps thermal bridges on
+the Room and one run per identifier in the whole Model, so the section attaches at `MODEL`, after the Zones section
+has put the Rooms there, and checks every run against every Room before it adds any."""
 
 from __future__ import annotations
 
@@ -21,7 +22,7 @@ from . import stack
 from .contract import JSONValue, RecordError
 from .contract.thermal_bridge_records import ThermalBridgeRecord
 from .model_sections import ZONE_SECTION_ID, TranslatedZone
-from .sections import ROOM, Attachment, AttachmentRefused, Inputs, Requirement, Section
+from .sections import MODEL, Attachment, AttachmentRefused, Inputs, Requirement, Section
 
 THERMAL_BRIDGE_SECTION_ID = "ph_composer.thermal_bridges.export.thermal_bridges"
 ZONES = Requirement(ZONE_SECTION_ID, TranslatedZone)
@@ -33,7 +34,7 @@ TYPE_ID_KEY = "thermal_bridge_type_id"
 class TranslatedThermalBridge:
     source: ThermalBridgeRecord
     bridge: Any
-    #: Whether `attach` added it to its Building-Segment; a refused run is not in the model.
+    #: Whether `attach` added it to its Room; a refused run is not in the model.
     attached: bool = False
 
     @property
@@ -47,7 +48,7 @@ class ThermalBridgeSection(Section[ThermalBridgeRecord, TranslatedThermalBridge]
     object_type = TranslatedThermalBridge
     requires = (ZONES,)
     required_for_export: ClassVar[bool] = False
-    attaches = Attachment(ROOM, lambda item: item.zone_id)
+    attaches = Attachment(MODEL)
 
     def read(self, raw: Mapping[str, object]) -> ThermalBridgeRecord:
         return ThermalBridgeRecord.read(raw)
@@ -67,48 +68,50 @@ class ThermalBridgeSection(Section[ThermalBridgeRecord, TranslatedThermalBridge]
         return TranslatedThermalBridge(record, bridge)
 
     def attach(self, host: Any, objects: Sequence[TranslatedThermalBridge]) -> None:
-        """Every run is checked against the Room's Building-Segment before any is added, so a refused run is
-        never left half-added."""
-        segment = host.properties.ph.ph_bldg_segment
-        refused = self.refused(segment, objects)
+        """Every run is checked against the Model's Rooms before any is added, so a refused run is never left
+        half-added."""
+        rooms = {room.identifier: room.properties.ph for room in host.rooms}
+        refused = self.refused(rooms, objects)
+        accepted: dict[str, list[TranslatedThermalBridge]] = {}
         for item in objects:
             if item not in refused:
-                segment.add_new_thermal_bridge(item.bridge)
+                accepted.setdefault(item.zone_id, []).append(item)
+        for zone_id, items in accepted.items():
+            ph = rooms[zone_id]
+            ph.thermal_bridges = ph.thermal_bridges.with_added([item.bridge for item in items])
+            for item in items:
                 item.attached = True
         if refused:
             names = ", ".join(item.bridge.identifier for item in refused)
-            raise AttachmentRefused(
-                f"Building-Segment {segment.identifier} cannot take thermal bridge {names}", refused
-            )
+            raise AttachmentRefused(f"the Model cannot take thermal bridge {names}", refused)
 
-    def refused(self, segment: Any, objects: Sequence[TranslatedThermalBridge]) -> list[TranslatedThermalBridge]:
-        """The runs a Building-Segment cannot take: one whose identifier it already holds."""
-        return [item for item in objects if item.bridge.identifier in segment.thermal_bridges]
+    def refused(
+        self, rooms: Mapping[str, Any], objects: Sequence[TranslatedThermalBridge]
+    ) -> list[TranslatedThermalBridge]:
+        """The runs the Model cannot take: one whose identifier a Room already holds, or whose Room is not there.
+        `rooms` is each Room's honeybee-ph properties by Zone id."""
+        held = {identifier for ph in rooms.values() for identifier in ph.thermal_bridges}
+        return [item for item in objects if item.bridge.identifier in held or item.zone_id not in rooms]
 
     def result_fields(self, objects: Mapping[str, TranslatedThermalBridge]) -> Mapping[str, JSONValue]:
         runs: list[JSONValue] = [run_row(item) for _, item in sorted(objects.items()) if item.attached]
         return {"thermal_bridge_runs": runs}
 
     def conformance(self, model: Any, fields: Mapping[str, JSONValue]) -> None:
-        """Each reported run is on its Zone's Building-Segment in the reloaded model with the length, psi-value,
+        """Each reported run is on its Zone's Room in the reloaded model with the length, psi-value,
         group and quantity the run reported, and the model holds no thermal bridge the run did not report."""
-        segments: dict[str, Any] = {}
-        room_segment: dict[str, str] = {}
-        for room in model.rooms:
-            segment = room.properties.ph.ph_bldg_segment
-            segments.setdefault(segment.identifier, segment)
-            room_segment[room.identifier] = segment.identifier
+        by_room = {room.identifier: room.properties.ph.thermal_bridges for room in model.rooms}
         reported = fields.get("thermal_bridge_runs")
         rows = [row for row in (reported if isinstance(reported, list) else []) if isinstance(row, dict)]
-        held = {identifier for segment in segments.values() for identifier in segment.thermal_bridges}
+        held = {identifier for bridges in by_room.values() for identifier in bridges}
         if extra := sorted(held - {str(row.get("identifier")) for row in rows}):
             raise ValueError(f"the model holds thermal bridges the run did not report: {', '.join(extra)}")
         for row in rows:
             identifier = str(row.get("identifier"))
-            segment_id = room_segment.get(str(row.get("zone_id")))
-            bridge = segments[segment_id].thermal_bridges.get(identifier) if segment_id else None
-            if bridge is None:
-                raise ValueError(f"thermal bridge {identifier} is not on its Zone's Building-Segment")
+            bridges = by_room.get(str(row.get("zone_id")))
+            if bridges is None or identifier not in bridges:
+                raise ValueError(f"thermal bridge {identifier} is not on its Zone's Room")
+            bridge = bridges[identifier]
             expected = (row.get("length_m"), row.get("psi_w_mk"), row.get("quantity"))
             actual = (float(bridge.length), float(bridge.psi_value), float(bridge.quantity))
             if not all(

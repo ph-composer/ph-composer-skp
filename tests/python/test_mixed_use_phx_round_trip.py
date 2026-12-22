@@ -2,8 +2,9 @@
 Retail) owned by tests/mixed_use_export_test.rb: both Variants export with separate certification settings,
 climate factors and limits, residential multifamily vs non-residential occupancy/loads, airtightness, foundation
 isolation, mechanical systems, shared boundary exposures, and mutual inter-Segment shading in HBJSON, WUFI XML,
-METr JSON, and the Export HTML report. Toggling Retail uncertified switches the 36.0 m² separation from (1, 1) to
-(1, -3) in both Variants and drops Apartments' q50 to match the added envelope area while keeping n50 at 1.0.
+METr JSON, and the Export HTML report. Toggling Retail uncertified leaves Retail out as a Variant while it still
+shades Apartments, switches the 36.0 m² separation from (1, 1) to (1, -3) and drops Apartments' q50 to match the
+added envelope area while keeping n50 at 1.0.
 Skipped without the optional `phx` group:
 `uv run --frozen --group phx pytest tests/python/test_mixed_use_phx_round_trip.py`."""
 
@@ -25,6 +26,8 @@ from ph_composer_translation.airtightness_sections import AIRTIGHTNESS_SECTION_I
 from ph_composer_translation.certification_sections import CERTIFICATION_SECTION_ID, CERTIFIED
 from ph_composer_translation.composition import SECTIONS
 from ph_composer_translation.conformance import check
+from ph_composer_translation.exporters import run_exporter
+from ph_composer_translation.metr_exporter import METR
 from ph_composer_translation.model_sections import ZONE_SECTION_ID
 from test_certification_phx_round_trip import ELECTRICITY, USER_DEFINED, _phius
 from test_certification_sections import run
@@ -311,26 +314,24 @@ def test_mixed_use_retail_uncertified_switches_shared_faces_and_envelope_area() 
     wufi = _wufi_variant_blocks(xml)
     metr_vars = {variant["n"]: variant for variant in metr["lVariant"]}
 
-    for seg_name, comp_name in (
-        ("Apartments", "FLOOR [Interior Separation 250mm]"),
-        ("Retail", "ROOF_CEILING [Interior Separation 250mm (reversed)]"),
-    ):
-        shared = [c for c in metr_vars[seg_name]["building"]["lComponent"] if c["n"] == comp_name]
-        assert len(shared) == 1
-        assert (shared[0]["idIC"], shared[0]["idEC"]) == (1, -3)
-        assert shared[0]["areaC"] == pytest.approx(SHARED_AREA_M2, abs=0.001)
+    assert list(wufi) == list(metr_vars) == ["Apartments"], "a Segment not certified has no case of its own"
+    comp_name = "FLOOR [Interior Separation 250mm]"
+    components = metr_vars["Apartments"]["building"]["lComponent"]
+    [shared] = [c for c in components if c["n"] == comp_name]
+    assert (shared["idIC"], shared["idEC"]) == (1, -3)
+    assert shared["areaC"] == pytest.approx(SHARED_AREA_M2, abs=0.001)
+    assert [c["n"] for c in components if c["idIC"] == -1] == ["Retail Shading"], "it still shades"
 
-        w_shared = [c for c in _wufi_components(wufi[seg_name]) if c["name"] == comp_name]
-        assert len(w_shared) == 1
-        assert (w_shared[0]["inner"], w_shared[0]["outer"]) == (1, -3)
+    w_components = _wufi_components(wufi["Apartments"])
+    [w_shared] = [c for c in w_components if c["name"] == comp_name]
+    assert (w_shared["inner"], w_shared["outer"]) == (1, -3)
+    assert [c["name"] for c in w_components if c["inner"] == -1] == ["Retail Shading"]
 
     apt_phius = _phius(metr_vars["Apartments"])
-    retail_phius = _phius(metr_vars["Retail"])
     assert float(apt_phius["tightEnv50"]) == pytest.approx(adjusted_q50, abs=1e-4)
     assert float(_wufi_tag_text(wufi["Apartments"], "EnvelopeAirtightnessCoefficient")) == pytest.approx(
         adjusted_q50, abs=1e-4
     )
-    assert float(retail_phius["tightEnv50"]) == pytest.approx(RETAIL_Q50, abs=1e-4)
     assert _phx_airtightness(result)["Apartments"][1] == pytest.approx(APT_N50, abs=0.01)
 
     report = _render_report(result)
@@ -338,3 +339,14 @@ def test_mixed_use_retail_uncertified_switches_shared_faces_and_envelope_area() 
         "<td>Apartments / Retail (not certified)</td><td>2</td><td>36.00</td>"
         "<td>Space with the same inner conditions (code -3)</td><td>Included</td>" in report
     )
+
+
+def test_a_model_with_no_certified_segment_is_refused_by_phx() -> None:
+    """Why the preflight blocks METr with `certification.none_certified`. The HBJSON still publishes."""
+    value = json.loads(FIXTURE.read_text())
+    for row in value["sections"][CERTIFICATION_SECTION_ID]["records"]:
+        row[CERTIFIED] = False
+    result = run(value)
+    assert result["summary"]["publishable"] is True, result["findings"]
+    output = run_exporter(METR, result["canonical_model"]["hbjson"], {})
+    assert output.failure is not None and output.failure.stage == "build_project"

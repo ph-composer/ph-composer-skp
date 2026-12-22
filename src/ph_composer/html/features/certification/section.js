@@ -19,7 +19,7 @@ function (panel, ui, units, preferences, fields, tableViews) {
   var CERTIFIED_LABEL = "Included in Passive House certification";
   var CERTIFIED_NOTE = "Faces shared by two certified Segments export as Zone 1 (left out of envelope area). " +
     "Uncheck for a conditioned non-certified neighbour: shared Faces export as Space with the same inner " +
-    "conditions (in envelope area).";
+    "conditions (in envelope area). A non-certified Building Segment gets no METr or WUFI-Passive case of its own.";
   // Each field in the order the section shows it, with its label and each value's label in the order offered.
   var FIELDS = [
     { key: "category", label: "Building category", values: [["residential", "Residential"],
@@ -401,9 +401,9 @@ function (panel, ui, units, preferences, fields, tableViews) {
     segmentHeading: function (segment) {
       var stored = (segment.extension_data || {})[NAMESPACE];
       if (!stored || stored.schema_version !== 1 || !stored.payload || stored.payload.certified !== false) return null;
-      return { tags: [{ text: "Not certified", tooltip: segment.values.name + " is not certified: Faces shared with " +
-        "another Building Segment export as Space with the same inner conditions (code -3, included in envelope " +
-        "area)." }] };
+      return { tags: [{ text: "Not certified", tooltip: segment.values.name + " is not certified: it has no METr or " +
+        "WUFI-Passive case of its own, and Faces it shares with a certified Building Segment export there as Space " +
+        "with the same inner conditions (code -3, included in envelope area)." }] };
     } });
 
   return { NAMESPACE: NAMESPACE, FIELDS: FIELDS, DEFAULTS: DEFAULTS, FUELS: FUELS, GRID_ELECTRICITY: GRID_ELECTRICITY,

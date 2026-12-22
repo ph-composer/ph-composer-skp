@@ -113,7 +113,9 @@ def test_conformance_refuses_an_interface_whose_value_changed_after_assembly() -
     result = run(json.loads(EXTRACTION.read_text()))
     hbjson = json.loads(result["canonical_model"]["hbjson"])
     room = next(row for row in hbjson["rooms"] if row["display_name"] == "Annex")
-    room["properties"]["ph"]["ph_foundations"][0]["floor_slab_area_m2"] = 1.0
+    [identifier] = room["properties"]["ph"]["ph_foundation_ids"]
+    foundation = next(row for row in hbjson["properties"]["ph"]["foundations"] if row["identifier"] == identifier)
+    foundation["floor_slab_area_m2"] = 1.0
     altered = {**result["canonical_model"], "hbjson": json.dumps(hbjson)}
 
     with pytest.raises(ValueError, match=r"floor_area_m2 is 1\.0, not 16\.0"):

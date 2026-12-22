@@ -38,7 +38,9 @@ def read_hbjson(hbjson: str) -> Any:
 
 
 def build_project(model: Any) -> Any:
-    return stack.load("PHX.from_HBJSON.create_project").convert_hb_model_to_PhxProject(model)
+    # Building Segments are parts of one building, so each shades the others; PHX leaves that out unless asked.
+    create_project = stack.load("PHX.from_HBJSON.create_project")
+    return create_project.convert_hb_model_to_PhxProject(model, _shade_between_segments=True)
 
 
 def write_metr(project: Any) -> str:

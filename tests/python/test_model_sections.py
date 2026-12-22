@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -77,6 +78,21 @@ class FakeFace:
         other.boundary_condition = SimpleNamespace(name="Surface", target=self.identifier)
 
 
+class FakeSegment:
+    """A `BldgSegment` as the Zones and Site sections use one: copied, changed, then shared read-only."""
+
+    def __init__(self) -> None:
+        self.identifier = ""
+        self.display_name = ""
+        self.site = SimpleNamespace(climate=SimpleNamespace(provenance=None, display_name=""))
+
+    def duplicate(self) -> FakeSegment:
+        return copy.deepcopy(self)
+
+    def as_read_only(self) -> FakeSegment:
+        return self
+
+
 class FakeRoom:
     def __init__(self, identifier: str, faces: list[FakeFace]) -> None:
         self.identifier = identifier
@@ -85,10 +101,7 @@ class FakeRoom:
             face.parent = self
         self.display_name = identifier
         self.user_data: dict[str, object] = {}
-        site = SimpleNamespace(climate=SimpleNamespace(provenance=None, display_name=""))
-        self.properties = SimpleNamespace(
-            ph=SimpleNamespace(ph_bldg_segment=SimpleNamespace(identifier="", display_name="", site=site))
-        )
+        self.properties = SimpleNamespace(ph=SimpleNamespace(ph_bldg_segment=FakeSegment()))
 
 
 class FakeModel:

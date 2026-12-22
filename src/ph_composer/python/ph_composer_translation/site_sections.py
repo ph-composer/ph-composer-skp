@@ -24,7 +24,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
-from . import stack
+from . import building_segments, stack
 from .contract import JSONObject, JSONValue, RecordError, as_number, as_text
 from .model_sections import ZONE_SECTION_ID, TranslatedZone
 from .sections import MODEL, Attachment, Inputs, Requirement, Section
@@ -102,6 +102,12 @@ class TranslatedSite:
     segments: int = 0
 
 
+def _unname_default_climate(segment: Any) -> None:
+    """A climate this section wrote always carries its provenance; honeybee-ph's default has none."""
+    if segment.site.climate.provenance is None:
+        segment.site.climate.display_name = UNNAMED
+
+
 class SiteSection(Section[SiteRecord, TranslatedSite]):
     id = SITE_SECTION_ID
     versions = frozenset({1})
@@ -119,7 +125,11 @@ class SiteSection(Section[SiteRecord, TranslatedSite]):
         site = stack.load("honeybee_ph.site")
         try:
             location = None if record.location is None else build_location(site, record.location)
-            climate = None if record.climate is None else build_climate(site, record.climate, record.provenance)
+            climate = (
+                site.Climate(UNNAMED)
+                if record.climate is None
+                else build_climate(site, record.climate, record.provenance)
+            )
             return TranslatedSite(record, site.Site(location, climate))
         except (AssertionError, TypeError, ValueError) as error:
             raise RecordError(f"the site could not be built: {error}") from error
@@ -130,18 +140,12 @@ class SiteSection(Section[SiteRecord, TranslatedSite]):
         if len(objects) != 1:
             raise RecordError("the Model has one site record")
         (item,) = objects
-        segments = {id(segment): segment for segment in (room.properties.ph.ph_bldg_segment for room in host.rooms)}
         if item.site is not None:
-            for segment in segments.values():
-                segment.site = item.site
-        item.segments = len(segments)
+            building_segments.edit(host.rooms, lambda segment: setattr(segment, "site", item.site))
+        item.segments = len({room.properties.ph.ph_bldg_segment.identifier for room in host.rooms})
 
     def finalize_model(self, model: Any, records: Sequence[Mapping[str, object]]) -> None:
-        for room in model.rooms:
-            climate = room.properties.ph.ph_bldg_segment.site.climate
-            # A climate this section wrote always carries its provenance; honeybee-ph's default has none.
-            if climate.provenance is None:
-                climate.display_name = UNNAMED
+        building_segments.edit(model.rooms, _unname_default_climate)
         with_north = [record for record in records if "true_north_deg" in record]
         if not with_north:
             return

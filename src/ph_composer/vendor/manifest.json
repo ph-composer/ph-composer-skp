@@ -136,9 +136,9 @@
       "sha256": "74715d269108734f28e97e63fe2845a90e90bee1d0137d2c70c3dd7da2ce19e9"
     },
     "html/features/certification/section.js": {
-      "bytes": 23573,
+      "bytes": 23717,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "a615d5f9b8f806440d41573bb5d455df5238320d2d230142bcacba206d1cc64d"
+      "sha256": "7760459fe34c8d2bc03d9c517b6abcf0a9a7885c497c37930fd99e7a35f5e8dc"
     },
     "html/features/climate/apply_to_sketchup.dialog.js": {
       "bytes": 7520,
@@ -1091,14 +1091,19 @@
       "sha256": "91fe30d2cc8fa6cdebef75ebbbdeeac63e1b41ba10822717279b51a7d3812878"
     },
     "python/ph_composer_translation/airtightness_sections.py": {
-      "bytes": 6519,
+      "bytes": 7255,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "78ee9c20deafedadc9475e221e6a8e149bfe82e76c4c39bc00d02f6996fac193"
+      "sha256": "67c5541b637468b6eb30f548200572dfa2d39f68e991cb4b5e338154ceb5757e"
     },
     "python/ph_composer_translation/assembly.py": {
-      "bytes": 5755,
+      "bytes": 6343,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "3bf9fa3e3a9cc364e7e32e8b64833a70b3013a6dd8a2c12b17460cf6f0758259"
+      "sha256": "7a3c3591e0f88bff2a88ab8b8284f976069bff1fd70ddb57db5fa8f6b0c05731"
+    },
+    "python/ph_composer_translation/building_segments.py": {
+      "bytes": 1977,
+      "mime": "text/plain; charset=utf-8",
+      "sha256": "b6ecb85bc638bceb699534add31419777471248f665994e4df6c9af2803d7c86"
     },
     "python/ph_composer_translation/certification_sections.py": {
       "bytes": 17478,
@@ -1211,9 +1216,9 @@
       "sha256": "8f1abfca256210c1a647a0e9511cb54d3e164584442cc7eeaaf230352a83e416"
     },
     "python/ph_composer_translation/metr_exporter.py": {
-      "bytes": 5045,
+      "bytes": 5223,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "378f454b1ba05881852d378d1bcebdc47a4484f55c5b4009fbfbf18a097809b0"
+      "sha256": "bb639722cc069a1376355f17bd8feef23fbe41d215358bc9317641a9e36348f3"
     },
     "python/ph_composer_translation/model_metadata.py": {
       "bytes": 1484,
@@ -1221,14 +1226,14 @@
       "sha256": "c9185a0a20c6a2396a82a606174c3b1c30ab08b8b15226990cb39f05f94ac937"
     },
     "python/ph_composer_translation/model_sections.py": {
-      "bytes": 35044,
+      "bytes": 35165,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "1dc304fed4c12cae1f6f8461fc552dcc3225ff9ab6a0e0b90efff326a4680177"
+      "sha256": "1d9aba2633c609d83670c34c42a531f530e1c0959804b1adaee8ad88e757fe06"
     },
     "python/ph_composer_translation/piping_sections.py": {
-      "bytes": 13384,
+      "bytes": 13293,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "2d7282bdac3b5a827ce487c59b745166a38d103951deffbf2092a3fd3fc7708d"
+      "sha256": "80d4135ce7021d867d168607cd8c0bd070fadb4c2b49337df8372ade9d66f521"
     },
     "python/ph_composer_translation/program_sections.py": {
       "bytes": 40666,
@@ -1256,9 +1261,9 @@
       "sha256": "afda321b2868db06eb5269dec9fddd7000f1894b70a6b056d6cb9e7a363f2a75"
     },
     "python/ph_composer_translation/site_sections.py": {
-      "bytes": 15693,
+      "bytes": 15776,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "186fa100f933a2a09055533390e820131c31065a83d7ff7692540c79e77865f1"
+      "sha256": "5be620e589918e60332184a725ad2d09496194552df4df8fae63d842cc2a7bb2"
     },
     "python/ph_composer_translation/space_sections.py": {
       "bytes": 10311,
@@ -1271,9 +1276,9 @@
       "sha256": "c556eb1bf947a9126ed08c8b02e2875a06d2d230c1eacce445e87c6da4d522c2"
     },
     "python/ph_composer_translation/thermal_bridge_sections.py": {
-      "bytes": 7682,
+      "bytes": 7906,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "e0238baa07c7c66f6f02936b31ae9605236b4dba0494931ebcb0cb0ddef9bd38"
+      "sha256": "5c007265fc5edde5aed2cb62ffa7c340c68fc435b5d26ee085d92cca03032e06"
     },
     "python/ph_composer_translation/window_sections.py": {
       "bytes": 15200,
@@ -1315,10 +1320,10 @@
       "mime": "application/octet-stream",
       "sha256": "384ff7552c131cc700b6c86f85afa39dfba1f7a3037bdb43e380d1a0f2de34e0"
     },
-    "vendor/wheels/honeybee_ph-1.33.92-py3-none-any.whl": {
-      "bytes": 230839,
+    "vendor/wheels/honeybee_ph-2.0.1-py3-none-any.whl": {
+      "bytes": 270842,
       "mime": "application/octet-stream",
-      "sha256": "8cc23c3eef52d26b7f88ce5628dd5a536452342502f740696b1c5d9b1f018fc7"
+      "sha256": "a616258b59205bb99d298d0677783b83fc5247496251770098dee8b8407ab78d"
     },
     "vendor/wheels/honeybee_standards-2.0.7-py2.py3-none-any.whl": {
       "bytes": 11109,
@@ -1345,10 +1350,10 @@
       "mime": "application/octet-stream",
       "sha256": "ee9963cf573d82401e8fba78ecbb7d6dc267835ae4a81bf33ed4ddf1206d4dbd"
     },
-    "vendor/wheels/phx-1.61.31-py3-none-any.whl": {
-      "bytes": 497668,
+    "vendor/wheels/phx-2.0.0-py3-none-any.whl": {
+      "bytes": 511245,
       "mime": "application/octet-stream",
-      "sha256": "d224ae1df5078345808b96213031b7c2a03f99c1b85a6f7730288d8e01793f4f"
+      "sha256": "f98e4eedb8b387550741a69216b933b9c465f59aa781182e7dba78913468a5f7"
     }
   },
   "gates": {
@@ -1436,21 +1441,21 @@
     },
     {
       "copyright_holder": "Package contributors (see bundled wheel license)",
-      "filename": "honeybee_ph-1.33.92-py3-none-any.whl",
+      "filename": "honeybee_ph-2.0.1-py3-none-any.whl",
       "license": "GPL-3.0-or-later",
       "name": "honeybee-ph",
-      "sha256": "8cc23c3eef52d26b7f88ce5628dd5a536452342502f740696b1c5d9b1f018fc7",
-      "source": "https://files.pythonhosted.org/packages/9a/d6/fec68897b50e0af704b49dc2de195012819b735d63a0a616dd68e3d4620a/honeybee_ph-1.33.92-py3-none-any.whl",
-      "version": "1.33.92"
+      "sha256": "a616258b59205bb99d298d0677783b83fc5247496251770098dee8b8407ab78d",
+      "source": "https://files.pythonhosted.org/packages/98/33/e990d8c947e1d44878d3562aec2b990274a67655a920d6c86dd1614801c3/honeybee_ph-2.0.1-py3-none-any.whl",
+      "version": "2.0.1"
     },
     {
       "copyright_holder": "PH-Tools",
-      "filename": "phx-1.61.31-py3-none-any.whl",
+      "filename": "phx-2.0.0-py3-none-any.whl",
       "license": "GPL-3.0-or-later",
       "name": "phx",
-      "sha256": "d224ae1df5078345808b96213031b7c2a03f99c1b85a6f7730288d8e01793f4f",
-      "source": "https://files.pythonhosted.org/packages/df/37/a558c0986a0e8c030925a1d7c79016a6faa569cc0828290ca231a4c730a6/phx-1.61.31-py3-none-any.whl",
-      "version": "1.61.31"
+      "sha256": "f98e4eedb8b387550741a69216b933b9c465f59aa781182e7dba78913468a5f7",
+      "source": "https://files.pythonhosted.org/packages/05/ec/aff4eba69c1644696c09e3c5b700bcc76bd5fcc2993a8a8b81c6620c2c5f/phx-2.0.0-py3-none-any.whl",
+      "version": "2.0.0"
     }
   ],
   "pyodide": {
@@ -1495,6 +1500,7 @@
     "python/ph_composer_translation/__init__.py",
     "python/ph_composer_translation/airtightness_sections.py",
     "python/ph_composer_translation/assembly.py",
+    "python/ph_composer_translation/building_segments.py",
     "python/ph_composer_translation/certification_sections.py",
     "python/ph_composer_translation/composition.py",
     "python/ph_composer_translation/conformance.py",
@@ -1540,7 +1546,7 @@
     "honeybee_core-1.64.65-py3-none-any.whl",
     "honeybee_energy-1.123.23-py3-none-any.whl",
     "ph_units-1.5.38-py3-none-any.whl",
-    "honeybee_ph-1.33.92-py3-none-any.whl",
-    "phx-1.61.31-py3-none-any.whl"
+    "honeybee_ph-2.0.1-py3-none-any.whl",
+    "phx-2.0.0-py3-none-any.whl"
   ]
 }

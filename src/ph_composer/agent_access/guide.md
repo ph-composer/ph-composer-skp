@@ -452,10 +452,12 @@ or more or null for none entered, and a note on where each comes from: `heating_
    `number_of_floors` or a factor clears it, and leaving out `certified` resets an excluded Segment back to `true`:
    always send back the `certified` value last read when editing other fields.
 3. Export writes each exported Segment's values, or the defaults, to its honeybee-ph `BldgSegment` (setting
-   `is_certified` from `certified`), and PHX carries them to the WUFI-Passive and METr Variant. Cross-Segment paired
+   `is_certified` from `certified`), and PHX carries them to the WUFI-Passive and METr Variant. A Segment that is not
+   certified has no Variant in either file; its exterior Faces still shade the others. With no certified Segment the
+   preflight row `certification.none_certified` blocks METr, and the HBJSON still exports. Cross-Segment paired
    Surface Faces export as Zone 1 (code 1, excluded from envelope area and airtightness) when both Segments are
-   certified, and as Space with the same inner conditions (code -3, included in envelope area and airtightness) when
-   either Segment is not certified. The Export report's Building Segments section lists each Segment's certification
+   certified, and as Space with the same inner conditions (code -3, included in envelope area and airtightness) in the
+   certified Segment's Variant when the other is not certified. The Export report's Building Segments section lists each Segment's certification
    scope and shared faces by Segment pair. WUFI-Passive has no Phius 2024 program, so there
    PHX writes the Phius 2021 program of the same level and the export report says so; METr gets Phius 2024.
    A Segment with no settings exports as Phius 2021 CORE, so set the program of a Phius 2024 project. Ask the
@@ -964,9 +966,8 @@ see "Large occurrences, geometry and schedules".
 Before exporting, `ph_composer.thermal_bridges.export_preflight` lists the same findings, each with a
 `locate` to pass on, and one more warning the schedule does not give: `thermal_bridge.on_window_perimeter`,
 an assigned Edge lying on a placed Window's outline, whose install psi-value belongs to the Window Type.
-`thermal_bridge.quantity_not_in_metr` names a run whose quantity is not 1, which METr receives as its length once
-with no quantity; it is about the METr file alone (`exporters: ["metr"]`).
-Each run exports as one thermal bridge on its Zone's Building-Segment, and the export's findings repeat
+Each run exports as one thermal bridge on its Zone's Room, which METr receives as its length times its quantity, and the
+export's findings repeat
 the warnings. An Edge no Zone holds is left out; a run that fails to translate is left out with a finding
 and the rest still export.
 
@@ -1733,8 +1734,8 @@ fan. The supportive device keeps its quantity.
    Model. `mechanical.item_unserved`, `mechanical.zone_left_out` and `mechanical.item_across_segments` are as for
    Pumps; none of these blocks. A row about a fan carries
    `locate` with `fan_ids`. `mechanical.fan_quantity_not_in_metr`, a row about the METr file alone
-   (`exporters: ["metr"]`), names an exported kitchen hood or dryer of quantity above 1: METr receives one exhaust device per Building
-   Segment, each with one fan's flow, and its Power keeps the quantity.
+   (`exporters: ["metr"]`), names an exported kitchen hood or dryer of quantity above 1: METr receives one range hood
+   and one dryer per Building Segment, each at the average flow of one fan, and its Power keeps the quantity.
 2. Export, then read back. The result gives `fans`, one row per (fan, Zone) pair: `identifier`,
    `display_name`, `exhaust_type`, `quantity`, `exhaust_flow_rate_m3s`, `annual_runtime_minutes`,
    `digest`, and the supportive device's `norm_energy_demand_w`, `in_conditioned_space`,

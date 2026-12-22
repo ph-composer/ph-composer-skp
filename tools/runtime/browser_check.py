@@ -423,7 +423,7 @@ def comparable_result(result: dict[str, Any]) -> dict[str, Any]:
 
     ph = model["properties"]["ph"]
     defaults(ph["team"], "ph/team")
-    for segment in ph["bldg_segments"]:
+    for segment in ph["building_segments"]:
         defaults(segment, "ph/segment/" + segment["identifier"])
 
     def replace(value: Any) -> Any:

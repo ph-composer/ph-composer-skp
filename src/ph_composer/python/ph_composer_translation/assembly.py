@@ -2,12 +2,13 @@
 sections and artifacts").
 
 Honeybee nests Apertures in Faces, Faces in Rooms and Rooms in the Model, and the Rooms of one Building
-Segment share one honeybee-ph `BldgSegment`. A section whose objects belong inside another declares
+Segment share one read-only honeybee-ph `BldgSegment`. A section whose objects belong inside another declares
 `attaches = Attachment(host, key)`; the assembly attaches each host level in turn, outermost first, so a Face
 exists before anything is attached to it, and a Building Segment once the Rooms that share it are in the Model.
 Each host's objects are attached in one call, in id order, so the attaching section can check them together.
-Model-wide transforms run before the final Room attachments, which retain their authored coordinates. The
-assembly names no section and knows no feature: it only follows the declarations.
+A section attached to a Building Segment gets an editable copy of it, which every Room of the Segment shares once
+the last such section is done. Model-wide transforms run before the final Room attachments, which retain their
+authored coordinates. The assembly names no section and knows no feature: it only follows the declarations.
 
 The canonical model is serialized when it holds a Room and its required attachments and finalizers succeed, even
 when other findings keep it from being published, so a run that fails still shows what did translate. A
@@ -23,7 +24,7 @@ import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from . import stack
+from . import building_segments, stack
 from .contract import JSONObject, RecordError
 from .result import OBJECT_UNAVAILABLE, Failure, Finding, Translation
 from .sections import FACE, FINALIZED_ROOM, HOSTS, MODEL, ROOM, SEGMENT, AttachmentRefused, Section
@@ -53,8 +54,13 @@ def assemble(
             if section.attaches and section.attaches.host == level:
                 attached = _attach(translation, section, hosts, ROOM if level == FINALIZED_ROOM else level)
                 complete = complete and (attached or not section.required_for_export)
+        if level == SEGMENT:
+            building_segments.share(model.rooms, hosts)
     if complete and model.rooms:
-        translation.canonical = _canonical(model)
+        try:
+            translation.canonical = _canonical(model)
+        except RecordError as error:
+            translation.failure = Failure("assembly", "payload.contract", str(error))
 
 
 def _finalize(
@@ -76,9 +82,7 @@ def _hosts(model: Any, level: str) -> dict[str, Any]:
     if level == MODEL:
         return {"": model}
     if level == SEGMENT:
-        # The Rooms of one Segment share one object (ZoneSection.attach), keyed by its identifier.
-        segments = (room.properties.ph.ph_bldg_segment for room in model.rooms)
-        return {segment.identifier: segment for segment in segments}
+        return building_segments.drafts(model.rooms)
     if level in (ROOM, FINALIZED_ROOM):
         return {room.identifier: room for room in model.rooms}
     assert level == FACE
@@ -113,8 +117,16 @@ def _attach(translation: Translation, section: Section[Any, Any], hosts: dict[st
 def _canonical(model: Any) -> JSONObject:
     faces = [face for room in model.rooms for face in room.faces]
     surfaces = sum(1 for face in faces if face.boundary_condition.name == "Surface")
+    try:
+        document = model.to_dict()
+    except Exception as error:
+        # honeybee-ph refuses two different systems under one identifier with a ValueError naming both and their
+        # Rooms, and honeybee re-raises that as a bare Exception.
+        if not isinstance(error.__context__, ValueError):
+            raise
+        raise RecordError(str(error.__context__)) from error
     return {
-        "hbjson": json.dumps(model.to_dict(), sort_keys=True, separators=(",", ":")),
+        "hbjson": json.dumps(document, sort_keys=True, separators=(",", ":")),
         "rooms": len(model.rooms),
         "faces": len(faces),
         "surface_pairs": surfaces // 2,

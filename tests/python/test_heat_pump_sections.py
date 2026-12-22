@@ -139,18 +139,14 @@ def test_conformance_reads_back_each_heat_pump_and_fails_on_a_tampered_row_or_an
         section.conformance(model, {"heat_pumps": fields["heat_pumps"][:1]})
 
 
-def test_two_rooms_translated_unequal_under_one_identifier_fail_conformance_on_the_overwritten_room() -> None:
+def test_two_rooms_translated_unequal_under_one_identifier_fail_the_run_naming_both_rooms() -> None:
     value = document()
     records(value)[0]["cop_1"] = 1.9
     result = run(value)
-    rows = result[HEAT_PUMP_SECTION_ID]["heat_pumps"]
-    assert rows[0]["digest"] != rows[1]["digest"]
-    by_room = heat_pumps(result)
-    assert by_room[ZONE_A][0].COP_1 == by_room[ZONE_B][0].COP_1, (
-        "honeybee-ph keeps one heat pump for the shared identifier, hiding the difference"
-    )
-    with pytest.raises(ValueError, match="heat pump is"):
-        HeatPumpSection().conformance(reloaded(result), result[HEAT_PUMP_SECTION_ID])
+    assert "canonical_model" not in result
+    failure = result["failure"]
+    assert (failure["stage"], failure["code"]) == ("assembly", "payload.contract")
+    assert "Two different" in failure["detail"] and "Zone A" in failure["detail"] and "Zone B" in failure["detail"]
 
 
 def test_a_blend_that_does_not_cool_writes_no_recirculation_or_dehumidification() -> None:

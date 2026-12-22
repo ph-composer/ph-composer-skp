@@ -127,7 +127,7 @@ module PhComposer
     }).freeze
     CODES = {
       "airtightness.no_exposed_face" => "A Building Segment with an airtightness test result has no Outdoors or " \
-                                        "Ground Face, so PHX would read no infiltration.",
+                                        "Ground Face.",
       "airtightness.no_net_volume" => "A Building Segment with an n50 test result has no Space net volume to " \
                                       "convert it over.",
       "programs.value_missing" => "A Program, or an Equipment Set, an exported Zone uses lacks a value its " \

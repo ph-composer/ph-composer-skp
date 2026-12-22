@@ -166,10 +166,7 @@ def test_a_room_missing_a_fans_supportive_device_fails_conformance() -> None:
     model = reloaded(result)
     room = next(room for room in model.rooms if room.identifier == ZONE_B)
     hvac = room.properties.ph_hvac
-    kept = [device for device in hvac.supportive_devices if device.identifier != F_1]
-    hvac.supportive_devices.clear()
-    for device in kept:
-        hvac.add_supportive_device(device)
+    hvac.remove_supportive_device(next(device for device in hvac.supportive_devices if device.identifier == F_1))
     with pytest.raises(ValueError, match="fan is"):
         FanSection().conformance(model, result[FAN_SECTION_ID])
 
@@ -223,14 +220,14 @@ def test_a_pump_and_a_fan_on_one_room_are_each_their_own_sections_to_check() -> 
     FanSection().conformance(model, result[FAN_SECTION_ID])
 
 
-def test_two_rooms_translated_unequal_under_one_identifier_fail_conformance_on_the_overwritten_room() -> None:
+def test_two_rooms_translated_unequal_under_one_identifier_fail_the_run_naming_both_rooms() -> None:
     value = document()
     records(value)[0]["exhaust_flow_rate_m3h"] = 300.0
     result = run(value)
-    rows = result[FAN_SECTION_ID]["fans"]
-    assert rows[0]["digest"] != rows[1]["digest"]
-    with pytest.raises(ValueError, match="fan is"):
-        FanSection().conformance(reloaded(result), result[FAN_SECTION_ID])
+    assert "canonical_model" not in result
+    failure = result["failure"]
+    assert (failure["stage"], failure["code"]) == ("assembly", "payload.contract")
+    assert "Two different" in failure["detail"] and "Zone A" in failure["detail"] and "Zone B" in failure["detail"]
 
 
 @pytest.mark.parametrize(

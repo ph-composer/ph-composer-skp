@@ -63,8 +63,9 @@ module PhComposer
         rows + metr_quantity_rows(plan.pairs, references)
       end
 
-      # One METr warning per exported kitchen hood or dryer of quantity above 1: the pinned PHX writes METr's exhaust
-      # device with one Fan's flow and no quantity, and only the supportive device its Power makes keeps the
+      # One METr warning per exported kitchen hood or dryer of quantity above 1: the pinned PHX writes one
+      # range hood and one dryer per Building Segment, each at the average flow of one Fan (the Phius Certification
+      # Guidebook's rule) and with no quantity, and only the supportive device its Power makes keeps the
       # quantity. A user-defined Fan's flow reaches METr times its quantity, so nothing is lost and it has no row.
       def metr_quantity_rows(pairs, references)
         counted = pairs.uniq { |pair| pair.fetch("item_id") }.select do |pair|
@@ -74,8 +75,8 @@ module PhComposer
           quantity = pair.fetch("quantity")
           power = pair.fetch("norm_energy_demand_w") ? " Its Power keeps quantity #{quantity}." : ""
           message = "#{Records::Names.titled('Fan', pair.fetch('display_name'), pair.fetch('item_id'))} has " \
-                    "quantity #{quantity}. METr receives one exhaust device per Building Segment, each with one " \
-                    "Fan's flow.#{power}"
+                    "quantity #{quantity}. METr receives one range hood and one dryer per Building Segment, each " \
+                    "at the average flow of one Fan.#{power}"
           Preflight.row(Codes::FAN_QUANTITY_NOT_IN_METR, SECTION, pair.fetch("item_id"), message, false,
                         Locate.row_locate(pair.fetch("item_id"), references))
                    .merge("exporters" => [METR_EXPORTER])

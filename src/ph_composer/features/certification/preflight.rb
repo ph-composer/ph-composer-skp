@@ -2,8 +2,11 @@
 
 module PhComposer
   module Certification
-    # `ph_composer.certification.export_preflight`, over each exported Building Segment; none of its rows blocks.
+    # `ph_composer.certification.export_preflight`, over each exported Building Segment. One row blocks the METr
+    # file; no row blocks the HBJSON.
     #
+    # - No exported Building Segment included in certification. PHX writes a case for each one that is, and refuses a
+    #   model with none.
     # - No number of floors, with its exported Zones on more than one Level, since it exports as 1. A Level is not
     #   always a full-height floor, so a number that differs from the Levels is the user's and gets no warning.
     # - An entered source energy or CO2e factor that is not its certification program's.
@@ -12,10 +15,18 @@ module PhComposer
     #   calculate from climate data that PHX writes without what the Phius formulas need.
     module Preflight
       NAME = "#{FEATURE_ID}.export_preflight"
+      # The exporter a Model with no certified Segment blocks, by its registered name.
+      METR_EXPORTER = "metr"
+      NONE_CERTIFIED_MESSAGE = "No Building Segment is included in Passive House certification, so there is nothing " \
+                               "to write to METr or WUFI-Passive. Check Included in Passive House certification in " \
+                               "the settings of at least one Building Segment."
 
       module_function
 
       def install(feature)
+        feature.code(NONE_CERTIFIED, :description => "No exported Building Segment is included in certification. PHX " \
+                                                     "writes one case per certified Building Segment and refuses a " \
+                                                     "model with none, so this blocks the METr file.")
         feature.code(FLOORS_NOT_SET, :description => "A Building Segment has no number of floors and its Zones are " \
                                                      "on more than one Level, so it exports as one floor.")
         feature.code(FACTOR_MISMATCH, :description => "A Building Segment has an entered source energy or CO2e " \
@@ -24,7 +35,7 @@ module PhComposer
         feature.code(FACTOR_NOT_PUBLISHED, :description => "A Building Segment has no grid electricity source " \
                                                            "energy factor entered, and PH-Composer knows no " \
                                                            "published one for its certification program, so it " \
-                                                           "exports PHX's default.")
+                                                           "exports 1.8.")
         feature.code(LIMITS_NOT_ENTERED, :description => "A Building Segment that enters its performance limits has " \
                                                          "left a space conditioning limit blank, so it exports " \
                                                          "honeybee-ph's default, which is not the project's.")
@@ -33,10 +44,12 @@ module PhComposer
                                                         "without heating and cooling degree days or an electricity " \
                                                         "price. Check the limits METr shows against the Phius " \
                                                         "calculator.")
-        feature.query(NAME, :description => "Phius certification export checks: a Building Segment with no number " \
-                                            "of floors whose Zones are on more than one Level, source energy " \
+        feature.query(NAME, :description => "Phius certification export checks: no Building Segment included in " \
+                                            "certification, which blocks the METr file, a Building Segment with no " \
+                                            "number of floors whose Zones are on more than one Level, source energy " \
                                             "and CO2e factors that are not the certification program's, and " \
-                                            "performance limits not entered or left to METr. Never blocks.",
+                                            "performance limits not entered or left to METr. Never blocks " \
+                                            "the HBJSON.",
                             :refuses => [], :params => SchemaShapes.object({}),
                             :result => Export::PREFLIGHT_RESULT, :examples => [{}]) { |request| call(request) }
       end
@@ -45,17 +58,39 @@ module PhComposer
         records = Zones::Occurrences.zones(request.scope).map(&:record)
         by_segment = records.select { |record| Zones::Schema.exported?(record) }
                             .group_by { |record| record.fetch("building_segment_id") }
-        { "findings" => by_segment.sort.flat_map { |id, zones| segment_rows(request, id, zones) }, "repairs" => [] }
+        rows = by_segment.sort.flat_map { |id, zones| segment_rows(request, id, zones) }
+        { "findings" => none_certified_rows(request, by_segment.keys) + rows, "repairs" => [] }
+      end
+
+      # The row for a Model whose exported Segments are all left out of certification. A Segment whose settings cannot
+      # be read gives no row here, since the Zones check blocks the export on it.
+      def none_certified_rows(request, ids)
+        return [] if ids.empty? || ids.any? { |id| certified_or_unreadable?(request, id) }
+
+        [{ "code" => NONE_CERTIFIED, "section" => SegmentExport::SECTION, "object_id" => nil,
+           "message" => NONE_CERTIFIED_MESSAGE, "blocks_export" => false, "blocks" => [METR_EXPORTER] }]
+      end
+
+      def certified_or_unreadable?(request, id)
+        read = readable(request, id)
+        read.nil? || read.fetch("values").fetch(Segment::CERTIFIED)
+      end
+
+      # One Segment's settings, or nil where its record or its settings cannot be read.
+      def readable(request, id)
+        read = Segment.read(request, id)
+        read if [nil, "understood"].include?(read.fetch("extension_status"))
+      rescue CodedError => error
+        raise unless %w[target.not_found record.unreadable].include?(error.code)
+
+        nil
       end
 
       # One Segment's rows. A Segment whose record or settings cannot be read gives none: the Zones check blocks
       # the export on it. A Segment marked not certified gets no certification preflight warnings.
       def segment_rows(request, id, zones)
-        read = Segment.read(request, id)
-        return [] unless [nil, "understood"].include?(read.fetch("extension_status"))
-
-        values = read.fetch("values")
-        return [] unless values.fetch(Segment::CERTIFIED)
+        values = readable(request, id)&.fetch("values")
+        return [] unless values&.fetch(Segment::CERTIFIED)
 
         name = request.engine.find(Segment::SEGMENT_KIND, id).fetch("name")
         [[FLOORS_NOT_SET, floors_message(name, values, Zones::Options.level_count(zones))],
@@ -68,10 +103,6 @@ module PhComposer
           { "code" => code, "section" => SegmentExport::SECTION, "object_id" => id, "message" => message,
             "blocks_export" => false }
         end
-      rescue CodedError => error
-        raise unless %w[target.not_found record.unreadable].include?(error.code)
-
-        []
       end
 
       # Each message is nil where there is nothing to warn about.
@@ -101,7 +132,7 @@ module PhComposer
         return unless EnergyFactors.not_published?(values)
 
         "PH-Composer knows no published grid electricity source energy factor for " \
-          "#{Program::ALL.fetch(values.fetch('program')).label}, so Building Segment #{name} exports PHX's default, " \
+          "#{Program::ALL.fetch(values.fetch('program')).label}, so Building Segment #{name} exports " \
           "#{EnergyFactors::NOT_PUBLISHED}. Enter the project's factor and its source under Phius certification in " \
           "its settings."
       end

@@ -3,17 +3,17 @@
 module PhComposer
   module Certification
     # The shared boundary area part of the Export report's Building Segments section: each pair of touching
-    # Building Segments, its shared Face count and area in the user's units, the outer exposure exported in both
-    # Variants, and whether the shared area counts in envelope area.
+    # Building Segments, its shared Face count and area in the user's units, the outer exposure exported in each
+    # certified Segment's Variant, and whether the shared area counts in envelope area.
     module SharedFacesReport
       ReportHtml = PhComposer::Export::ReportHtml
       ZONE_EXPOSURE = "Zone 1 (code 1)"
       NEIGHBOUR_EXPOSURE = "Space with the same inner conditions (code -3)"
       NOTE = "Each shared area is listed once per Building Segment pair. When both Segments are certified, both " \
              "Variants export Zone 1 (code 1), excluding the shared area from envelope area and airtightness. " \
-             "When either Segment is not certified, both Variants export Space with the same inner conditions " \
-             "(code -3), keeping it in envelope area and airtightness. Use these areas when entering envelope area " \
-             "in the Phius criteria calculator."
+             "When one is not certified, it has no Variant, and the other's exports Space with the same inner " \
+             "conditions (code -3), keeping the area in envelope area and airtightness. Use these areas when " \
+             "entering envelope area in the Phius criteria calculator."
 
       module_function
 
