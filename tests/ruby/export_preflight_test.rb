@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
+require_relative "../support/outside_contributor"
 
 class ExportPreflightTest < PhComposerTestCase
+  include OutsideContributor
+
   API = PhComposer::API
 
   def setup
@@ -236,21 +239,6 @@ class ExportPreflightTest < PhComposerTestCase
   end
 
   private
-
-  # Registers a feature outside PH-Composer whose section's preflight answers what the block does.
-  def outside_contributor(refuses: [], result: PhComposer::Export::PREFLIGHT_RESULT, &handler)
-    feature = Module.new do
-      define_singleton_method(:install) do |registry|
-        scope = registry.feature("outside.probe", :contract_version => 1)
-        scope.query("outside.probe.preflight", :description => "Probe checks.", :refuses => refuses,
-                                               :params => { "type" => "object" }, :result => result,
-                                               :examples => [{}]) { |_request| handler.call }
-        scope.export_contributor("outside.probe.export", :section_version => 1,
-                                                         :preflight => "outside.probe.preflight") { [] }
-      end
-    end
-    PhComposer::Registry.install([feature])
-  end
 
   def contributors
     PhComposer::Registry.current.export_contributors.values.filter_map(&:preflight)

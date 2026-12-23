@@ -103,4 +103,13 @@ module ManagedZoneFixtures
     faces.each { |face| PhComposer::Zones::STAMP_STORE.write(face, stamp) }
     record
   end
+
+  # The least a Model needs to export: one Zone in a Building Segment. Every preflight passes it, with warnings
+  # about what a bare Zone lacks.
+  def exportable_zone(model: Sketchup.active_model)
+    group = Sketchup::Group.new(100, Sketchup::Entities.new([]))
+    group.name = "Fixture"
+    model.entities << group
+    write_managed_zone(group, :model => model, :name => group.name, :building_segment => "Main")
+  end
 end

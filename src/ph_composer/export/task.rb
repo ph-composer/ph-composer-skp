@@ -133,12 +133,14 @@ module PhComposer
 
         coherent!
         @stage = "reading"
-        # Read once, at the revision the run exports, so the report carries the warnings the preflight showed and
-        # a run with an exporter stops on what blocks it.
+        # Read once, at the revision the run exports, so the run stops on what blocks it and its report carries the
+        # warnings the preflight showed.
         if @warnings.nil?
           findings = Export.preflight_findings(@session)
           @warnings = Export.preflight_warnings(@session, findings)
-          return finish(@exporter.blocked(@session.revision)) if @exporter&.preflight(findings, RunFindings::FIELDS)
+          refusal = RunFindings.preflight_refusal(findings, @exporter, @session.revision)
+          @retained.stopped(refusal.fetch("findings")) if refusal
+          return finish(refusal) if refusal
         end
 
         if @builder.advance
@@ -179,9 +181,7 @@ module PhComposer
         unless result.dig("summary", "publishable") && result.dig("canonical_model", "hbjson")
           value = { "result" => compact_result(result) }.merge(blocked_report(result))
           @retained.report = value["report_html"]
-          return finish(Outcome.build("refused", "export.blocked", "Export not created. Resolve the blocking findings.",
-                                      "none", @session.revision, :findings => result.fetch("findings"),
-                                                                 :value => value))
+          return finish(RunFindings.refused(result.fetch("findings"), @session.revision, :value => value))
         end
         @result = result
         return converting if @exporter

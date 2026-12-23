@@ -2139,7 +2139,10 @@ by size and digest, each named in `truncated`; `row` with a row's key reads it w
 preflight cursor expires when the Model changes. The preflight also reports what export would refuse
 in stored metadata: a passed-through `user_data` using a reserved key (`export.blocked`), and extension
 data nothing installed can export (`extension.unavailable`, `export.relevance_unknown` and the like). Only
-the translation itself checks the HBJSON, so a clean preflight is not a promise. A pair already there
+the translation itself checks the HBJSON, so a clean preflight is not a promise. A finding with `blocks_export`
+stops a started export too, and nothing is written. The run ends `export.blocked` and keeps the rows that stopped it
+as its `"findings"`, with no report. When a check could not read a record at all (`record.unreadable`, say), the run
+can instead fail with that code and message and keep no findings; the preflight's row names the section. A pair already there
 is replaced only with `replace` and the reported `state` as `expected_destination`. `start_export` with a location's id, then
 `export_status` until the outcome arrives. Pass the `revision` you reviewed as `expected_revision` to export
 exactly that Model: if it changed, the start refuses `revision.stale` and starts nothing, and a change
@@ -2149,7 +2152,7 @@ started) and, once it ends, its `diagnostics`: finding counts and the size and S
 result it kept, or `report_absent` saying why it kept no report (`no_translation`: it stopped before the
 translation answered). `export_status` with `part` reads what that run kept, never the Model as it is
 now: `"findings"` a page at a time with the same filters and `row` as the preflight, `"report"` (the
-generated report, including a blocked run's, which writes no file), `"result"` and `"outcome"` (the
+generated report, including that of a run the translation blocked, which writes no file), `"result"` and `"outcome"` (the
 whole outcome, for a failure message longer than `compact` shows) in fragments. Its
 cursors belong to the task, so an edit made after the run does not expire them; the task's retention,
 your token and the Model staying open do. A part before the task ends refuses `task.running`. While `cancellable` is true, `cancel_export` with the

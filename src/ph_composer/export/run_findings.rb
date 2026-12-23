@@ -2,14 +2,36 @@
 
 module PhComposer
   module Export
-    # The findings a run's result carries beyond the translation's own (Task): why it stopped when it
-    # failed as a whole, the collection's notes on what it left out, one finding for passed-through user_data,
-    # and the preflight warnings no finding already reports, with the summary count and state that follow from them.
+    # What stops a run before translation (`preflight_refusal`), and the findings its result carries beyond the
+    # translation's own (Task): why it stopped when it failed as a whole, the collection's notes on what it left out,
+    # one finding for passed-through user_data, and the preflight warnings no finding already reports, with the
+    # summary count and state that follow from them.
     module RunFindings
       # The fields a result finding carries; a preflight row keeps only these.
       FIELDS = Privacy::SHELL.fetch("findings").first.keys.freeze
+      BLOCKED = "Export not created. Resolve the blocking findings."
 
       module_function
+
+      # The refusal a run ends on when its preflight `findings` block the HBJSON or, when none does, the file of
+      # `exporter` (its ExporterRun or nil); nil when nothing blocks. Extraction refuses less than the preflight does
+      # (it reads no Zone on a component), so `blocks_export` stops the run whatever the code.
+      def preflight_refusal(findings, exporter, revision)
+        message = BLOCKED
+        blockers = Export.hbjson_blockers(findings)
+        if blockers.empty? && exporter
+          message = exporter.blocked_message
+          blockers = exporter.preflight(findings)
+        end
+        return if blockers.empty?
+
+        # The rows are the contributor's own objects, and the ended task keeps them.
+        refused(DeepCopy.call(blockers.map { |row| row.slice(*FIELDS) }), revision, :message => message)
+      end
+
+      def refused(findings, revision, message: BLOCKED, value: nil)
+        Outcome.build("refused", "export.blocked", message, "none", revision, :findings => findings, :value => value)
+      end
 
       # Adds them to `result`, the runtime's result document, in place. `notes` are the collection's findings;
       # `warnings` the preflight's (Export.preflight_warnings).

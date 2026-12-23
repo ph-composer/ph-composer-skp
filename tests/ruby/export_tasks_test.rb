@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
+require_relative "../support/outside_contributor"
 require "tmpdir"
 require "digest"
 require "base64"
 
 class ExportTasksTest < PhComposerTestCase
+  include OutsideContributor
+
   OWNER = PhComposer::Export::Tasks::Owner.new("test-owner", -> { true })
   class Runtime
     attr_reader :document, :stopped, :exporter
@@ -100,6 +103,7 @@ class ExportTasksTest < PhComposerTestCase
     @tasks = PhComposer::Export::Tasks.for(@session)
     @factory = ->(&callback) { @runtime = Runtime.new(&callback) }
     @destination = File.join(@directory, "test.hbjson")
+    exportable_zone
   end
 
   def teardown
@@ -166,6 +170,45 @@ class ExportTasksTest < PhComposerTestCase
     end
   end
 
+  # Extraction reads Zones on Groups only, so the run stops on the preflight's own row; otherwise the file would
+  # leave this Zone out and say nothing of it.
+  def test_a_zone_made_a_component_refuses_the_run_before_translation
+    component = Sketchup::ComponentInstance.new(200, Sketchup::ComponentDefinition.new(Sketchup::Entities.new))
+    @session.model.entities << component
+    write_managed_zone(component, :id => "zon_#{'B' * 12}", :name => "Lobby", :building_segment => "Main")
+    task = start
+    drain
+
+    outcome = status(task).fetch("outcome")
+    assert_equal %w[refused export.blocked none], outcome.values_at("status", "code", "effect")
+    assert_equal [["zone.component", "zon_#{'B' * 12}", true]],
+                 outcome.fetch("findings").map { |row| row.values_at("code", "object_id", "blocks_export") }
+    assert_nil @runtime
+    assert_empty Dir.children(@directory)
+  end
+
+  # Whatever the code and whoever contributes it, `blocks_export` alone stops the run: extraction knows nothing of
+  # this one. The same row as a warning lets it go on.
+  def test_any_contributors_blocking_finding_refuses_the_run
+    row = { "code" => "outside.not_ready", "section" => "outside.probe.export", "object_id" => "out_1",
+            "message" => +"The probe is not ready.", "blocks_export" => true }
+    blocking = PhComposer::DeepCopy.call(row)
+    outside_contributor { { "findings" => [row], "repairs" => [] } }
+    task = start
+    drain
+    outcome = status(task).fetch("outcome")
+    assert_equal ["refused", "export.blocked", [blocking]], outcome.values_at("status", "code", "findings")
+    row["message"].replace("Reused by its contributor.")
+    assert_equal [blocking], status(task).dig("outcome", "findings"), "an ended task keeps its own copy"
+    assert_nil @runtime
+    assert_empty Dir.children(@directory)
+
+    row["blocks_export"] = false
+    task = start
+    drain
+    assert_equal "translating", status(task).fetch("stage")
+  end
+
   # A warning the preflight showed is in the report and the run summary's count too, once even when the
   # translation reports the same condition on the same object (W-119: preflight listed four, the report none).
   def test_preflight_warnings_reach_the_report_and_the_findings_count
@@ -175,17 +218,20 @@ class ExportTasksTest < PhComposerTestCase
       :params => { "values" => { "name" => "Mineral wool", "conductivity_w_mk" => 0.035 } },
       :request => { "sequence" => 1, "expected_revision" => @session.revision }
     ).dig("value", "id")
-    warning = PhComposer::API.export_preflight(:context => context).dig("value", "findings").first
+    warning = beside_the_zone(PhComposer::Export.preflight_warnings(@session)).first
     assert_equal ["material.thermal_mass_defaulted", material, false],
                  warning.values_at("code", "object_id", "blocks_export")
+    shown = PhComposer::Export.preflight_warnings(@session).length
 
     task = start
     drain
     @runtime.success
     drain
     result = @tasks.status(task.fetch("task_id"), OWNER).dig("outcome", "value", "result")
-    assert_equal ["complete_with_findings", 1], [result.fetch("state"), result.dig("summary", "findings")]
-    assert_equal [warning.slice("code", "section", "object_id", "message", "blocks_export")], result.fetch("findings")
+    assert_equal ["complete_with_findings", shown], [result.fetch("state"), result.dig("summary", "findings")]
+    assert_equal shown, result.fetch("findings").length
+    assert_equal [warning.slice("code", "section", "object_id", "message", "blocks_export")],
+                 beside_the_zone(result.fetch("findings"))
     report = File.read(PhComposer::Export::ArtifactPair.report_path(@destination))
     assert_includes report, PhComposer::Export::ReportHtml.h(warning.fetch("message"))
 
@@ -194,7 +240,8 @@ class ExportTasksTest < PhComposerTestCase
     drain
     @runtime.success_with({ "type" => "Model", "rooms" => [] }, :findings => [reported])
     drain
-    assert_equal [reported], @tasks.status(task.fetch("task_id"), OWNER).dig("outcome", "value", "result", "findings")
+    result = @tasks.status(task.fetch("task_id"), OWNER).dig("outcome", "value", "result")
+    assert_equal [reported], beside_the_zone(result.fetch("findings"))
   end
 
   # A finding about an exporter's file alone (here, the METr blocker of a Model with no climate) is not one of
@@ -217,7 +264,8 @@ class ExportTasksTest < PhComposerTestCase
     @runtime.success
     drain
 
-    assert_equal [warning], @tasks.status(task.fetch("task_id"), OWNER).dig("outcome", "value", "result", "findings")
+    result = @tasks.status(task.fetch("task_id"), OWNER).dig("outcome", "value", "result")
+    assert_equal [warning], beside_the_zone(result.fetch("findings"))
   end
 
   # Leaving a preflight's warnings out is the defect above, so a preflight that cannot answer fails the run
@@ -300,7 +348,7 @@ class ExportTasksTest < PhComposerTestCase
     refute outcome.dig("value", "result", "canonical_model").key?("hbjson")
     assert_equal 1, outcome.dig("value", "result", "canonical_model", "rooms")
     assert_equal outcome, @tasks.latest(OWNER).fetch("outcome")
-    assert_equal 1, outcome.fetch("findings").length
+    assert_equal 1, beside_the_zone(outcome.fetch("findings")).length
     assert_empty Dir.children(@directory)
   end
 
@@ -447,6 +495,7 @@ class ExportTasksTest < PhComposerTestCase
   # the written report's bytes; a run stopped after translation keeps its findings and says it rendered none.
   # Each task's cursors are its own.
   def test_a_written_or_stopped_run_keeps_what_it_generated_and_cursors_stay_with_their_task
+    shown = PhComposer::Export.preflight_warnings(@session).length
     written = start.fetch("task_id")
     drain
     @runtime.success_with({ "type" => "Model", "rooms" => [] },
@@ -456,7 +505,7 @@ class ExportTasksTest < PhComposerTestCase
                           end)
     drain
     diagnostics = @tasks.status(written, OWNER, "compact" => true).fetch("diagnostics")
-    assert_equal [2, 0, nil], diagnostics.values_at("findings", "blocking", "report_absent")
+    assert_equal [shown + 2, 0, nil], diagnostics.values_at("findings", "blocking", "report_absent")
     report = read_fragments(written, "report")
     assert_equal File.read(File.join(@directory, "test-export-report.html")), report
     assert_equal diagnostics.dig("report", "sha256"),
@@ -469,11 +518,12 @@ class ExportTasksTest < PhComposerTestCase
     @tasks.cancel(stopped, OWNER)
     drain
     kept = @tasks.status(stopped, OWNER, "compact" => true).fetch("diagnostics")
-    assert_equal [0, nil, "not_rendered"], kept.values_at("findings", "report", "report_absent")
+    assert_equal [shown, nil, "not_rendered"], kept.values_at("findings", "report", "report_absent")
     refute_nil kept.fetch("result")
 
     page = @tasks.status(written, OWNER, "part" => "findings", "limit" => 1)
-    assert_equal [["zone"], 2], [page.fetch("findings").map { |row| row.fetch("object_id") }, page.fetch("total")]
+    assert_equal ["zone"], page.fetch("findings").map { |row| row.fetch("object_id") }
+    assert_equal shown + 2, page.fetch("total")
     error = assert_raises(PhComposer::CodedError) do
       @tasks.status(stopped, OWNER, "part" => "findings", "limit" => 1, "cursor" => page.fetch("next_cursor"))
     end
@@ -834,7 +884,7 @@ class ExportTasksTest < PhComposerTestCase
     @runtime.exported(complete(METR_TEXT))
     drain
 
-    assert_empty status(task).dig("outcome", "value", "result", "findings")
+    assert_empty beside_the_zone(status(task).dig("outcome", "value", "result", "findings"))
     report = File.read(PhComposer::Export::ArtifactPair.report_path(@destination))
     assert_operator report.index("Balcony 1 reaches METr once."), :>, report.index("<h2>METr</h2>")
   end
@@ -915,8 +965,25 @@ class ExportTasksTest < PhComposerTestCase
 
     outcome = status(task).fetch("outcome")
     assert_equal %w[refused export.blocked], outcome.values_at("status", "code")
-    assert_equal [blocker.slice(*PhComposer::Export::RunFindings::FIELDS)], outcome.fetch("findings")
+    kept = [blocker.slice(*PhComposer::Export::RunFindings::FIELDS)]
+    assert_equal kept, outcome.fetch("findings")
+    page = @tasks.status(task.fetch("task_id"), OWNER, "part" => "findings").fetch("findings")
+    assert_equal kept, page.map { |row| row.reject { |key, _value| key == "row" } }
     assert_nil @runtime
+    assert_empty Dir.children(@directory)
+  end
+
+  # What blocks the HBJSON is named first, as the panel's export names it: without the HBJSON there is no METr file.
+  def test_what_blocks_the_hbjson_is_reported_before_what_blocks_the_exporter
+    row = { "section" => "fixture", "object_id" => "zone", "message" => "Not ready." }
+    hbjson = row.merge("code" => "zone.component", "blocks_export" => true)
+    metr = row.merge("code" => "space.zone_without_spaces", "blocks_export" => false, "blocks" => ["metr"])
+    task = start(:exporter => "metr")
+    PhComposer::Export.stub(:preflight_findings, [metr, hbjson]) { drain }
+
+    outcome = status(task).fetch("outcome")
+    assert_equal ["export.blocked", [hbjson]], outcome.values_at("code", "findings")
+    refute_includes outcome.fetch("message"), "METr"
     assert_empty Dir.children(@directory)
   end
 
@@ -1079,6 +1146,13 @@ class ExportTasksTest < PhComposerTestCase
   end
 
   private
+
+  # `findings` less what every run reports of that bare Zone: no Spaces, Ventilator, Hot Water System or counts.
+  def beside_the_zone(findings)
+    standing = %w[certification.limits_not_entered mechanical.zone_unventilated mechanical.zone_no_hot_water
+                  programs.counts_missing programs.no_floor_area space.zone_without_spaces]
+    findings.reject { |finding| standing.include?(finding.fetch("code")) }
+  end
 
   # Runs the repeating task watchdog, leaving it scheduled, as if `seconds` had passed since the first call.
   def watch_after(seconds)

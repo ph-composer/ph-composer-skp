@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 185
+    MINOR = 186
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1093,7 +1093,14 @@ module PhComposer
                     "ph_composer.certification.export_preflight and " \
                     "ph_composer.foundation_interface.export_preflight declare record.unreadable, " \
                     "target.wrong_kind and validation.failed. A started export still fails on such a refusal before " \
-                    "translation, which export_status reports." }
+                    "translation, which export_status reports." },
+      { "minor" => 186, "date" => "2026-12-23",
+        "change" => "A started export stops on any preflight finding with blocks_export: export_status reports it " \
+                    "refused with export.blocked and those findings, before translation and with nothing written. " \
+                    "A Zone on a component (zone.component) or a Model with no Zone (zone.none) no longer writes a " \
+                    "file, and a condition the run reported as a failure under its own code, such as " \
+                    "face.unclassified, is now a finding with that code. The task keeps the findings that stopped " \
+                    "it, or that block its exporter's file, for part findings and the diagnostics counts." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
