@@ -36,12 +36,7 @@ def schedule(arms: list[str], repetitions: int) -> list[tuple[int, str]]:
 
 def open_seed(blank: Path, seed: Path, before: Path | None) -> None:
     """Start on `blank`, run `before`, then open and show `seed`, so `before` acts ahead of every open callback."""
-    front = bridge.frontmost_process()
-    try:
-        bridge.launch(VERSION, blank, None, 60.0)
-    finally:
-        if front is not None:
-            bridge.restore_process(front)
+    bridge.launch(VERSION, blank, None, 60.0)
     if before is not None:
         bridge.evaluate(VERSION, f"load {json.dumps(str(before))}")
     bridge.evaluate(VERSION, f"load {json.dumps(str(DRIVER))}; Sketchup.open_file({json.dumps(str(seed))}); true")
