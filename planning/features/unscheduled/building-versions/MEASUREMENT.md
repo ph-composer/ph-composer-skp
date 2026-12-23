@@ -241,8 +241,8 @@ limit above gates them:
   preflight to 3.74 s (`spaces.export_preflight` 2.88 s → 1.24 s, `programs.export_preflight` 2.59 s → 1.39 s) and
   `medium-v10` Spaces preflight to 1.87 s (linear 10.6×) and preflight overall to 5.42 s (linear 10.0×); `#748` is
   closed. The remaining `< 2 s` panel-refresh target (`BV-56`: `web_receive_ms` 3.07 s + `windows.units` 1.79 s) moved to
-  [#750](https://github.com/ph-composer/ph-composer-skp/issues/750), and shared Model-walk reuse (with or after `BV-S2`)
-  to [#751](https://github.com/ph-composer/ph-composer-skp/issues/751).
+  [#750](https://github.com/ph-composer/ph-composer-skp/issues/750), and shared Model-walk reuse
+  to [#751](https://github.com/ph-composer/ph-composer-skp/issues/751), done 2026-12-23 (3.36 s → 2.59 s).
 - **Solve**: apply takes 31 s at 200 Zones, unchanged by #742. Not yet a packet; Ed decides whether it is one.
 
 ## Watching it

@@ -87,7 +87,8 @@ reads as its source on the 2-Zone baseline, and the large file takes 14.8 s. `#7
 preflight from 8.11 s to 3.74 s (`spaces.export_preflight` 2.88 s → 1.24 s, `programs.export_preflight` 2.59 s → 1.39 s,
 100% parity) and `medium-v10` Spaces preflight from 5.14 s (20.2×) to 1.87 s (linear 10.6×); the remaining
 `< 2 s` panel-refresh refactor (`web_receive_ms` 3.07 s + `windows.units` 1.79 s) moved to [#750](https://github.com/ph-composer/ph-composer-skp/issues/750)
-and shared Model-walk reuse (scheduled with or after `BV-S2`) to [#751](https://github.com/ph-composer/ph-composer-skp/issues/751).
+and shared Model-walk reuse to [#751](https://github.com/ph-composer/ph-composer-skp/issues/751), done 2026-12-23
+(`large-v1` aggregate preflight 3.36 s → 2.59 s).
 
 BV-S2 is done (merged to main in [#753](https://github.com/ph-composer/ph-composer-skp/pull/753), [#754](https://github.com/ph-composer/ph-composer-skp/pull/754), [#755](https://github.com/ph-composer/ph-composer-skp/pull/755), and [#756](https://github.com/ph-composer/ph-composer-skp/pull/756); host parity and `BV-56` measurements on `301b9b0957f9` recorded in [bv-s2-host-measurement.md](evidence/bv-s2-host-measurement.md)).
 

@@ -117,7 +117,15 @@ SHA-256 of every result matched between the builds, on both files.
 | `windows.export_preflight` alone | 64 → 72 | 494 → 543 |
 | Panel snapshot, every section | 333 → 337 | 2,329 → 2,341 |
 
-Thermal bridges and Windows are slower when queried alone: each now looks for any PH-Composer record instead of its
-own, and only a pass with other contributors shares that walk. A panel build shares no walk, because the user can edit
+Thermal bridges and Windows measured 9 to 14% slower when queried alone. Part of that is the run: the export snapshot
+inside the Windows check, which did not change, was 7 to 8% slower in the second process too. The new record walk with
+its per-store read costs 1 to 9 ms more than the walk it replaces when nothing shares it. The two were not separated
+further.
+
+The raw results, with the walks counted in one extra call each, and the probe are in [evidence/s751/](evidence/s751/).
+These files hold plain Zones only. A Zone left out of export, one made a component, one in a claimed Group, a copied one
+and one that cannot be read are compared offline (`tests/ruby/shared_walk_test.rb`).
+
+A panel build shares no walk, because the user can edit
 between its turns, so its total is unchanged. The largest walk still repeated is the export snapshot, captured twice
 (316 ms of the 200-Zone preflight, [#957](https://github.com/ph-composer/ph-composer-skp/issues/957)).

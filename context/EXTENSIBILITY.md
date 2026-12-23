@@ -407,6 +407,11 @@ artifacts"; `features/climate/export.rb` is the example). A feature that depends
 readiness reads a published field, such as `export_ready` and `export_blockers` on
 `ph_composer.assemblies.assemblies.all` rows, rather than matching that feature's codes.
 
+A preflight query that reads the live Model shares its walks with the other contributors. Read the Zones through
+`Zones::Index.for(request)`, and the records on entities through `Export::MetadataCheck.record_carriers(request, skip:)`
+and `entity_records(carriers, store)`. A walk of your own that more than one read needs goes through
+`request.shared_walk` (CONTRACTS.md, "Handler-side dependency reads"; `features/spaces/export.rb` is the example).
+
 Every query, action, view command, setup command and file export declares `refuses:`, the codes it
 can refuse with beyond the common sets of its kind (context/CONTRACTS.md, "Outcomes and codes").
 A small operation lists them at its declaration:
