@@ -31,6 +31,7 @@ Run bounded real-host acceptance batches against the owning packet and [case led
 - **A scheduled sitting replaces per-PR holds:** When a full sitting on the final head is already planned, a fix PR merges on its bridge-only checks and its native rows are recorded as owed for that sitting. Do not ask "now or later".
 - **Captures come from the computer-use tools during a sitting:** A shell `screencapture` can raise the macOS Screen Recording prompt in front of the hold (2026-11-27, 41 minutes).
 - **Hover caveat:** Synthetic pointer moves trigger a Ruby tool's `onMouseMove` intermittently. Bridge-invoking the handler at the screen point verifies drawing only; record it as a labelled simulation and keep the native hover assertion owed until a real pointer reaches it.
+- **Launch once, then `swap`:** Every `launch` takes the screen from Ed. Within a batch, open the next fixture with `host_bridge.py swap`; relaunch only when a fresh process is part of the assertion, as the [host kit](../../../tools/hostkit/.index.md) lists.
 - **Warn before changing the screen:** Tell Ed in one line before bringing SketchUp forward (`host_bridge.py show-model` fires `onActivateModel`) or running anything that may trigger a macOS permission/System Settings prompt. Never answer OS prompts yourself. Front and restore apps via System Events (`set frontmost of process "<App>"`), not `tell application`.
 - **Human handoffs:** State the exact action, expected visual cue, and release condition.
 
