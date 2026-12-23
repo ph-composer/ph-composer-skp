@@ -619,7 +619,7 @@ class SwapTest(unittest.TestCase):
         front: str = "Mail",
         new_opens_active: bool = False,
         raises_work: bool = True,
-        opens: bool = True,
+        open_error: Exception | None = None,
         documents: tuple[str, ...] = ("old.skp",),
         answering: bool = True,
         other_space: bool = False,
@@ -636,8 +636,8 @@ class SwapTest(unittest.TestCase):
                 path = str(self.root / self.active) if self.active else ""
                 return {"open": self.active is not None, "path": path, "title": ""}
             if code.startswith(hb.OPEN_BESIDE):
-                if not opens:
-                    raise hb.BridgeError("SketchUp could not open next.skp")
+                if open_error is not None:
+                    raise open_error
                 self.steps.append(f"open {self.model.read_text()}")
                 self.windows.append("next.skp")
                 self.active = "next.skp" if new_opens_active else self.active
@@ -707,9 +707,18 @@ class SwapTest(unittest.TestCase):
         self.assertEqual(self.steps[0], "open fresh")
 
     def test_a_file_that_does_not_open_leaves_the_old_document_open(self) -> None:
-        with self.assertRaisesRegex(hb.BridgeError, "could not open"):
-            self.swap(opens=False)
-        self.assertEqual((self.steps, self.windows), ([], ["old.skp"]))
+        cases = (
+            (hb.BridgeError("could not open next.skp"), "could not open"),
+            (TimeoutError(), "prompt may be waiting"),
+        )
+        for error, message in cases:
+            with (
+                self.subTest(message),
+                patch.object(hb, "open_windows", return_value="old.skp"),
+                self.assertRaisesRegex(type(error), message),
+            ):
+                self.swap(open_error=error)
+            self.assertEqual((self.steps, self.windows), ([], ["old.skp"]))
 
     def test_a_model_that_replaced_the_checked_fixture_is_never_closed(self) -> None:
         with (

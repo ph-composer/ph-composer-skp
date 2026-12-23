@@ -865,7 +865,13 @@ def swap(
     if fresh_from is not None:
         model.write_bytes(fresh_from.read_bytes())
     set_recovery_copy_aside(version, model)
-    evaluate(version, f"{OPEN_BESIDE}.call({ruby_string(str(model))})", timeout=timeout)
+    try:
+        evaluate(version, f"{OPEN_BESIDE}.call({ruby_string(str(model))})", timeout=timeout)
+    except TimeoutError as error:  # a damaged file raises a SketchUp error box that holds the main thread
+        raise TimeoutError(
+            f"{model.name} did not open within {timeout:.0f}s and the old document was kept; a SketchUp prompt may be "
+            f"waiting. Open windows: {open_windows()}"
+        ) from error
     close_old = f"{CLOSE_AT}.call({ruby_string(old['path'])})"
     with focus_handed_back():
         if evaluate(version, close_old, timeout=60.0) is not True:  # the new Model is already active
