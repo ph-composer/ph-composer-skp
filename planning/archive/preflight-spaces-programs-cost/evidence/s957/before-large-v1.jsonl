@@ -1,0 +1,6 @@
+{"file": "large-v1.skp", "bytes": 882550, "sketchup": "26.1.188", "build": {"build": "1331e5ad9f8d", "commit": "28b7d990ba0e"}, "zones": 200, "spaces": 1200}
+{"call": "foundation_interface.export_preflight", "ms": [196.6, 197.6, 193.7, 196.5, 206.1], "median": 196.6, "sha256": "00e30fbee9c261d2dbd02edbef0e325b418d79db0d6c33bf3f0039f9252be8b7", "walks": {"Export::GeometrySnapshot.capture": [1, 143.2]}}
+{"call": "windows.export_preflight", "ms": [551.5, 502.7, 499.8, 499.1, 509.5], "median": 502.7, "sha256": "c1aa2bcf43f5520487595d803f8f8c7e6829396d09242d511cfe46cf4d8786c8", "walks": {"Export::GeometrySnapshot.capture": [1, 199.0]}}
+{"call": "Export.preflight_findings", "ms": [2504.4, 2523.1, 2449.3, 2356.9, 2342.5], "median": 2449.3, "sha256": "517c429009b5e7aab3f8ecbc2aecb99716f6b75892a6617a94c5c6874c4bc9a3", "walks": {"Export::GeometrySnapshot.capture": [2, 289.8]}}
+{"call": "API.export_preflight", "ms": [2391.6, 2487.3, 2503.1, 2491.4, 2498.1], "median": 2491.4, "sha256": "166dee1dace745f415958c9336cf3091326e1a9952414a9b8cc2c786ec0beafd", "walks": {"Export::GeometrySnapshot.capture": [2, 323.3]}}
+{"call": "Snapshot.build", "ms": [2761.9, 2418.6, 2289.9, 2288.1, 2247.7], "median": 2289.9, "sha256": "f7bebf17e4d5427463be932ff34836b3440cea31761b4d3feddc134e594bcd07", "walks": {}}

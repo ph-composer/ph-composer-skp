@@ -127,5 +127,30 @@ These files hold plain Zones only. A Zone left out of export, one made a compone
 and one that cannot be read are compared offline (`tests/ruby/shared_walk_test.rb`).
 
 A panel build shares no walk, because the user can edit
-between its turns, so its total is unchanged. The largest walk still repeated is the export snapshot, captured twice
-(316 ms of the 200-Zone preflight, [#957](https://github.com/ph-composer/ph-composer-skp/issues/957)).
+between its turns, so its total is unchanged. The export snapshot was the largest walk still repeated; the
+next section covers it.
+
+## Shared export snapshot (#957)
+
+Merged 2026-12-23 in [PR #959](https://github.com/ph-composer/ph-composer-skp/pull/959) (`52e747f3`). The Windows and Foundation interface preflights share one whole capture
+(`Export::GeometrySnapshot.shared`), and Foundation interface reads the Zones' part of it. The contract is in
+`context/CONTRACTS.md`, under `GeometrySnapshot`.
+
+SketchUp 26.1.188, `28b7d990` (build `1331e5ad9f8d`) against `89ab575c` (build `5374aaf920d4`), each in a fresh process on
+the same two files as above. Medians of five calls, in ms; the snapshot row is from one extra call. The SHA-256 of
+every result matched between the builds, on both files.
+
+| Call | 30 Zones | 200 Zones |
+| --- | ---: | ---: |
+| Snapshots in one `Export.preflight_findings` | 45 → 36 | 290 → 224 |
+| `Export.preflight_findings` | 329 → 319 | 2,449 → 2,422 |
+| `API.export_preflight` | 335 → 324 | 2,491 → 2,398 |
+| `foundation_interface.export_preflight` alone | 26 → 25 | 197 → 198 |
+| `windows.export_preflight` alone | 69 → 69 | 503 → 519 |
+| Panel snapshot, every section | 328 → 315 | 2,290 → 2,197 |
+
+Only the Zones-only capture goes away, and about 30 ms goes to freezing the shared snapshot and taking the Zones' part.
+At 200 Zones the whole preflight's change (1 to 4%) is inside the run-to-run spread: the panel snapshot, which this
+change does not touch, moved as much. The second build always ran after the first, and the Windows capture queried
+alone, unchanged code, measured 8% slower there. Raw results, probe and script: [evidence/s957/](evidence/s957/).
+These files hold plain Zones; geometry the export refuses is compared offline (`tests/ruby/shared_walk_test.rb`).
