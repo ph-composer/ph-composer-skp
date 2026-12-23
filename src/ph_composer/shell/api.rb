@@ -1089,7 +1089,8 @@ module PhComposer
       { "minor" => 185, "date" => "2026-12-23",
         "change" => "export_preflight lists a contributor's declared refusal, such as record.unreadable for a Zone " \
                     "record that cannot be read, as one blocking finding in that contributor's section and goes on " \
-                    "to the others, where it ended at the first. ph_composer.certification.export_preflight and " \
+                    "to the others, where it ended at the first. A session.* refusal still ends it. " \
+                    "ph_composer.certification.export_preflight and " \
                     "ph_composer.foundation_interface.export_preflight declare record.unreadable, " \
                     "target.wrong_kind and validation.failed. A started export still fails on such a refusal before " \
                     "translation, which export_status reports." }
