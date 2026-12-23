@@ -1075,7 +1075,7 @@ module PhComposer
                     "opaque shading component (<OtherSegment> Shading) in WUFI-Passive and METr Variants; " \
                     "the Export report's Shading section lists them." },
       { "minor" => 184, "date" => "2026-12-22",
-        "change" => "Exports are written by honeybee-ph 2.0.1 and PHX 2.0.0. The HBJSON holds each Building Segment, " \
+        "change" => "Exports are written by honeybee-ph 2.0.3 and PHX 2.1.3. The HBJSON holds each Building Segment, " \
                     "foundation and mechanical system once (properties.ph.building_segments, format_version 2), " \
                     "Rooms name them by identifier, and thermal bridges belong to Rooms. METr and WUFI-Passive " \
                     "leave out a Building Segment with certified false, which still shades the others; " \

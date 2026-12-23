@@ -375,7 +375,7 @@ that exporter on the canonical HBJSON in the same session (`entry.export_file_js
 its own `runtime.exported` message, so the host's export task shows the conversion as the `converting` stage:
 `{name, format, suffix, state: "complete", content_base64, findings, software}` or
 `{name, format, suffix, state: "failed", failure: {stage, message, subject, detail}}`. `software` names what
-wrote the file (`PHX 2.0.0, honeybee-ph 2.0.1`). A name nothing registers is a failure at stage `unknown`,
+wrote the file (`PHX 2.1.3, honeybee-ph 2.0.3`). A name nothing registers is a failure at stage `unknown`,
 and so is an answer that does not serialize or a runtime that fails around the exporter. Nothing the exporter
 does changes or fails the result, so the canonical HBJSON/report pair stands. Unlike the
 translation's own failure report, which carries class and frames only, `message` and `subject` can
