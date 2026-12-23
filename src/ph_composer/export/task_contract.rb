@@ -199,8 +199,10 @@ module PhComposer
                            "with replace and the expected_destination export_preflight reported; one task runs " \
                            "per Model at a time. With expected_revision, a Model at another revision refuses " \
                            "revision.stale and starts nothing, and one that changes before the run has read it " \
-                           "fails the task revision.stale. With exporter, the run also converts its HBJSON to that " \
-                           "exporter's file, written beside the pair with the same stem (metr: name.metr.json); " \
+                           "fails the task revision.stale. A preflight finding with blocks_export refuses the run " \
+                           "export.blocked before translation, with nothing written. With exporter, the run also " \
+                           "converts its HBJSON to that exporter's file, written beside the pair with the same " \
+                           "stem (metr: name.metr.json); " \
                            "a finding that blocks the exporter refuses the run export.blocked, the replace " \
                            "consent and expected_destination cover all three files, and a failed conversion " \
                            "still writes the pair and ends export.exporter_failed.",

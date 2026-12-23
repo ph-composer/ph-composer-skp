@@ -67,8 +67,8 @@ module PhComposer
     end
 
     # Every export contributor's preflight findings for `session` as it is now, each checked by check_finding!.
-    # A started export (Task) reads them once, at the revision it exports, so its report carries what the
-    # preflight showed and a run with an exporter stops on what blocks it. Starting it was granted, so the read
+    # A started export (Task) reads them once, at the revision it exports, so it stops on what blocks it and its
+    # report carries the warnings the preflight showed. Starting it was granted, so the read
     # asks for no grant of its own, as a menu item's availability read does (Commands); a result outside
     # PREFLIGHT_RESULT is an internal error.
     def self.preflight_findings(session, registry = Registry.current, scope: nil)
@@ -100,6 +100,11 @@ module PhComposer
         Array(finding["exporters"]).include?(name) && !Array(finding["blocks"]).include?(name) &&
           !finding.fetch("blocks_export")
       end
+    end
+
+    # The findings that block the HBJSON export, whatever their code: a started export stops on any of them.
+    def self.hbjson_blockers(findings)
+      findings.select { |finding| finding.fetch("blocks_export") }
     end
 
     # The findings that block exporter `name`: those naming it in `blocks`.

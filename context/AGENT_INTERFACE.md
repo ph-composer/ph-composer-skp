@@ -751,8 +751,8 @@ covers it as it covers the report, a file derived from the approved HBJSON path,
 name. `export_preflight` with `exporter` and `location` reports one `destination.state` over all three files,
 and the start compares the same state, so replacing any of them, the METr file alone included, needs
 `replace` and that state; with `compact`, `ready` is false while a finding names the exporter in `blocks`.
-The task reads the preflight once at the revision it exports: a row naming the exporter in `blocks` refuses
-the run `export.blocked` before translation, and rows naming it in `exporters` go to the report's section for
+The task reads the preflight once at the revision it exports: any row with `blocks_export` (API 1.186), or with an
+exporter one naming it in `blocks`, refuses the run `export.blocked` before translation, and rows naming it in `exporters` go to the report's section for
 that file. After `checking` the task enters `converting` while the runtime runs the exporter (cancellable,
 under the same silence deadline as translation); then it stages the exporter's file beside the destination,
 writes the pair, and renames the staged file into place. A failed conversion still writes the pair and
@@ -772,7 +772,8 @@ One task may run per Model session. Status is detached, carries counts and diagn
 canonical HBJSON bytes. Every snapshot names its `source` (the revision and content generation it read)
 and, once ended, `diagnostics`; a receipt trimmed to the reply budget keeps both. When a task ends it
 keeps what that run generated: its findings, its compact result and its rendered report (a blocked
-run's included, though it writes no file), or why it kept no report. `export_status` with `part` reads
+run's included, though it writes no file), or why it kept no report. A run the preflight stopped keeps the rows
+that stopped it as its findings and no report (`no_translation`). `export_status` with `part` reads
 that retained content for the caller that started the task, never the Model or a second translation,
 with cursors bound to the task, and refuses `task.running` before the task ends. `part: "file"` (API 1.51)
 reads the HBJSON a completed task wrote from its receipt's own path, as one JSON string in fragments beside

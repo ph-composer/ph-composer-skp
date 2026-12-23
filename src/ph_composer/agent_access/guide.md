@@ -2139,7 +2139,9 @@ by size and digest, each named in `truncated`; `row` with a row's key reads it w
 preflight cursor expires when the Model changes. The preflight also reports what export would refuse
 in stored metadata: a passed-through `user_data` using a reserved key (`export.blocked`), and extension
 data nothing installed can export (`extension.unavailable`, `export.relevance_unknown` and the like). Only
-the translation itself checks the HBJSON, so a clean preflight is not a promise. A pair already there
+the translation itself checks the HBJSON, so a clean preflight is not a promise. A finding with `blocks_export`
+refuses a started export too: it ends `export.blocked`, writes nothing and keeps the rows that stopped it as its
+`"findings"`. A pair already there
 is replaced only with `replace` and the reported `state` as `expected_destination`. `start_export` with a location's id, then
 `export_status` until the outcome arrives. Pass the `revision` you reviewed as `expected_revision` to export
 exactly that Model: if it changed, the start refuses `revision.stale` and starts nothing, and a change

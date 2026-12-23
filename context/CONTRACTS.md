@@ -3778,16 +3778,18 @@ Building-Segment and `exported`; the Faces section each Zone Face's path, record
 Apertures section each placed Window's world outline. A contributor discloses what it leaves out of its records, or warns about
 them, with `reader.note(code, object_id, message)`: a non-blocking finding that joins the result's findings
 and so the report. Such a finding carries no `locate`; the preflight row for the same condition does.
-The run reads every contributor's preflight once, at the revision it exports, and each warning (a
+The run reads every contributor's preflight once, at the revision it exports, before it reads any geometry. A
+finding with `blocks_export: true`, whatever its code and contributor, stops the run there (API 1.186): it ends
+`refused` with `export.blocked` and those rows as its findings, starts no runtime and writes nothing. So a
+preflight may block on what its section would not refuse, as `zone.none` and `zone.component` do. Each warning (a
 non-blocking preflight finding) that no result finding already reports by code and object id joins
 the result's findings once, without its `locate`, so the report and `summary.findings` carry what the
 preflight showed. A preflight that cannot answer fails the run before translation, since a report
 without its warnings is the defect this rule prevents.
 `API.export_preflight` instead answers past one it can name (API 1.185): a contributor whose query refuses with
 a code it declares gives one blocking row under its section, `object_id` null, and the others still answer. A
-busy, failed or undeclared outcome ends it, and so does a `session.*` refusal. The run keeps failing on the
-refusal because extraction does not read every record a preflight does: it reads no Zone record on a component, so
-it could write past one it cannot read.
+busy, failed or undeclared outcome ends it, and so does a `session.*` refusal. The run fails on the refusal
+itself, with its code.
 A preflight finding about an exporter's file (API 1.119) names the exporter by its registered name, such as
 `metr`, in one of two optional lists, each absent rather than empty: `blocks`, the exporters it blocks whatever
 `blocks_export` says, and `exporters`, the only exporters it is about. `blocks_export` keeps its meaning,

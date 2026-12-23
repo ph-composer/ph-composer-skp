@@ -14,7 +14,6 @@ module PhComposer
         @path = Exporters.path(destination, exporter)
         @run_id = run_id
         @warnings = []
-        @blockers = []
       end
 
       def name
@@ -25,18 +24,16 @@ module PhComposer
         @exporter.label
       end
 
-      # Reads the run's preflight `findings`: the warnings about this file alone, for its report section, and
-      # the rows that block it, in `fields`. True when something blocks it.
-      def preflight(findings, fields)
+      # Reads the run's preflight `findings`: keeps the warnings about this file alone, for its report section, and
+      # answers the rows that block it.
+      def preflight(findings)
         @warnings = Export.exporter_warnings(findings, name)
-        @blockers = Export.exporter_blockers(findings, name).map { |row| row.slice(*fields) }
-        !@blockers.empty?
+        Export.exporter_blockers(findings, name)
       end
 
-      # The refusal a run ends on, at `revision`, when `preflight` found something that blocks this file.
-      def blocked(revision)
-        Outcome.build("refused", "export.blocked", "Export not created. Resolve the findings that block the " \
-                                                   "#{label} file.", "none", revision, :findings => @blockers)
+      # What a run ends on when `preflight` found something that blocks this file.
+      def blocked_message
+        "Export not created. Resolve the findings that block the #{label} file."
       end
 
       # The runtime's `runtime.exported` document; only the first counts.

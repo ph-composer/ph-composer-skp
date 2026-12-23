@@ -51,8 +51,7 @@ module PhComposer
     #
     # A contributor that refuses with a code its query declares gives one blocking row, so a record it cannot read
     # hides no other contributor's findings. Any other outcome short of completed ends the preflight, a `session.*`
-    # refusal included. A started export (Export.preflight_findings) stops on the refusal itself, since extraction
-    # does not read every record a preflight does.
+    # refusal included. A started export (Export.preflight_findings) fails on the refusal itself.
     def export_preflight(context, location = nil, options = {})
       session, = resolve(context, "read", nil, nil)
       options = Export::PreflightView.check!(options)

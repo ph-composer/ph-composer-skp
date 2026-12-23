@@ -4,8 +4,9 @@ module PhComposer
   module Export
     # What one export run generated for its caller to read back after it ends (context/AGENT_INTERFACE.md,
     # "Implemented export task contract"): the translation's findings and compact result, and the report as
-    # rendered, a blocked run's included. It is kept with the Task, read only through the task's owner, and
-    # never recomputed from the Model or by translating again; a run that kept no report says why.
+    # rendered, a blocked run's included; or, for a run its preflight stopped, the rows that stopped it. It is
+    # kept with the Task, read only through the task's owner, and never recomputed from the Model or by
+    # translating again; a run that kept no report says why.
     class RunDiagnostics
       ABSENT = {
         "no_translation" => "it has no checked translation result: the run ended before translation answered, or " \
@@ -29,6 +30,11 @@ module PhComposer
       def translated(findings, result)
         @findings = DeepCopy.call(findings)
         @result = result
+      end
+
+      # The preflight stopped the run before translation: the rows that stopped it, with no result or report.
+      def stopped(findings)
+        @findings = DeepCopy.call(findings)
       end
 
       # Counts, and each kept text's size and SHA-256, which the joined fragments of a `read` must match.

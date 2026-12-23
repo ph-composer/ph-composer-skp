@@ -2,6 +2,7 @@
 
 require_relative "../test_helper"
 require_relative "../support/assembly_assignment_fixtures"
+require_relative "../support/outside_contributor"
 require "tmpdir"
 
 # Complete export QA over the agent connection: the current preflight compact and paged by owner, code,
@@ -9,6 +10,7 @@ require "tmpdir"
 # changed; and the metadata extraction refuses reported before a run starts. Every reply fits the budget.
 class ExportDiagnosticsTest < PhComposerTestCase
   include AssemblyAssignmentFixtures
+  include OutsideContributor
 
   A = PhComposer::AgentAccess
   BUDGET = A::Executor::MAX_RESULT_BYTES
@@ -108,10 +110,12 @@ class ExportDiagnosticsTest < PhComposerTestCase
   end
 
   def test_a_blocked_run_keeps_its_own_findings_report_and_result_after_the_model_changes
+    exportable_zone
+    shown = PhComposer::Export.preflight_warnings(@session).length
     task = blocked_run
     status = agent("export_status", "task_id" => task, "compact" => true).fetch("value")
     diagnostics = status.fetch("diagnostics")
-    assert_equal [240, 239, nil], diagnostics.values_at("findings", "blocking", "report_absent")
+    assert_equal [240 + shown, 239, nil], diagnostics.values_at("findings", "blocking", "report_absent")
     assert_equal "export.blocked", status.dig("outcome", "code")
     refute status.fetch("outcome").key?("findings")
     assert_equal %w[export_generation revision], status.fetch("source").keys.sort
@@ -121,9 +125,10 @@ class ExportDiagnosticsTest < PhComposerTestCase
     assignment_zone(3000, 2)
     findings = pages("export_status", { "task_id" => task, "part" => "findings" }, "findings")
     assert_equal whole.fetch("findings"), findings.map { |row| row.reject { |key, _value| key == "row" } }
-    assert_equal (0...240).map { |index| [index] }, findings.map { |row| row.fetch("row") }
+    assert_equal (0...(240 + shown)).map { |index| [index] }, findings.map { |row| row.fetch("row") }
     warnings = pages("export_status", { "task_id" => task, "part" => "findings", "blocks_export" => false }, "findings")
-    assert_equal ["fixture_7"], warnings.map { |row| row.fetch("object_id") }
+    assert_equal ["fixture_7"], warnings.map { |row| row.fetch("object_id") }.grep(/\Afixture_/)
+    assert_equal shown + 1, warnings.length
     report = joined("export_status", "task_id" => task, "part" => "report")
     assert_equal whole.dig("value", "report_html"), report
     assert_includes report, "Runtime finding 239"
@@ -135,7 +140,24 @@ class ExportDiagnosticsTest < PhComposerTestCase
     end
   end
 
+  # A run the preflight stops keeps the rows that stopped it, since a compact poll leaves them out of the outcome.
+  def test_a_run_the_preflight_stops_keeps_the_rows_that_stopped_it
+    assignment_zone(1000, 3)
+    blocking = PhComposer::API.export_preflight(:context => @context).dig("value", "findings")
+                              .select { |row| row["blocks_export"] }
+    task = blocked_run
+    status = agent("export_status", "task_id" => task, "compact" => true).fetch("value")
+    assert_equal ["refused", "export.blocked"], status.fetch("outcome").values_at("status", "code")
+    assert_equal [blocking.length, blocking.length, "no_translation"],
+                 status.fetch("diagnostics").values_at("findings", "blocking", "report_absent")
+    kept = pages("export_status", { "task_id" => task, "part" => "findings" }, "findings")
+    fields = PhComposer::Export::RunFindings::FIELDS
+    assert_equal blocking.map { |row| row.slice(*fields) }, kept.map { |row| row.slice(*fields) }
+    assert_equal 3, kept.count { |row| row["code"] == "face.unclassified" }
+  end
+
   def test_task_reads_honour_the_owner_running_expiry_revocation_and_early_failure
+    exportable_zone
     Runtime.closing = true
     task = blocked_run
     status = agent("export_status", "task_id" => task, "compact" => true).fetch("value")
@@ -174,6 +196,7 @@ class ExportDiagnosticsTest < PhComposerTestCase
   end
 
   def test_an_oversized_kept_row_is_refused_by_page_and_read_whole_by_row
+    exportable_zone
     Runtime.long_id = "x" * 30_000
     task = blocked_run
     page = @executor.call(@token, "export_status", "session" => @session.id, "task_id" => task, "part" => "findings",
@@ -186,19 +209,18 @@ class ExportDiagnosticsTest < PhComposerTestCase
   end
 
   def test_a_failure_message_over_the_budget_keeps_the_task_and_reads_whole
-    ready_model
-    face = PhComposer::Zones::Faces::FACE_STORE
-    entity = assignment_entity
-    namespace = "test.#{'n' * 30_000}"
-    face.write(entity, face.read(entity).merge("extension_data" => { namespace => envelope("unknown") }))
+    named = "n" * 30_000
+    outside_contributor(:refuses => ["record.unreadable"]) do
+      raise PhComposer::CodedError.new("record.unreadable", "The record #{named} cannot be read.")
+    end
     task = blocked_run
     status = agent("export_status", "task_id" => task, "compact" => true).fetch("value")
-    assert_equal [task, "export.relevance_unknown", ["message"]],
+    assert_equal [task, "record.unreadable", ["message"]],
                  [status.fetch("task_id"), status.dig("outcome", "code"), status.dig("outcome", "truncated")]
     whole = agent("export_status", "task_id" => task).fetch("value")
-    assert_equal [task, "export.relevance_unknown"], [whole.fetch("task_id"), whole.dig("outcome", "code")]
+    assert_equal [task, "record.unreadable"], [whole.fetch("task_id"), whole.dig("outcome", "code")]
     outcome = joined("export_status", "task_id" => task, "part" => "outcome")
-    assert_includes outcome.fetch("message"), namespace
+    assert_includes outcome.fetch("message"), named
   end
 
   def test_metadata_checks_read_what_extraction_reads_and_name_every_reserved_key
@@ -269,8 +291,11 @@ class ExportDiagnosticsTest < PhComposerTestCase
     assert_equal({ "ph_composer" => "reserved", "kept" => 1 }, assembly.read(@model, "asm_Single000001")["user_data"],
                  "nothing is sanitized")
 
-    outcome = agent("export_status", "task_id" => blocked_run, "compact" => true).dig("value", "outcome")
-    assert_includes rows.map { |row| row.values_at("code", "message") }, outcome.values_at("code", "message")
+    builder = PhComposer::Export::Collection::Builder.new(@model, :run_id => "run")
+    error = assert_raises(PhComposer::CodedError) { nil until builder.advance }
+    assert_includes rows.map { |row| row.values_at("code", "message") }, [error.code, error.message]
+    kept = pages("export_status", { "task_id" => blocked_run, "part" => "findings" }, "findings")
+    assert_equal rows.map { |row| row.fetch("message") }, kept.map { |row| row.fetch("message") }
     assert_empty Dir.children(@directory)
   end
 
