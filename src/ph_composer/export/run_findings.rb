@@ -23,7 +23,10 @@ module PhComposer
           message = exporter.blocked_message
           blockers = exporter.preflight(findings)
         end
-        refused(blockers.map { |row| row.slice(*FIELDS) }, revision, :message => message) unless blockers.empty?
+        return if blockers.empty?
+
+        # The rows are the contributor's own objects, and the ended task keeps them.
+        refused(DeepCopy.call(blockers.map { |row| row.slice(*FIELDS) }), revision, :message => message)
       end
 
       def refused(findings, revision, message: BLOCKED, value: nil)

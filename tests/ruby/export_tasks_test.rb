@@ -191,12 +191,15 @@ class ExportTasksTest < PhComposerTestCase
   # this one. The same row as a warning lets it go on.
   def test_any_contributors_blocking_finding_refuses_the_run
     row = { "code" => "outside.not_ready", "section" => "outside.probe.export", "object_id" => "out_1",
-            "message" => "The probe is not ready.", "blocks_export" => true }
+            "message" => +"The probe is not ready.", "blocks_export" => true }
+    blocking = PhComposer::DeepCopy.call(row)
     outside_contributor { { "findings" => [row], "repairs" => [] } }
     task = start
     drain
     outcome = status(task).fetch("outcome")
-    assert_equal ["refused", "export.blocked", [row]], outcome.values_at("status", "code", "findings")
+    assert_equal ["refused", "export.blocked", [blocking]], outcome.values_at("status", "code", "findings")
+    row["message"].replace("Reused by its contributor.")
+    assert_equal [blocking], status(task).dig("outcome", "findings"), "an ended task keeps its own copy"
     assert_nil @runtime
     assert_empty Dir.children(@directory)
 
@@ -962,7 +965,10 @@ class ExportTasksTest < PhComposerTestCase
 
     outcome = status(task).fetch("outcome")
     assert_equal %w[refused export.blocked], outcome.values_at("status", "code")
-    assert_equal [blocker.slice(*PhComposer::Export::RunFindings::FIELDS)], outcome.fetch("findings")
+    kept = [blocker.slice(*PhComposer::Export::RunFindings::FIELDS)]
+    assert_equal kept, outcome.fetch("findings")
+    page = @tasks.status(task.fetch("task_id"), OWNER, "part" => "findings").fetch("findings")
+    assert_equal kept, page.map { |row| row.reject { |key, _value| key == "row" } }
     assert_nil @runtime
     assert_empty Dir.children(@directory)
   end

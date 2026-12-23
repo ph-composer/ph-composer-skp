@@ -3778,8 +3778,8 @@ Building-Segment and `exported`; the Faces section each Zone Face's path, record
 Apertures section each placed Window's world outline. A contributor discloses what it leaves out of its records, or warns about
 them, with `reader.note(code, object_id, message)`: a non-blocking finding that joins the result's findings
 and so the report. Such a finding carries no `locate`; the preflight row for the same condition does.
-The run reads every contributor's preflight once, at the revision it exports, before it reads any geometry. A
-finding with `blocks_export: true`, whatever its code and contributor, stops the run there (API 1.186): it ends
+The run reads every contributor's preflight once, at the revision it exports, before collection starts (a
+preflight may read geometry itself). A finding with `blocks_export: true`, whatever its code and contributor, stops the run there (API 1.186): it ends
 `refused` with `export.blocked` and those rows as its findings, starts no runtime and writes nothing. So a
 preflight may block on what its section would not refuse, as `zone.none` and `zone.component` do. Each warning (a
 non-blocking preflight finding) that no result finding already reports by code and object id joins

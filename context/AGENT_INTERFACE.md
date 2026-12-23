@@ -772,8 +772,10 @@ One task may run per Model session. Status is detached, carries counts and diagn
 canonical HBJSON bytes. Every snapshot names its `source` (the revision and content generation it read)
 and, once ended, `diagnostics`; a receipt trimmed to the reply budget keeps both. When a task ends it
 keeps what that run generated: its findings, its compact result and its rendered report (a blocked
-run's included, though it writes no file), or why it kept no report. A run the preflight stopped keeps the rows
-that stopped it as its findings and no report (`no_translation`). `export_status` with `part` reads
+run's included, though it writes no file), or why it kept no report. A run a preflight
+finding stopped keeps the rows that stopped it as its findings and no report (`no_translation`). A contributor whose
+preflight refuses instead fails the run with its own code and leaves no findings, though the aggregate preflight
+lists that refusal as a blocking row. `export_status` with `part` reads
 that retained content for the caller that started the task, never the Model or a second translation,
 with cursors bound to the task, and refuses `task.running` before the task ends. `part: "file"` (API 1.51)
 reads the HBJSON a completed task wrote from its receipt's own path, as one JSON string in fragments beside

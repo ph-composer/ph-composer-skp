@@ -142,6 +142,8 @@ class ExportDiagnosticsTest < PhComposerTestCase
 
   # A run the preflight stops keeps the rows that stopped it, since a compact poll leaves them out of the outcome.
   def test_a_run_the_preflight_stops_keeps_the_rows_that_stopped_it
+    empty = pages("export_status", { "task_id" => blocked_run, "part" => "findings" }, "findings")
+    assert_equal ["zone.none"], empty.map { |row| row.fetch("code") }, "a Model with no Zone does not export"
     assignment_zone(1000, 3)
     blocking = PhComposer::API.export_preflight(:context => @context).dig("value", "findings")
                               .select { |row| row["blocks_export"] }
