@@ -498,13 +498,16 @@ class LaunchTest(unittest.TestCase):
         ):
             hb.launch("2026", model, None, 5.0)
 
-    def test_a_scratch_fixtures_recovery_copy_is_removed_before_the_open(self) -> None:
-        with TemporaryDirectory() as folder:
-            copy = Path(folder) / "a09.skp"
-            copy.write_text("autosave")
-            with patch.object(hb, "recovery_copy", return_value=copy):
-                self.launch(Path("/repo/_private/run/a09.skp"), lambda *_args: {"port": 1, "pid": 2})
+    def test_a_recovery_copy_is_moved_aside_before_the_open_and_never_deleted(self) -> None:
+        # The copy carries only a file name, so it can be a client document's.
+        copy = hb.state_path("2026").parent / "working" / "a09.skp"
+        copy.parent.mkdir(parents=True)
+        for text in ("first", "second"):
+            copy.write_text(text)
+            self.launch(hb.REPO_ROOT / "_private/host/run/a09.skp", lambda *_args: {"port": 1, "pid": 2})
             self.assertFalse(copy.exists())
+        kept = (copy.parent.parent / "ph_composer_set_aside").iterdir()
+        self.assertEqual({path.read_text() for path in kept}, {"first", "second"})
 
     def test_a_launch_that_never_reaches_the_bridge_names_the_open_windows_and_stays_a_timeout(self) -> None:
         with patch.object(hb, "recovery_copy", return_value=None), self.assertRaises(TimeoutError) as raised:

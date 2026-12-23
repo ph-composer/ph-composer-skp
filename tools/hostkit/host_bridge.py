@@ -698,6 +698,19 @@ def recovery_copy(version: str, model: Path) -> Path | None:
     return SUPPORT / f"SketchUp {version}" / "SketchUp" / "working" / model.name
 
 
+def set_recovery_copy_aside(version: str, model: Path) -> None:
+    """Move the fixture's recovery copy out of SketchUp's folder. Never delete it: SketchUp names a copy by file
+    name alone, so it can belong to a user's document of the same name."""
+    copy = recovery_copy(version, model)
+    if copy is None or not copy.is_file():
+        return
+    aside = copy.parent.parent / "ph_composer_set_aside"
+    aside.mkdir(exist_ok=True)
+    kept = aside / f"{copy.stem}-{time.time_ns()}{copy.suffix}"
+    copy.rename(kept)
+    print(f"moved a recovery copy named {copy.name} aside to {kept}")
+
+
 def open_windows() -> str:
     """The names of SketchUp's open windows, to say which prompt is blocking (needs Accessibility)."""
     try:
@@ -749,8 +762,7 @@ def launch(
     print(quit_sketchup(version, discard_open_documents=True))
     if fresh_bytes is not None:
         model.write_bytes(fresh_bytes)
-    if (copy := recovery_copy(version, model)) is not None:
-        copy.unlink(missing_ok=True)
+    set_recovery_copy_aside(version, model)
     for _ in range(20):
         if not sketchup_running():
             break
@@ -852,8 +864,7 @@ def swap(
         raise BridgeError(f"refusing to swap: {model.name} is already open; swap to a copy, or use `launch`")
     if fresh_from is not None:
         model.write_bytes(fresh_from.read_bytes())
-    if (copy := recovery_copy(version, model)) is not None:
-        copy.unlink(missing_ok=True)
+    set_recovery_copy_aside(version, model)
     evaluate(version, f"{OPEN_BESIDE}.call({ruby_string(str(model))})", timeout=timeout)
     close_old = f"{CLOSE_AT}.call({ruby_string(old['path'])})"
     with focus_handed_back():
