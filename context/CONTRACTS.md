@@ -3785,8 +3785,9 @@ preflight showed. A preflight that cannot answer fails the run before translatio
 without its warnings is the defect this rule prevents.
 `API.export_preflight` instead answers past one it can name (API 1.185): a contributor whose query refuses with
 a code it declares gives one blocking row under its section, `object_id` null, and the others still answer. A
-busy, failed or undeclared outcome ends it. The run keeps failing on the refusal because extraction does not read
-every record a preflight does: it reads no Zone record on a component, so it could write past one it cannot read.
+busy, failed or undeclared outcome ends it, and so does a `session.*` refusal. The run keeps failing on the
+refusal because extraction does not read every record a preflight does: it reads no Zone record on a component, so
+it could write past one it cannot read.
 A preflight finding about an exporter's file (API 1.119) names the exporter by its registered name, such as
 `metr`, in one of two optional lists, each absent rather than empty: `blocks`, the exporters it blocks whatever
 `blocks_export` says, and `exporters`, the only exporters it is about. `blocks_export` keeps its meaning,

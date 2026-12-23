@@ -1091,7 +1091,8 @@ module PhComposer
                     "record that cannot be read, as one blocking finding in that contributor's section and goes on " \
                     "to the others, where it ended at the first. ph_composer.certification.export_preflight and " \
                     "ph_composer.foundation_interface.export_preflight declare record.unreadable, " \
-                    "target.wrong_kind and validation.failed. start_export still fails on such a refusal." }
+                    "target.wrong_kind and validation.failed. A started export still fails on such a refusal before " \
+                    "translation, which export_status reports." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
