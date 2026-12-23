@@ -1,7 +1,7 @@
 # Opaque wall elements: decisions
 
 DATE: 2026-12-16
-STATUS: On hold 2026-12-16 for research and a prototype (Ed). Nothing below is authorized to build; see [RESEARCH.md](RESEARCH.md)
+STATUS: On hold. OE-D1, OE-D4 to OE-D7 and OE-D9 are reopened by the 2026-12-22 research, and OE-D11 is withdrawn (Ed, 2026-12-16). Nothing below is authorized to build; see [RESEARCH.md](RESEARCH.md)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#786](https://github.com/ph-composer/ph-composer-skp/issues/786)
 
@@ -17,14 +17,14 @@ ISSUE: [#786](https://github.com/ph-composer/ph-composer-skp/issues/786)
 | OE-D8 | Equal sides are one thermal bridge with a quantity, per Zone, Type, Psi-Install Type and length | One per side per Unit | 60 sleeves would add 240 rows |
 | OE-D9 | Uw stays glazed only; opaque area and U-value are shown beside it | One blended U-value | Window performance checks read Uw. A door would distort them |
 | OE-D10 | The R-2 limit is a warning, on the whole U-value with films | Refusing a better value; R-2 for the louver without films | A project may have a tested value that Phius accepts. Counting films inside R-2 gives the higher heat loss |
-| OE-D11 | A g-value of 0 is advice, and only when no element in the Type has a real g-value | Blocking; warning on every g 0 element | Phius asks for it in a louver within a glazing system and in spandrel panels |
+| OE-D11 (withdrawn) | A g-value of 0 is advice, and only when no element in the Type has a real g-value | Blocking; warning on every g 0 element | Phius asks for it in a louver within a glazing system and in spandrel panels |
 | OE-D12 | The U-value limit is 5.5 W/m²K | 12, as for glazing | The export takes 0.17 m²K/W of films out of it, so a value of 5.88 or more leaves no material |
 | OE-D13 | Window Type stays the name, and the tab stays Windows | Renaming to Openings | It would touch every screen, operation id and guide for no change in use |
 
 ## Not settled
 
-- Whether METr and WUFI-Passive take an opaque polygon listed inside another opaque polygon, as they do a window's.
-  The trace proved only a Wall with a real hole. OE-U2 builds the child polygon. If row OE05 shows the Door missing
+- Whether METr and WUFI-Passive take an opaque child polygon's area out of its host, as they do a window's. A file
+  saved by WUFI-Passive holds one, so the format allows it ([RESEARCH.md](RESEARCH.md)). The trace proved only a Wall with a real hole. OE-U2 builds the child polygon. If row OE05 shows the Door missing
   or its area counted twice, PHX writes the host polygon with the hole cut in it instead. The HBJSON does not change.
 - Whether METr shows `eDoorC` as its Exterior door box. The key is PHX's public one and every reference file holds
   false. OE-U2 writes it, and row OE05 checks the import.
