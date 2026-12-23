@@ -50,7 +50,7 @@ module PhComposer
                                             "and CO2e factors that are not the certification program's, and " \
                                             "performance limits not entered or left to METr. Never blocks " \
                                             "the HBJSON.",
-                            :refuses => [], :params => SchemaShapes.object({}),
+                            :refuses => Zones::Refuses::READ, :params => SchemaShapes.object({}),
                             :result => Export::PREFLIGHT_RESULT, :examples => [{}]) { |request| call(request) }
       end
 

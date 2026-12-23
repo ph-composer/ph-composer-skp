@@ -151,6 +151,21 @@ class ExportTasksTest < PhComposerTestCase
     assert_equal initial + 2, @session.export_generation
   end
 
+  # The aggregate preflight lists such a refusal and goes on; a run stops on it. Extraction reads no Zone record on
+  # a component, so it alone would write a file that says nothing of this one.
+  def test_a_zone_record_on_a_component_that_cannot_be_read_fails_the_run_before_translation
+    component = Sketchup::ComponentInstance.new(200, Sketchup::ComponentDefinition.new(Sketchup::Entities.new))
+    @session.model.entities << component
+    { "record.unreadable" => "{", "validation.failed" => '{"id":1}' }.each do |code, text|
+      component.set_attribute("ph_composer.zone", "record", text)
+      task = start
+      drain
+      assert_equal ["failed", code], status(task).fetch("outcome").values_at("status", "code")
+      assert_nil @runtime
+      assert_empty Dir.children(@directory)
+    end
+  end
+
   # A warning the preflight showed is in the report and the run summary's count too, once even when the
   # translation reports the same condition on the same object (W-119: preflight listed four, the report none).
   def test_preflight_warnings_reach_the_report_and_the_findings_count

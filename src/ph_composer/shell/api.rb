@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 184
+    MINOR = 185
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1085,7 +1085,15 @@ module PhComposer
                     "Building Segment, at the average flow of one Fan. piping.schedule rounds recirculation hours " \
                     "to the nearest hour, where it truncated them. space.zone_without_spaces, space.empty and " \
                     "space.volume_empty block METr, and mechanical.fan_quantity_not_in_metr warns, for certified " \
-                    "Building Segments only. A run refused as a whole reports why as a blocking finding." }
+                    "Building Segments only. A run refused as a whole reports why as a blocking finding." },
+      { "minor" => 185, "date" => "2026-12-23",
+        "change" => "export_preflight lists a contributor's declared refusal, such as record.unreadable for a Zone " \
+                    "record that cannot be read, as one blocking finding in that contributor's section and goes on " \
+                    "to the others, where it ended at the first. A session.* refusal still ends it. " \
+                    "ph_composer.certification.export_preflight and " \
+                    "ph_composer.foundation_interface.export_preflight declare record.unreadable, " \
+                    "target.wrong_kind and validation.failed. A started export still fails on such a refusal before " \
+                    "translation, which export_status reports." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

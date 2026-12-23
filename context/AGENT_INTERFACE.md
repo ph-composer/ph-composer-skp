@@ -708,6 +708,9 @@ Panel clients correlate
 slot. This operation is separate from the longer-lived HBJSON runtime task below.
 
 `API.export_preflight` requires `read` and returns feature-owned findings and explicit repair actions.
+A contributor that refuses with a code its query declares, as on a Zone record that cannot be read, gives one
+blocking finding in its section and the others still answer (API 1.185); a `session.*` refusal still ends the
+preflight, and a contributor's query asked alone may refuse.
 The foundation adds one contributor of its own (API 1.58): `ph_composer.model.export_preflight` blocks on a
 reserved key in the Model's `user_data` or an envelope export cannot leave out, as extraction would.
 A caller invokes selected repairs through the ordinary `model_write` contract, then revalidates.

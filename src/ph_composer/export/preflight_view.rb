@@ -19,6 +19,36 @@ module PhComposer
         checked
       end
 
+      # Adds what `contributor`'s preflight `outcome` says to `lists`, and answers whether the preflight goes on: a
+      # completed outcome adds its value, a refusal it declares (refused?) adds one blocking row, and any other
+      # adds nothing and ends it.
+      def collect!(lists, outcome, contributor, place, registry)
+        if outcome["status"] == "completed"
+          append!(lists, outcome.fetch("value"), contributor.owner, place, registry)
+        elsif refused?(outcome, contributor, registry)
+          append!(lists, refusal(outcome, contributor), contributor.owner, place, registry)
+        else
+          return false
+        end
+        true
+      end
+
+      # Whether `outcome` is a refusal `contributor`'s query declares, which the aggregate lists and goes past. A
+      # `session.*` code is about the Model session every contributor reads, so it ends the preflight, declared or
+      # not.
+      def refused?(outcome, contributor, registry)
+        code = outcome["code"]
+        return false if outcome["status"] != "refused" || code.start_with?("session.")
+
+        Refusals.declared(registry.queries.fetch(contributor.preflight), registry).include?(code)
+      end
+
+      # That refusal as the contributor's whole answer: one blocking row under its section.
+      def refusal(outcome, contributor)
+        { "findings" => [{ "code" => outcome["code"], "section" => contributor.name, "object_id" => nil,
+                           "message" => outcome["message"], "blocks_export" => true }], "repairs" => [] }
+      end
+
       def append!(lists, value, owner, place, registry)
         %w[findings repairs].each do |list|
           value.fetch(list).each_with_index do |row, index|
