@@ -2862,6 +2862,7 @@ anew, as does a panel build, which the user can edit between turns, and a reques
 `Zones::Index.for(request)` is the shared Zone walk: a contributor's preflight reads the Zones through it.
 `Export::MetadataCheck.record_carriers(request, skip:)` is the shared walk for every entity carrying a
 record, which `entity_records(carriers, store)` reads one store from.
+`Export::GeometrySnapshot.shared(request, keep:)` is the shared export snapshot, below under `GeometrySnapshot`.
 
 Within one panel snapshot build, plain section queries and their dependency reads
 share successful validated results with the same query name and canonical params. Each caller
@@ -3322,10 +3323,10 @@ Heated basement's depth and wall U-value, in pure Ruby over detached Face values
 Face type, boundary condition, world loops in metres, and the Assembly's construction resistance and thickness).
 `Live` reads those values from one captured snapshot through the Zones, Faces and Assemblies export projections
 (the Assemblies one is `{assembly_id, r_construction_m2k_w, thickness_m}` by id). The query, the checks and the
-export all call it, so the dialog and the file give the same numbers: the query and the checks capture a partial
-snapshot of every Zone and what is inside it (`keep` is `Zones::ExportProjection.zone_container?`), the export
-passes its whole one, and the two projections answer the same for each exported Zone. Only exported Zones are read. The Model is
-taken as drawn to the outside of the envelope. Lengths compare with a 1 mm tolerance.
+export all call it, so the dialog and the file give the same numbers: the query and the checks read a partial
+snapshot of every Zone and what is inside it (`keep` is `Zones::ExportProjection.zone_container?`), which in an
+export preflight is part of the shared one, the export passes its whole one, and the two projections answer the same
+for each exported Zone. Only exported Zones are read. The Model is taken as drawn to the outside of the envelope. Lengths compare with a 1 mm tolerance.
 
 1. **Floors.** The Segment's Faces that are Floor and Ground. One interface covers them all. A Heated basement
    with one other interface covers each group of floors that join (share a length of edge at the same height) in
@@ -3766,8 +3767,13 @@ Edges inside a cutting component are left out, and their dictionaries are not re
 and never rescan the Model. `GeometrySnapshot.capture(scope, revision:, keep:)` takes a partial snapshot for a
 query or check that needs part of the Model: `keep` is given each Group's and ComponentInstance's detached
 dictionaries, and the snapshot holds each container it keeps and everything inside it, with the whole walk's paths
-and transforms, and reads no Face, Edge or definition outside them. Export always reads the whole Model. A changed export-relevant revision discards the snapshot; selection and camera
-neither enter it nor invalidate it. A contributor that reads another contributor's section names it
+and transforms, and reads no Face, Edge or definition outside them. A preflight reads its snapshot through
+`GeometrySnapshot.shared(request, keep:)`: the contributors of one export preflight share a single whole capture, and
+one that gives `keep` reads that part of it (`part(keep)`, the same entries). Where the whole capture is refused, a
+reader with `keep` captures its own part, so geometry refused outside that part does not change its answer; one
+without `keep` meets the refusal. A request whose pass keeps no walk captures only what it asks for. Each reader
+builds its own `SnapshotReader`. Export always reads the whole Model. A changed export-relevant revision discards the
+snapshot; selection and camera neither enter it nor invalidate it. A contributor that reads another contributor's section names it
 in `requires:`; registration refuses a section that is not registered, or whose owner is neither
 the contributor's feature nor one that feature requires, with `registration.missing_dependency`.
 It reads that section's registered `projection` with `reader.section(id)` while collecting, and its

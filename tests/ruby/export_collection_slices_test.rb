@@ -50,6 +50,7 @@ class ExportCollectionSlicesTest < PhComposerTestCase
                  partial.entries.map(&:path)
     assert_equal expected.map(&:to_h), partial.entries.map(&:to_h)
     assert_equal ["Window"], read
+    assert_equal partial.entries, whole.part(keep).entries, "a whole snapshot's part is the partial snapshot"
   end
 
   def test_incremental_collection_matches_the_existing_shared_contract

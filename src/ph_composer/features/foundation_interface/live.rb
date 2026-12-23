@@ -3,9 +3,9 @@
 module PhComposer
   module FoundationInterface
     # Reads the Model for the foundation suggestion: the Faces of every exported Zone, as detached Suggestion::Face
-    # values, from one captured snapshot. The `segment.suggest` query and the checks capture their own, of the Zones
-    # alone; the export passes the reader it already holds, of the whole Model, so the dialog and the file read the
-    # same values. Zones and Faces are read through their export sections' projections and Assemblies through
+    # values, from one captured snapshot. The `segment.suggest` query and the checks read the Zones' part of the Model;
+    # the export passes the reader it already holds, of the whole Model, so the dialog and the file read the same
+    # values. Zones and Faces are read through their export sections' projections and Assemblies through
     # theirs, which the export section declares in `requires:`; a Zone in no Building Segment is not read.
     module Live
       ZONES = Zones::ExportProjection::SECTION
@@ -15,13 +15,13 @@ module PhComposer
 
       module_function
 
-      # Yields a reader over a fresh snapshot of every Zone and everything inside it, reading as the foundation
-      # export section, and returns the block's value. Nothing outside the Zones is read: on a 27-Zone Model the
-      # whole-Model snapshot took about 1 s on the host (context/CONTRACTS.md, "Values from the Model"). A Zone, Face
-      # or record the export would refuse raises its CodedError here too.
+      # Yields a reader over a snapshot of every Zone and everything inside it, reading as the foundation export
+      # section, and returns the block's value. In an export preflight that is the Zones' part of the snapshot the
+      # contributors share. Any other request captures the Zones alone: on a 27-Zone Model the whole-Model snapshot
+      # took about 1 s on the host (context/CONTRACTS.md, "Values from the Model"). A Zone, Face or record the export
+      # would refuse raises its CodedError here too.
       def reading(request)
-        snapshot = Export::GeometrySnapshot.capture(request.scope, :revision => request.session.revision,
-                                                                   :keep => ZONE_CONTAINER)
+        snapshot = Export::GeometrySnapshot.shared(request, :keep => ZONE_CONTAINER)
         records = Export::RecordReader.new(request.engine, request.registry.catalog,
                                            :claims => Export::Collection.claims(request.registry),
                                            :reserved => Export::Collection.reserved(request.registry))

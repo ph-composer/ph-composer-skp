@@ -55,6 +55,9 @@ module PhComposer
         end
       end
 
+      # The entry kinds `keep` is asked about.
+      CONTAINER_KINDS = %w[group component_instance].freeze
+
       attr_reader :entries, :revision, :model_dictionaries, :version_dictionaries
 
       # A traversal resumed by UI timers. One slice bounds both entity count and elapsed host work;
@@ -106,6 +109,28 @@ module PhComposer
         cursor.advance until cursor.done?
         new(cursor.entries, revision, :model_dictionaries => cursor.model_dictionaries,
                                       :version_dictionaries => cursor.version_dictionaries)
+      end
+
+      # The snapshot a query or check reads: the whole Model's, or with `keep` the part of it `capture` takes. The
+      # contributors of one export preflight share a single whole capture (HandlerRequest#shared_walk) and one that
+      # gives `keep` reads its part of that. A whole capture can be refused for geometry outside what `keep` holds,
+      # so that reader then captures its own part, as any request does whose pass keeps no walk.
+      def self.shared(request, keep: nil)
+        whole = begin
+          kept_whole(request)
+        rescue CodedError
+          raise unless keep
+        end
+        return whole.part(keep) if whole && keep
+
+        whole || capture(request.scope, :revision => request.session.revision, :keep => keep)
+      end
+
+      # The whole capture the pass keeps, or nil when it keeps no walk.
+      def self.kept_whole(request)
+        request.shared_walk("ph_composer.export.geometry_snapshot") do |kept|
+          capture(request.scope, :revision => request.session.revision).freeze_entries if kept
+        end
       end
 
       # Yields an Entry for each entity the snapshot keeps and nil as a progress tick: for an entity it does
@@ -211,7 +236,7 @@ module PhComposer
           result.merge("kind" => "other")
         end.freeze
       end
-      private_class_method :outside_scope?, :native_facts, :definition_entity
+      private_class_method :kept_whole, :outside_scope?, :native_facts, :definition_entity
 
       # Every PH-Composer dictionary on one entity or Model, detached. Public for Cursor, which reads
       # the Model's own dictionaries before it walks.
@@ -230,6 +255,31 @@ module PhComposer
         @revision = revision
         @model_dictionaries = model_dictionaries.freeze
         @version_dictionaries = version_dictionaries.freeze
+      end
+
+      # The part of this whole snapshot that `capture` takes with the same `keep`: each container it holds and
+      # everything inside, in order. The walk records a container before its contents, so one pass finds them.
+      def part(keep)
+        held = nil
+        inside = entries.select do |entry|
+          next true if held && contains?(held, entry)
+
+          held = CONTAINER_KINDS.include?(entry.kind) && keep.call(entry.dictionaries) ? entry : nil
+        end
+        self.class.new(inside, revision, :model_dictionaries => model_dictionaries,
+                                         :version_dictionaries => version_dictionaries)
+      end
+
+      # Freezes each entry with its stored values and world geometry, so no reader of a shared snapshot changes what
+      # the next one sees. Paths, transforms and definition facts are frozen when captured. Returns the snapshot.
+      def freeze_entries
+        entries.each do |entry|
+          entry.dictionaries.each_value { |values| values.each_value(&:freeze) }
+          entry.geometry.loops_m.each { |loop| loop.each(&:freeze).freeze }.freeze if entry.kind == "face"
+          entry.geometry&.freeze
+          entry.freeze
+        end
+        self
       end
 
       def dictionaries_for(kind)

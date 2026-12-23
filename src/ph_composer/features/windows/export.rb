@@ -107,7 +107,7 @@ module PhComposer
       # out when the metadata rows already name it.
       def preflight(request)
         metadata = metadata_findings(request)
-        snapshot = Export::GeometrySnapshot.capture(request.scope, :revision => request.session.revision)
+        snapshot = Export::GeometrySnapshot.shared(request)
         records = Export::RecordReader.new(request.engine, request.registry.catalog,
                                            :claims => Export::Collection.claims(request.registry),
                                            :reserved => Export::Collection.reserved(request.registry))
