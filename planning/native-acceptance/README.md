@@ -6,7 +6,7 @@ ISSUE: none (local tooling work)
 
 [`cases.json`](cases.json) holds case identities, owning authorities, deferred scope and source
 dependency patterns. [`results.jsonl`](results.jsonl) is an append-only result index with
-15 historical evidence pointers and 375 observed results. Historical pointers are not reconstructed host runs. Detailed case requirements
+15 historical evidence pointers and 376 observed results. Historical pointers are not reconstructed host runs. Detailed case requirements
 and closure remain in [the owning acceptance register](../archive/phase-01-faces-and-zones/ACCEPTANCE.md). Add finer case IDs
 when a gate needs independent reruns; a partial subcase does not close its parent.
 
@@ -39,6 +39,7 @@ not make them disposable.
 | Summary | Purpose |
 | --- | --- |
 | [Hostkit open-document guard](evidence/issue-928-hostkit-guard-2026-12-20.md) | Issue #928: SketchUp 26.1.188 verification of `host_bridge.py launch` and `quit` guard: fixture launch/relaunch/quit with no flag, non-fixture refusal on `quit` and `launch --fresh-from`, multi-window refusal with an active disposable fixture, unresponsive-bridge refusal, and `--discard-open-documents` override; host tooling check only, no ledger row |
+| [Honeybee-PH 2.0.3 and PHX 2.1.3](evidence/honeybee-ph-2-2026-12-22.md) | PR #942 on SketchUp 26.1.188 (`b2b89e78313e`, `build 5496d19b618c`): before and after exports of 200 Zones (`10.1` to `9.9 s`), one real project and the mixed-use Model; `MU01` rerun with METr blocked when no Building Segment is certified; live METr v.1.98/2.75 (`0` errors, mixed-use values equal to the 2026-12-20 run) and Rhino 8 |
 | [Mixed-use two-Segment model](evidence/issue-768-mixed-use-2026-12-20.md) | `MU01` passed on SketchUp 26.1.188 (`59d1172d080b`, `build 73b69a3f4820`, `PHX 1.61.31`, PR #932), live METr v.1.98/2.75 Load A/B (`0` errors, `0` manual edits, `+387.5 ft²`, `Apartments` `q50` `0.039` to `0.0312 cfm/ft²`, `Retail` mean shading `0.4748`), and Windows `WUFI-Passive V.3.6.0.1` Load A/B in Parallels (`0` errors, `0` manual edits, matching METr within `0.04`, `Retail` mean shading `0.4758`); closes #768 |
 | [Inter-Segment shading](evidence/issue-767-inter-segment-shading-2026-12-20.md) | Issue #767: SketchUp 26.1.188 overhanging two-Segment and 1-Segment control exports (`PHX 1.61.31`, 0 `orphaned_shades`, `House Shading` `162.00 m²` / 6 polys, `Retail Shading` `72.00 m²` / 4 unpunched walls, HTML table) and live METr v.1.98/2.75 Load A/B (`Retail` mean shading factor `1.0` to `0.40075`, heating `+1.29` / cooling `-4.29 kBtu/ft²yr`, 0 errors); host and consumer check only, no ledger row |
 | [Shared Building Segment exposure](evidence/issue-766-shared-segment-exposure-2026-12-20.md) | Issue #766: SketchUp 26.1.188 certification toggle, `Not certified` tag, Undo/Redo, preflight (`17` to `16`), fresh reopen, artifact checks and live METr v1.98/2.75 Load A/B (`Zone 1` to `Space with the same conditions`, `+129.2 ft²`, `q50` `0.0499` to `0.0435 cfm/ft²`, 0 errors); host and consumer check only, no ledger row |

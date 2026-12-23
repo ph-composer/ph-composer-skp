@@ -6791,7 +6791,7 @@
     },
     {
       "id": "MU01",
-      "label": "Mixed-use two-Segment overhanging model: build, export both-certified and retail-uncertified, toggle certification with Undo/Redo, and calculate both cases in METr.",
+      "label": "Mixed-use two-Segment overhanging model: build, export both-certified and retail-uncertified, toggle certification with Undo/Redo, check that METr is blocked with none certified, and calculate every certified case in METr.",
       "mode": "mixed",
       "authority": "planning/features/unscheduled/github-issue-sweep-2026-12.md",
       "native_control_required": true,
