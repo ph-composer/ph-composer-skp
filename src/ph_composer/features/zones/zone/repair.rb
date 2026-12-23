@@ -27,22 +27,22 @@ module PhComposer
       # What identity repair would change, as detached values. Raises rather than returning a partial
       # plan: a repair that cannot be done completely must write nothing. `isolating` is Make Zone
       # independent's feasibility read: storage is still shared because the step isolates it before it
-      # writes, so only the shared-storage refusal is waived.
-      def identity_plan(scope_or_model, zone, revision, catalog, engine, isolating: false)
+      # writes, so only the shared-storage refusal is waived. A read asking about many Zones passes its `index`.
+      def identity_plan(scope_or_model, zone, revision, catalog, engine, isolating: false, index: nil)
         scope = Scope.coerce(scope_or_model)
-        check_repairable!(scope, zone, :isolating => isolating)
-        plan_with(zone, identity_mapping(scope, zone, revision), catalog, engine)
+        check_repairable!(scope, zone, :isolating => isolating, :index => index)
+        plan_with(zone, identity_mapping(scope, zone, revision, :index => index), catalog, engine)
       end
 
       # Every new id, fixed before anything is written: the Zone's from its occurrence path, each Face's
       # from the id it was copied with. Neither reads a Face entity, so Make Unique, which replaces the
       # copy's Faces with new entities, leaves the mapping valid between preview and apply.
-      def identity_mapping(scope_or_model, zone, revision)
+      def identity_mapping(scope_or_model, zone, revision, index: nil)
         scope = Scope.coerce(scope_or_model)
         old_id = zone.record.fetch("id")
         new_id = Records::Identity.derived("zon", "model" => scope.model.guid, "revision" => revision,
                                                   "zone_path" => zone.path, "repaired" => old_id)
-        if Occurrences.zones(scope).any? { |other| other.record.fetch("id") == new_id }
+        if Occurrences.zones(scope, :index => index).any? { |other| other.record.fetch("id") == new_id }
           raise CodedError.new("target.ambiguous", "The repaired Zone identity is already present.")
         end
 
@@ -103,7 +103,7 @@ module PhComposer
         Records::ReferencePlan.new(:entries => entries)
       end
 
-      def check_repairable!(scope_or_model, zone, isolating: false)
+      def check_repairable!(scope_or_model, zone, isolating: false, index: nil)
         if zone.shared_definition && !isolating
           raise CodedError.new("target.shared_definition",
                                "That Zone is inside shared component storage, so it cannot be given an " \
@@ -114,7 +114,7 @@ module PhComposer
         refusal = lock_refusal(zone)
         raise refusal if refusal
 
-        copies = Occurrences.zones(Scope.coerce(scope_or_model)).count do |other|
+        copies = Occurrences.zones(Scope.coerce(scope_or_model), :index => index).count do |other|
           other.record.fetch("id") == zone.record.fetch("id")
         end
         return if copies > 1
@@ -234,9 +234,9 @@ module PhComposer
       # Faces carrying a Zone stamp whose Zone is gone, grouped by the id
       # they remember and the one parent context they sit in. This is the only membership evidence
       # Restore accepts.
-      def orphans(scope_or_model)
+      def orphans(scope_or_model, index: nil)
         scope = Scope.coerce(scope_or_model)
-        live = Occurrences.zones(scope).map { |zone| zone.record.fetch("id") }
+        live = Occurrences.zones(scope, :index => index).map { |zone| zone.record.fetch("id") }
         found = []
         scope.building_roots.each do |root|
           walk_orphans(root.entities, root.path, live, found, scope)

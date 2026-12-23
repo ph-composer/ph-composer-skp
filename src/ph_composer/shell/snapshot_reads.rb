@@ -82,6 +82,7 @@ module PhComposer
       @section_failures = {}
       @pending = []
       @active_scopes = {}.compare_by_identity
+      @walks = {} unless checkpoint
       @observed_kinds = nil
       @observed_untracked = false
     end
@@ -116,6 +117,15 @@ module PhComposer
 
     def active_scope(model)
       @active_scopes[model] ||= Scope.active(model)
+    end
+
+    # What the block found walking the live Model, kept for the rest of the pass (HandlerRequest#shared_walk).
+    # It can hold live entities, so it is handed out as it is, and a build with a checkpoint, which the user can
+    # edit between, keeps none. A walk that raises is not kept.
+    def walk(key)
+      return yield unless @walks
+
+      @walks.fetch(key) { @walks[key] = yield }
     end
 
     # Call between units of read work, after any native collection iteration has returned.
@@ -178,6 +188,7 @@ module PhComposer
     # An accidentally retained handler request cannot use this build's results after it returns.
     def close
       @values = nil
+      @walks = nil
       @section_failures.clear
       @active_scopes.clear
       @checkpoint = nil

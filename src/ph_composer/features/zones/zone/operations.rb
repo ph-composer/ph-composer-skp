@@ -94,9 +94,9 @@ module PhComposer
       { "isolated" => true }
     end
 
-    def plan_refusal(request, zone)
+    def plan_refusal(request, zone, index)
       Repair.identity_plan(request.scope, zone, request.revision, request.registry.catalog, request.engine,
-                           :isolating => true)
+                           :isolating => true, :index => index)
       nil
     rescue CodedError => error
       error
@@ -132,7 +132,8 @@ module PhComposer
     # small and whole on every page.
     def list(request)
       params = request.params
-      zones = Occurrences.zones(request.scope)
+      index = Index.for(request)
+      zones = index.zones
       duplicates = duplicate_ids(zones)
       counts = zones.map { |zone| zone.record.fetch("id") }.tally
       zones = zones.select { |zone| params["ids"].include?(zone.record.fetch("id")) } if params.key?("ids")
@@ -140,10 +141,10 @@ module PhComposer
       zones = zones.sort_by(&:path)
       page, next_cursor = Pages.slice(request, "#{FEATURE_ID}.list", zones, :key => :path.to_proc)
       rows = page.map do |zone|
-        row = zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts)
+        row = zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts, :index => index)
         params.key?("fields") ? project_row(row, params["fields"]) : row
       end
-      whole = overview(request.scope, rows).merge("make_zone" => make_target(request.model))
+      whole = overview(index, rows).merge("make_zone" => make_target(request.model))
       if params["overview"] == "summary"
         target = whole.fetch("make_zone")
         whole = whole.reject { |key, _value| %w[make_zone restorable findings].include?(key) }
@@ -187,7 +188,7 @@ module PhComposer
 
     # One bounded page of the Zone findings list and all carry, in their order.
     def findings(request)
-      found = Occurrences.component_findings(request.scope) + Occurrences.ownership_findings(request.scope)
+      found = structure_findings(Index.for(request))
       # A message quotes a Zone's name, which can be of any length; the row is cut so it never crowds the page.
       rows = found.each_with_index.map do |finding, index|
         [index, finding.merge("message" => finding.fetch("message")[0, RecordQueries::MAX_MESSAGE])]
@@ -200,7 +201,7 @@ module PhComposer
     # needs to colour or assign Zones, which an unreadable Face record elsewhere does not refuse (`all` validates
     # each Face for its area totals).
     def occurrences(request)
-      zones = Occurrences.zones(request.scope)
+      zones = Index.for(request).zones
       duplicates = duplicate_ids(zones)
       rows = zones.map do |zone|
         ambiguous = duplicates.include?(zone.record.fetch("id"))
@@ -217,16 +218,18 @@ module PhComposer
 
     # Every Zone occurrence, without native selection. Scripts page `list` instead.
     def inventory(request)
-      zones = Occurrences.zones(request.scope)
+      index = Index.for(request)
+      zones = index.zones
       totals = Faces.cached_zone_totals(request)
       duplicates = duplicate_ids(zones)
       counts = zones.map { |zone| zone.record.fetch("id") }.tally
       rows = zones.map do |zone|
         request.snapshot_reads&.checkpoint
-        zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts, totals&.[](zone.path))
+        zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts,
+                  :index => index, :totals => totals&.[](zone.path))
       end
       request.snapshot_reads&.checkpoint
-      overview(request.scope, rows).merge("building_segments" => segment_sums(rows))
+      overview(index, rows).merge("building_segments" => segment_sums(rows))
     end
 
     # Each Building Segment's Face area over its Zone occurrences, keyed by Building Segment id, or "" for
@@ -239,10 +242,16 @@ module PhComposer
       end
     end
 
-    def overview(scope_or_model, rows)
-      { "zones" => rows, "restorable" => Repair.orphans(scope_or_model),
-        "findings" => Occurrences.component_findings(scope_or_model) + Occurrences.ownership_findings(scope_or_model),
+    def overview(index, rows)
+      { "zones" => rows, "restorable" => Repair.orphans(index.scope, :index => index),
+        "findings" => structure_findings(index),
         "units" => { "ground_depth_mm" => "mm", "face_area_m2" => "m2", "unclassified_face_area_m2" => "m2" } }
+    end
+
+    # The findings about where a Zone record sits, which a Zone's own row cannot show.
+    def structure_findings(index)
+      Occurrences.component_findings(index.scope, :index => index) +
+        Occurrences.ownership_findings(index.scope, :index => index)
     end
 
     def duplicate_ids(zones)
@@ -371,15 +380,16 @@ module PhComposer
       end }
     end
 
-    def zone_view(zone, ambiguous, request, counts, totals = nil)
+    def zone_view(zone, ambiguous, request, counts, index:, totals: nil)
       state = zone_state(zone, ambiguous)
+      id_count = counts.fetch(zone.record.fetch("id"))
       totals ||= face_totals(Occurrences.faces(zone))
       Schema.view(zone.record).merge(totals).merge(
         "extension_status" => Records::Metadata.status_map(zone.record, request.registry.catalog),
         "display" => Options.display(request.engine, zone.record),
         "reference" => zone.reference,
         "state" => state,
-        "independence" => state == "found" ? nil : independence(request, zone, counts.fetch(zone.record.fetch("id")))
+        "independence" => state == "found" ? nil : independence(request, zone, id_count, index)
       )
     end
 
@@ -403,8 +413,9 @@ module PhComposer
     # Whether Make Zone independent can act on this occurrence and, when it cannot, why, in the words
     # the panel shows. Availability runs the same plan the action does, so a copy rule or a duplicated
     # Face id that would refuse is never offered. `retired_pairs` is what acting would cost.
-    def independence(request, zone, id_count)
-      refusal = Repair.independence_refusal(request.scope, zone, :id_count => id_count) || plan_refusal(request, zone)
+    def independence(request, zone, id_count, index)
+      refusal = Repair.independence_refusal(request.scope, zone, :id_count => id_count) ||
+                plan_refusal(request, zone, index)
       surface = Occurrences.faces(zone).count do |face|
         Faces::FACE_STORE.read(face.entity)&.fetch("boundary_condition", nil) == "Surface"
       end

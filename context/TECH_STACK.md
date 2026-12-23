@@ -165,8 +165,10 @@ Honeybee Room. A Space links to its Zone by record ID. See the
 - Each Floor Segment carries a weighting factor and net area factor. See [Spaces terminology](UBIQUITOUS_LANGUAGE.md#spaces).
 - Face occurrence resolution walks the Model. A read phase with no write before its last resolve
   (a query, target resolution before a proposal, `ClassifyStep`) shares one `Zones::Index`, which
-  walks once and is valid only while the Model is unchanged; a step that mutates and then reads its
-  own result walks the live Model. Per-target walks measured O(targets x Model Faces) on the host
+  walks once and is valid only while the Model is unchanged. `Zones::Index.for(request)` shares it between
+  the contributors of one export preflight (`CONTRACTS.md`, "Handler-side dependency reads"). A step that
+  mutates and then reads its own result walks the live Model. Per-target walks measured
+  O(targets x Model Faces) on the host
   ([gesture cost evidence](../planning/archive/phase-01-faces-and-zones/evidence/p1-d-gesture-cost.md)).
 - A Classify gesture affects at most `GESTURE_FACE_LIMIT` (250) Face occurrences, reciprocal
   counterparts included and deduplicated; one over refuses the whole gesture as

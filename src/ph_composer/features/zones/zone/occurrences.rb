@@ -29,6 +29,10 @@ module PhComposer
       end
     end
 
+    # One walk of a Scope: every Zone occurrence, and `strays`, each Zone record on a ComponentInstance as
+    # [entity, path] (Occurrences.component_findings).
+    ZoneScan = Struct.new(:zones, :strays, keyword_init: true)
+
     # What `Occurrences.containment` answers for one path: the holding Zone occurrence, the path from
     # inside it to the entity and the refusal a write through that path meets, or only the reason no Zone
     # holds it.
@@ -46,18 +50,18 @@ module PhComposer
       # An `index` is one walk of this Scope/Model, reused across a whole read phase (see index.rb). It is
       # always optional: without one every read walks the Scope itself, exactly as before.
       def zones(scope_or_model, index: nil)
-        index ? index.check!(scope_or_model).zones : scan_zones(scope_or_model)
+        index ? index.check!(scope_or_model).zones : scan_zones(scope_or_model).zones
       end
 
       def scan_zones(scope_or_model)
         scope = Scope.coerce(scope_or_model)
-        found = []
+        scan = ZoneScan.new(:zones => [], :strays => [])
         scope.building_roots.each do |root|
-          walk_zones(root.entities, root.path, root.transform, found,
-                     :shared => root.shared, :inside_zone => false, :locked => root.locked,
+          walk_zones(root.entities, root.path, root.transform, scan.zones,
+                     :shared => root.shared, :inside_zone => false, :locked => root.locked, :strays => scan.strays,
                      :free => Records::RecordFree.for(scope.model), :descend_versions => scope.file?)
         end
-        found
+        scan
       end
 
       def outside_zones(model)
@@ -71,14 +75,8 @@ module PhComposer
       # A Zone record on a ComponentInstance, as native Make Component on a Zone Group leaves it, is no Zone
       # occurrence: every read passes it by, and this names each one, with the way back, for the reads and
       # export preflight to report. The other Zones stay readable.
-      def component_findings(scope_or_model)
-        scope = Scope.coerce(scope_or_model)
-        strays = []
-        scope.building_roots.each do |root|
-          walk_zones(root.entities, root.path, root.transform, [],
-                     :shared => root.shared, :inside_zone => false, :locked => root.locked, :strays => strays,
-                     :free => Records::RecordFree.for(scope.model), :descend_versions => scope.file?)
-        end
+      def component_findings(scope_or_model, index: nil)
+        strays = index ? index.check!(scope_or_model).strays : scan_zones(scope_or_model).strays
         # One finding per Zone: the placements of a copied component share the one record.
         strays.map { |entity, path| [Names.read(entity), path] }.uniq { |record, _path| record.fetch("id") }
               .map do |record, path|
@@ -95,8 +93,9 @@ module PhComposer
       # rather than taking the Zone along.
       def ownership_findings(scope_or_model, index: nil)
         scope = Scope.coerce(scope_or_model)
+        children = OccurrencePath::Lookup.new(scope.model)
         zones(scope, :index => index).filter_map do |zone|
-          along = entities_along(scope.model, zone.path)
+          along = entities_along(scope.model, zone.path, :children => children)
           next unless along && Records::EntityStore.claimed?(along)
 
           { "code" => "zone.ownership_conflict",

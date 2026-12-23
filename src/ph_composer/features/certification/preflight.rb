@@ -55,7 +55,7 @@ module PhComposer
       end
 
       def call(request)
-        records = Zones::Occurrences.zones(request.scope).map(&:record)
+        records = Zones::Index.for(request).zones.map(&:record)
         by_segment = records.select { |record| Zones::Schema.exported?(record) }
                             .group_by { |record| record.fetch("building_segment_id") }
         rows = by_segment.sort.flat_map { |id, zones| segment_rows(request, id, zones) }

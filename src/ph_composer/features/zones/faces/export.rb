@@ -72,11 +72,9 @@ module PhComposer
         end
 
         def preflight(request)
-          index = Zones::Index.new(request.scope)
+          index = Zones::Index.for(request)
           # A Zone in no Building Segment is left out with its Faces, so none of them is checked.
-          exported = Zones::Occurrences.zones(request.scope, :index => index).select do |zone|
-            Zones::Schema.exported?(zone.record)
-          end
+          exported = index.zones.select { |zone| Zones::Schema.exported?(zone.record) }
           findings = exported.flat_map do |zone|
             Zones::Occurrences.faces(zone, :index => index).flat_map do |occurrence|
               face_findings(request, zone, occurrence, index)
