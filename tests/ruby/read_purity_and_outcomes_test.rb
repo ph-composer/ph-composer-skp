@@ -102,6 +102,20 @@ class ReadPurityAndOutcomesTest < PhComposerTestCase
     assert_empty HostStateProbe.observe { @session.feature_state(:read_purity_probe) { {} }[:cached] = "value" }
   end
 
+  # On Ruby 3.2, a TracePoint aimed at a `define_method` method ends every process-wide line trace when it is
+  # disabled. Coverage is one, so a probed method written that way makes `make coverage` depend on the test order.
+  def test_the_probe_leaves_other_line_traces_running
+    lines = 0
+    trace = TracePoint.new(:line) { lines += 1 }
+    trace.enable
+    HostStateProbe.observe { nil }
+    before = lines
+    @model.entities
+    assert_operator lines, :>, before, "A method in HostStateProbe::WRITERS is block-defined; define it with `def`"
+  ensure
+    trace&.disable
+  end
+
   def test_every_public_read_answers_an_allowed_pair_and_never_fails
     outcomes = Hash.new(0)
     each_host_state do |state|
