@@ -29,7 +29,7 @@ var PANELS = { panel: { name: "Insulated door panel", u: 0.8, g: 0 }, glass: { n
 var S;
 function element(id, name, w, values) {
   return Object.assign({ id: id, name: name, w: w, h: 2.13, frame: "door", panel: "panel", operation: "Swing",
-    out: "window", from: "parts", rated: null, psi: 0.04 }, values);
+    out: "window", from: "parts", rated: null, louver: R2, psi: 0.04, install: "Model default" }, values);
 }
 function init(journey) {
   var types = [
@@ -39,7 +39,7 @@ function init(journey) {
       element("e4", "Sidelight", 0.45, { frame: "fix", panel: "glass", operation: "Fixed" })] }
   ];
   if (journey !== 5) types.push({ id: "t4", name: "S-01 Heat pump sleeve", cells: [element("e5", "Sleeve", 1.07,
-    { h: 0.41, out: "equipment", from: "rated", rated: R2, frame: null, panel: null, psi: 0.1 })] });
+    { h: 0.41, out: "equipment", frame: null, panel: null, psi: 0.1, install: "Sleeve edge" })] });
   S = { types: types, sub: journey === 5 ? "Sleeves" : "Types", type: ["t1", "t2", "t3", "t4", "t1"][journey - 1], selected: null, sleeves: journey === 5 };
 }
 function type() { return S.types.filter(function (t) { return t.id === S.type; })[0]; }
@@ -47,6 +47,11 @@ function cellById(id) { return type().cells.filter(function (c) { return c.id ==
 
 // ---------------------------------------------------------------- arithmetic
 function opaque(c) { return c.out !== "window"; }
+/* Equipment is always rated and keeps its own value, so trying it on a door loses nothing the door had. */
+function sleeve(c) { return c.out === "equipment"; }
+function isRated(c) { return sleeve(c) || opaque(c) && c.from === "rated"; }
+function ratedValue(c) { return sleeve(c) ? c.louver : c.rated; }
+function setRated(c, u) { c[sleeve(c) ? "louver" : "rated"] = u; }
 /* Top and bottom run the width. A mulled edge between two elements carries no installation loss. */
 function edges(c) {
   var cells = type().cells, i = cells.indexOf(c);
@@ -62,9 +67,9 @@ function fromParts(c) {
   return ((c.w * c.h - glass) * f.u + glass * p.u + 2 * (gw + gh) * f.psi) / (c.w * c.h);
 }
 function blocked(c) {
-  return opaque(c) && c.from === "parts" && PANELS[c.panel] && PANELS[c.panel].g > 0;
+  return opaque(c) && !isRated(c) && PANELS[c.panel] && PANELS[c.panel].g > 0;
 }
-function uValue(c) { return opaque(c) && c.from === "rated" ? c.rated : fromParts(c); }
+function uValue(c) { return isRated(c) ? ratedValue(c) : fromParts(c); }
 function loss(c) {
   var u = uValue(c), area = c.w * c.h;
   return { area: area, u: u, h: u == null ? null : u * area,
@@ -123,7 +128,7 @@ function heading(t) {
 function drawing(t) {
   var scale = 80, x = 20, parts = "", h = t.cells[0].h * scale, total = 0;
   t.cells.forEach(function (c) {
-    var w = c.w * scale, f = FRAMES[c.frame], hidden = opaque(c) && c.from === "rated", fw = f && !hidden ? f.w * scale : 0, solid = opaque(c) || !PANELS[c.panel] || PANELS[c.panel].g === 0;
+    var w = c.w * scale, f = FRAMES[c.frame], hidden = isRated(c), fw = f && !hidden ? f.w * scale : 0, solid = opaque(c) || !PANELS[c.panel] || PANELS[c.panel].g === 0;
     parts += '<g data-act="pick" data-v="' + c.id + '" role="button" aria-label="' + esc(c.name) + '"><rect class="window-frame" x="' + x + '" y="20" width="' + w + '" height="' + h + '"/>' +
       '<rect class="' + (solid ? "ow-solid" : "window-glass") + '" x="' + (x + fw) + '" y="' + (20 + fw) + '" width="' + (w - 2 * fw) + '" height="' + (h - 2 * fw) + '"/>' +
       (c.operation === "Swing" && !hidden && c.out !== "equipment" ? '<path class="window-operation" d="M' + (x + w - fw) + " " + (20 + fw) + "L" + (x + fw) + " " + (20 + h / 2) + "L" + (x + w - fw) + " " + (20 + h - fw) + '"/>' : "") +
@@ -148,20 +153,20 @@ function select(act, id, value, options) {
   }).join("") + "</select>";
 }
 function card(c) {
-  var rated = opaque(c) && c.from === "rated", l = loss(c), p = PANELS[c.panel], f = FRAMES[c.frame], bad = blocked(c), rows = "";
+  var rated = isRated(c), value = ratedValue(c), l = loss(c), p = PANELS[c.panel], f = FRAMES[c.frame], bad = blocked(c), rows = "";
   rows += row("Export as", select("out", c.id, c.out, Object.keys(EXPORTS).map(function (k) { return [k, EXPORTS[k].label]; })), [], "", true);
   if (opaque(c)) {
-    rows += row("U-value", select("from", c.id, c.from, [["parts", "From frame and panel"], ["rated", "Rated"]]) +
-      (rated ? '<input class="ow-rated" type="text" inputmode="decimal" data-act="rated" data-v="' + c.id + '" value="' + (c.rated == null ? "" : n(c.rated)) + '" aria-label="Rated U-value"> <span class="ow-unit">W/m²K, whole element with air films</span>' :
+    rows += row("U-value", select("from", c.id, rated ? "rated" : "parts", (sleeve(c) ? [] : [["parts", "From frame and panel"]]).concat([["rated", "Rated"]])) +
+      (rated ? '<input class="ow-rated" type="text" inputmode="decimal" data-act="rated" data-v="' + c.id + '" value="' + (value == null ? "" : n(value)) + '" aria-label="Rated U-value"> <span class="ow-unit">W/m²K, whole element with air films</span>' :
         '<strong class="ow-derived">' + (bad ? "—" : n(l.u)) + '</strong> <span class="ow-unit">W/m²K, worked out from the rows below</span>'), [],
-    rated && c.rated == null ? "Missing: U-value" : bad ? "The glazing lets sun in (g " + p.g + "). Choose a g 0 panel, or enter the rated U-value" : "", true);
+    rated && value == null ? "Missing: U-value" : bad ? "The glazing lets sun in (g " + p.g + "). Choose a g 0 panel, or enter the rated U-value" : "", true);
   }
   if (!rated) {
     rows += row(p && p.g === 0 ? "Panel" : "Glazing", product(p && p.name), [n(p && p.u), "—", n(p && p.g), "—"], p ? "" : "Missing: Product");
   }
   edges(c).forEach(function (e) {
     var name = e.side.charAt(0).toUpperCase() + e.side.slice(1), psi = e.shared ? '<span class="ow-muted" data-tip="Shared edge">0.000</span>' : n(e.psi);
-    rows += rated ? row(name + " Edge", '<span class="ow-muted">' + (e.shared ? "Shared edge" : "Psi-Install Type: Model default") + "</span>", ["—", "—", "—", psi]) :
+    rows += rated ? row(name + " Edge", '<span class="ow-muted">' + (e.shared ? "Shared edge" : "Psi-Install Type: " + esc(c.install)) + "</span>", ["—", "—", "—", psi]) :
       row(name + " Frame", product(f && f.name), [n(f && f.u), n(f && f.w), "—", psi], f ? "" : "Missing: Product");
   });
   if (!rated && c.out !== "equipment") rows += row("Operation", select("op", c.id, c.operation, [["Fixed", "Fixed"], ["Swing", "Swing"], ["Slide", "Slide"]]), [], "", true);
@@ -213,21 +218,16 @@ document.addEventListener("click", function (e) {
   else return;
   render();
 });
-function setOut(c, out) {
-  c.out = out;
-  // A sleeve has no frame and panel to work from, so it starts rated at R-2.
-  if (out === "equipment") { c.from = "rated"; if (c.rated == null) c.rated = R2; }
-}
 document.addEventListener("change", function (e) {
   var el = e.target, act = el.getAttribute("data-act"); if (!act) return;
   var c = cellById(el.getAttribute("data-v"));
-  if (act === "out") setOut(c, el.value);
+  if (act === "out") c.out = el.value;
   else if (act === "from") c.from = el.value;
   else if (act === "op") c.operation = el.value;
   else if (act === "rated") {
     var u = parseFloat(el.value);
-    if (el.value.trim() === "") c.rated = null;
-    else if (u > 0 && u <= 5.5) c.rated = u;
+    if (el.value.trim() === "") setRated(c, null);
+    else if (u > 0 && u <= 5.5) setRated(c, u);
     else Mockup.notice("Enter a U-value above 0 and up to 5.5 W/m²K.");
   }
   render();
@@ -235,9 +235,9 @@ document.addEventListener("change", function (e) {
 
 // `do=` steps change S before the first render.
 var STEPS = {
-  opaque: function () { setOut(type().cells[0], "door"); },
+  opaque: function () { type().cells[0].out = "door"; },
   parts: function () { type().cells[0].from = "parts"; },
   blank: function () { type().cells[0].rated = null; },
-  sidelight: function () { S.selected = "e4"; setOut(cellById("e4"), "door"); },
-  better: function () { type().cells[0].rated = 1.5; }
+  sidelight: function () { S.selected = "e4"; cellById("e4").out = "door"; },
+  better: function () { setRated(type().cells[0], 1.5); }
 };

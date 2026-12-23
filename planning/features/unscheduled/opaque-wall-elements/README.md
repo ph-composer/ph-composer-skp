@@ -41,6 +41,6 @@ No stage is authorized until this table is empty.
 
 | Document | What must be redone | Waits on |
 | --- | --- | --- |
-| [DECISIONS.md](DECISIONS.md) | Record Ed's answers to OE-Q1 to OE-Q5; replace OE-D1, OE-D4 to OE-D7 and OE-D9 where they change; drop OE-D11 | Ed |
+| [DECISIONS.md](DECISIONS.md) | Record Ed's answers to OE-Q1 to OE-Q5; replace OE-D1, the PHX half of OE-D3, OE-D4 to OE-D7 and OE-D9 where they change; drop OE-D11 | Ed |
 | [PRD.md](PRD.md) | The element, Screens, Checks and Agent access, from the reviewed mockup; remove `zero_g_glazing` | OE-Q1 to OE-Q4 |
 | [PLAN.md](PLAN.md) | The record, OE-02 and OE-03; move OE-U2 to PHX 2.x and OE-01 to the pins of that day | OE-Q1 to OE-Q5 |

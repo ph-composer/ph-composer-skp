@@ -41,8 +41,9 @@ Read and run on honeybee-core 1.64.65 and honeybee-energy 1.123.23, the pinned v
   that honeybee stops a door to another Zone. That limit is PH-Composer's, the same one Windows have.
 - A Door with no construction of its own takes the Room's, by default a generic insulated metal door. A missing
   construction is therefore silent, and PH-Composer must always write one.
-- honeybee-energy adds its own air films, which vary with height. A Door built for 1.208 W/m²K with 0.17 m²K/W of
-  films reads 1.217 there. A test must compare the construction's resistance, not `u_factor`.
+- honeybee-energy adds its own air films. For a Door built for 1.208 W/m²K with 0.17 m²K/W of films,
+  `construction.u_factor` reads 1.217 with standard films, and the Door's own `properties.energy.u_factor()` reads
+  1.211, with films for its height. A test must compare the material's resistance, not either U-value.
 - `Face.remove_doors()` has a defect: it clears the parent of the Face's Apertures, not of its Doors. A refused
   Door section must not call it on a Face that also holds Apertures.
 - Grasshopper makes a Door with **HB Door**, opaque unless told otherwise, and attaches it with **HB Add Subface**.
@@ -85,9 +86,9 @@ not show that WUFI-Passive or METr takes the door's area out of the wall.
 | Case | Phius 2024 Guidebook v25.1.0 | PHI, PHPP 10 manual |
 | --- | --- | --- |
 | Frame and panel known | Described for spandrel panels, which are windows with no solar gain. Not described for doors (1.4.4.6, pp. 66-74) | The normal route: a door is a window whose panel has g 0 (18.2 and 18.3.4, pp. 186-205) |
-| Only a whole-door U-value | The written route for a door with up to a third glass: opaque, at the rated value, marked as an exterior door (1.4.4.6) | The door cell in `Areas` (16.7, pp. 144-169) |
+| Only a whole-door U-value | The written route for a door with up to 33% glass: opaque, at the rated value, marked as an exterior door (1.4.4.6) | The door cell in `Areas` (16.7, pp. 144-169) |
 | Louver through an opaque wall | Opaque, R-2 at most, with installation bridges in section and plan (1.4.4.6) | Not covered in the sections read |
-| Louver in a glazing system | Glazed, no solar gain, installation on the frame (1.4.4.6) | Not covered in the sections read |
+| Louver in a glazing system | Glazed: U 0.5 Btu/h·ft²·°F (2.84 W/m²K), no solar gain, glazing-edge psi 0, installation on the frame (1.4.4.6, p. 69) | Not covered in the sections read |
 
 - **The two programs lead with opposite routes**, so neither can be the only one.
 - Phius's written route and Ed's experience differ. The Guidebook neither offers nor forbids frame and panel for a
@@ -99,9 +100,10 @@ not show that WUFI-Passive or METr takes the door's area out of the wall.
 
 The inputs give the same transmission loss. These can still differ:
 
-- Each program's own treatment of sun and sky on the outside surface of a wall and of a window. PHX writes the same
-  absorption for both, so any difference comes from the program. It was not measured. That needs one model
-  calculated both ways in METr.
+- Sun on the outside surface. An opaque construction made of honeybee's no-mass material has a solar absorptance
+  of 0.7 unless told otherwise, and PHX writes it to METr as `absEC`. The same field on a window is always 0.4. The
+  export must set the opaque value on purpose. A comparison in METr must use one value for both routes, or it
+  measures the default and not the program. No comparison was run.
 - The report files the door under doors or under windows, which moves the average window U-value.
 - Window comfort checks (#796) read a window and skip an opaque door.
 
