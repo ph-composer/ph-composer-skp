@@ -26,7 +26,7 @@ module PhComposer
                                             "Faces and no foundation interface, an interface with a value missing, " \
                                             "which is left out of the export, and an interface on a Segment with " \
                                             "no Ground Face. Never blocks.",
-                            :refuses => [], :params => SchemaShapes.object({}),
+                            :refuses => Zones::Refuses::READ, :params => SchemaShapes.object({}),
                             :result => Export::PREFLIGHT_RESULT, :examples => [{}]) { |request| call(request) }
         feature.view_command(LOCATE, :description => "Open the Zones tab and a Building Segment's settings dialog, " \
                                                      "where its foundation interfaces are set.",

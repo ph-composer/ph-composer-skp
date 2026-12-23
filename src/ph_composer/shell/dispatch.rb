@@ -48,6 +48,11 @@ module PhComposer
 
     # With `location`, an approved destination's id, the result also says what that destination holds;
     # `options` ask for a bounded form instead of the whole (Export::PreflightView).
+    #
+    # A contributor that refuses with a code its query declares gives one blocking row, so a record it cannot read
+    # hides no other contributor's findings. Any other outcome short of completed ends the preflight. A started
+    # export (Export.preflight_findings) stops on the refusal itself, since extraction does not read every record
+    # a preflight does.
     def export_preflight(context, location = nil, options = {})
       session, = resolve(context, "read", nil, nil)
       options = Export::PreflightView.check!(options)
@@ -58,9 +63,10 @@ module PhComposer
           next unless contributor.preflight
 
           outcome = query(context, contributor.preflight, {}, :snapshot_reads => reads)
-          return outcome unless outcome["status"] == "completed"
+          value = Export::PreflightView.contributed(outcome, contributor, @registry)
+          return outcome unless value
 
-          Export::PreflightView.append!(lists, outcome.fetch("value"), contributor.owner, place, @registry)
+          Export::PreflightView.append!(lists, value, contributor.owner, place, @registry)
         end
       end
       value = Export::PreflightView.answer(session, lists, location, options)

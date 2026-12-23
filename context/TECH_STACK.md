@@ -273,7 +273,8 @@ carries every section under `sections`; `export/` knows no feature. The developm
 (`tools/examples/foundation/`, with `example_doors.py` for an attachment) is the working pattern.
 
 Export preflight is a declared query owned by the same feature as its contributor. It returns
-findings and optional registered repair actions. The shell runs only selected repairs before the
+findings and optional registered repair actions, or refuses with a code it declares, which the aggregate
+preflight lists as one blocking finding. The shell runs only selected repairs before the
 read-only task and repeats preflight afterward. Sections may produce nonblocking findings through
 the generic Python section hook; feature omission rules remain in their sections.
 

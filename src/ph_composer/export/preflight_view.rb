@@ -19,6 +19,18 @@ module PhComposer
         checked
       end
 
+      # What `contributor`'s preflight outcome adds: its value, one blocking row under its section for a refusal
+      # its query declares, or nil for an outcome that ends the whole preflight.
+      def contributed(outcome, contributor, registry)
+        return outcome.fetch("value") if outcome["status"] == "completed"
+
+        declared = Refusals.declared(registry.queries.fetch(contributor.preflight), registry)
+        return unless outcome["status"] == "refused" && declared.include?(outcome["code"])
+
+        { "findings" => [{ "code" => outcome["code"], "section" => contributor.name, "object_id" => nil,
+                           "message" => outcome["message"], "blocks_export" => true }], "repairs" => [] }
+      end
+
       def append!(lists, value, owner, place, registry)
         %w[findings repairs].each do |list|
           value.fetch(list).each_with_index do |row, index|

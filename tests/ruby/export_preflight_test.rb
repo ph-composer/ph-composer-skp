@@ -156,7 +156,60 @@ class ExportPreflightTest < PhComposerTestCase
     assert_equal api_outcome.dig("value", "findings").map { |row| row.except("owner") }, task_findings
   end
 
+  # A Zone record that is not valid JSON, and one that parses and fails its schema.
+  BAD_ZONES = { "record.unreadable" => "{", "validation.failed" => '{"id":1}' }.freeze
+  # The sections whose preflight reads the Zones, each of which the export would stop in or leave wrong.
+  ZONE_READERS = %w[ph_composer.certification.export.segments ph_composer.foundation_interface.export.interfaces
+                    ph_composer.mechanical.export.ventilation ph_composer.programs.export.rooms
+                    ph_composer.shading.export.shades ph_composer.spaces.export.spaces
+                    ph_composer.thermal_bridges.export.thermal_bridges ph_composer.windows.export.apertures
+                    ph_composer.zones.export.zones ph_composer.zones.faces.export.faces].freeze
+
+  def test_a_zone_that_cannot_be_read_blocks_in_every_section_that_reads_it_and_hides_no_other_finding
+    zone = seed_zone
+    BAD_ZONES.each do |code, text|
+      zone.set_attribute("ph_composer.zone", "record", text)
+      outcome = API.export_preflight(:context => @context)
+      assert_equal "completed", outcome.fetch("status"), code
+      blocking, others = outcome.dig("value", "findings").partition { |row| row.fetch("blocks_export") }
+      assert_equal ZONE_READERS, blocking.map { |row| row.fetch("section") }.sort
+      assert_equal [code], blocking.map { |row| row.fetch("code") }.uniq
+      assert_equal 1, blocking.map { |row| row.fetch("message") }.uniq.length
+      assert_equal ["climate.missing"], others.map { |row| row.fetch("code") }
+      assert_empty PhComposer::JsonSchema.validate(outcome.fetch("value"), PhComposer::Export::PREFLIGHT_RESULT)
+      refute API.export_preflight(:context => @context, :compact => true).dig("value", "ready")
+    end
+    assert_empty @model.operations
+  end
+
+  # Asked alone, a contributor may refuse, but only with a code its declaration names: the audit in the test
+  # helper fails this test on any other.
+  def test_each_contributor_alone_answers_a_bad_zone_as_a_finding_or_a_declared_refusal
+    zone = seed_zone
+    BAD_ZONES.each do |code, text|
+      zone.set_attribute("ph_composer.zone", "record", text)
+      contributors.each do |name|
+        outcome = API.query(:context => @context, :name => name)
+        assert_includes ["ok", code], outcome.fetch("code"), name
+      end
+    end
+  end
+
+  def test_a_refusal_a_contributor_does_not_declare_still_ends_the_preflight
+    refusal = ->(_request) { raise PhComposer::CodedError.new("geometry.invalid", "A Face is invalid.") }
+    outcome = PhComposer::Certification::Preflight.stub(:call, refusal) do
+      API.export_preflight(:context => @context)
+    end
+    assert_equal %w[refused geometry.invalid], outcome.values_at("status", "code")
+    assert_equal ["ph_composer.certification.export_preflight refused with geometry.invalid"], @undeclared_refusals
+    @undeclared_refusals.clear
+  end
+
   private
+
+  def contributors
+    PhComposer::Registry.current.export_contributors.values.filter_map(&:preflight)
+  end
 
   def preflight_codes
     API.export_preflight(:context => @context).dig("value", "findings").map { |finding| finding.fetch("code") }
