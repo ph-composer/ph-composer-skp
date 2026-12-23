@@ -19,7 +19,7 @@ import tempfile
 import threading
 import time
 import unittest
-from collections.abc import Callable
+from collections.abc import Callable, Generator, Iterator
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import ClassVar, Self
@@ -84,6 +84,34 @@ class FakeClock:
 
     def sleep(self, seconds: float) -> None:
         self.now += seconds
+
+
+class Desk:
+    """Which process is in front, and every change the code under test asked for."""
+
+    def __init__(self, front: str | None) -> None:
+        self.front = front
+        self.moves: list[str] = []
+        self.bundles: list[str] = []
+
+    def move(self, name: str) -> bool:
+        self.front = name
+        self.moves.append(name)
+        return True
+
+    def activate(self, bundle: str) -> None:
+        self.bundles.append(bundle)
+        self.move("SketchUp")
+
+    @contextlib.contextmanager
+    def patched(self) -> Generator[None]:
+        with (
+            patch.object(hb, "frontmost_process", side_effect=lambda: self.front),
+            patch.object(hb, "restore_process", side_effect=self.move),
+            patch.object(hb, "activate_app", side_effect=self.activate),
+            patch.object(hb.time, "sleep"),
+        ):
+            yield
 
 
 class ReadStateTest(unittest.TestCase):
@@ -322,7 +350,7 @@ class QuitTest(unittest.TestCase):
                 raise answer
             return f"console line mentioning none\n{answer}\n"
 
-        def raise_document(_version: str) -> str:
+        def raise_document() -> str:
             calls.append("raise")
             return next(raises, "phc_no_window")
 
@@ -385,10 +413,10 @@ class QuitTest(unittest.TestCase):
         for done, expected in replies:
             with (
                 patch.object(hb.subprocess, "run", return_value=done),
-                patch.object(hb, "frontmost_app", return_value=None),
+                patch.object(hb, "frontmost_process", return_value=None),
                 patch.object(hb.time, "sleep"),
             ):
-                self.assertEqual(hb.raise_document("2026"), expected)
+                self.assertEqual(hb.raise_document(), expected)
 
     @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the close step")
     def test_the_close_step_discards_changes_without_saving_and_tolerates_no_document(self) -> None:
@@ -458,10 +486,17 @@ class LaunchTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def launch(self, model: Path, wait: object) -> None:
+        copy = hb.state_path("2026").parent / "working" / model.name
+
+        def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+            if command[0] == "open":
+                self.assertFalse(copy.exists(), "SketchUp would offer the recovery copy")
+            return subprocess.CompletedProcess(command, 0, "", "")
+
         with (
             patch.object(hb, "quit_sketchup", return_value="SketchUp not running"),
             patch.object(hb, "sketchup_running", return_value=False),
-            patch.object(hb.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)),
+            patch.object(hb.subprocess, "run", side_effect=run),
             patch.object(hb, "wait", side_effect=wait),
             patch.object(hb, "evaluate", side_effect=[None, model.name]),
             patch.object(hb, "open_windows", return_value="Open File"),
@@ -470,18 +505,296 @@ class LaunchTest(unittest.TestCase):
         ):
             hb.launch("2026", model, None, 5.0)
 
-    def test_a_scratch_fixtures_recovery_copy_is_removed_before_the_open(self) -> None:
-        with TemporaryDirectory() as folder:
-            copy = Path(folder) / "a09.skp"
-            copy.write_text("autosave")
-            with patch.object(hb, "recovery_copy", return_value=copy):
-                self.launch(Path("/repo/_private/run/a09.skp"), lambda *_args: {"port": 1, "pid": 2})
+    def test_a_recovery_copy_is_moved_aside_before_the_open_and_never_deleted(self) -> None:
+        # The copy carries only a file name, so it can be a client document's.
+        copy = hb.state_path("2026").parent / "working" / "a09.skp"
+        copy.parent.mkdir(parents=True)
+        for text in ("first", "second"):
+            copy.write_text(text)
+            self.launch(hb.REPO_ROOT / "_private/host/run/a09.skp", lambda *_args: {"port": 1, "pid": 2})
             self.assertFalse(copy.exists())
+        kept = (copy.parent.parent / "ph_composer_set_aside").iterdir()
+        self.assertEqual({path.read_text() for path in kept}, {"first", "second"})
 
     def test_a_launch_that_never_reaches_the_bridge_names_the_open_windows_and_stays_a_timeout(self) -> None:
         with patch.object(hb, "recovery_copy", return_value=None), self.assertRaises(TimeoutError) as raised:
             self.launch(Path("/repo/_private/run/a09.skp"), TimeoutError("no host bridge within 5s"))
         self.assertIn("Open windows: Open File", str(raised.exception))
+
+
+class FocusHandedBackTest(unittest.TestCase):
+    """`open -a` fronts SketchUp, so a launch gives the screen back however it ends."""
+
+    def launch(self, desk: Desk, wait: Callable[..., dict[str, int]]) -> None:
+        def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[bytes]:
+            if command[0] == "open":
+                desk.front = "SketchUp"
+            return subprocess.CompletedProcess(command, 0)
+
+        with (
+            TemporaryDirectory() as folder,
+            desk.patched(),
+            patch.object(hb, "SUPPORT", Path(folder)),
+            patch.object(hb, "quit_sketchup", return_value="SketchUp not running"),
+            patch.object(hb, "sketchup_running", return_value=False),
+            patch.object(hb.subprocess, "run", side_effect=run),
+            patch.object(hb, "wait", side_effect=wait),
+            patch.object(hb, "evaluate", side_effect=[None, "a09.skp"]),
+            patch.object(hb, "open_windows", return_value="Open File"),
+            patch("builtins.print"),
+        ):
+            hb.launch("2026", Path("/repo/_private/host/a09.skp"), None, 5.0)
+
+    def test_a_launch_hands_focus_back_once_the_bridge_answers(self) -> None:
+        desk = Desk("Mail")
+        self.launch(desk, lambda *_args: {"port": 1, "pid": 2})
+        self.assertEqual(desk.moves, ["Mail"])
+
+    def test_a_launch_that_fails_or_is_interrupted_hands_focus_back(self) -> None:
+        for ending in (TimeoutError, KeyboardInterrupt):
+
+            def wait(*_args: object, ending: type[BaseException] = ending) -> dict[str, int]:
+                raise ending
+
+            desk = Desk("Mail")
+            with self.subTest(ending=ending), self.assertRaises(ending):
+                self.launch(desk, wait)
+            self.assertEqual(desk.moves, ["Mail"])
+
+    def test_an_interrupt_while_focus_goes_back_still_hands_it_back(self) -> None:
+        for interrupted in ("frontmost_process", "restore_process"):
+            desk = Desk("Mail")
+            with (
+                self.subTest(interrupted),
+                desk.patched(),
+                self.assertRaises(KeyboardInterrupt),
+                hb.focus_handed_back(),
+            ):
+                desk.front = "SketchUp"
+                real = getattr(hb, interrupted).side_effect
+                answers = iter([KeyboardInterrupt()])
+
+                def once(
+                    *args: str, real: Callable[..., object] = real, answers: Iterator[BaseException] = answers
+                ) -> object:
+                    if (error := next(answers, None)) is not None:
+                        raise error
+                    return real(*args)
+
+                getattr(hb, interrupted).side_effect = once
+            self.assertEqual(desk.moves, ["Mail"], interrupted)
+
+    def test_a_user_who_moved_to_another_app_during_the_launch_is_left_there(self) -> None:
+        desk = Desk("Mail")
+
+        def wait(*_args: object) -> dict[str, int]:
+            desk.front = "Rhinoceros"
+            return {"port": 1, "pid": 2}
+
+        self.launch(desk, wait)
+        self.assertEqual(desk.moves, [])
+
+    def test_sketchup_or_an_unreadable_process_in_front_beforehand_is_not_restored(self) -> None:
+        for front in ("SketchUp", None):
+            desk = Desk(front)
+            self.launch(desk, lambda *_args: {"port": 1, "pid": 2})
+            self.assertEqual(desk.moves, [], front)
+
+
+class SwapTest(unittest.TestCase):
+    """`swap` changes the open fixture inside the running SketchUp, so a run needs one launch, not one per fixture."""
+
+    def setUp(self) -> None:
+        self.directory = TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name).resolve()
+        patcher = patch.object(hb, "SUPPORT", self.root)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.plugins = hb.state_path("2026").parent / "Plugins"
+        (self.plugins / "ph_composer").mkdir(parents=True)
+        self.working = self.plugins.parent / "working"
+        self.installed = self.plugins / "ph_composer" / "main.rb"
+        self.installed.write_text("installed")
+        hb.state_path("2026").write_text("{}")
+        self.model = self.root / "next.skp"
+        self.model.write_text("next")
+
+    def swap(
+        self,
+        *,
+        fresh_from: Path | None = None,
+        front: str = "Mail",
+        new_opens_active: bool = False,
+        raises_work: bool = True,
+        open_error: Exception | None = None,
+        documents: tuple[str, ...] = ("old.skp",),
+        answering: bool = True,
+        other_space: bool = False,
+        **options: bool,
+    ) -> None:
+        """A host with `documents` open, where a Model opened in the background stays inactive until raised."""
+        self.windows = list(documents)
+        self.active: str | None = documents[0] if documents else None
+        self.steps: list[str] = []
+        self.desk = desk = Desk(front)
+
+        def evaluate(_version: str, code: str, **_options: float) -> object:
+            if code == hb.ACTIVE_DOCUMENT:
+                path = str(self.root / self.active) if self.active else ""
+                return {"open": self.active is not None, "path": path, "title": ""}
+            if code.startswith(hb.OPEN_BESIDE):
+                self.assertFalse((self.working / "next.skp").exists(), "SketchUp would offer the recovery copy")
+                if open_error is not None:
+                    raise open_error
+                self.steps.append(f"open {self.model.read_text()}")
+                self.windows.append("next.skp")
+                self.active = "next.skp" if new_opens_active else self.active
+                return True
+            if code.startswith(hb.CLOSE_AT):
+                if self.active != "old.skp":
+                    return False
+                self.steps.append("close old")
+                self.windows.remove("old.skp")
+                self.active = None
+                return True
+            return None
+
+        def osascript(script: str, *args: str) -> tuple[bool, str]:
+            if script == hb.FRONT_PROCESS:
+                desk.front = args[0]
+                return True, ""
+            if script == hb.RAISE_DOCUMENT and desk.front != "SketchUp" and other_space:
+                return True, "phc_no_window"
+            wanted = args[0].removesuffix(hb.DOCUMENT_MARK) if script == hb.RAISE_WINDOW else self.windows[0]
+            self.steps.append(f"raise {wanted}")
+            desk.front = "SketchUp"
+            self.active = wanted if raises_work else self.active
+            return True, "phc_raised"
+
+        clock = FakeClock()
+        titles = [] if other_space else [f"{name}{hb.DOCUMENT_MARK}" for name in documents]
+        with (
+            desk.patched(),
+            patch.object(hb, "read_state", return_value={"port": 1} if answering else None),
+            patch.object(hb, "guard_open_documents") as self.guard,
+            patch.object(hb, "list_document_windows", return_value=(True, titles, "")),
+            patch.object(hb, "evaluate", side_effect=evaluate),
+            patch.object(hb, "osascript", side_effect=osascript),
+            patch.object(hb.time, "monotonic", clock.monotonic),
+            patch.object(hb.time, "sleep", clock.sleep),
+        ):
+            hb.swap("2026", self.model, fresh_from, 60.0, **options)
+
+    def test_the_next_model_opens_before_the_old_one_closes_and_focus_goes_back(self) -> None:
+        # Opening it after the close left no Model active, and `Sketchup.open_file` then crashed SketchUp.
+        self.swap()
+        self.assertEqual(self.steps, ["open next", "close old", "raise next.skp"])
+        self.assertEqual((self.windows, self.active), (["next.skp"], "next.skp"))
+        self.assertEqual(self.desk.moves, ["Mail"])
+        self.guard.assert_called_once_with("2026", "swap")
+
+    def test_a_sketchup_on_another_space_lists_no_window_and_still_swaps(self) -> None:
+        self.swap(other_space=True)
+        self.assertEqual(self.steps, ["open next", "close old", "raise next.skp"])
+        self.assertEqual(self.desk.moves, ["Mail"])
+
+    def test_the_old_document_is_raised_to_close_it_when_the_next_model_is_already_active(self) -> None:
+        self.swap(front="SketchUp", new_opens_active=True)
+        self.assertEqual(self.steps, ["open next", "raise old.skp", "close old", "raise next.skp"])
+        self.assertEqual(self.windows, ["next.skp"])
+
+    def test_a_model_that_never_becomes_active_is_an_error_and_focus_goes_back(self) -> None:
+        with self.assertRaisesRegex(hb.BridgeError, r"next\.skp did not become the active Model"):
+            self.swap(raises_work=False)
+        self.assertEqual(self.desk.moves, ["Mail"])
+
+    def test_a_recovery_copy_is_moved_aside_before_the_open_and_never_deleted(self) -> None:
+        self.working.mkdir()
+        (self.working / "next.skp").write_text("autosave")
+        self.swap()
+        kept = (self.working.parent / "ph_composer_set_aside").iterdir()
+        self.assertEqual([path.read_text() for path in kept], ["autosave"])
+
+    def test_fresh_from_is_copied_before_the_open(self) -> None:
+        source = self.root / "blank.skp"
+        source.write_text("fresh")
+        self.swap(fresh_from=source)
+        self.assertEqual(self.steps[0], "open fresh")
+
+    def test_a_file_that_does_not_open_leaves_the_old_document_open(self) -> None:
+        cases = (
+            (hb.BridgeError("could not open next.skp"), "could not open"),
+            (TimeoutError(), "prompt may be waiting"),
+        )
+        for error, message in cases:
+            with (
+                self.subTest(message),
+                patch.object(hb, "open_windows", return_value="old.skp"),
+                self.assertRaisesRegex(type(error), message),
+            ):
+                self.swap(open_error=error)
+            self.assertEqual((self.steps, self.windows), ([], ["old.skp"]))
+
+    def test_a_model_that_replaced_the_checked_fixture_is_never_closed(self) -> None:
+        with (
+            patch.object(hb, "is_disposable_fixture", return_value=False),
+            self.assertRaisesRegex(hb.BridgeError, "changed to one that is not a fixture"),
+        ):
+            self.swap()
+        self.assertEqual((self.steps, self.windows), ([], ["old.skp"]))
+
+    def test_another_name_for_the_open_file_is_refused_before_it_is_overwritten(self) -> None:
+        (self.root / "old.skp").hardlink_to(self.model)
+        source = self.root / "blank.skp"
+        source.write_text("fresh")
+        with self.assertRaisesRegex(hb.BridgeError, "already open"):
+            self.swap(fresh_from=source)
+        self.assertEqual((self.steps, self.model.read_text()), ([], "next"))
+
+    def test_a_refusal_opens_and_closes_nothing(self) -> None:
+        cases: tuple[tuple[Callable[[], object], str], ...] = (
+            (lambda: self.swap(answering=False), "launch"),
+            (lambda: self.swap(documents=()), "exactly one open document"),
+            (lambda: self.swap(documents=("old.skp", "other.skp")), "exactly one open document"),
+            (lambda: self.swap(documents=("next.skp",)), "already open"),
+            (lambda: self.swap(fresh_from=self.root / "absent.skp"), "no such file"),
+            (self.swap_after_an_install, "installed after this SketchUp started"),
+        )
+        for act, message in cases:
+            with self.subTest(message), self.assertRaisesRegex(hb.BridgeError, message):
+                act()
+            self.assertEqual((self.steps, self.model.read_text()), ([], "next"))
+
+    def swap_after_an_install(self) -> None:
+        started = self.installed.stat().st_ctime - 60
+        os.utime(hb.state_path("2026"), (started, started))
+        self.swap()
+
+    def test_discard_open_documents_skips_the_guard(self) -> None:
+        self.swap(discard_open_documents=True)
+        self.guard.assert_not_called()
+
+    @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the open and close steps")
+    def test_the_ruby_steps_refuse_to_open_without_a_model_and_close_only_the_named_one(self) -> None:
+        odd = hb.ruby_string("/b-#{1 + 1} 'é'.skp")
+        script = (
+            "class M; def path; '/a.skp'; end; def active_path; nil; end; "
+            "def close(discard); $closed = discard; end; end; "
+            "module Sketchup; module Model; LOAD_STATUS_SUCCESS = 0; LOAD_STATUS_SUCCESS_MORE_RECENT = 1; end; "
+            "def self.active_model; $m; end; "
+            "def self.open_file(path, with_status:); $opened = path; $status; end; end; "
+            f"def attempt; {hb.OPEN_BESIDE}.call({odd}); rescue => e; e.message; end; "
+            "m = 42; puts attempt, $opened.inspect; $m = M.new; "
+            "[0, 1, false].each { |status| $status = status; puts attempt }; puts $opened; "
+            f"p {hb.CLOSE_AT}.call('/b.skp'), $closed, {hb.CLOSE_AT}.call('/a.skp'), $closed, m"
+        )
+        done = subprocess.run(["ruby", "-e", script], capture_output=True, text=True, check=True)
+        lines = done.stdout.splitlines()
+        self.assertIn("would crash SketchUp", lines[0])
+        self.assertEqual(lines[1:4], ["nil", "true", "true"])
+        self.assertIn("(status false); the open Model was kept", lines[4])
+        self.assertEqual(lines[5:], ["/b-#{1 + 1} 'é'.skp", "false", "nil", "true", "true", "42"])
 
 
 class StalledLaunchTest(unittest.TestCase):
@@ -538,25 +851,18 @@ class StalledLaunchTest(unittest.TestCase):
             self.assertEqual(self.wait_for_launch([TimeoutError("no host bridge"), {"port": 1}], **options), [])
             self.assertEqual(self.state, {"port": 1})
 
-    def test_activation_hands_focus_back_to_the_app_that_had_it(self) -> None:
-        for previous, expected in (
-            ("com.apple.Terminal", ["com.sketchup.SketchUp.2026", "com.apple.Terminal"]),
-            (None, ["com.sketchup.SketchUp.2026"]),
-        ):
-            activated: list[str] = []
-            with (
-                patch.object(hb, "frontmost_app", return_value=previous),
-                patch.object(hb, "activate_app", side_effect=activated.append),
-                patch.object(hb.time, "sleep"),
-            ):
+    def test_activation_fronts_that_sketchup_version_and_hands_focus_back(self) -> None:
+        for front, moves in (("Terminal", ["SketchUp", "Terminal"]), (None, ["SketchUp"])):
+            desk = Desk(front)
+            with desk.patched():
                 hb.activate_sketchup_once("2026")
-            self.assertEqual(activated, expected, previous)
+            self.assertEqual((desk.bundles, desk.moves), (["com.sketchup.SketchUp.2026"], moves), front)
 
     def test_a_focus_change_that_times_out_never_aborts_the_launch_or_quit(self) -> None:
         timeout = subprocess.TimeoutExpired(["osascript"], 15)
         with patch.object(hb.subprocess, "run", side_effect=timeout), patch.object(hb.time, "sleep"):
             hb.activate_sketchup_once("2026")
-            self.assertEqual(hb.raise_document("2026"), str(timeout))
+            self.assertEqual(hb.raise_document(), str(timeout))
 
 
 class ShowModelTest(unittest.TestCase):
@@ -1028,6 +1334,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
         for abbreviated in (
             ["host_bridge.py", "quit", "--d"],
             ["host_bridge.py", "launch", "/private/tmp/a.skp", "--d"],
+            ["host_bridge.py", "swap", "/private/tmp/a.skp", "--d"],
         ):
             with (
                 self.subTest(argv=abbreviated),
@@ -1065,9 +1372,10 @@ class OpenDocumentGuardTest(unittest.TestCase):
 class RecoveryCopyTest(unittest.TestCase):
     def test_only_a_scratch_fixture_has_its_recovery_copy_cleared(self) -> None:
         working = hb.SUPPORT / "SketchUp 2026" / "SketchUp" / "working"
-        self.assertEqual(hb.recovery_copy("2026", Path("/repo/_private/host/run/a09.skp")), working / "a09.skp")
+        self.assertEqual(hb.recovery_copy("2026", hb.REPO_ROOT / "_private/host/run/a09.skp"), working / "a09.skp")
         self.assertEqual(hb.recovery_copy("2026", Path("/private/tmp/scratch.skp")), working / "scratch.skp")
-        self.assertIsNone(hb.recovery_copy("2026", Path("/Users/someone/Projects/house.skp")))
+        for kept in (Path("/Users/someone/Projects/house.skp"), hb.REPO_ROOT / "_private/clients/tower.skp"):
+            self.assertIsNone(hb.recovery_copy("2026", kept), kept)
 
 
 class TailTest(unittest.TestCase):
@@ -1095,6 +1403,7 @@ class CommandRegistryTest(unittest.TestCase):
                 "ping",
                 "quit",
                 "launch",
+                "swap",
                 "eval",
                 "state",
                 "save",
@@ -1110,7 +1419,3 @@ class CommandRegistryTest(unittest.TestCase):
         for name, (configure, run) in hb.COMMANDS.items():
             self.assertTrue(callable(configure), name)
             self.assertTrue(callable(run), name)
-
-
-if __name__ == "__main__":
-    unittest.main()

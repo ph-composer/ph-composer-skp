@@ -10,6 +10,7 @@ quitting without a save dialog however many documents are open, saving past the 
 and waiting for deferred work.
 
     uv run tools/hostkit/host_bridge.py launch <model.skp> [--fresh-from <accepted.skp>] [--discard-open-documents]
+    uv run tools/hostkit/host_bridge.py swap <model.skp> [--fresh-from <accepted.skp>]  # same process, no relaunch
     uv run tools/hostkit/host_bridge.py eval 'PhComposerHost.state'
     uv run tools/hostkit/host_bridge.py eval --file scenario.rb
     uv run tools/hostkit/host_bridge.py state
@@ -42,7 +43,7 @@ import socket
 import subprocess
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Generator
 from pathlib import Path
 from typing import Any
 
@@ -52,12 +53,14 @@ import host_diagnostics  # ty: ignore[unresolved-import]
 import host_faults  # ty: ignore[unresolved-import]
 import host_wait  # ty: ignore[unresolved-import]
 
+ruby_string = host_diagnostics.ruby_string
 SUPPORT = Path.home() / "Library" / "Application Support"
 APP = Path("/Applications/SketchUp {version}/SketchUp.app")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TEMP_ROOTS = (Path("/tmp"), Path("/private/tmp"), Path("/var/folders"), Path("/private/var/folders"))
 HELPERS = Path(__file__).resolve().parent / "host_helpers.rb"
 ESCAPE_KEY_CODE = 53
+SKETCHUP_PROCESS = "SketchUp"
 DISCARD_FLAG = "--discard-open-documents"
 # A wait poll's reply is a small projection; anything larger is not one, and parsing it could outlast the budget.
 MAX_WHOLE_REPLY_BYTES = 1024 * 1024
@@ -197,16 +200,6 @@ def sketchup_bundle(version: str) -> str:
     return f"com.sketchup.SketchUp.{version}"
 
 
-def frontmost_app() -> str | None:
-    """The bundle id of the frontmost app, to hand focus back to (needs Accessibility)."""
-    script = 'tell application "System Events" to get bundle identifier of first process whose frontmost is true'
-    try:
-        done = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, check=False, timeout=15)
-    except (subprocess.SubprocessError, OSError):
-        return None
-    return (done.stdout or "").strip() or None
-
-
 def activate_app(bundle_id: str) -> None:
     """Best effort: a focus change that fails or times out must not abort a launch or a quit."""
     with contextlib.suppress(subprocess.SubprocessError, OSError):
@@ -218,21 +211,13 @@ def activate_app(bundle_id: str) -> None:
         )
 
 
-def restore_focus(version: str, previous: str | None) -> None:
-    if previous is not None and previous != sketchup_bundle(version):
-        activate_app(previous)
-
-
 def activate_sketchup_once(version: str) -> None:
-    """Bring SketchUp to the front for a moment, then hand focus back to the app that had it.
+    """Bring SketchUp to the front for a moment, then hand focus back to the process that had it.
     SketchUp 2026 opened by `open -a` in the background can load no Ruby extension, the bridge
     included, until it is activated once."""
-    previous = frontmost_app()
-    try:
+    with focus_handed_back():
         activate_app(sketchup_bundle(version))
         time.sleep(1.0)
-    finally:
-        restore_focus(version, previous)
 
 
 # Raises a document window, which makes its Model the active one. Closing the active Model leaves
@@ -248,22 +233,14 @@ RAISE_DOCUMENT = (
 )
 
 
-def raise_document(version: str) -> str:
+def raise_document() -> str:
     """Make a remaining document window key through System Events, then hand focus back. "phc_raised",
     "phc_no_window", or why the raise failed."""
-    previous = frontmost_app()
-    try:
-        done = subprocess.run(
-            ["osascript", "-e", RAISE_DOCUMENT], capture_output=True, text=True, check=False, timeout=15
-        )
-        time.sleep(1.0)
-    except (subprocess.SubprocessError, OSError) as error:
-        return str(error)
-    finally:
-        restore_focus(version, previous)
-    if done.returncode != 0:
-        return (done.stderr or "").strip() or f"osascript exited {done.returncode}"
-    return done.stdout.strip()
+    with focus_handed_back():
+        ok, answer = osascript(RAISE_DOCUMENT)
+        if ok and answer == "phc_raised":
+            time.sleep(1.0)
+        return answer
 
 
 # show-model: AXRaise the one document window whose title part (its name before " - SketchUp") contains the
@@ -305,6 +282,7 @@ SHOW_DEADLINE_S = 15.0
 MAX_SHOW_DEADLINE_S = 120.0
 SHOW_INTERVAL_S = 0.25
 RESTORE_CHECKS = 8
+SWAP_SETTLE_S = 3.0
 
 
 def osascript(script: str, *args: str) -> tuple[bool, str]:
@@ -333,6 +311,26 @@ def restore_process(name: str) -> bool:
             return True
         time.sleep(SHOW_INTERVAL_S)
     return frontmost_process() == name
+
+
+@contextlib.contextmanager
+def focus_handed_back() -> Generator[None]:
+    """Front the process that was in front again on the way out, an interrupt included. Only when SketchUp is
+    in front by then: a user who has moved to another app is left there."""
+    previous = frontmost_process()
+
+    def hand_back() -> None:
+        if previous not in (None, SKETCHUP_PROCESS) and frontmost_process() == SKETCHUP_PROCESS:
+            restore_process(previous)
+
+    try:
+        yield
+    finally:
+        try:
+            hand_back()
+        except KeyboardInterrupt:  # hand back once more, then let the interrupt end the command
+            hand_back()
+            raise
 
 
 def contains(title: str, wanted: str) -> bool:
@@ -499,7 +497,7 @@ def close_documents(version: str) -> str:
         try:
             answer = close_active(version)
             if answer == "phc_no_document":
-                if (raised := raise_document(version)) == "phc_no_window":
+                if (raised := raise_document()) == "phc_no_window":
                     return f"closed {closed} documents"
                 if raised != "phc_raised":
                     return (
@@ -693,10 +691,24 @@ def quit_sketchup(version: str, *, discard_open_documents: bool = False) -> str:
 
 def recovery_copy(version: str, model: Path) -> Path | None:
     """SketchUp's autosave copy of `model`, which it offers back ("The recovered version of this file is newer")
-    on the next open, for a scratch fixture only: under a `_private/` corpus or the temporary folder. A
-    user's own document keeps its recovery copy."""
-    scratch = "_private" in model.parts or str(model).startswith(("/private/tmp/", "/tmp/"))
-    return SUPPORT / f"SketchUp {version}" / "SketchUp" / "working" / model.name if scratch else None
+    on the next open, for a disposable fixture only. Any other document, a client Model under `_private/`
+    included, keeps its recovery copy."""
+    if not is_disposable_fixture(str(model)):
+        return None
+    return SUPPORT / f"SketchUp {version}" / "SketchUp" / "working" / model.name
+
+
+def set_recovery_copy_aside(version: str, model: Path) -> None:
+    """Move the fixture's recovery copy out of SketchUp's folder. Never delete it: SketchUp names a copy by file
+    name alone, so it can belong to a user's document of the same name."""
+    copy = recovery_copy(version, model)
+    if copy is None or not copy.is_file():
+        return
+    aside = copy.parent.parent / "ph_composer_set_aside"
+    aside.mkdir(exist_ok=True)
+    kept = aside / f"{copy.stem}-{time.time_ns()}{copy.suffix}"
+    copy.rename(kept)
+    print(f"moved a recovery copy named {copy.name} aside to {kept}")
 
 
 def open_windows() -> str:
@@ -742,39 +754,137 @@ def wait_for_launch(version: str, timeout: float) -> dict[str, Any]:
 def launch(
     version: str, model: Path, fresh_from: Path | None, timeout: float, *, discard_open_documents: bool = False
 ) -> dict[str, Any]:
-    """Quit any running SketchUp, open `model` as the only document, wait for the bridge, load helpers."""
+    """Quit any running SketchUp, open `model` as the only document, wait for the bridge, load helpers.
+    `open -a` fronts SketchUp; focus goes back to the process that had it once the bridge answers."""
     if not discard_open_documents:
         guard_open_documents(version, "launch")
     fresh_bytes = fresh_from.read_bytes() if fresh_from is not None else None
     print(quit_sketchup(version, discard_open_documents=True))
     if fresh_bytes is not None:
         model.write_bytes(fresh_bytes)
-    if (copy := recovery_copy(version, model)) is not None:
-        copy.unlink(missing_ok=True)
+    set_recovery_copy_aside(version, model)
     for _ in range(20):
         if not sketchup_running():
             break
         time.sleep(1.0)
     state_path(version).unlink(missing_ok=True)
     app = Path(str(APP).format(version=version))
-    for _attempt in range(5):
-        done = subprocess.run(["open", "-a", str(app), str(model)], capture_output=True, check=False)
-        if done.returncode == 0:
-            break
-        time.sleep(3.0)
-    else:
-        raise BridgeError(f"could not open {model} with {app}")
-    try:
-        state = wait_for_launch(version, timeout)
-    except TimeoutError as error:
-        raise TimeoutError(
-            f"{error}; a SketchUp prompt may be waiting, possibly on another display. Open windows: {open_windows()}"
-        ) from error
-    evaluate(version, f"load {json.dumps(str(HELPERS))}")
+    with focus_handed_back():
+        for _attempt in range(5):
+            done = subprocess.run(["open", "-a", str(app), str(model)], capture_output=True, check=False)
+            if done.returncode == 0:
+                break
+            time.sleep(3.0)
+        else:
+            raise BridgeError(f"could not open {model} with {app}")
+        try:
+            state = wait_for_launch(version, timeout)
+        except TimeoutError as error:
+            raise TimeoutError(
+                f"{error}; a SketchUp prompt may be waiting, possibly on another display. "
+                f"Open windows: {open_windows()}"
+            ) from error
+    evaluate(version, f"load {ruby_string(str(HELPERS))}")
     opened = evaluate(version, "File.basename(Sketchup.active_model.path.to_s)")
     if opened != model.name:
         raise BridgeError(f"SketchUp restored another document ({opened}); quit cleanly and launch again")
     return state
+
+
+def refuse_stale_install(version: str) -> None:
+    """Refuse when an extension file is newer than the running SketchUp: Ruby loaded the old ones at startup.
+    The bridge writes its state file once, as SketchUp loads it. `st_ctime` moves with every install, whatever
+    modification dates the archive carries."""
+    plugins = state_path(version).parent / "Plugins"
+    installed = [*plugins.glob("ph_composer.rb"), *plugins.glob("ph_composer_host_bridge.rb")]
+    installed += [path for path in (plugins / "ph_composer").rglob("*") if path.is_file()]
+    if max((path.stat().st_ctime for path in installed), default=0.0) > state_path(version).stat().st_mtime:
+        raise BridgeError(
+            "refusing to swap: the extension was installed after this SketchUp started, so it still runs the "
+            "earlier build; use `launch`"
+        )
+
+
+def becomes_active(version: str, path: str) -> bool:
+    deadline = time.monotonic() + SWAP_SETTLE_S
+    while True:
+        active = evaluate(version, ACTIVE_DOCUMENT, timeout=10.0)
+        if active["open"] and Path(active["path"]).resolve() == Path(path).resolve():
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(SHOW_INTERVAL_S)
+
+
+# `Sketchup.open_file` crashes SketchUp 26.1.188 when no Model is active, so the next document is opened beside
+# the old one, never after closing it, and the check runs in the same host call as the open.
+OPEN_BESIDE = (
+    "->(path; status) { "
+    'raise "no Model is active; opening a file now would crash SketchUp, use `launch`" unless Sketchup.active_model; '
+    "status = Sketchup.open_file(path, with_status: true); "
+    "next true if [Sketchup::Model::LOAD_STATUS_SUCCESS, "
+    "Sketchup::Model::LOAD_STATUS_SUCCESS_MORE_RECENT].include?(status); "
+    'raise "SketchUp could not open #{File.basename(path)} (status #{status.inspect}); the open Model was kept" }'
+)
+# Closes only the document at `path`: whichever Model is active is the one Ruby can close.
+CLOSE_AT = (
+    "->(path; m) { m = Sketchup.active_model; "
+    "next false unless m && m.path.to_s == path; m.active_path = nil if m.active_path; m.close(true); true }"
+)
+
+
+def same_file(one: Path, other: Path) -> bool:
+    """Whether two paths name one file: a case-insensitive volume or a hard link gives it several."""
+    if one.exists() and other.exists():
+        return one.samefile(other)
+    return one.resolve() == other.resolve()
+
+
+def swap(
+    version: str, model: Path, fresh_from: Path | None, timeout: float, *, discard_open_documents: bool = False
+) -> None:
+    """Replace the one open document with `model` in the same SketchUp process, discarding its changes. In the
+    background the new Model is not active until its window is raised, so SketchUp is fronted only for that."""
+    if read_state(version) is None:
+        raise BridgeError("no running SketchUp answers the bridge, so there is nothing to swap; use `launch`")
+    refuse_stale_install(version)
+    if not (fresh_from or model).is_file():
+        raise BridgeError(f"no such file: {fresh_from or model}")
+    if not discard_open_documents:
+        guard_open_documents(version, "swap")
+    old = evaluate(version, ACTIVE_DOCUMENT, timeout=10.0)
+    ok, windows, detail = list_document_windows()
+    # System Events lists only the current Space's windows, so an open document can have none listed.
+    if not old["open"] or not ok or len(windows) > 1:
+        raise BridgeError(f"refusing to swap: it needs exactly one open document ({windows or detail}); use `launch`")
+    # The guard read the active Model for itself; this one is what gets closed, so it is checked too.
+    if not discard_open_documents and not is_disposable_fixture(old["path"]):
+        raise BridgeError(f"refusing to swap: the active Model changed to one that is not a fixture ({old['title']!r})")
+    if old["path"] and same_file(Path(old["path"]), model):
+        raise BridgeError(f"refusing to swap: {model.name} is already open; swap to a copy, or use `launch`")
+    if fresh_from is not None:
+        model.write_bytes(fresh_from.read_bytes())
+    set_recovery_copy_aside(version, model)
+    try:
+        evaluate(version, f"{OPEN_BESIDE}.call({ruby_string(str(model))})", timeout=timeout)
+    except TimeoutError as error:  # a damaged file raises a SketchUp error box that holds the main thread
+        raise TimeoutError(
+            f"{model.name} did not open within {timeout:.0f}s and the old document was kept; a SketchUp prompt may be "
+            f"waiting. Open windows: {open_windows()}"
+        ) from error
+    close_old = f"{CLOSE_AT}.call({ruby_string(old['path'])})"
+    with focus_handed_back():
+        if evaluate(version, close_old, timeout=60.0) is not True:  # the new Model is already active
+            for window in windows:
+                osascript(RAISE_WINDOW, window)
+            becomes_active(version, old["path"])
+            if evaluate(version, close_old, timeout=60.0) is not True:
+                raise BridgeError(f"{Path(old['path']).name} could not be closed; {model.name} is open beside it")
+        osascript(FRONT_PROCESS, SKETCHUP_PROCESS)  # brings its Space forward, so the window can be raised
+        _ok, raised = osascript(RAISE_DOCUMENT)
+        if not becomes_active(version, str(model)):
+            raise BridgeError(f"{model.name} did not become the active Model ({raised}); use `launch`")
+    evaluate(version, f"load {ruby_string(str(HELPERS))}")
 
 
 # Saves through the Save menu action. `Model#save` writes the file without updating the modification date its
@@ -853,6 +963,17 @@ def run_launch(args: argparse.Namespace, version: str) -> None:
         discard_open_documents=args.discard_open_documents,
     )
     print(f"launched {args.model}; bridge on port {state['port']} (pid {state['pid']}); helpers loaded")
+
+
+def run_swap(args: argparse.Namespace, version: str) -> None:
+    swap(
+        version,
+        Path(args.model).resolve(),
+        Path(args.fresh_from).resolve() if args.fresh_from else None,
+        min(args.timeout, 180.0),
+        discard_open_documents=args.discard_open_documents,
+    )
+    print(f"opened {args.model} in the same SketchUp process; helpers loaded")
 
 
 def configure_eval(parser: argparse.ArgumentParser) -> None:
@@ -1053,6 +1174,7 @@ COMMANDS: dict[str, tuple[Callable[[argparse.ArgumentParser], None], Callable[..
     "ping": (takes_nothing, run_ping),
     "quit": (configure_quit, run_quit),
     "launch": (configure_launch, run_launch),
+    "swap": (configure_launch, run_swap),
     "eval": (configure_eval, run_eval),
     "state": (takes_nothing, run_state),
     "save": (takes_nothing, run_save),
@@ -1076,7 +1198,7 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     for name, (configure, _run) in COMMANDS.items():
         # Require the full `--discard-open-documents` spelling on destructive lifecycle commands.
-        configure(sub.add_parser(name, allow_abbrev=name not in ("launch", "quit")))
+        configure(sub.add_parser(name, allow_abbrev=name not in ("launch", "swap", "quit")))
     args = parser.parse_args()
 
     try:
