@@ -1,12 +1,12 @@
 # Opaque doors and wall elements: research and prototype
 
 DATE: 2026-12-22
-STATUS: Research done and mockup ready for Ed's review. Nothing here is authorized to build
+STATUS: Done. Ed approved every recommendation on 2026-12-22; [DECISIONS.md](DECISIONS.md) holds them
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#786](https://github.com/ph-composer/ph-composer-skp/issues/786)
 
-Ed reviewed the plan on 2026-12-16 and sent it back to research. Where the plan and this file disagree, this file
-wins. The [mockup](mockups/README.md) shows each choice below.
+Ed reviewed the plan on 2026-12-16 and sent it back to research. The plan was then rewritten from the
+answers. The [mockup](mockups/README.md) shows each choice below.
 
 ## What Ed said (2026-12-16)
 
@@ -107,9 +107,9 @@ The inputs give the same transmission loss. These can still differ:
 - The report files the door under doors or under windows, which moves the average window U-value.
 - Window comfort checks (#796) read a window and skip an opaque door.
 
-## For Ed to decide
+## Decided
 
-Each has a recommendation, shown first in the mockup. Ask them one at a time.
+Ed approved each recommendation on 2026-12-22.
 
 | Id | Question | Recommendation | Journey |
 | --- | --- | --- | --- |

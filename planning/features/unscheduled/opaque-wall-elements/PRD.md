@@ -1,7 +1,7 @@
 # Opaque wall elements: what they do
 
 DATE: 2026-12-16
-STATUS: On hold. Predates the 2026-12-22 research: The element, Screens and Checks assume OE-D1, OE-D4, OE-D5 and OE-D11. Nothing below is authorized to build; see [RESEARCH.md](RESEARCH.md)
+STATUS: Approved design (Ed, 2026-12-22), from the reviewed [mockup](mockups/README.md)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#786](https://github.com/ph-composer/ph-composer-skp/issues/786)
 
@@ -17,54 +17,46 @@ Phius section numbers are the 2024 Certification Guidebook v25.1.0: 1.4.4.6 (pp.
   most R-2, with installation thermal bridges in section and in plan (1.4.4.6). A building may have one per
   room.
 
-Today the first is faked with a g 0 glazing and the second is cut into the Wall by hand.
+Today a door is entered as a frame and a g 0 panel, which stays fully supported, and equipment is cut into the
+Wall by hand.
 
 ## The element
 
-A Window Type is a grid of elements, each Glazed or Empty. **Opaque** is a third kind. An Opaque element has:
+An element of a Window Type is Glazed or Empty, as today. One that is not Empty has **Export as**:
 
-| Value | Choices | Starts as |
-| --- | --- | --- |
-| Use | Exterior door, Through-wall equipment, Panel | Exterior door |
-| U-value | Whole element, with air films, as rated. Above 0, up to 5.5 W/m²K | Blank; 2.839 W/m²K (R-2) for Through-wall equipment |
-| Psi-Install Type per side | As a glazed element's. A blank side takes the Model default | Blank |
+| Export as | Goes out as | Exterior door | U-value |
+| --- | --- | --- | --- |
+| Window (default) | An Aperture, as today | no | Frame and glazing |
+| Opaque door | An opaque Door | yes | From frame and panel, or rated |
+| Through-wall equipment | An opaque Door | no | Rated; starts at 2.839 W/m²K (R-2) |
+| Opaque panel | An opaque Door | no | From frame and panel, or rated |
 
-It has no Glazing, Frame or operation. Only Exterior door exports as an exterior door.
+- **From frame and panel** is the element's Uw from the same products and size. It needs a panel with g 0.
+- **Rated** is one number for the whole element with air films, above 0 and up to 5.5 W/m²K.
+- Changing Export as keeps the products, the operation and both values, so changing back loses nothing.
+- Psi-Install Types work per side as on a window. A blank side takes the Model default.
 
-One Type can mix kinds, so a door with a sidelight is one Type: an Opaque and a Glazed element side by side. The
-edge they share has no installation loss, as between two glazed elements today.
+One Type can mix choices, so a door with a sidelight is one Type. The edge they share has no installation loss, as
+between two glazed elements today.
 
 ## What comes from the Model
 
-Nothing is suggested beyond three starting values: R-2 for Through-wall equipment, the Model's default
-Psi-Install Type on each side, and, through Convert, the size of a rectangle the user drew. The Model holds no
-rated U-value to read. Area, side lengths and host come from the placed Unit.
+The U-value from frame and panel is worked out. Three values start filled: Window for Export as, R-2 for Through-wall
+equipment and the Model's default Psi-Install Type on each side. The Model holds no rated U-value to read. Area,
+side lengths and host come from the placed Unit.
 
 ## Screens
 
-Everything is in the Windows tab, in the parts that exist.
+Everything is in the Window Types tab, in the parts that exist. The [mockup](mockups/README.md) shows each state.
 
-1. **Window Type Builder, selected elements.** The icon button that switches Glazed and Empty becomes one button
-   that opens a `ui.ActionMenu` with **Glazed**, **Opaque** and **Empty**, the current one checked. A change that
-   clears products asks first, as Empty does now.
-2. **Builder canvas.** An Opaque element is drawn as a solid panel in the text tint, with its Use as a label when
-   it fits. Its perimeter edges take psi-installs as glazing does.
-3. **Builder card.** An Opaque element's card shows its name, **Use** (a select), **U-value** (a number field in
-   the user's units) and the four installation rows. The Operation, Glazing and Frame rows are hidden. A help
-   line follows Use:
-   - Exterior door: "For a door with up to 33% glass. Enter the door's rated U-value. Model a door with more
-     glass as Glazed."
-   - Through-wall equipment: "The louver's face in an opaque wall, R-2 at most. Inside a window or curtain
-     wall, keep it Glazed."
-   - Panel: "Any other opaque piece, such as an access panel."
-4. **Builder totals.** Uw and installed Uw cover glazed elements only. A Type with Opaque elements also shows
-   **Opaque area** and **Opaque U-value**. A Type with no glazing shows only those two.
-5. **Installs editor.** Opaque elements are drawn and painted like glazed ones.
-6. **Type browser and Schedule.** A Type with Opaque elements says so in its size line, for example "0.91 × 2.13 m,
-   exterior door". The Schedule's area columns gain **Opaque elements**; net Wall area leaves them out.
-7. **Place, Convert, Reset, copy, flip and the Library** work unchanged.
-
-In the viewport each Opaque element is one Face in the Unit, in a plain opaque material.
+1. **Builder card.** **Export as** is the first row. An opaque element adds **U-value**: a choice of From frame and
+   panel or Rated, then the value. Equipment offers Rated only. While Rated, the Glazing, Frame and Operation rows
+   give way to four edge rows that name the Psi-Install Type. The Glazing row reads **Panel** when its g-value is 0.
+2. **Builder canvas.** An element with a g 0 panel, or an opaque one, is drawn solid. An opaque one also says so.
+3. **Builder totals.** Uw and Uw,installed cover elements that export as windows. Opaque elements add
+   U<sub>opaque</sub>. A Type with no windows shows U<sub>opaque</sub> and U<sub>opaque,installed</sub> only.
+4. **Installs editor, Place, Convert, Reset, copy, flip and the Library** work as today.
+5. **Schedule.** The area columns gain **Opaque elements**. Net Wall area leaves them out.
 
 ## Many equal sleeves
 
@@ -83,25 +75,19 @@ report does, under **Opaque elements**.
 
 | Code | Blocks | When |
 | --- | --- | --- |
-| `window_type.opaque_u_missing` | yes | A placed Opaque element has no U-value |
+| `window_type.opaque_u_missing` | yes | A placed opaque element is Rated and has no value |
+| `window_type.opaque_panel_transmits` | yes | From frame and panel, and the panel's g-value is above 0 |
 | `window_type.equipment_u_low` | no | Through-wall equipment is better than R-2 |
-| `window_type.zero_g_glazing` | no | Every glazed element of a placed Type has a g-value of 0 |
 
-`zero_g_glazing` says: "*Type* uses a glazing with a g-value of 0. For an opaque door, or equipment through an
-opaque wall, make the element Opaque. Keep it for a spandrel panel, or a louver in a window or curtain wall." It
-is advice only, because Phius itself asks for a solar gain of 0 in those two cases (1.4.4.6). A Type that also has
-glazing with a g-value above 0 gets no warning. One finding per Type, not per Unit.
-
-The existing host, overlap, identity and geometry checks apply to Units with Opaque elements unchanged.
-`window_type.no_glazed_elements` becomes `window_type.no_elements`: every element is Empty.
+An opaque element From frame and panel also needs the products a window needs. A g-value of 0 has no finding of its own.
+The existing host, overlap, identity and geometry checks apply unchanged.
 
 ## Agent access
 
-- `ph_composer.windows.types.grid.kind` takes `opaque`.
-- `ph_composer.windows.types.grid.set_element_opaque` is new: one element's `use` and `u_w_m2k`.
-- `types.create`, `types.update`, `installs.save`, `grid.paste` and every Unit action take Opaque elements.
-- Type reads carry each element's `kind`, `opaque` values, area and heat loss. Area reads gain
-  `opaque_element_area_m2`.
+- `ph_composer.windows.types.grid.set_element_export` is new: one element's `export_as`, `u_source` and the rated
+  value of that choice.
+- `types.create`, `types.update`, `installs.save`, `grid.paste` and every Unit action take these elements.
+- Type reads carry the choice, the resulting U-value, area and heat loss. Area reads gain `opaque_element_area_m2`.
 
 ## Out of scope
 
