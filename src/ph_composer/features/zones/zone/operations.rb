@@ -94,9 +94,9 @@ module PhComposer
       { "isolated" => true }
     end
 
-    def plan_refusal(request, zone)
+    def plan_refusal(request, zone, index)
       Repair.identity_plan(request.scope, zone, request.revision, request.registry.catalog, request.engine,
-                           :isolating => true)
+                           :isolating => true, :index => index)
       nil
     rescue CodedError => error
       error
@@ -141,7 +141,7 @@ module PhComposer
       zones = zones.sort_by(&:path)
       page, next_cursor = Pages.slice(request, "#{FEATURE_ID}.list", zones, :key => :path.to_proc)
       rows = page.map do |zone|
-        row = zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts)
+        row = zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts, :index => index)
         params.key?("fields") ? project_row(row, params["fields"]) : row
       end
       whole = overview(index, rows).merge("make_zone" => make_target(request.model))
@@ -225,7 +225,8 @@ module PhComposer
       counts = zones.map { |zone| zone.record.fetch("id") }.tally
       rows = zones.map do |zone|
         request.snapshot_reads&.checkpoint
-        zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts, totals&.[](zone.path))
+        zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts,
+                  :index => index, :totals => totals&.[](zone.path))
       end
       request.snapshot_reads&.checkpoint
       overview(index, rows).merge("building_segments" => segment_sums(rows))
@@ -379,15 +380,16 @@ module PhComposer
       end }
     end
 
-    def zone_view(zone, ambiguous, request, counts, totals = nil)
+    def zone_view(zone, ambiguous, request, counts, index:, totals: nil)
       state = zone_state(zone, ambiguous)
+      id_count = counts.fetch(zone.record.fetch("id"))
       totals ||= face_totals(Occurrences.faces(zone))
       Schema.view(zone.record).merge(totals).merge(
         "extension_status" => Records::Metadata.status_map(zone.record, request.registry.catalog),
         "display" => Options.display(request.engine, zone.record),
         "reference" => zone.reference,
         "state" => state,
-        "independence" => state == "found" ? nil : independence(request, zone, counts.fetch(zone.record.fetch("id")))
+        "independence" => state == "found" ? nil : independence(request, zone, id_count, index)
       )
     end
 
@@ -411,8 +413,9 @@ module PhComposer
     # Whether Make Zone independent can act on this occurrence and, when it cannot, why, in the words
     # the panel shows. Availability runs the same plan the action does, so a copy rule or a duplicated
     # Face id that would refuse is never offered. `retired_pairs` is what acting would cost.
-    def independence(request, zone, id_count)
-      refusal = Repair.independence_refusal(request.scope, zone, :id_count => id_count) || plan_refusal(request, zone)
+    def independence(request, zone, id_count, index)
+      refusal = Repair.independence_refusal(request.scope, zone, :id_count => id_count) ||
+                plan_refusal(request, zone, index)
       surface = Occurrences.faces(zone).count do |face|
         Faces::FACE_STORE.read(face.entity)&.fetch("boundary_condition", nil) == "Surface"
       end

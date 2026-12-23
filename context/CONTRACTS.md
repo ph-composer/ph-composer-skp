@@ -2855,7 +2855,7 @@ request. Each gets its own query stack and only selection readers receive select
 `request.shared_walk(key) { ... }` runs one walk of the live Model for every read of a pass that cannot
 pause: the export preflight, all its contributors included. `key` starts with the id of the feature that owns
 the walk, and the walk is kept per Scope until the pass ends. Its value is not detached and can hold live
-entities, so freeze what other features read and change none of it. A walk that raises is not kept, so each
+entities, so freeze its records and paths and change none of it. A walk that raises is not kept, so each
 reader meets the refusal itself. Any other request walks anew, as does a panel build, which the user can edit
 between turns, and a request with a proposal. `Zones::Index.for(request)` is the shared Zone walk: a
 contributor's preflight reads the Zones through it.

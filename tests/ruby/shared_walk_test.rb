@@ -45,21 +45,29 @@ class SharedWalkTest < PhComposerTestCase
     %w[findings repairs].each { |list| assert_equal alone.flat_map { |value| value.fetch(list) }, shared.fetch(list) }
   end
 
-  # Each contributor meets the refusal itself: a failed walk is not kept, so the next one walks again.
-  def test_a_zone_that_cannot_be_read_refuses_every_reader_of_the_pass
+  # Each row of a copied Zone says whether Make Zone independent would act, which compares every Zone's id. The
+  # handlers run directly: the public read waits for the copy watcher, which would repair the copy first.
+  def test_copied_zones_are_checked_without_walking_again
+    @model.entities << zone_group(1000, "A", [floor_face(1900, rectangle(0, 0, 5, 5))])
+    @model.entities << zone_group(2000, "A", [floor_face(2900, rectangle(9, 0, 5, 5))])
+    rows = nil
+    walks = count(Occurrences, :scan_zones) { rows = answer("ph_composer.zones.inventory", nil).fetch("zones") }
+    assert_equal [true, true], rows.map { |row| row.dig("independence", "available") }
+    assert_equal 1, walks
+    assert_equal 1, count(Occurrences, :scan_zones) { PhComposer::Export.preflight_findings(@session) }
+  end
+
+  # A failed walk is not kept, so each contributor meets the refusal itself and reports it its own way: some as a
+  # blocking finding, some as their refusal.
+  def test_a_zone_that_cannot_be_read_answers_each_contributor_as_it_does_alone
     awkward_model
     @model.entities.to_a.first.set_attribute("ph_composer.zone", "record", "{")
-    PhComposer::SnapshotReads.shared do |reads|
-      walks = count(Occurrences, :scan_zones) do
-        2.times do
-          error = assert_raises(PhComposer::CodedError) do
-            PhComposer::Zones::Index.for(request(reads, PhComposer::Scope.active(@model))).zones
-          end
-          assert_equal "record.unreadable", error.code
-        end
-      end
-      assert_equal 2, walks
-    end
+    alone = contributors.to_h { |name| [name, answer(name, nil)] }
+    shared = PhComposer::SnapshotReads.shared { |reads| contributors.to_h { |name| [name, answer(name, reads)] } }
+    assert_equal alone, shared
+    assert_equal "record.unreadable", shared.fetch("ph_composer.certification.export_preflight")
+    assert_includes shared.fetch("ph_composer.spaces.export_preflight").fetch("findings").map { |row| row["code"] },
+                    "record.unreadable"
   end
 
   def test_a_walk_is_kept_for_one_pass_by_scope_and_never_after_a_failure
@@ -74,6 +82,8 @@ class SharedWalkTest < PhComposerTestCase
       end
       refute_same first, second
       assert_same first, PhComposer::Zones::Index.for(request(reads, first.scope))
+      other = PhComposer::Zones::Index.for(request(reads, PhComposer::Scope.active(Sketchup::Model.new)))
+      refute_same first, other, "another Model's Scope is another walk"
     end
     assert_equal 2, kept.walk(:key) { 2 }, "a closed pass keeps nothing"
   end
@@ -90,7 +100,11 @@ class SharedWalkTest < PhComposerTestCase
     index = PhComposer::Zones::Index.new(@model)
     assert_raises(FrozenError) { index.zones.clear }
     assert_raises(FrozenError) { index.zones.first.path = [] }
-    assert_raises(FrozenError) { index.strays.clear }
+    assert_raises(FrozenError) { index.zones.first.path << 1 }
+    assert_raises(FrozenError) { index.zones.first.record.fetch("choice_evidence").clear }
+    assert_raises(FrozenError) { index.strays.first.last << 1 }
+    assert_raises(FrozenError) { index.faces(index.zones.first).first.path << 1 }
+    refute index.zones.first.entity.frozen?
   end
 
   private
@@ -124,6 +138,15 @@ class SharedWalkTest < PhComposerTestCase
       assert_equal "completed", outcome["status"], "#{name}: #{outcome['message']}"
       outcome.fetch("value")
     end
+  end
+
+  # One contributor's preflight as the aggregate runs it, or the code it refuses with.
+  def answer(name, reads)
+    declaration = PhComposer::Registry.current.queries.fetch(name)
+    declaration.handler.call(PhComposer::HandlerRequest.for(@session, :owner => declaration.owner, :name => name,
+                                                                      :snapshot_reads => reads))
+  rescue PhComposer::CodedError => error
+    error.code
   end
 
   def preflight

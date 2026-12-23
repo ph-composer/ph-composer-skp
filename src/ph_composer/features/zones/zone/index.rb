@@ -61,6 +61,7 @@ module PhComposer
       def faces(zone)
         @faces_by_path ||= {}
         @faces_by_path[zone.path] ||= Occurrences.scan_faces(zone)
+                                                 .each { |face| [face.path, face].each(&:freeze) }.freeze
       end
 
       def all_faces
@@ -80,11 +81,15 @@ module PhComposer
 
       private
 
-      # Frozen, because readers of different features hold the same lists.
+      # Frozen down to each record and path, but not the entities, because readers of different features hold the
+      # same occurrences.
       def scan
         @scan ||= Occurrences.scan_zones(@scope).tap do |found|
-          found.zones.each(&:freeze).freeze
-          found.strays.freeze
+          found.zones.each do |zone|
+            zone.record = DeepCopy.frozen(zone.record)
+            [zone.path, zone].each(&:freeze)
+          end.freeze
+          found.strays.each { |stray| [stray.last, stray].each(&:freeze) }.freeze
         end
       end
     end
