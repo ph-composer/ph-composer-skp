@@ -23,7 +23,7 @@ module PhComposer
 
       def call(request)
         scope = request.scope
-        zones = Targets.zone_names(scope)
+        zones = Targets.zone_names(scope, :index => Zones::Index.for(request))
         findings = []
         faces = Hash.new { |hash, path| hash[path] = [] }
         marks = []

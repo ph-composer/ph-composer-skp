@@ -78,6 +78,13 @@ module PhComposer
       slot[[owner, key]] = yield
     end
 
+    # One walk of the live Model, shared by every read of a pass that cannot pause, such as the export preflight
+    # with all its contributors, and made anew for any other request. `key` is the walk's own name, prefixed by its
+    # owner's id; the walk is kept per Scope. Only reads may use the value, and none may change it.
+    def shared_walk(key, &walk)
+      snapshot_reads ? snapshot_reads.walk([key, scope.cache_key], &walk) : yield
+    end
+
     # Whether this request's owner may use what `target_owner` declared: its own, or a feature it requires.
     def may_use?(target_owner)
       target_owner == owner || registry.features.fetch(owner).requires.include?(target_owner)

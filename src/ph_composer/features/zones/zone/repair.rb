@@ -234,9 +234,9 @@ module PhComposer
       # Faces carrying a Zone stamp whose Zone is gone, grouped by the id
       # they remember and the one parent context they sit in. This is the only membership evidence
       # Restore accepts.
-      def orphans(scope_or_model)
+      def orphans(scope_or_model, index: nil)
         scope = Scope.coerce(scope_or_model)
-        live = Occurrences.zones(scope).map { |zone| zone.record.fetch("id") }
+        live = Occurrences.zones(scope, :index => index).map { |zone| zone.record.fetch("id") }
         found = []
         scope.building_roots.each do |root|
           walk_orphans(root.entities, root.path, live, found, scope)

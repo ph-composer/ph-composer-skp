@@ -138,9 +138,7 @@ module PhComposer
         findings = []
         repairs = []
         # A Space in a Zone export leaves out goes with it, and nothing about it is checked.
-        exported, zones = Zones::Occurrences.zones(request.scope).partition do |zone|
-          Zones::Schema.exported?(zone.record)
-        end
+        exported, zones = Zones::Index.for(request).zones.partition { |zone| Zones::Schema.exported?(zone.record) }
         no_case = zones_with_no_case(request, exported)
         left_out = zones.to_h { |zone| [zone.record.fetch("id"), zone.record.fetch("name")] }
         owners = read.fetch("spaces").to_h do |space|
@@ -168,7 +166,8 @@ module PhComposer
           repair = repair_row(finding, reference)
           repairs << repair if repair
         end
-        findings.concat(offset_findings(request.scope, zones, Zones::Faces::WallThickness.by_assembly(request)))
+        findings.concat(offset_findings(request.scope, zones, Zones::Faces::WallThickness.by_assembly(request),
+                                        :index => Zones::Index.for(request)))
         findings.concat(metadata_findings(request))
         findings.concat(left_out_findings(gone.map { |space| owners.fetch(space) }, left_out))
         findings.concat(without_spaces_findings(read.fetch("zones"), no_case.merge(left_out.keys),
@@ -230,7 +229,7 @@ module PhComposer
       # inside a Zone in no Building Segment is read: it never leaves.
       def metadata_findings(request)
         check = Export::MetadataCheck
-        skip = Zones::ExportProjection.left_out_zones(request.scope).map(&:entity)
+        skip = Zones::ExportProjection.left_out_zones(request).map(&:entity)
         floors = check.entity_records(request.scope, VOLUME_STORE, :skip => skip).map { |volume| floor_part(volume) }
         { SPACE_STORE => SPACE_KIND, VOLUME_STORE => VOLUME_KIND, FLOOR_SEGMENT_STORE => FLOOR_SEGMENT_KIND }
           .flat_map do |store, kind|
@@ -271,10 +270,11 @@ module PhComposer
       # A Space drawn off to the side of its Zone exports as drawn; the preflight says so, without blocking. A
       # Space that names or sits inside one of the left-out Zone occurrences `left_out_zones` does not export.
       # `thicknesses` is each Assembly's, in metres by id, for the wall each Zone allows (Extents).
-      def offset_findings(scope_or_model, left_out_zones = [], thicknesses = {})
+      def offset_findings(scope_or_model, left_out_zones = [], thicknesses = {}, index: nil)
         scope = Scope.coerce(scope_or_model)
         left_out_ids = left_out_zones.to_set { |zone| zone.record.fetch("id") }
-        zones = Zones::Occurrences.zones(scope).reject { |zone| left_out_ids.include?(zone.record.fetch("id")) }
+        zones = Zones::Occurrences.zones(scope, :index => index)
+                                  .reject { |zone| left_out_ids.include?(zone.record.fetch("id")) }
         zones_by_id = zones.group_by { |zone| zone.record.fetch("id") }
                            .transform_values { |candidates| candidates.min_by(&:path) }
         spaces = Occurrences.scan(scope, :strict => false).spaces
@@ -287,7 +287,7 @@ module PhComposer
           next unless zone
 
           zone_points, wall_m = faces_by_path[zone.path] ||= begin
-            faces = own_faces(zone, space_paths)
+            faces = own_faces(zone, space_paths, index)
             [faces.flat_map { |face| FaceCapture.call(face.entity, face.transform).loops_m.first },
              Zones::Faces::WallThickness.of_faces(faces, thicknesses)]
           end
@@ -304,8 +304,8 @@ module PhComposer
       end
 
       # The Zone's own Faces: none inside a Space, should one be put in a Zone Group natively.
-      def own_faces(zone, space_paths)
-        Zones::Occurrences.faces(zone).reject do |face|
+      def own_faces(zone, space_paths, index)
+        Zones::Occurrences.faces(zone, :index => index).reject do |face|
           full = zone.path + face.path
           (1..full.length).any? { |length| space_paths.include?(full[0, length]) }
         end

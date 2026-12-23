@@ -23,6 +23,12 @@ module PhComposer
     class Index
       attr_reader :model, :scope
 
+      # The index every read of one pass shares (HandlerRequest#shared_walk), so the contributors of one export
+      # preflight walk the Zones once between them. Read through it: a request that can share nothing gets its own.
+      def self.for(request)
+        request.shared_walk("#{FEATURE_ID}.index") { new(request.scope) }
+      end
+
       def initialize(scope_or_model)
         @scope = Scope.coerce(scope_or_model)
         @model = @scope.model
@@ -43,7 +49,12 @@ module PhComposer
       end
 
       def zones
-        @zones ||= Occurrences.scan_zones(@scope)
+        scan.zones
+      end
+
+      # Each Zone record on a ComponentInstance, as [entity, path].
+      def strays
+        scan.strays
       end
 
       # The Faces of one Zone occurrence, walked once per Zone however often they are asked for.
@@ -65,6 +76,16 @@ module PhComposer
 
       def faces_with_id(id)
         faces_by_id.fetch(id, [])
+      end
+
+      private
+
+      # Frozen, because readers of different features hold the same lists.
+      def scan
+        @scan ||= Occurrences.scan_zones(@scope).tap do |found|
+          found.zones.each(&:freeze).freeze
+          found.strays.freeze
+        end
       end
     end
 

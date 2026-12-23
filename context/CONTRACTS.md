@@ -2852,6 +2852,14 @@ computing it. Memos end with the request. During one Colour-by rebuild, a featur
 [readouts with declared record kinds](EXTENSIBILITY.md#colour-by-readouts) derive from a single
 request. Each gets its own query stack and only selection readers receive selected paths.
 
+`request.shared_walk(key) { ... }` runs one walk of the live Model for every read of a pass that cannot
+pause: the export preflight, all its contributors included. `key` starts with the id of the feature that owns
+the walk, and the walk is kept per Scope until the pass ends. Its value is not detached and can hold live
+entities, so freeze what other features read and change none of it. A walk that raises is not kept, so each
+reader meets the refusal itself. Any other request walks anew, as does a panel build, which the user can edit
+between turns, and a request with a proposal. `Zones::Index.for(request)` is the shared Zone walk: a
+contributor's preflight reads the Zones through it.
+
 Within one panel snapshot build, plain section queries and their dependency reads
 share successful validated results with the same query name and canonical params. Each caller
 still passes its own admission, params and dependency checks and receives detached data.

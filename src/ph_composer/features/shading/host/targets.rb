@@ -71,8 +71,8 @@ module PhComposer
 
       # Every Zone occurrence's root path and name: the Group's native name, else its record's, as Zones shows
       # it. Zones does not walk into a cutting component, so a Zone record there names no Zone.
-      def zone_names(scope_or_model)
-        Zones::Occurrences.zones(scope_or_model).to_h do |zone|
+      def zone_names(scope_or_model, index: nil)
+        Zones::Occurrences.zones(scope_or_model, :index => index).to_h do |zone|
           native = zone.entity.name
           [zone.path, Reads.named?(native) ? native : zone.record.fetch("name")]
         end

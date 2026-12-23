@@ -39,8 +39,8 @@ module PhComposer
 
       def preflight(request)
         scope = request.scope
-        index = Index.new(scope)
-        zones = Occurrences.zones(scope, :index => index)
+        index = Index.for(request)
+        zones = index.zones
         findings = []
         if zones.empty?
           findings << { "code" => "zone.none", "section" => SECTION, "object_id" => nil,
@@ -63,7 +63,7 @@ module PhComposer
                           "message" => error.message, "blocks_export" => true }
           end
         end
-        Occurrences.component_findings(scope).each do |finding|
+        Occurrences.component_findings(scope, :index => index).each do |finding|
           findings << { "code" => finding.fetch("code"), "section" => SECTION,
                         "object_id" => finding.dig("reference", "zone_id"), "message" => finding.fetch("message"),
                         "blocks_export" => true }
@@ -183,8 +183,8 @@ module PhComposer
 
       # The live Zone occurrences in no Building Segment, which export leaves out with everything inside them. A
       # contributor's preflight passes their entities as `skip` to Export::MetadataCheck.entity_records.
-      def left_out_zones(model, index: nil)
-        Occurrences.zones(model, :index => index).reject { |zone| Schema.exported?(zone.record) }
+      def left_out_zones(request)
+        Index.for(request).zones.reject { |zone| Schema.exported?(zone.record) }
       end
 
       # Whether the snapshot path `path` is inside a Zone in no Building Segment, so it leaves export with its

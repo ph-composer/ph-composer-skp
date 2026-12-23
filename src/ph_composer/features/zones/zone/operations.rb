@@ -132,7 +132,8 @@ module PhComposer
     # small and whole on every page.
     def list(request)
       params = request.params
-      zones = Occurrences.zones(request.scope)
+      index = Index.for(request)
+      zones = index.zones
       duplicates = duplicate_ids(zones)
       counts = zones.map { |zone| zone.record.fetch("id") }.tally
       zones = zones.select { |zone| params["ids"].include?(zone.record.fetch("id")) } if params.key?("ids")
@@ -143,7 +144,7 @@ module PhComposer
         row = zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts)
         params.key?("fields") ? project_row(row, params["fields"]) : row
       end
-      whole = overview(request.scope, rows).merge("make_zone" => make_target(request.model))
+      whole = overview(index, rows).merge("make_zone" => make_target(request.model))
       if params["overview"] == "summary"
         target = whole.fetch("make_zone")
         whole = whole.reject { |key, _value| %w[make_zone restorable findings].include?(key) }
@@ -187,7 +188,7 @@ module PhComposer
 
     # One bounded page of the Zone findings list and all carry, in their order.
     def findings(request)
-      found = Occurrences.component_findings(request.scope) + Occurrences.ownership_findings(request.scope)
+      found = structure_findings(Index.for(request))
       # A message quotes a Zone's name, which can be of any length; the row is cut so it never crowds the page.
       rows = found.each_with_index.map do |finding, index|
         [index, finding.merge("message" => finding.fetch("message")[0, RecordQueries::MAX_MESSAGE])]
@@ -200,7 +201,7 @@ module PhComposer
     # needs to colour or assign Zones, which an unreadable Face record elsewhere does not refuse (`all` validates
     # each Face for its area totals).
     def occurrences(request)
-      zones = Occurrences.zones(request.scope)
+      zones = Index.for(request).zones
       duplicates = duplicate_ids(zones)
       rows = zones.map do |zone|
         ambiguous = duplicates.include?(zone.record.fetch("id"))
@@ -217,7 +218,8 @@ module PhComposer
 
     # Every Zone occurrence, without native selection. Scripts page `list` instead.
     def inventory(request)
-      zones = Occurrences.zones(request.scope)
+      index = Index.for(request)
+      zones = index.zones
       totals = Faces.cached_zone_totals(request)
       duplicates = duplicate_ids(zones)
       counts = zones.map { |zone| zone.record.fetch("id") }.tally
@@ -226,7 +228,7 @@ module PhComposer
         zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts, totals&.[](zone.path))
       end
       request.snapshot_reads&.checkpoint
-      overview(request.scope, rows).merge("building_segments" => segment_sums(rows))
+      overview(index, rows).merge("building_segments" => segment_sums(rows))
     end
 
     # Each Building Segment's Face area over its Zone occurrences, keyed by Building Segment id, or "" for
@@ -239,10 +241,16 @@ module PhComposer
       end
     end
 
-    def overview(scope_or_model, rows)
-      { "zones" => rows, "restorable" => Repair.orphans(scope_or_model),
-        "findings" => Occurrences.component_findings(scope_or_model) + Occurrences.ownership_findings(scope_or_model),
+    def overview(index, rows)
+      { "zones" => rows, "restorable" => Repair.orphans(index.scope, :index => index),
+        "findings" => structure_findings(index),
         "units" => { "ground_depth_mm" => "mm", "face_area_m2" => "m2", "unclassified_face_area_m2" => "m2" } }
+    end
+
+    # The findings about where a Zone record sits, which a Zone's own row cannot show.
+    def structure_findings(index)
+      Occurrences.component_findings(index.scope, :index => index) +
+        Occurrences.ownership_findings(index.scope, :index => index)
     end
 
     def duplicate_ids(zones)

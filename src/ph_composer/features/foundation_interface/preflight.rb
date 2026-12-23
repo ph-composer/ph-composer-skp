@@ -48,7 +48,7 @@ module PhComposer
       # geometry holds. Which Segments have Ground Faces, and what the Model gives each interface, is read from a
       # snapshot, as the export would write them (`segment_envelope`, Live), so Zones' Face storage stays its own.
       def call(request)
-        records = Zones::Occurrences.zones(request.scope).map(&:record)
+        records = Zones::Index.for(request).zones.map(&:record)
         ids = records.select { |record| Zones::Schema.exported?(record) }
                      .map { |record| record.fetch("building_segment_id") }.uniq.sort
         model = ids.all? { |id| readable?(request, id) } ? model_reading(request, ids) : nil

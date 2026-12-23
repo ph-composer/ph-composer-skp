@@ -143,7 +143,7 @@ module PhComposer
       # `{code, object_id, message}`.
       # The Zone Groups in no Building Segment, live: nothing inside them is read.
       def left_out_entities(request)
-        Zones::ExportProjection.left_out_zones(request.scope).map(&:entity)
+        Zones::ExportProjection.left_out_zones(request).map(&:entity)
       end
 
       def left_out_rows(left_out)

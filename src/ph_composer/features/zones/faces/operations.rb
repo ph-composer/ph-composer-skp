@@ -155,8 +155,8 @@ module PhComposer
       end
 
       def build_base_inventory(request)
-        index = Zones::Index.new(request.scope)
-        zones = Zones::Occurrences.zones(request.scope, :index => index)
+        index = Zones::Index.for(request)
+        zones = index.zones
         entries = []
         volumes = zones.map do |zone|
           written = Zones::Occurrences.faces(zone, :index => index).filter_map do |face|
