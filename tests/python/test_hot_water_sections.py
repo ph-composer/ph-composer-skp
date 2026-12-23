@@ -1,6 +1,6 @@
 """The hot water section (context/CONTRACTS.md, "Mechanical equipment") over the reference model
-tests/mechanical_hot_water_export_test.rb writes: HWS-1 serves Zones A and B with 8 tap points, storage Tanks T1 and
-T2, the buffer Tank T3 and two Heaters, H-E (electric) and H-HP (annual heat pump). Each pair builds its own
+tests/ruby/mechanical_hot_water_export_test.rb writes: HWS-1 serves Zones A and B with 8 tap points, storage Tanks T1
+and T2, the buffer Tank T3 and two Heaters, H-E (electric) and H-HP (annual heat pump). Each pair builds its own
 `PhHotWaterSystem` with fresh tanks and heaters under the records' ids; the exact HBJSON reloads with both Rooms holding
 those slots, heaters, tap points and honeybee-ph's recirculation defaults, and the section's conformance compares each
 reloaded Room with its own row's digest, so two Rooms translated unequal under one identifier fail it."""

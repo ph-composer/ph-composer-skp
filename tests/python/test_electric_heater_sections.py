@@ -1,5 +1,5 @@
 """The Electric Heater section (context/CONTRACTS.md, "Mechanical equipment") over the reference model
-tests/mechanical_electric_heater_export_test.rb writes: Zones A and B in Building Segment Main, EH-1 (60%, with
+tests/ruby/mechanical_electric_heater_export_test.rb writes: Zones A and B in Building Segment Main, EH-1 (60%, with
 user_data) on both and EH-2 (100%) on Zone A beside it. Each pair builds its own `PhHeatingDirectElectric` under its
 heater's id; the exact HBJSON reloads with Room A holding both heaters and Room B one, and the section's conformance
 compares each reloaded Room with its own rows' digests, so two Rooms translated unequal under one identifier fail

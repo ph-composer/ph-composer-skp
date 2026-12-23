@@ -5,7 +5,7 @@ or loose geometry suitable for Make Zone. The examples create and edit records i
 The [API reference](API_REFERENCE.md) lists operation schemas and examples. For a separate MCP
 client, use [Agent Access](AGENT_ACCESS.md).
 
-The [Ruby client test](../tests/api_client_test.rb) covers editing, retries, paging, export task setup
+The [Ruby client test](../tests/ruby/api_client_test.rb) covers editing, retries, paging, export task setup
 and user data.
 
 ## 1. Find the Model and connect

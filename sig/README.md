@@ -9,7 +9,7 @@ Bundler-free.
 | Path | Maintained by | Purpose |
 | --- | --- | --- |
 | [`sketchup.rbs`](sketchup.rbs) | Hand-maintained | SketchUp host API type stubs |
-| [`foundation_stubs.rbs`](foundation_stubs.rbs) | Hand-maintained | Type stubs for non-pilot foundation modules; verified against live Ruby constants and methods by [`tests/rbs_steep_pilot_test.rb`](../tests/rbs_steep_pilot_test.rb) |
+| [`foundation_stubs.rbs`](foundation_stubs.rbs) | Hand-maintained | Type stubs for non-pilot foundation modules; verified against live Ruby constants and methods by [`tests/ruby/rbs_steep_pilot_test.rb`](../tests/ruby/rbs_steep_pilot_test.rb) |
 | `generated/` | Auto-generated | Generated from `# rbs_inline: enabled` annotations in the pilot files listed in [`Steepfile`](../Steepfile). Do not edit by hand. |
 
 ## Commands

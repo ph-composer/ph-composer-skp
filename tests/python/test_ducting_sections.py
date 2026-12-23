@@ -1,6 +1,6 @@
 """The ducting section (context/CONTRACTS.md, "Translation sections and artifacts") over the reference model
-tests/ducting_export_test.rb writes with ACCEPTANCE's ERV ducting case: in the base case ERV-1 serves Zone A and ERV-2
-Zone B, in the shared case ERV-1 serves both. ERV-1 has one round supply element of two segments (2.500 m) and one
+tests/ruby/ducting_export_test.rb writes with ACCEPTANCE's ERV ducting case: in the base case ERV-1 serves Zone A and
+ERV-2 Zone B, in the shared case ERV-1 serves both. ERV-1 has one round supply element of two segments (2.500 m) and one
 exhaust element (1.800 m); ERV-2 one rectangular supply element (2.500 m) and two exhaust elements of 1.500 m, its run
 of quantity 2. The section appends them to each pair's ventilation system before the ventilation section attaches it;
 the exact HBJSON reloads with each Room carrying them, the shared case's two Rooms with equal identifiers, and both

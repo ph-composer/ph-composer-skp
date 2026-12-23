@@ -33,7 +33,7 @@ plane axes to preserve the same world anchor during resize.
 
 ## Verification
 
-[`WindowDefinitionPlanTest`](../../../../tests/window_definition_plan_test.rb) passes under
+[`WindowDefinitionPlanTest`](../../../../tests/ruby/window_definition_plan_test.rb) passes under
 Ruby 2.7.2 and Ruby 3.2.2: 8 tests, 143 assertions each, no failures, errors or skips.
 
 The tests cover mulled geometry with an Empty and a merged element, metre dimensions and +Z
@@ -75,7 +75,7 @@ It preserves glazed element IDs and the full outer outline. It refuses off-plane
 than silently moving the supplied target. Invalid vectors, points, zero normals, empty,
 degenerate or nonplanar outer outlines also refuse. No source snapshot or plan is mutated.
 
-[`WindowPlacementPlaneTest`](../../../../tests/window_placement_plane_test.rb) passes under
+[`WindowPlacementPlaneTest`](../../../../tests/ruby/window_placement_plane_test.rb) passes under
 Ruby 2.7.2 and Ruby 3.2.2: 8 tests, 240 assertions each, no failures, errors or skips. It covers
 vertical, sloped, nearly horizontal, flat roof and reversed-normal bases; all nine world-fixed
 anchors before and after resize; mapped dimensions, IDs and winding; Empty exclusion; off-plane

@@ -1,5 +1,5 @@
 """The PHX round trip of the heat pump section (context/CONTRACTS.md, "Mechanical equipment"): the canonical HBJSON of
-the reference model tests/mechanical_heat_pump_export_test.rb writes, Zones A and B in one Building Segment, both
+the reference model tests/ruby/mechanical_heat_pump_export_test.rb writes, Zones A and B in one Building Segment, both
 served by the Segment's blended heat pump, converted by the pinned PHX of the optional `phx` group. PHX merges the
 Segment's Rooms into one Variant and keys devices by identifier, so the two Rooms give one rated monthly heat pump
 with the blend's COPs, its full heating coverage and its recirculation cooling. Skipped without the group:

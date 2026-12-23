@@ -22,7 +22,7 @@ from ph_composer_translation.mechanical_segment_sections import (
 )
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "segments"
-#: Ruby's bypass modes and defaults, written by tests/segment_mechanical_test.rb.
+#: Ruby's bypass modes and defaults, written by tests/ruby/segment_mechanical_test.rb.
 CHOICES = FIXTURES / "mechanical_choices.json"
 #: Main with every value entered and Annex with none, on Programs' 19 °C and 26 °C set points; the same test.
 EXTRACTION = FIXTURES / "mechanical_extraction.json"

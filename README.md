@@ -74,7 +74,7 @@ Only `src/` ships inside `dist/ph_composer.rbz`.
 | [`src/`](src/ph_composer.rb) | **Ships in `.rbz`** — SketchUp Ruby extension, HtmlDialog panel JS/CSS, Python HBJSON translation, and vendored Pyodide/wheels (`src/ph_composer/vendor/`) |
 | [`services/feedback/`](services/feedback/README.md) | Companion Cloudflare Worker (`feedback.bldgtyp.com`) for in-app feedback (deployed separately) |
 | [`starter-library/`](starter-library/README.md) | Optional CC0 starter `materials.json` for Library setup (never bundled in `.rbz`) |
-| [`tests/`](tests/support/.index.md) | Offline Ruby, JavaScript, and Python suites, golden fixtures, and SketchUp/DOM test doubles |
+| [`tests/`](tests/README.md) | Offline Ruby, JavaScript, and Python suites, golden fixtures, and SketchUp/DOM test doubles |
 | [`sig/`](sig/README.md) · [`types/`](types/README.md) | Dev-only Ruby RBS signatures ([`Steepfile`](Steepfile)) and JS ambient declarations ([`tsconfig.json`](tsconfig.json)) |
 | [`tools/`](tools/.index.md) | Build/release scripts, CI linters, standalone browser [UI preview](tools/ui-preview/.index.md), SketchUp [host kit](tools/hostkit/.index.md), and contributor examples |
 | [`docs/`](docs/.index.md) · [`context/`](context/.index.md) | User/scripting guides (`docs/`) and engineering contracts and measured host behavior (`context/`) |

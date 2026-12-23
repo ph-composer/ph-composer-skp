@@ -1,7 +1,7 @@
-"""The Program sections (context/CONTRACTS.md, "Program export") over the five journeys tests/program_export_test.rb
-writes: the HBJSON reloads in the pinned stack with one ProgramType per Dwelling for the residential default and one
-for a Program with no rule, each Room's People extension and its devices where Ruby put them, each Schedule's
-weekday rules, weeks off and ventilation periods, and each Building Segment's set points."""
+"""The Program sections (context/CONTRACTS.md, "Program export") over the five journeys
+tests/ruby/program_export_test.rb writes: the HBJSON reloads in the pinned stack with one ProgramType per Dwelling for
+the residential default and one for a Program with no rule, each Room's People extension and its devices where Ruby put
+them, each Schedule's weekday rules, weeks off and ventilation periods, and each Building Segment's set points."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from ph_composer_translation.program_sections import ROOMS_SECTION_ID, RoomProgr
 from test_certification_sections import run
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "programs" / "extraction.json"
-#: The result fields each Ruby contributor declares, written by tests/program_export_test.rb.
+#: The result fields each Ruby contributor declares, written by tests/ruby/program_export_test.rb.
 RESULT_FIELDS = FIXTURE.with_name("result_fields.json")
 DEFAULT_PROGRAM = "pgm_PHCDEFAULT01"
 

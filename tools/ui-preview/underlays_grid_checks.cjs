@@ -4,7 +4,7 @@
    drawing moved outside PH-Composer with its Locate disabled, a grid that cannot be read with Read again, and Locate
    cleared when the dialog closes. Each state is captured at every panel size under a light and a dark colour scheme;
    the panel has no dark theme, so the dark captures show it keeps its light colours. The preview host's stand-in
-   (underlays_host.js) answers with a synthetic check; Ruby's sums are tests/underlay_grid_check_test.rb and the
+   (underlays_host.js) answers with a synthetic check; Ruby's sums are tests/ruby/underlay_grid_check_test.rb and the
    viewport lines are a SketchUp acceptance gate. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

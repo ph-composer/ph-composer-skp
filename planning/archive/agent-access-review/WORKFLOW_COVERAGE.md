@@ -57,7 +57,7 @@ registration in the offline stub, not by counting source occurrences.
 ## Strong paths worth preserving
 
 - [API quickstart](../../../docs/API_QUICKSTART.md) and its
-  [executable client test](../../../tests/api_client_test.rb) use public discovery/read/preview/write/read-back,
+  [executable client test](../../../tests/ruby/api_client_test.rb) use public discovery/read/preview/write/read-back,
   stale refusal, retry, Assembly assignment and export task cancellation.
 - [Windows placement walkthrough](../../../tools/examples/authoring/windows_placement_walkthrough.rb)
   demonstrates the explicit-reference counterpart to pointer placement. That is a useful pattern for

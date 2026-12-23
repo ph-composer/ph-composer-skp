@@ -1,5 +1,5 @@
 """The thermal-bridge section over the extraction Ruby writes for ACCEPTANCE's reference model
-(tests/thermal_bridge_export_test.rb): each run becomes a honeybee-ph PhThermalBridge on its Zone's
+(tests/ruby/thermal_bridge_export_test.rb): each run becomes a honeybee-ph PhThermalBridge on its Zone's
 Room, read back from the canonical HBJSON with its geometry, psi-value, group and quantity; a run
 that fails is left out without withholding the model."""
 
@@ -27,7 +27,7 @@ from ph_composer_translation.thermal_bridge_sections import (
 from program_free import without_segments
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "thermal_bridges" / "extraction.json"
-#: The result fields the Ruby contributor declares, written by tests/thermal_bridge_export_test.rb.
+#: The result fields the Ruby contributor declares, written by tests/ruby/thermal_bridge_export_test.rb.
 RESULT_FIELDS = FIXTURE.with_name("result_fields.json")
 #: ACCEPTANCE's hand calculation: length in metres, psi, group, quantity and point count by run name.
 EXPECTED = {

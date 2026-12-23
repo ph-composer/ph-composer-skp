@@ -542,7 +542,7 @@ for a missed publication and the [feedback requests](#feedback). Ruby sends `pan
 `preferences.result`, `export.result`, `panel.notice`, `panel.setup`, `panel.navigate` (a native route's
 request to show the page where an owner's operations are worked on, with an intent: `Panel.open_at`),
 `panel.failure` and replies for feedback outbound. Ruby refuses an inbound type or payload key the table does not declare and answers with
-`panel.failure`; it refuses to publish an undeclared outbound key. `tests/panel_messages_test.rb`
+`panel.failure`; it refuses to publish an undeclared outbound key. `tests/ruby/panel_messages_test.rb`
 reads the page sources and fails when the page sends or handles a type the table does not declare.
 
 Each dialog orders its snapshots and deltas with a presentation sequence. Model revision still
@@ -616,7 +616,7 @@ The panel is one client of `PhComposer::API`, not the owner of any Model behavio
   including when no Model is active. The `build` object holds the recorded `build` and `commit`
   values. The page formats them for display.
 - Every shipped page (the panel, Agent Access, Help & Diagnostics, the runtime page and the offline
-  help) declares a `Content-Security-Policy` meta, with `tests/page_csp_test.js` holding each page to its
+  help) declares a `Content-Security-Policy` meta, with `tests/js/page_csp_test.js` holding each page to its
   policy: no inline script or event handler, and only the extension's own files. The panel and its two
   dialogs reach no network. For Check for updates, Ruby sends one GET to the fixed address
   `https://ph-composer.com/latest.json` with no identifier, Model data, installed version or headers of
@@ -688,8 +688,8 @@ forbids `*.pure` modules from depending on DOM/UI/host modules.
 opted-in `// @ts-check` panel files and the Ruby-to-JS message boundary; nothing under `types/` or
 `node_modules/` enters `dist/ph_composer.rbz`.
 `tools/ui-preview/feature_map.json` maps every user-facing tab, subtab, and dialog to its owning JS
-modules, Ruby operations, and Playwright checks (verified offline by `tests/feature_map_test.rb` and
-`tests/feature_map_test.js` in `make ci`), and `make ui-fuzz` (`tools/ui-preview/fuzz_checks.cjs`)
+modules, Ruby operations, and Playwright checks (verified offline by `tests/ruby/feature_map_test.rb` and
+`tests/js/feature_map_test.js` in `make ci`), and `make ui-fuzz` (`tools/ui-preview/fuzz_checks.cjs`)
 exercises seeded random-walk UI interactions and Escape/blur teardown on `ui-preview` (separate from `make ci`).
 
 ### Panel interaction performance

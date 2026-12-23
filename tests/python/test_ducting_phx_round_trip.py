@@ -1,7 +1,7 @@
 """The PHX round trip of the ducting section (context/CONTRACTS.md, "Translation sections and artifacts"): the
-canonical HBJSON of the reference model tests/ducting_export_test.rb writes with ACCEPTANCE's ERV ducting case, both
-Zones in one Building Segment, each with its Space, converted by the pinned PHX of the optional `phx` group. PHX reads
-a Room's ventilation system, builds one device per system key and adds every duct element with
+canonical HBJSON of the reference model tests/ruby/ducting_export_test.rb writes with ACCEPTANCE's ERV ducting case,
+both Zones in one Building Segment, each with its Space, converted by the pinned PHX of the optional `phx` group. PHX
+reads a Room's ventilation system, builds one device per system key and adds every duct element with
 that device's id number, keyed by identifier. So the base case, ERV-1 on Zone A and ERV-2 on Zone B, gives two
 devices with ERV-1's two ducts and ERV-2's three; the shared case, ERV-1 on both, gives one device and DG-1's two
 ducts once. The pinned PHX reads a Room's ventilation system even when the Room has no Spaces, so the base case gives

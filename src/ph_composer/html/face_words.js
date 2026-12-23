@@ -14,7 +14,7 @@ PhComposerUI.define("face_words", [], function () {
   // and says why once, in its help; a Face that already holds one shows it read only.
   var UNCHOOSABLE = { Surface: "set by Solve adjacencies", AttachedZone: "choose a record below" };
   // honeybee's display hues, the same ones the viewport's Colour-by modes draw
-  // (features/zones/faces/colour_modes.rb; tests/face_words_test.js keeps the two equal). A chip takes a
+  // (features/zones/faces/colour_modes.rb; tests/js/face_words_test.js keeps the two equal). A chip takes a
   // light tint of its value's hue, so a table and the viewport say the same thing in the same colour.
   var HUES = {
     face_type: { Wall: [230, 180, 60], RoofCeiling: [128, 20, 20], Floor: [128, 128, 128],

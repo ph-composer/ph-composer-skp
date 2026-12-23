@@ -1,6 +1,6 @@
 """The photovoltaic section (context/CONTRACTS.md, "Mechanical equipment") over the reference model
-tests/mechanical_photovoltaic_export_test.rb writes: Zones A and B in Building Segment Main, each with its Space, and
-Zone C in Annex with none. Main has Roof south (8.4 kW, 10,200 kWh a year at 75%, its maker in its name, with
+tests/ruby/mechanical_photovoltaic_export_test.rb writes: Zones A and B in Building Segment Main, each with its Space,
+and Zone C in Annex with none. Main has Roof south (8.4 kW, 10,200 kWh a year at 75%, its maker in its name, with
 user_data) and Carport 6 kW (6 kW, 7,000 kWh at 100%), both on Room A, its exported Zone with the lowest id; Annex has
 Annex roof (no capacity, 3,000 kWh at 50%) on Room C. Each record builds one `PhPhotovoltaicDevice` under its Array's
 id; the exact HBJSON reloads with Room A holding two and Room C one, and the section's conformance compares each

@@ -24,7 +24,7 @@ Existing files changed:
 - [features/spaces/scan/occurrences.rb](../../../../src/ph_composer/features/spaces/scan/occurrences.rb): unchanged unless a scoped read needs a container-only walk; measure before adding one
 - [shell/pages.rb](../../../../src/ph_composer/shell/pages.rb): unchanged; every new read pages through it
 - [shell/api.rb](../../../../src/ph_composer/shell/api.rb): `MINOR` bumped once for the reshape, with its line in the "API changes" table D3a1-10 adds to the generated reference
-- [tests/spaces_reads_test.rb](../../../../tests/spaces_reads_test.rb): rewritten to the new shape; FX2 and FX3 fixtures from [tests/support/space_fixtures.rb](../../../../tests/support/space_fixtures.rb)
+- [tests/spaces_reads_test.rb](../../../../tests/ruby/spaces_reads_test.rb): rewritten to the new shape; FX2 and FX3 fixtures from [tests/support/space_fixtures.rb](../../../../tests/support/space_fixtures.rb)
 
 ## The reshaped reads
 

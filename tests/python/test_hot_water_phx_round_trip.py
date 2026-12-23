@@ -1,8 +1,8 @@
 """The PHX round trip of the hot water section (context/CONTRACTS.md, "Mechanical equipment"): the canonical HBJSON
-of the reference model tests/mechanical_hot_water_export_test.rb writes, Zones A and B in one Building Segment, each
-with its detailed Space and both served by HWS-1, converted by the pinned PHX of the optional `phx` group. PHX merges
-the Segment's Rooms into one Variant and keys tanks and heaters by identifier, so the two Rooms' one System gives its
-three tanks and its heaters once, with its 8 tap points and honeybee-ph's recirculation defaults. A monthly and an
+of the reference model tests/ruby/mechanical_hot_water_export_test.rb writes, Zones A and B in one Building Segment,
+each with its detailed Space and both served by HWS-1, converted by the pinned PHX of the optional `phx` group. PHX
+merges the Segment's Rooms into one Variant and keys tanks and heaters by identifier, so the two Rooms' one System gives
+its three tanks and its heaters once, with its 8 tap points and honeybee-ph's recirculation defaults. A monthly and an
 inside heat pump added to the System show which values PHX reads for each kind, and each piping calculation method
 reaches WUFI-Passive and METr. Skipped without the group:
 `uv run --group phx pytest tests/python/test_hot_water_phx_round_trip.py`."""

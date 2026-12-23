@@ -66,9 +66,9 @@
       "sha256": "b0f45d7b4d034204ebd6848990483d3751c1bb3ced82351c0248d65cec097df6"
     },
     "html/face_words.js": {
-      "bytes": 3657,
+      "bytes": 3660,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "ff60186633781a02caf49e2f6ddbd7690837fd19f8a26d599bac0a630c1fea21"
+      "sha256": "b7534cd614e5186d88c2dabd30ff62007f46b71386ef1c438de95ede7390d6b4"
     },
     "html/features/assemblies/assembly.css": {
       "bytes": 14788,
@@ -186,9 +186,9 @@
       "sha256": "9b41f895d216ee7a482ed5d4dc0bec62016ecb99eca9f22644333f3ed09c7f52"
     },
     "html/features/climate/shared.js": {
-      "bytes": 4632,
+      "bytes": 4638,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "edf7b4e030b37f8d19a8f9342b43ab69022b7c9b51d89eae0dcfdf7fb9de8d7d"
+      "sha256": "268e4cd8511278042d4228de52d0ec1273b36db31dce96ed08ec25eac8c3f3f2"
     },
     "html/features/climate/site.js": {
       "bytes": 7795,
@@ -471,9 +471,9 @@
       "sha256": "d5f44783da4d18a705b0c8007c703c47caa6cbb67f5be55ce17239bab52aa894"
     },
     "html/features/project/details.js": {
-      "bytes": 12749,
+      "bytes": 12752,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "540aaab4ba2932046c4b4c0b53f87071a352b04d9dc50e4dd4c40eaa14657d5b"
+      "sha256": "f93ff3084f4ae67ce871a20838b5fcdec74de6248d3e683c3e474f3fcaaf17bf"
     },
     "html/features/project/project.css": {
       "bytes": 1812,
@@ -776,9 +776,9 @@
       "sha256": "9d46d85937f05e9eb59cb3c79a7d30660ac627a165272b277e9d523575f39ffc"
     },
     "html/icons.js": {
-      "bytes": 12511,
+      "bytes": 12514,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "8da405760bc0c41fe7a8764ff3cbb9302747600c876cf446a47d69948f20d917"
+      "sha256": "5624bf297573ed46d0e1373f578d2694087e82877cbd9052bb5a8bd4d5d8b92d"
     },
     "html/index.html": {
       "bytes": 14632,

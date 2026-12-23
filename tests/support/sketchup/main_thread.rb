@@ -7,16 +7,24 @@
 #
 # Each method is wrapped in place, not through `prepend`: Minitest's `stub` aliases the method it
 # replaces, and an alias of a prepended wrapper would call itself.
+#
+# The wrapper is a `def` built from a string, not `define_method`: on Ruby 3.2, disabling a TracePoint
+# aimed at a block-defined method ends every process-wide line trace, Coverage included. HostStateProbe
+# aims at these methods.
 module StubMainThreadOnly
   def self.guard(target)
     owner = target.singleton_class
     owner.public_instance_methods(false).each do |name|
-      original = owner.instance_method(name)
-      owner.send(:define_method, name) do |*arguments, &block|
-        raise ThreadError, "#{target}.#{name} called off the main thread" unless Thread.current.equal?(Thread.main)
+      original = :"off_guard_#{name}"
+      owner.send(:alias_method, original, name)
+      owner.send(:private, original)
+      owner.class_eval(<<~RUBY, __FILE__, __LINE__ + 1)
+        def #{name}(*arguments, &block)
+          raise ThreadError, "#{target}.#{name} called off the main thread" unless Thread.current.equal?(Thread.main)
 
-        original.bind(self).call(*arguments, &block)
-      end
+          __send__(:#{original}, *arguments, &block)
+        end
+      RUBY
       owner.send(:ruby2_keywords, name)
     end
   end

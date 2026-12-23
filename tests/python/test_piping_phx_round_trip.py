@@ -1,7 +1,7 @@
 """The PHX round trip of the piping section (context/CONTRACTS.md, "Translation sections and artifacts"): the
-canonical HBJSON of the reference model tests/piping_export_test.rb writes, Zones A and B in one Building Segment, each
-with its Space and both served by HWS-1 carrying the hot water piping case, converted by the pinned PHX of the optional
-`phx` group. PHX reads a Room's piping, keys trunks and recirculation elements by identifier, and
+canonical HBJSON of the reference model tests/ruby/piping_export_test.rb writes, Zones A and B in one Building Segment,
+each with its Space and both served by HWS-1 carrying the hot water piping case, converted by the pinned PHX of the
+optional `phx` group. PHX reads a Room's piping, keys trunks and recirculation elements by identifier, and
 takes the recirculation temperature and hours from the Rooms' values, so the two Rooms' one System gives its trunk,
 each branch and twig, and each recirculation element once, with the multiplier, demand recirculation and the Ruby
 recirculation values. The pinned PHX reads the piping of a Room with no Spaces too. Skipped without the group:

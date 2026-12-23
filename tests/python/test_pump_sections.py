@@ -1,5 +1,5 @@
 """The Pump section (context/CONTRACTS.md, "Mechanical equipment") over the reference model
-tests/mechanical_pump_export_test.rb writes: Zones A and B in Building Segment Main, P-1 (two heating circulation
+tests/ruby/mechanical_pump_export_test.rb writes: Zones A and B in Building Segment Main, P-1 (two heating circulation
 pumps, 45 W, 5 kh, half a gain in winter, with user_data) on both and P-2 (a hot water circulation pump, 20 W, outside
 the envelope, its gain named summer) on Zone A beside it. Each pair builds its own `PhSupportiveDevice` under its
 pump's id; the exact HBJSON reloads with Room A holding both pumps and Room B one, and the section's conformance

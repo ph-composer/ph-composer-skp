@@ -11,7 +11,7 @@ require "coverage"
 # its constant lookup before its own is defined.
 module PhComposerCoverage
   ROOT = File.expand_path("..", __dir__)
-  # The extension folder. The loader beside it is proven by tests/loader_test.rb, which `load`s it
+  # The extension folder. The loader beside it is proven by tests/ruby/loader_test.rb, which `load`s it
   # again to check reload idempotence; a `load` restarts that file's Coverage counts, so including
   # it here would report the reload's skipped branch as untested code.
   SOURCE = File.join(ROOT, "src", "ph_composer")

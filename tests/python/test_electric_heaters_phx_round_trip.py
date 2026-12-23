@@ -1,5 +1,5 @@
 """The PHX round trip of the Electric Heater section (context/CONTRACTS.md, "Mechanical equipment"): the canonical
-HBJSON of the reference model tests/mechanical_electric_heater_export_test.rb writes, Zones A and B in one Building
+HBJSON of the reference model tests/ruby/mechanical_electric_heater_export_test.rb writes, Zones A and B in one Building
 Segment, each with its Space, EH-1 on both and EH-2 on Zone A, converted by the pinned PHX of the optional `phx`
 group. PHX merges the Segment's Rooms into one Variant, reads each Room's heating systems and keys devices by
 identifier, so the three pairs give two direct electric heaters, each once, with its coverage as its space heating

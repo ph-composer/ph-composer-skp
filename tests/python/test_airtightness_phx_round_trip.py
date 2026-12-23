@@ -1,5 +1,5 @@
 """The PHX round trip of each Building Segment's airtightness (context/CONTRACTS.md, "Building Segment settings"):
-the canonical HBJSON of the two-Segment extraction tests/segment_airtightness_test.rb writes, House with n50 2.0
+the canonical HBJSON of the two-Segment extraction tests/ruby/segment_airtightness_test.rb writes, House with n50 2.0
 and ADU with q50 0.6, converted by the pinned PHX of the optional `phx` group.
 
 WUFI XML and METr JSON carry q50 alone (`EnvelopeAirtightnessCoefficient`, `tightEnv50`; METr's `n50` is NaN), so
@@ -33,7 +33,7 @@ create_project = pytest.importorskip("PHX.from_HBJSON.create_project")
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "segments" / "airtightness_extraction.json"
 N50 = 2.0
 ADU_Q50 = 0.6
-#: House's envelope as tests/segment_airtightness_test.rb counts it: 134 m² when both House and ADU are certified
+#: House's envelope as tests/ruby/segment_airtightness_test.rb counts it: 134 m² when both House and ADU are certified
 #: (24 m² shared boundary excluded), 158 m² when ADU is not certified (kept).
 HOUSE_Q50 = N50 * 95.0 / 134.0
 HOUSE_Q50_UNCERTIFIED_NEIGHBOUR = N50 * 95.0 / 158.0

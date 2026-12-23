@@ -18,7 +18,7 @@ from ph_composer_translation.coordinator import translate
 from ph_composer_translation.foundation_sections import FOUNDATION_SECTION_ID, TYPES
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "segments"
-#: Ruby's types and values, written by tests/segment_foundation_interface_test.rb.
+#: Ruby's types and values, written by tests/ruby/segment_foundation_interface_test.rb.
 CHOICES = FIXTURES / "foundation_choices.json"
 #: Two Segments: House with a heated basement and a suspended floor, ADU with a slab on grade.
 EXTRACTION = FIXTURES / "foundation_extraction.json"

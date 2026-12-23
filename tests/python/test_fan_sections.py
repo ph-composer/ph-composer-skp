@@ -1,10 +1,10 @@
 """The Fan section (context/CONTRACTS.md, "Mechanical equipment") over the reference model
-tests/mechanical_fan_export_test.rb writes: Zones A and B in Building Segment Main, F-1 (two kitchen hoods, 250 m³/h for
-10,950 minutes a year, 120 W, with user_data) on both, and F-2 (a dryer, 100 m³/h for 6,000 minutes, with no Power) and
-F-3 (a user-defined exhaust, 15 W, its operation named 2.5 kh) on Zone A beside it. Each pair builds its own exhaust
-ventilator under its fan's id and, for F-1 and F-3, a linked type 10 `PhSupportiveDevice` under the same id: one Fan
-record, two honeybee-ph objects with Power and one without. The exact HBJSON reloads with Room A holding the three fans
-and Room B one, and the section's conformance compares each reloaded Room
+tests/ruby/mechanical_fan_export_test.rb writes: Zones A and B in Building Segment Main, F-1 (two kitchen hoods, 250
+m³/h for 10,950 minutes a year, 120 W, with user_data) on both, and F-2 (a dryer, 100 m³/h for 6,000 minutes, with no
+Power) and F-3 (a user-defined exhaust, 15 W, its operation named 2.5 kh) on Zone A beside it. Each pair builds its own
+exhaust ventilator under its fan's id and, for F-1 and F-3, a linked type 10 `PhSupportiveDevice` under the same id: one
+Fan record, two honeybee-ph objects with Power and one without. The exact HBJSON reloads with Room A holding the three
+fans and Room B one, and the section's conformance compares each reloaded Room
 with its own rows' digests."""
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 """The PHX round trip and conformance checks for inter-Building-Segment shading:
-the two-Segment extraction tests/segment_airtightness_test.rb writes (House and ADU, touching along one shared
+the two-Segment extraction tests/ruby/segment_airtightness_test.rb writes (House and ADU, touching along one shared
 wall, with Ground floors, Adiabatic north walls, and Outdoors walls/roofs) converts through the pinned PHX of
 the optional `phx` group with zero duplicate orphaned_shades in HBJSON, mutual `<OtherSegment> Shading`
 components in WUFI XML and METr JSON, and strict `segment_shading` conformance checks. A single-Segment
