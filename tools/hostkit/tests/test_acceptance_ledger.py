@@ -247,7 +247,7 @@ class CatalogPathsTest(unittest.TestCase):
         # E01's register checks the real panel loads with Zones / Faces and Export unchanged; a record engine
         # is handed its catalog; A12's runtime host loads the runtime page; LH1's hosted copy reaches a
         # feature's Library adapter, its Model switch the session, its setup dialog the request module and
-        # its credential sweep both exports.
+        # its credential sweep both exports. MU01 checks that the Export panel and the export task refuse METr.
         reached = [
             ("E01", "src/ph_composer/html/features/zones/overview.js"),
             ("E01", "src/ph_composer/html/sections/export.js"),
@@ -265,6 +265,8 @@ class CatalogPathsTest(unittest.TestCase):
             ("MU01", "src/ph_composer/html/features/zones/segment_rows.js"),
             ("MU01", "src/ph_composer/features/zones/options/segment_settings.rb"),
             ("MU01", "src/ph_composer/features/zones/adjacency/operations.rb"),
+            ("MU01", "src/ph_composer/html/sections/export.js"),
+            ("MU01", "src/ph_composer/export/exporter_run.rb"),
         ]
         for case_id, name in reached:
             with self.subTest(case=case_id, name=name):

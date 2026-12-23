@@ -20,7 +20,7 @@ A synthetic Model of 200 Zones, with an Assembly on every Face, 200 Window Units
 | Before | `10.1 s` | `10.1 s` | `10.2 s` |
 | After | `10.0 s` | `9.8 s` | `9.9 s` |
 
-Building Segments, mechanical systems and foundations are now written once and shared by all 200 Rooms, at no cost in time.
+The Building Segment and the mechanical systems are now written once and shared by the 200 Rooms, at no cost in time. This Model has no foundation interface.
 
 ## One real project, before against after
 
@@ -56,7 +56,7 @@ Panel clicks were native background clicks. Undo and Redo were `Cmd+Z` and `Cmd+
 
 ## Rhino
 
-The format 2 HBJSON files of the real project and the mixed-use Model opened with **HB Load Objects** in Rhino 8 and Grasshopper, with no error or warning. `HB Visualize All` drew `204` objects (27 Rooms and 177 shades) and `3` Rooms. Read through Rhino's IronPython 2.7, the hot water, ventilation and Space counts matched the files, and the thermal bridge kept quantity `3`. The `honeybee_ph` files in that Ladybug Tools installation are byte for byte those of the shipped `2.0.3` wheel, though its package metadata still says `2.0.0`. The pip `2.0.0` release was not tested.
+The format 2 HBJSON files of the real project and the mixed-use Model opened with **HB Load Objects** in Rhino 8 and Grasshopper, with no error or warning. `HB Visualize All` drew `204` objects (27 Rooms and 177 shades) and `3` Rooms. Read through Rhino's IronPython 2.7, the hot water, ventilation and Space counts matched the files, and the thermal bridge kept quantity `3`. The `honeybee_ph` files in the Ladybug Tools installation on this Mac are byte for byte those of the shipped `2.0.3` wheel, though its package metadata still says `2.0.0`. The path Rhino loaded them from was not read. The pip `2.0.0` release was not tested.
 
 ## METr v.1.98/2.75
 

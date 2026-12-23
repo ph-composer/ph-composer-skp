@@ -6812,6 +6812,8 @@
         "src/ph_composer/features/spaces/export.rb",
         "src/ph_composer/features/climate/export.rb",
         "src/ph_composer/python/ph_composer_translation/*",
+        "src/ph_composer/export/*",
+        "src/ph_composer/html/sections/export.js",
         "tools/hostkit/mixed_use_fixture.rb"
       ]
     }
