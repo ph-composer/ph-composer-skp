@@ -33,6 +33,53 @@ class SharedWalkTest < PhComposerTestCase
     assert_equal 1, count(PhComposer::Spaces::Occurrences, :scan) { preflight }
   end
 
+  def test_an_aggregate_preflight_captures_the_export_snapshot_once
+    awkward_model
+    snapshots = PhComposer::Export::GeometrySnapshot
+    assert_equal 1, count(snapshots, :capture) { assert_equal "completed", preflight.fetch("status") }
+    assert_equal 1, count(snapshots, :capture) { PhComposer::Export.preflight_findings(@session) }
+  end
+
+  # A refusal is kept for the pass: the whole capture, then the Zones alone for the Foundation interface check.
+  def test_a_refused_export_snapshot_is_captured_once
+    awkward_model
+    @model.entities << edge_group_under_a_singular_transform
+    snapshots = PhComposer::Export::GeometrySnapshot
+    assert_equal 2, count(snapshots, :capture) { assert_equal "completed", preflight.fetch("status") }
+    assert_equal 2, count(snapshots, :capture) { PhComposer::Export.preflight_findings(@session) }
+  end
+
+  # With no pass to share a whole capture, a reader captures only the part it asks for.
+  def test_a_foundation_check_on_its_own_captures_the_zones_alone
+    awkward_model
+    snapshots = PhComposer::Export::GeometrySnapshot
+    kept = []
+    capture = snapshots.method(:capture)
+    snapshots.stub(:capture, ->(scope, **options) { capture.call(scope, **options).tap { kept << options[:keep] } }) do
+      API.query(:context => @context, :name => "ph_composer.foundation_interface.export_preflight")
+    end
+    assert_equal [PhComposer::FoundationInterface::Live::ZONE_CONTAINER], kept
+  end
+
+  # The Foundation interface check reads the Zones alone, so geometry the export refuses outside them leaves its
+  # Ground row, and geometry refused inside one drops it. The Windows check reports the refusal both times.
+  def test_refused_geometry_answers_each_contributor_as_it_does_alone
+    awkward_model
+    zone = zone_group(5000, "G", [ground_face(5900)])
+    @model.entities << zone
+    codes = [@model.entities, zone.entities].map do |entities|
+      singular = edge_group_under_a_singular_transform
+      entities << singular
+      shared = PhComposer::SnapshotReads.shared { |reads| contributors.to_h { |name| [name, answer(name, reads)] } }
+      assert_equal(contributors.to_h { |name| [name, answer(name, nil)] }, shared)
+      entities.erase_entities([singular])
+      %w[foundation_interface windows].map do |feature|
+        shared.fetch("ph_composer.#{feature}.export_preflight").fetch("findings").map { |row| row.fetch("code") }
+      end
+    end
+    assert_equal [[["foundation_interface.missing"], ["geometry.invalid"]], [[], ["geometry.invalid"]]], codes
+  end
+
   # The metadata problems one walk finds for three contributors: on a Space, a Volume, a Floor Segment and an Edge,
   # none inside the Zone left out, and each once though a component places its Edge twice.
   def test_every_contributor_reads_its_own_records_from_the_one_walk
@@ -152,6 +199,19 @@ class SharedWalkTest < PhComposerTestCase
     refute space.entity.frozen?
   end
 
+  def test_a_shared_export_snapshot_hands_out_nothing_a_reader_can_change
+    awkward_model
+    @model.set_attribute("ph_composer.settings", "record", "{}")
+    pane = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([floor_face(6100, rectangle(0, 0, 1, 1))]))
+    @model.entities << Sketchup::ComponentInstance.new(6000, pane)
+    snapshot = PhComposer::SnapshotReads.shared do |reads|
+      PhComposer::Export::GeometrySnapshot.shared(request(reads, PhComposer::Scope.active(@model)))
+    end
+    parts = [snapshot.entries, snapshot.model_dictionaries, snapshot.version_dictionaries]
+    assert_empty(parts.flat_map { |part| thawed(part) })
+    assert(snapshot.entries.any? { |entry| entry.native&.dig("definition", "entities", 0, "geometry", "loops_m") })
+  end
+
   # A panel refresh reads every Zone and Space and keeps neither walk, so it freezes and copies no record.
   def test_a_panel_build_freezes_no_walk
     awkward_model
@@ -176,6 +236,32 @@ class SharedWalkTest < PhComposerTestCase
     write_managed_zone(claimed, :id => "zon_DDDDDDDDDDDD", :name => "Claimed", :building_segment => "Main Building")
     @model.entities << zone_group(1000, "A", [floor_face(1900, rectangle(0, 0, 5, 5)), space(1100, "L", 1)])
     @model.entities << left_out << component << claimed
+  end
+
+  # Every value in `value` that can still be changed.
+  def thawed(value)
+    inside = case value
+             when Hash then value.values
+             when Array, Struct then value.to_a
+             else []
+             end
+    (value.frozen? ? [] : [value]) + inside.flat_map { |item| thawed(item) }
+  end
+
+  def ground_face(id)
+    face = floor_face(id, rectangle(40, 0, 5, 5))
+    PhComposer::Zones::Faces::FACE_STORE.write(
+      face, "id" => "fac_GGGGGGGGGGGG", "schema_version" => 1, "face_type" => "Floor", "boundary_condition" => "Ground",
+            "assembly_id" => nil, "user_data" => {}, "extension_data" => {}
+    )
+    face
+  end
+
+  # Geometry the export snapshot refuses to read.
+  def edge_group_under_a_singular_transform
+    edge = Sketchup::Edge.new(9001, Geom::Point3d.new(0, 0, 0), Geom::Point3d.new(1, 0, 0))
+    Sketchup::Group.new(9000, Sketchup::Entities.new([edge]),
+                        :transformation => Geom::Transformation.scaling(0, 1, 1))
   end
 
   def tagged_edge_placed_twice
