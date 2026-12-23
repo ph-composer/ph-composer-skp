@@ -53,6 +53,7 @@ import host_diagnostics  # ty: ignore[unresolved-import]
 import host_faults  # ty: ignore[unresolved-import]
 import host_wait  # ty: ignore[unresolved-import]
 
+ruby_string = host_diagnostics.ruby_string
 SUPPORT = Path.home() / "Library" / "Application Support"
 APP = Path("/Applications/SketchUp {version}/SketchUp.app")
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -317,11 +318,19 @@ def focus_handed_back() -> Generator[None]:
     """Front the process that was in front again on the way out, an interrupt included. Only when SketchUp is
     in front by then: a user who has moved to another app is left there."""
     previous = frontmost_process()
+
+    def hand_back() -> None:
+        if previous not in (None, SKETCHUP_PROCESS) and frontmost_process() == SKETCHUP_PROCESS:
+            restore_process(previous)
+
     try:
         yield
     finally:
-        if previous not in (None, SKETCHUP_PROCESS) and frontmost_process() == SKETCHUP_PROCESS:
-            restore_process(previous)
+        try:
+            hand_back()
+        except KeyboardInterrupt:  # hand back once more, then let the interrupt end the command
+            hand_back()
+            raise
 
 
 def contains(title: str, wanted: str) -> bool:
@@ -682,10 +691,11 @@ def quit_sketchup(version: str, *, discard_open_documents: bool = False) -> str:
 
 def recovery_copy(version: str, model: Path) -> Path | None:
     """SketchUp's autosave copy of `model`, which it offers back ("The recovered version of this file is newer")
-    on the next open, for a scratch fixture only: under a `_private/` corpus or the temporary folder. A
-    user's own document keeps its recovery copy."""
-    scratch = "_private" in model.parts or str(model).startswith(("/private/tmp/", "/tmp/"))
-    return SUPPORT / f"SketchUp {version}" / "SketchUp" / "working" / model.name if scratch else None
+    on the next open, for a disposable fixture only. Any other document, a client Model under `_private/`
+    included, keeps its recovery copy."""
+    if not is_disposable_fixture(str(model)):
+        return None
+    return SUPPORT / f"SketchUp {version}" / "SketchUp" / "working" / model.name
 
 
 def open_windows() -> str:
@@ -762,7 +772,7 @@ def launch(
                 f"{error}; a SketchUp prompt may be waiting, possibly on another display. "
                 f"Open windows: {open_windows()}"
             ) from error
-    evaluate(version, f"load {json.dumps(str(HELPERS))}")
+    evaluate(version, f"load {ruby_string(str(HELPERS))}")
     opened = evaluate(version, "File.basename(Sketchup.active_model.path.to_s)")
     if opened != model.name:
         raise BridgeError(f"SketchUp restored another document ({opened}); quit cleanly and launch again")
@@ -797,15 +807,25 @@ def becomes_active(version: str, path: str) -> bool:
 # `Sketchup.open_file` crashes SketchUp 26.1.188 when no Model is active, so the next document is opened beside
 # the old one, never after closing it, and the check runs in the same host call as the open.
 OPEN_BESIDE = (
-    "->(path) { "
+    "->(path; status) { "
     'raise "no Model is active; opening a file now would crash SketchUp, use `launch`" unless Sketchup.active_model; '
-    "Sketchup.open_file(path, with_status: true); true }"
+    "status = Sketchup.open_file(path, with_status: true); "
+    "next true if [Sketchup::Model::LOAD_STATUS_SUCCESS, "
+    "Sketchup::Model::LOAD_STATUS_SUCCESS_MORE_RECENT].include?(status); "
+    'raise "SketchUp could not open #{File.basename(path)} (status #{status.inspect}); the open Model was kept" }'
 )
 # Closes only the document at `path`: whichever Model is active is the one Ruby can close.
 CLOSE_AT = (
-    "->(path) { m = Sketchup.active_model; "
-    "return false unless m && m.path.to_s == path; m.active_path = nil if m.active_path; m.close(true); true }"
+    "->(path; m) { m = Sketchup.active_model; "
+    "next false unless m && m.path.to_s == path; m.active_path = nil if m.active_path; m.close(true); true }"
 )
+
+
+def same_file(one: Path, other: Path) -> bool:
+    """Whether two paths name one file: a case-insensitive volume or a hard link gives it several."""
+    if one.exists() and other.exists():
+        return one.samefile(other)
+    return one.resolve() == other.resolve()
 
 
 def swap(
@@ -825,14 +845,17 @@ def swap(
     # System Events lists only the current Space's windows, so an open document can have none listed.
     if not old["open"] or not ok or len(windows) > 1:
         raise BridgeError(f"refusing to swap: it needs exactly one open document ({windows or detail}); use `launch`")
-    if old["path"] and Path(old["path"]).resolve() == model.resolve():
+    # The guard read the active Model for itself; this one is what gets closed, so it is checked too.
+    if not discard_open_documents and not is_disposable_fixture(old["path"]):
+        raise BridgeError(f"refusing to swap: the active Model changed to one that is not a fixture ({old['title']!r})")
+    if old["path"] and same_file(Path(old["path"]), model):
         raise BridgeError(f"refusing to swap: {model.name} is already open; swap to a copy, or use `launch`")
     if fresh_from is not None:
         model.write_bytes(fresh_from.read_bytes())
     if (copy := recovery_copy(version, model)) is not None:
         copy.unlink(missing_ok=True)
-    evaluate(version, f"{OPEN_BESIDE}.call({json.dumps(str(model))})", timeout=timeout)
-    close_old = f"{CLOSE_AT}.call({json.dumps(old['path'])})"
+    evaluate(version, f"{OPEN_BESIDE}.call({ruby_string(str(model))})", timeout=timeout)
+    close_old = f"{CLOSE_AT}.call({ruby_string(old['path'])})"
     with focus_handed_back():
         if evaluate(version, close_old, timeout=60.0) is not True:  # the new Model is already active
             for window in windows:
@@ -844,7 +867,7 @@ def swap(
         _ok, raised = osascript(RAISE_DOCUMENT)
         if not becomes_active(version, str(model)):
             raise BridgeError(f"{model.name} did not become the active Model ({raised}); use `launch`")
-    evaluate(version, f"load {json.dumps(str(HELPERS))}")
+    evaluate(version, f"load {ruby_string(str(HELPERS))}")
 
 
 # Saves through the Save menu action. `Model#save` writes the file without updating the modification date its

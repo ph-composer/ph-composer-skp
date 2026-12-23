@@ -19,7 +19,7 @@ import tempfile
 import threading
 import time
 import unittest
-from collections.abc import Callable, Generator
+from collections.abc import Callable, Generator, Iterator
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import ClassVar, Self
@@ -92,18 +92,23 @@ class Desk:
     def __init__(self, front: str | None) -> None:
         self.front = front
         self.moves: list[str] = []
+        self.bundles: list[str] = []
 
     def move(self, name: str) -> bool:
         self.front = name
         self.moves.append(name)
         return True
 
+    def activate(self, bundle: str) -> None:
+        self.bundles.append(bundle)
+        self.move("SketchUp")
+
     @contextlib.contextmanager
     def patched(self) -> Generator[None]:
         with (
             patch.object(hb, "frontmost_process", side_effect=lambda: self.front),
             patch.object(hb, "restore_process", side_effect=self.move),
-            patch.object(hb, "activate_app", side_effect=lambda _bundle: self.move("SketchUp")),
+            patch.object(hb, "activate_app", side_effect=self.activate),
             patch.object(hb.time, "sleep"),
         ):
             yield
@@ -546,6 +551,29 @@ class FocusHandedBackTest(unittest.TestCase):
                 self.launch(desk, wait)
             self.assertEqual(desk.moves, ["Mail"])
 
+    def test_an_interrupt_while_focus_goes_back_still_hands_it_back(self) -> None:
+        for interrupted in ("frontmost_process", "restore_process"):
+            desk = Desk("Mail")
+            with (
+                self.subTest(interrupted),
+                desk.patched(),
+                self.assertRaises(KeyboardInterrupt),
+                hb.focus_handed_back(),
+            ):
+                desk.front = "SketchUp"
+                real = getattr(hb, interrupted).side_effect
+                answers = iter([KeyboardInterrupt()])
+
+                def once(
+                    *args: str, real: Callable[..., object] = real, answers: Iterator[BaseException] = answers
+                ) -> object:
+                    if (error := next(answers, None)) is not None:
+                        raise error
+                    return real(*args)
+
+                getattr(hb, interrupted).side_effect = once
+            self.assertEqual(desk.moves, ["Mail"], interrupted)
+
     def test_a_user_who_moved_to_another_app_during_the_launch_is_left_there(self) -> None:
         desk = Desk("Mail")
 
@@ -588,6 +616,7 @@ class SwapTest(unittest.TestCase):
         front: str = "Mail",
         new_opens_active: bool = False,
         raises_work: bool = True,
+        opens: bool = True,
         documents: tuple[str, ...] = ("old.skp",),
         answering: bool = True,
         other_space: bool = False,
@@ -604,6 +633,8 @@ class SwapTest(unittest.TestCase):
                 path = str(self.root / self.active) if self.active else ""
                 return {"open": self.active is not None, "path": path, "title": ""}
             if code.startswith(hb.OPEN_BESIDE):
+                if not opens:
+                    raise hb.BridgeError("SketchUp could not open next.skp")
                 self.steps.append(f"open {self.model.read_text()}")
                 self.windows.append("next.skp")
                 self.active = "next.skp" if new_opens_active else self.active
@@ -672,6 +703,27 @@ class SwapTest(unittest.TestCase):
         self.swap(fresh_from=source)
         self.assertEqual(self.steps[0], "open fresh")
 
+    def test_a_file_that_does_not_open_leaves_the_old_document_open(self) -> None:
+        with self.assertRaisesRegex(hb.BridgeError, "could not open"):
+            self.swap(opens=False)
+        self.assertEqual((self.steps, self.windows), ([], ["old.skp"]))
+
+    def test_a_model_that_replaced_the_checked_fixture_is_never_closed(self) -> None:
+        with (
+            patch.object(hb, "is_disposable_fixture", return_value=False),
+            self.assertRaisesRegex(hb.BridgeError, "changed to one that is not a fixture"),
+        ):
+            self.swap()
+        self.assertEqual((self.steps, self.windows), ([], ["old.skp"]))
+
+    def test_another_name_for_the_open_file_is_refused_before_it_is_overwritten(self) -> None:
+        (self.root / "old.skp").hardlink_to(self.model)
+        source = self.root / "blank.skp"
+        source.write_text("fresh")
+        with self.assertRaisesRegex(hb.BridgeError, "already open"):
+            self.swap(fresh_from=source)
+        self.assertEqual((self.steps, self.model.read_text()), ([], "next"))
+
     def test_a_refusal_opens_and_closes_nothing(self) -> None:
         cases: tuple[tuple[Callable[[], object], str], ...] = (
             (lambda: self.swap(answering=False), "launch"),
@@ -697,19 +749,24 @@ class SwapTest(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the open and close steps")
     def test_the_ruby_steps_refuse_to_open_without_a_model_and_close_only_the_named_one(self) -> None:
+        odd = hb.ruby_string("/b-#{1 + 1} 'é'.skp")
         script = (
             "class M; def path; '/a.skp'; end; def active_path; nil; end; "
             "def close(discard); $closed = discard; end; end; "
-            "module Sketchup; def self.active_model; $m; end; "
-            "def self.open_file(path, with_status:); $opened = path; end; end; "
-            f"begin; {hb.OPEN_BESIDE}.call('/b.skp'); rescue => e; puts e.message; end; p $opened; "
-            f"$m = M.new; {hb.OPEN_BESIDE}.call('/b.skp'); p $opened; "
-            f"p {hb.CLOSE_AT}.call('/b.skp'), $closed, {hb.CLOSE_AT}.call('/a.skp'), $closed"
+            "module Sketchup; module Model; LOAD_STATUS_SUCCESS = 0; LOAD_STATUS_SUCCESS_MORE_RECENT = 1; end; "
+            "def self.active_model; $m; end; "
+            "def self.open_file(path, with_status:); $opened = path; $status; end; end; "
+            f"def attempt; {hb.OPEN_BESIDE}.call({odd}); rescue => e; e.message; end; "
+            "m = 42; puts attempt, $opened.inspect; $m = M.new; "
+            "[0, 1, false].each { |status| $status = status; puts attempt }; puts $opened; "
+            f"p {hb.CLOSE_AT}.call('/b.skp'), $closed, {hb.CLOSE_AT}.call('/a.skp'), $closed, m"
         )
         done = subprocess.run(["ruby", "-e", script], capture_output=True, text=True, check=True)
         lines = done.stdout.splitlines()
         self.assertIn("would crash SketchUp", lines[0])
-        self.assertEqual(lines[1:], ["nil", '"/b.skp"', "false", "nil", "true", "true"])
+        self.assertEqual(lines[1:4], ["nil", "true", "true"])
+        self.assertIn("(status false); the open Model was kept", lines[4])
+        self.assertEqual(lines[5:], ["/b-#{1 + 1} 'é'.skp", "false", "nil", "true", "true", "42"])
 
 
 class StalledLaunchTest(unittest.TestCase):
@@ -766,11 +823,12 @@ class StalledLaunchTest(unittest.TestCase):
             self.assertEqual(self.wait_for_launch([TimeoutError("no host bridge"), {"port": 1}], **options), [])
             self.assertEqual(self.state, {"port": 1})
 
-    def test_activation_fronts_sketchup_and_hands_focus_back(self) -> None:
-        desk = Desk("Terminal")
-        with desk.patched():
-            hb.activate_sketchup_once("2026")
-        self.assertEqual(desk.moves, ["SketchUp", "Terminal"])
+    def test_activation_fronts_that_sketchup_version_and_hands_focus_back(self) -> None:
+        for front, moves in (("Terminal", ["SketchUp", "Terminal"]), (None, ["SketchUp"])):
+            desk = Desk(front)
+            with desk.patched():
+                hb.activate_sketchup_once("2026")
+            self.assertEqual((desk.bundles, desk.moves), (["com.sketchup.SketchUp.2026"], moves), front)
 
     def test_a_focus_change_that_times_out_never_aborts_the_launch_or_quit(self) -> None:
         timeout = subprocess.TimeoutExpired(["osascript"], 15)
@@ -1286,9 +1344,10 @@ class OpenDocumentGuardTest(unittest.TestCase):
 class RecoveryCopyTest(unittest.TestCase):
     def test_only_a_scratch_fixture_has_its_recovery_copy_cleared(self) -> None:
         working = hb.SUPPORT / "SketchUp 2026" / "SketchUp" / "working"
-        self.assertEqual(hb.recovery_copy("2026", Path("/repo/_private/host/run/a09.skp")), working / "a09.skp")
+        self.assertEqual(hb.recovery_copy("2026", hb.REPO_ROOT / "_private/host/run/a09.skp"), working / "a09.skp")
         self.assertEqual(hb.recovery_copy("2026", Path("/private/tmp/scratch.skp")), working / "scratch.skp")
-        self.assertIsNone(hb.recovery_copy("2026", Path("/Users/someone/Projects/house.skp")))
+        for kept in (Path("/Users/someone/Projects/house.skp"), hb.REPO_ROOT / "_private/clients/tower.skp"):
+            self.assertIsNone(hb.recovery_copy("2026", kept), kept)
 
 
 class TailTest(unittest.TestCase):
@@ -1332,7 +1391,3 @@ class CommandRegistryTest(unittest.TestCase):
         for name, (configure, run) in hb.COMMANDS.items():
             self.assertTrue(callable(configure), name)
             self.assertTrue(callable(run), name)
-
-
-if __name__ == "__main__":
-    unittest.main()
