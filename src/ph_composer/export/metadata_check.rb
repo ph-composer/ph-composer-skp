@@ -118,7 +118,7 @@ module PhComposer
       # containers, and every store each of them reads.
       def record_carriers(request, skip: [])
         key = ["ph_composer.export.record_carriers", skip.map(&:persistent_id).sort]
-        request.shared_walk(key) { walk_carriers(request.scope, skip).freeze }
+        request.shared_walk(key) { |_kept| walk_carriers(request.scope, skip).freeze }
       end
 
       def walk_carriers(scope, skip)

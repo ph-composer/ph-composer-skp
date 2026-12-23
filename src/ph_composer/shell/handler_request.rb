@@ -80,9 +80,10 @@ module PhComposer
 
     # One walk of the live Model, shared by every read of a pass that cannot pause, such as the export preflight
     # with all its contributors, and made anew for any other request. `key` is the walk's own name, prefixed by its
-    # owner's id; the walk is kept per Scope. Only reads may use the value, and none may change it.
+    # owner's id; the walk is kept per Scope. The block is given whether its value is kept for other readers, and
+    # freezes it only then. Only reads may use the value.
     def shared_walk(key, &walk)
-      snapshot_reads ? snapshot_reads.walk([key, scope], &walk) : yield
+      snapshot_reads ? snapshot_reads.walk([key, scope], &walk) : yield(false)
     end
 
     # Whether this request's owner may use what `target_owner` declared: its own, or a feature it requires.

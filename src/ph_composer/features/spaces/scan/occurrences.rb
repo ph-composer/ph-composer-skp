@@ -82,10 +82,13 @@ module PhComposer
       end
 
       # The strict scan every read of one pass shares (HandlerRequest#shared_walk): the Spaces read and the offset
-      # check of one export preflight. Frozen down to each record and path, but not the entities, since a reader
-      # must not change what the next one sees.
+      # check of one export preflight. A kept scan is frozen down to each record and path, but not the entities,
+      # since a reader must not change what the next one sees.
       def shared(request)
-        request.shared_walk("#{FEATURE_ID}.scan") { freeze_scan(scan(request.scope)) }
+        request.shared_walk("#{FEATURE_ID}.scan") do |kept|
+          found = scan(request.scope)
+          kept ? freeze_scan(found) : found
+        end
       end
 
       def freeze_scan(found)
