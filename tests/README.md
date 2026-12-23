@@ -4,7 +4,7 @@ The offline suites, grouped by language. `make test` runs all three.
 
 | Path | Holds | Run the whole suite | Run named files |
 | --- | --- | --- | --- |
-| [`ruby/`](ruby/) | Minitest files, `*_test.rb` | `ruby -Itests tests/parallel_tests.rb` | `make test-ruby T="tests/ruby/<name>_test.rb"` |
+| [`ruby/`](ruby/) | Minitest files, `*_test.rb` | `rbenv exec ruby -Itests tests/parallel_tests.rb` | `make test-ruby T="tests/ruby/<name>_test.rb"` |
 | [`js/`](js/) | Node test files for the panel and its tools, `*_test.js` | Part of `make test` | `make test-js T="tests/js/<name>_test.js"` |
 | [`python/`](python/) | pytest files, `test_*.py` | `uv run pytest` | `uv run pytest tests/python/test_<name>.py` |
 | [`support/`](support/.index.md) | SketchUp and DOM test doubles and shared helpers | | |
