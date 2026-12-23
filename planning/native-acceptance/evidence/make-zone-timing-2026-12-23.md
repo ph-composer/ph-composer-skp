@@ -14,15 +14,16 @@ against the earlier series.
 1. **A drawing costs Make Zone nothing until something reads it from Ruby.** A marked drawing of 1,000,000 Edges
    that nothing had read left Make Zone unchanged, at 2 Zones and at 100.
 2. **Reading a drawing once creates one Ruby object per Edge, which stays for as long as the Model is open.** They
-   survive a full collection. Each minor collection then takes longer, about 2 ms per 100,000 Edges. Closing the
-   Model frees them.
+   survive a full collection. Each minor collection then takes longer, about 2 ms per 100,000 Edges. Once the
+   Model closes, the next collection frees them.
 3. **On the test machine another extension did the reading.** PH-Navigator for SketchUp walks the whole Model when a
    document becomes active. PH-Composer made no call into the marked drawing on open or activation.
 4. **PH-Composer creates the same objects when it imports, marks or grid-checks a drawing.** Only the import was
-   measured. The other two read every Edge in the code. Closing and reopening the Model clears them.
+   measured. The other two read every Edge in the code. Closing the Model lets the next
+   collection clear them.
 5. **The number of Zones matters as much as the largest drawing.** Without any drawing Make Zone went from 10 ms at
-   one Zone to 73 ms at 95. A 1,000,000-Edge drawing added nothing to that while unread and 67 ms once read. At 100
-   Zones, about 70% of the time was the fingerprint taken before the change.
+   one Zone to 73 ms at 95. A 1,000,000-Edge drawing added nothing to that while unread and 67 ms once read. At 95 to
+   99 Zones, 68% of the time was the fingerprint taken before the change.
 
 ## What reads the drawing
 
@@ -36,12 +37,15 @@ collection of more than 1,000 members. A deliberate `each` at the end was detect
 | PH-Navigator's observers detached in memory | 1,811 | none |
 
 Before activation both processes held 1,811. SketchUp does not create the objects on open. PH-Composer also read a
-collection of 1,888 members, which is the blank Model's scale figure and not the drawing.
+collection of 1,888 members, which is the figure component in the blank Model and not the drawing.
 
 PH-Composer itself reads a drawing that is only locked. With PH-Navigator detached, opening the unmarked
 100,000-Edge seed took the count from 1,778 to 101,811 before any script had read the Model. The trace shows 10 full
-reads of the drawing during open and activation, from `RecordFree` and `BuildingVersions.index`. After the Model
-closed, a full collection took the count back to 1,778. Importing a DXF of 60,000 lines and one repeated 100-line
+reads of the drawing during open and activation, from `RecordFree` and `BuildingVersions.index`. After the Model closed, a full collection took the count back to 1,778.
+With nothing forced, a marked drawing that had been read still had 101,844 live Edges just after closing and
+reopening, and 1,871 after five Make Zones and one minor collection.
+
+Importing a DXF of 60,000 lines and one repeated 100-line
 block through the shipping action raised the count from 33 to 60,133: one object per unique Edge, none per repeat.
 
 ## Why it costs time
@@ -128,7 +132,7 @@ One instrumented process without a drawing, in ms. After the first call, medians
 | 0 (first version) | 10.6 | 1.7 | 1.3 | 2.3 |
 | 1 to 5 | 12.1 | 3.1 | 1.1 | 2.6 |
 | 25 to 29 | 28.2 | 15.6 | 2.5 | 5.6 |
-| 95 to 99 | 79.6 | 54.4 | 6.3 | 13.7 |
+| 95 to 99 | 79.6 | 54.4 | 6.3 | 13.6 |
 
 `Dispatch#commit` takes the fingerprint before every change and reads it only when the change fails, to tell
 `rolled_back` from `unknown`.

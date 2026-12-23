@@ -146,7 +146,7 @@ uv run tools/hostkit/make_zone_timing.py summary _private/host/run/results.jsonl
 
 The process starts on the plan's `blank` Model, runs an arm's `before` file, then opens the seed, so `before` can
 detach another extension's observers ahead of the open. An extension that enumerates the drawing creates one Ruby
-object per Edge, which stays live until the Model closes. Read `opened.live_edges` in every row before comparing arms.
+object per Edge, which stays live until a collection after the Model closes. Read `opened.live_edges` in every row before comparing arms.
 `hold: "walk"` creates those objects on purpose and `hold: "objects:N"` keeps N plain objects instead. A repetition
 runs every arm once and every other repetition runs them backwards. `summary` takes one baseline arm: compare a
 detached arm with the detached baseline, in a summary of its own. Its differences are means. An interrupted run continues where it stopped.
