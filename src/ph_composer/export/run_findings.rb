@@ -2,9 +2,9 @@
 
 module PhComposer
   module Export
-    # The findings a run's result carries beyond the translation's own (Task): the collection's notes on what
-    # it left out, one finding for passed-through user_data, and the preflight warnings no finding already
-    # reports, with the summary count and state that follow from them.
+    # The findings a run's result carries beyond the translation's own (Task): why it stopped when it
+    # failed as a whole, the collection's notes on what it left out, one finding for passed-through user_data,
+    # and the preflight warnings no finding already reports, with the summary count and state that follow from them.
     module RunFindings
       # The fields a result finding carries; a preflight row keeps only these.
       FIELDS = Privacy::SHELL.fetch("findings").first.keys.freeze
@@ -15,6 +15,7 @@ module PhComposer
       # `warnings` the preflight's (Export.preflight_warnings).
       def complete!(result, notes, warnings)
         findings = result.fetch("findings")
+        findings.unshift(failure_finding(result["failure"])) if result["failure"]
         findings.concat(notes.map { |note| note.merge("blocks_export" => false) })
         passed = passed_user_data(result.dig("canonical_model", "hbjson"))
         findings << passed if passed
@@ -22,6 +23,14 @@ module PhComposer
         result.fetch("summary")["findings"] = findings.length
         result["state"] = "complete_with_findings" if result["state"] == "complete" && !findings.empty?
         result
+      end
+
+      # The blocking finding for a run that stopped as a whole, such as two different systems under one identifier: no
+      # object's own finding says why, so the panel and the report would otherwise ask for one that is not listed.
+      def failure_finding(failure)
+        { "code" => failure.fetch("code"), "section" => "canonical_model", "object_id" => nil,
+          "message" => "The model could not be written: #{failure.fetch('detail')}",
+          "blocks_export" => true }
       end
 
       # The preflight warnings no finding in `findings` already reports by code and object, once each, in

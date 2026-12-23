@@ -304,9 +304,10 @@ to create the Groups and preserve the original Face identities.
    electricity price, which that calculation needs, so check the limits METr shows against the Phius calculator.
    Every Segment starts **Included in Passive House certification** (checked). Uncheck it for a conditioned
    neighbour outside certification scope; its heading row shows a **Not certified** tag, and certification export
-   warnings skip that Segment. When two Building Segments share paired Surface Faces, both certified Segments export
-   the shared Faces as **Zone 1** (code 1), leaving them out of gross envelope area and airtightness; if either
-   Segment is not certified, both Variants export them as **Space with the same inner conditions** (code -3),
+   warnings skip that Segment. It gets no case of its own in METr or WUFI-Passive, and its exterior Faces still shade
+   the other Segments. METr needs at least one certified Segment, so with none the METr export is blocked. When two Building Segments share paired Surface Faces, both certified Segments export
+   the shared Faces as **Zone 1** (code 1), leaving them out of gross envelope area and airtightness; if one
+   Segment is not certified, the other's Variant exports them as **Space with the same inner conditions** (code -3),
    keeping them in gross envelope area and airtightness. The Export report's **Building Segments** section lists
    each Segment's certification scope and a **Shared faces between Building Segments** table with the face pair
    count, shared area, exported outer exposure and whether each pair counts toward envelope area.
@@ -892,7 +893,8 @@ The [library file format](LIBRARY_FILE_FORMAT.md) covers the supported wire kind
 
 A mixed-use building combines separate residential and non-residential parts in one SketchUp Model. Model each part in
 its own **Building Segment** (Phius Certification Guidebook 2024, sections 0.5.3.2, 1.3.4.1 and 1.4.4.1). PH-Composer
-exports each Building Segment containing Zones as its own case in METr and its own Variant in WUFI-Passive.
+exports each Building Segment that contains Zones and is included in certification as its own case in METr and its own
+Variant in WUFI-Passive.
 
 **Building Versions** are design alternatives of a building; exporting from the panel exports the active Building
 Version only. Do not put different parts of one building in separate Building Versions; put them in separate Building
@@ -914,9 +916,9 @@ Segments within the same Model.
    and **Source energy** is per person for a residential Segment and per floor area for a non-residential one, written
    to the Export report only). Leave **Included in Passive House certification** checked for every Segment inside
    certification scope. When both touching Segments are checked, both Variants export the shared Faces as **Zone 1**
-   (code 1), leaving their area out of gross envelope area and airtightness. When either Segment is unchecked, its
-   heading row shows a **Not certified** tag and both Variants export the shared Faces as **Space with the same inner
-   conditions** (code -3), keeping their area in gross envelope area and airtightness.
+   (code 1), leaving their area out of gross envelope area and airtightness. When one Segment is unchecked, its
+   heading row shows a **Not certified** tag, it gets no Variant, and the other's Variant exports the shared Faces as
+   **Space with the same inner conditions** (code -3), keeping their area in gross envelope area and airtightness.
 3. **Occupancy, Programs and loads.** On a residential Building Segment, use Dwellings for each unit and its bedrooms
    and occupants; above one unit, PH-Composer switches the Segment to the Phius multifamily lighting and plug-load
    method by default (an explicit method choice overrides it). On a non-residential Building Segment, choose **Not a
@@ -931,7 +933,7 @@ Segments within the same Model.
    (export blocks), and an outdoor heat pump unit whose indoor units serve two Building Segments raises a warning.
 5. **Inter-Segment shading and Export report.** When a Model has two or more Building Segments, PH-Composer exports
    each Segment's exterior Outdoors Faces (excluding AirBoundary Faces) as a `<Segment> Shading` component on every
-   other Segment, with no duplicate shading geometry added to the Model. Check the Export report before submission: its
+   other certified Segment, with no duplicate shading geometry added to the Model. Check the Export report before submission: its
    **Building Segments** section lists each Segment's certification scope and a **Shared faces between Building
    Segments** table (face pair count, shared area, exported outer exposure and envelope area status), and its
    **Shading** section lists the **Shading between Building Segments** table.

@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # One feature owns Spaces: the rooms of a Zone, their Volumes and the Floor Segment Faces marked
-# in them. It requires Zones and nothing else, and no Zones file names it.
+# in them. It requires Zones, and Certification, whose settings say which Building Segments get a METr case; no Zones
+# file names it.
 #
 #   schema.rb       the three entity-owned records and their stores
 #   scan/           the walk, pure metrics (projected area, the Zone airflow mode, Zone sums) and findings
@@ -81,7 +82,8 @@ module PhComposer
     module_function
 
     def install(registry)
-      feature = registry.feature(FEATURE_ID, :contract_version => 1, :requires => ["ph_composer.zones"])
+      feature = registry.feature(FEATURE_ID, :contract_version => 1,
+                                             :requires => %w[ph_composer.zones ph_composer.certification])
       Registration.install(feature)
       OperationRegistration.install(feature)
       ExtensionStaging.install(feature)

@@ -14,9 +14,9 @@ class HostHelpersTest < PhComposerTestCase
     extension = state.fetch("extension")
     assert_equal "ph_composer", extension.fetch("id")
     assert_equal PhComposer::VERSION, extension.fetch("version")
-    assert_equal %w[PhComposer::Assemblies PhComposer::BuildingVersions PhComposer::Zones PhComposer::Windows
-                    PhComposer::Spaces PhComposer::ThermalBridges PhComposer::Shading PhComposer::Climate
-                    PhComposer::Project PhComposer::Certification PhComposer::FoundationInterface
+    assert_equal %w[PhComposer::Assemblies PhComposer::BuildingVersions PhComposer::Zones PhComposer::Certification
+                    PhComposer::Windows PhComposer::Spaces PhComposer::ThermalBridges PhComposer::Shading
+                    PhComposer::Climate PhComposer::Project PhComposer::FoundationInterface
                     PhComposer::Programs PhComposer::Mechanical PhComposer::Piping PhComposer::NavigatorProject
                     PhComposer::Underlays PhComposer::Ducting],
                  extension.fetch("features")

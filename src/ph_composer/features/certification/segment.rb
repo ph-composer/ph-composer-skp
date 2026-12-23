@@ -74,6 +74,23 @@ module PhComposer
         { "id" => id, "values" => values(payload), "stored" => !payload.nil?, "extension_status" => status }
       end
 
+      # One Segment's settings, or nil where its record or its settings cannot be read.
+      def readable(request, id)
+        found = read(request, id)
+        found if [nil, "understood"].include?(found.fetch("extension_status"))
+      rescue CodedError => error
+        raise unless %w[target.not_found record.unreadable].include?(error.code)
+
+        nil
+      end
+
+      # Whether the Segment gets a METr and WUFI-Passive case, so a check about those files covers its Zones. One that
+      # cannot be read counts, since the Zones check blocks the export on it.
+      def certified?(request, id)
+        found = readable(request, id)
+        found.nil? || found.fetch("values").fetch(CERTIFIED)
+      end
+
       # Every field's value, from an understood payload or the defaults.
       def values(payload)
         DEFAULTS.merge(DeepCopy.call((payload || {}).slice(*FIELDS)))

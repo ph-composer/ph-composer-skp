@@ -138,7 +138,10 @@ module PhComposer
         findings = []
         repairs = []
         # A Space in a Zone export leaves out goes with it, and nothing about it is checked.
-        zones = Zones::ExportProjection.left_out_zones(request.scope)
+        exported, zones = Zones::Occurrences.zones(request.scope).partition do |zone|
+          Zones::Schema.exported?(zone.record)
+        end
+        no_case = zones_with_no_case(request, exported)
         left_out = zones.to_h { |zone| [zone.record.fetch("id"), zone.record.fetch("name")] }
         owners = read.fetch("spaces").to_h do |space|
           [space, left_out_owner(space.dig("zone", "zone_id"), Array(space.dig("reference", "entity_path")), zones)]
@@ -153,7 +156,7 @@ module PhComposer
           path = Array(finding.dig("reference", "entity_path"))
           zones.any? { |zone| path.length > zone.path.length && path[0, zone.path.length] == zone.path }
         end
-        floorless = floorless_rows(spaces).to_set
+        floorless = floorless_rows(spaces, no_case).to_set
         located = rows.flat_map { |row|
           Array(row["findings"]).map { |finding|
             [finding, row.fetch("reference"), floorless.include?(row.object_id) && FLOORLESS.include?(finding["code"])]
@@ -168,7 +171,7 @@ module PhComposer
         findings.concat(offset_findings(request.scope, zones, Zones::Faces::WallThickness.by_assembly(request)))
         findings.concat(metadata_findings(request))
         findings.concat(left_out_findings(gone.map { |space| owners.fetch(space) }, left_out))
-        findings.concat(without_spaces_findings(read.fetch("zones"), left_out,
+        findings.concat(without_spaces_findings(read.fetch("zones"), no_case.merge(left_out.keys),
                                                 gone.map { |space| space.dig("zone", "zone_id") }.compact.tally))
         { "findings" => findings, "repairs" => repairs.uniq { |row| row.fetch("id") } }
       rescue CodedError => error
@@ -176,23 +179,32 @@ module PhComposer
                            "message" => error.message, "blocks_export" => true }], "repairs" => [] }
       end
 
+      # The ids of the exported Zones in a Building Segment that is not certified: METr and WUFI-Passive get no case
+      # for it, so no floor area of theirs is missing from either file.
+      def zones_with_no_case(request, exported)
+        ids = exported.group_by { |zone| zone.record.fetch("building_segment_id") }
+                      .reject { |segment_id, _zones| Certification::Segment.certified?(request, segment_id) }
+        ids.values.flatten.to_set { |zone| zone.record.fetch("id") }
+      end
+
       # The object ids of the Space rows, and their Volume rows, of every Space with no Floor Segment in any
-      # Volume: no floor area.
-      def floorless_rows(spaces)
-        spaces.select { |space| space.fetch("volumes").all? { |volume| volume.fetch("floor_segments").empty? } }
+      # Volume: no floor area. A Space in a `no_case` Zone is none of METr's.
+      def floorless_rows(spaces, no_case)
+        spaces.reject { |space| no_case.include?(space.dig("zone", "zone_id")) }
+              .select { |space| space.fetch("volumes").all? { |volume| volume.fetch("floor_segments").empty? } }
               .flat_map { |space| [space.object_id] + space.fetch("volumes").map(&:object_id) }
       end
 
-      # One warning per exported Zone no Space names, from the Spaces read's Zone rows: a copied Zone's rows are
-      # read together by id, as its Spaces' membership is. It does not block the HBJSON, which WUFI-Passive opens
-      # with no iCFA, net volume or ventilation for the Zone; it blocks the METr exporter, whose file would carry
-      # no floor area for it. `gone` counts, by the Zone each names, the Spaces that leave export inside a
-      # left-out Zone, which the read's Zone rows still count. The row's Locate frames every occurrence of the
-      # Zone by its Faces (zone_locate).
-      def without_spaces_findings(zone_rows, left_out, gone = {})
+      # One warning per exported Zone of a certified Building Segment no Space names, from the Spaces read's Zone
+      # rows: a copied Zone's rows are read together by id, as its Spaces' membership is. It does not block the
+      # HBJSON, which WUFI-Passive opens with no iCFA, net volume or ventilation for the Zone; it blocks the METr
+      # exporter, whose file would carry no floor area for it. `skipped` holds the Zones in no certified Building
+      # Segment. `gone` counts, by the Zone each names, the Spaces that leave export inside a left-out Zone, which the
+      # read's Zone rows still count. The row's Locate frames every occurrence of the Zone by its Faces (zone_locate).
+      def without_spaces_findings(zone_rows, skipped, gone = {})
         zone_rows.group_by { |zone| zone.fetch("zone_id") }.filter_map do |zone_id, rows|
           kept = rows.sum { |zone| zone.fetch("space_count") } - gone.fetch(zone_id, 0)
-          next if left_out.key?(zone_id) || kept.positive?
+          next if skipped.include?(zone_id) || kept.positive?
 
           row = { "code" => "space.zone_without_spaces", "section" => SECTION, "object_id" => zone_id,
                   "message" => without_spaces_message(rows.first["name"]), "blocks_export" => false,

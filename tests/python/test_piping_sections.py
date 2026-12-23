@@ -265,10 +265,8 @@ def test_a_pipes_user_data_rides_its_segment() -> None:
 
 
 def test_the_ruby_recirculation_read_equals_honeybee_phs_before_and_after_a_reload() -> None:
-    """Ruby sums runs and their pipes in identifier order, the order a reloaded system holds them in. Added in another
-    order, some of these systems read differently, so the order is what makes them equal."""
+    """honeybee-ph rounds each sum once, so the order the runs and their pipes are added in changes nothing."""
     module = stack.load("honeybee_phhvac.hot_water_system")
-    differs = 0
     cases = json.loads(VECTORS.read_text())["cases"]
     assert max(raw["recirculation_temperature_c"] for raw in cases) > 100.0, "pipes at 100 C can average above it"
     for raw in cases:
@@ -285,8 +283,7 @@ def test_the_ruby_recirculation_read_equals_honeybee_phs_before_and_after_a_relo
                 part.identifier: piping_sections.segment(part) for part in element.segments
             }  # run order, not identifier order
             unsorted.add_recirc_piping(built)
-        differs += (unsorted.recirc_temp, unsorted.recirc_hours) != expected
-    assert differs > 0, "the vectors must show the order mattering"
+        assert (unsorted.recirc_temp, unsorted.recirc_hours) == expected
 
 
 def test_each_row_has_exactly_the_fields_the_ruby_contributor_declares() -> None:

@@ -1,13 +1,13 @@
 """The thermal-bridge section over the extraction Ruby writes for ACCEPTANCE's reference model
 (tests/ruby/thermal_bridge_export_test.rb): each run becomes a honeybee-ph PhThermalBridge on its Zone's
-Building-Segment, read back from the canonical HBJSON with its geometry, psi-value, group and quantity; a run
+Room, read back from the canonical HBJSON with its geometry, psi-value, group and quantity; a run
 that fails is left out without withholding the model."""
 
 from __future__ import annotations
 
 import copy
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, ClassVar, cast
 
@@ -58,20 +58,30 @@ def run(value: dict[str, Any], sections: Sequence[Section[Any, Any]] = SECTIONS)
     return cast(dict[str, Any], translate(value, sections).to_document())
 
 
-def segments(result: dict[str, Any]) -> list[Any]:
+def by_room(result: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Each Room's bridges by name, reloaded, by Zone id."""
     model = stack.load("honeybee.model").Model.from_dict(json.loads(result["canonical_model"]["hbjson"]))
-    found = {room.properties.ph.ph_bldg_segment.identifier: room.properties.ph.ph_bldg_segment for room in model.rooms}
-    return list(found.values())
+    return {
+        room.identifier: {bridge.display_name: bridge for bridge in room.properties.ph.thermal_bridges.values()}
+        for room in model.rooms
+    }
 
 
-def test_five_runs_read_back_on_one_building_segment_shared_by_both_rooms() -> None:
+def all_bridges(result: dict[str, Any]) -> dict[str, Any]:
+    return {name: bridge for bridges in by_room(result).values() for name, bridge in bridges.items()}
+
+
+def test_five_runs_read_back_each_on_its_own_zones_room() -> None:
     result = run(document())
 
     assert result["summary"]["publishable"] is True
     assert result["findings"] == []
     check(result["canonical_model"], result, SECTIONS)
-    (segment,) = segments(result)
-    bridges = {bridge.display_name: bridge for bridge in segment.thermal_bridges.values()}
+    assert {zone: sorted(bridges) for zone, bridges in by_room(result).items()} == {
+        "zon_AAAAAAAAAAAA": ["Parapet 1", "Slab edge 1"],
+        "zon_BBBBBBBBBBBB": ["Balcony 1", "Footing 1", "Parapet 2"],
+    }
+    bridges = all_bridges(result)
     assert sorted(bridges) == sorted(EXPECTED)
     for name, (length, psi, group, quantity, points) in EXPECTED.items():
         bridge = bridges[name]
@@ -96,19 +106,21 @@ def test_a_closed_run_repeats_its_first_point_and_reads_back_its_length() -> Non
     parapet["closed"] = True
 
     result = run(value)
-    bridge = next(b for b in segments(result)[0].thermal_bridges.values() if b.display_name == "Parapet 1")
+    bridge = all_bridges(result)["Parapet 1"]
     assert bridge.length == pytest.approx(18.0)
     assert bridge.geometry.vertices[0] == bridge.geometry.vertices[-1]
     check(result["canonical_model"], result, SECTIONS)
 
 
 class RefusingSection(ThermalBridgeSection):
-    """The test seam for a refused attach: the Building-Segment refuses Balcony 1, as nothing in the product
+    """The test seam for a refused attach: the Model refuses Balcony 1, as nothing in the product
     can arrange, so `attach` refuses that run alone."""
 
-    def refused(self, segment: Any, objects: Sequence[TranslatedThermalBridge]) -> list[TranslatedThermalBridge]:
+    def refused(
+        self, rooms: Mapping[str, Any], objects: Sequence[TranslatedThermalBridge]
+    ) -> list[TranslatedThermalBridge]:
         forced = [item for item in objects if item.source.display_name == "Balcony 1"]
-        return forced + [item for item in super().refused(segment, objects) if item not in forced]
+        return forced + [item for item in super().refused(rooms, objects) if item not in forced]
 
 
 def test_a_refused_run_is_left_out_with_a_non_blocking_finding_and_the_rest_export() -> None:
@@ -121,10 +133,7 @@ def test_a_refused_run_is_left_out_with_a_non_blocking_finding_and_the_rest_expo
     assert result["summary"]["publishable"] is True
     rows = result[THERMAL_BRIDGE_SECTION_ID]["thermal_bridge_runs"]
     assert sorted(row["display_name"] for row in rows) == sorted(set(EXPECTED) - {"Balcony 1"})
-    (segment,) = segments(result)
-    assert sorted(bridge.display_name for bridge in segment.thermal_bridges.values()) == sorted(
-        set(EXPECTED) - {"Balcony 1"}
-    )
+    assert sorted(all_bridges(result)) == sorted(set(EXPECTED) - {"Balcony 1"})
 
 
 def test_a_required_section_refusing_a_run_still_withholds_the_model() -> None:
@@ -137,6 +146,49 @@ def test_a_required_section_refusing_a_run_still_withholds_the_model() -> None:
     assert "canonical_model" not in result
 
 
+def test_a_run_whose_identifier_another_rooms_run_holds_is_refused() -> None:
+    """honeybee-ph keeps one thermal bridge per identifier in the Model, so the check covers every Room, not only
+    the run's own. Only another section can put one there. The run is refused instead of overwriting it, and
+    conformance then stops the export, since no run accounts for the bridge the model holds."""
+
+    class HeldByZoneA(ThermalBridgeSection):
+        def attach(self, host: Any, objects: Sequence[TranslatedThermalBridge]) -> None:
+            first = next(item for item in objects if item.source.display_name == "Parapet 1")
+            taken = next(item for item in objects if item.source.display_name == "Parapet 2")
+            room = next(room for room in host.rooms if room.identifier == first.zone_id)
+            ph = room.properties.ph
+            ph.thermal_bridges = ph.thermal_bridges.with_added([taken.bridge])
+            super().attach(host, objects)
+
+    sections = tuple(HeldByZoneA() if item.id == THERMAL_BRIDGE_SECTION_ID else item for item in SECTIONS)
+    result = run(document(), sections)
+    [finding] = result["findings"]
+    assert (finding["code"], finding["blocks_export"]) == ("object.unavailable", False)
+    names = [row["display_name"] for row in result[THERMAL_BRIDGE_SECTION_ID]["thermal_bridge_runs"]]
+    assert sorted(names) == sorted(set(EXPECTED) - {"Parapet 2"})
+    with pytest.raises(ValueError, match="the model holds thermal bridges the run did not report"):
+        check(result["canonical_model"], result, sections)
+
+
+def test_a_reported_run_on_a_second_room_fails_conformance() -> None:
+    """Another section can still add to a Room after this one, and PHX would count the run's heat loss once a Room."""
+
+    class OnBothRooms(ThermalBridgeSection):
+        def finalize_model(self, model: Any, records: Sequence[Mapping[str, object]]) -> None:
+            zone_a, zone_b = (
+                next(room.properties.ph for room in model.rooms if room.identifier == zone)
+                for zone in ("zon_AAAAAAAAAAAA", "zon_BBBBBBBBBBBB")
+            )
+            balcony = next(item for item in zone_b.thermal_bridges.values() if item.display_name == "Balcony 1")
+            zone_a.thermal_bridges = zone_a.thermal_bridges.with_added([balcony])
+
+    sections = tuple(OnBothRooms() if item.id == THERMAL_BRIDGE_SECTION_ID else item for item in SECTIONS)
+    result = run(document(), sections)
+    assert result["summary"]["publishable"] is True, "the translation alone does not see it"
+    with pytest.raises(ValueError, match=r"did not report: .* on zon_AAAAAAAAAAAA"):
+        check(result["canonical_model"], result, sections)
+
+
 def test_two_building_segments_each_carry_their_own_zones_runs() -> None:
     value = without_segments(document())
     zones = value["sections"]["ph_composer.zones.export.zones"]["records"]
@@ -147,8 +199,13 @@ def test_two_building_segments_each_carry_their_own_zones_runs() -> None:
 
     result = run(value)
     check(result["canonical_model"], result, SECTIONS)
-    by_segment = {segment.display_name: segment for segment in segments(result)}
-    names = {name: sorted(b.display_name for b in s.thermal_bridges.values()) for name, s in by_segment.items()}
+    model = stack.load("honeybee.model").Model.from_dict(json.loads(result["canonical_model"]["hbjson"]))
+    names = {
+        room.properties.ph.ph_bldg_segment.display_name: sorted(
+            bridge.display_name for bridge in room.properties.ph.thermal_bridges.values()
+        )
+        for room in model.rooms
+    }
     assert names == {"Main Building": ["Parapet 1", "Slab edge 1"], "Annex": ["Balcony 1", "Footing 1", "Parapet 2"]}
 
 

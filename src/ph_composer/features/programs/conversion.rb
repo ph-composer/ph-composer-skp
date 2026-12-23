@@ -10,11 +10,10 @@ module PhComposer
     # gross envelope area over its net volume. `flow_per_exterior_area` is that conversion's inverse, so the q50
     # or n50 the user entered is the one PHX reports.
     #
-    # PHX merges the Rooms of one Segment by weighting each Room's flow with its Outdoors and Ground Face area
+    # PHX merges the Rooms of one Segment by weighting each Room's flow with its gross envelope area
     # (from_HBJSON/cleanup.py, merge_infiltrations). Every Room of a Segment carries the same flow, so that
-    # weighting returns it unchanged; it fails only when the Segment has no such Face, as the merged flow is
-    # then 0. The area that matters is the one n50 divides by: every Face of the merged Room
-    # (`Envelope`, export.rb).
+    # weighting returns it unchanged. The area that matters is the one n50 divides by: every Face of the merged
+    # Room (`Envelope`, export.rb).
     module Conversion
       FLOW_EXPONENT = 0.65
       TEST_PRESSURE_PA = 50.0

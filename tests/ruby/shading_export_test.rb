@@ -363,12 +363,23 @@ class ShadingExportTest < PhComposerTestCase
     both = X.report(with_tagged, "si").join
     assert_includes both, "<td>Tree</td><td>1</td><td>4.00</td>"
     assert_includes both, "<h3>Shading between Building Segments</h3>"
+
+    # Retail, not certified, has no case to shade: it still shades House and is not listed as shaded itself.
+    certified = lambda do |retail|
+      { X::ZONES => { "segment_shading" => segments },
+        X::CERTIFICATION => { "building_segments" => [{ "export_identifier" => "bseg_1", "certified" => retail },
+                                                      { "export_identifier" => "bseg_2", "certified" => false }] } }
+    end
+    mixed = X.report(PhComposer::Export::ResultView.new(certified.call(true), contributor), "si").join
+    assert_includes mixed, "<td>House &lt;1&gt;</td><td>Retail</td><td>Retail Shading</td>"
+    refute_includes mixed, "<td>Retail</td><td>House"
+    assert_empty X.report(PhComposer::Export::ResultView.new(certified.call(false), contributor), "si")
   end
 
   def test_the_report_handles_underground_and_single_segments_for_inter_segment_shading
     assert_empty SH::SegmentShadingReport.call(
       [{ "export_identifier" => "bseg_1", "name" => "Only", "shade_component_name" => "Only Shading",
-         "face_count" => 5, "gross_area_m2" => 80.0 }], "si"
+         "face_count" => 5, "gross_area_m2" => 80.0 }], [], "si"
     )
     three = [
       { "export_identifier" => "bseg_1", "name" => "Basement", "shade_component_name" => "Basement Shading",
@@ -378,7 +389,7 @@ class ShadingExportTest < PhComposerTestCase
       { "export_identifier" => "bseg_3", "name" => "Cellar", "shade_component_name" => "Cellar Shading",
         "face_count" => 0, "gross_area_m2" => 0.0 }
     ]
-    html = SH::SegmentShadingReport.call(three, "si")
+    html = SH::SegmentShadingReport.call(three, [], "si")
     assert_includes html, "<td>Tower A</td><td>None</td><td>-</td><td>0</td><td>0.00</td>"
     assert_includes html, "<td>Basement</td><td>Tower A</td><td>Tower A Shading</td><td>5</td><td>64.00</td>"
     assert_includes html, "<td>Cellar</td><td>Tower A</td><td>Tower A Shading</td><td>5</td><td>64.00</td>"

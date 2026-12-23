@@ -131,7 +131,7 @@ def test_an_n50_and_a_q50_segment_each_read_back_from_wufi_xml_and_metr_json_wit
     assert boundaries[0]["gross_area_m2"] == pytest.approx(24.0, abs=0.001)
 
 
-def test_an_uncertified_neighbour_exports_code_minus_3_in_both_variants_and_keeps_area() -> None:
+def test_an_uncertified_neighbour_has_no_variant_and_its_shared_faces_export_code_minus_3() -> None:
     value = json.loads(FIXTURE.read_text())
     for row in value["sections"][CERTIFICATION_SECTION_ID]["records"]:
         if row["name"] == "ADU":
@@ -151,11 +151,10 @@ def test_an_uncertified_neighbour_exports_code_minus_3_in_both_variants_and_keep
     assert wufi["House"][0] == pytest.approx(HOUSE_Q50_UNCERTIFIED_NEIGHBOUR, abs=0.01)
     assert metr_q50["House"] == pytest.approx(HOUSE_Q50_UNCERTIFIED_NEIGHBOUR, abs=0.01)
     assert phx["House"][1] == pytest.approx(N50, abs=0.01)
-    # With ADU uncertified, every shared wall and Adiabatic north wall emits (1, -3) in both Variants.
-    # PHX groups ADU's uncertified shared wall with its Adiabatic north wall (same construction and exposure).
+    # ADU has no Variant. House's shared wall and its Adiabatic north wall each emit (1, -3).
     metr_shared = metr_shared_components(metr)
-    assert metr_shared == {"House": (1, [(1, -3), (1, -3)]), "ADU": (1, [(1, -3)])}
-    assert wufi_shared_exposures(xml) == {"House": [(1, -3), (1, -3)], "ADU": [(1, -3)]}
+    assert metr_shared == {"House": (1, [(1, -3), (1, -3)])}
+    assert wufi_shared_exposures(xml) == {"House": [(1, -3), (1, -3)]}
 
 
 @pytest.mark.parametrize(

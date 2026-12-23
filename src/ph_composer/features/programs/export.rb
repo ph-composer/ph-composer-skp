@@ -19,7 +19,7 @@ module PhComposer
       CERTIFICATION = Certification::SegmentExport::SECTION
       CLAIM = { "namespace" => Airtightness::NAMESPACE, "target_kind" => Airtightness::SEGMENT_KIND,
                 "source_section" => ZONES, "fields" => Airtightness::FIELDS }.freeze
-      # PHX's exposed Faces, whose area weights each Room's flow in its merge of a Segment's Rooms.
+      # The boundaries air leaks through to outdoors or the ground: a Segment with a test result needs one.
       EXPOSED = %w[Outdoors Ground].freeze
       RESULT = { "airtightness" => [PhComposer::Export::Privacy.fields(
         %w[zone_id export_identifier wind_exposure flow_per_exterior_area]
@@ -63,9 +63,9 @@ module PhComposer
         end.sort_by { |record| record.fetch("id") }
       end
 
-      # The Segment's Infiltration flow per exterior area, or nil with no test result. Refuses when PHX could not
-      # read the result back: a Segment with no Outdoors or Ground Face merges to no flow, and n50 needs an
-      # envelope and a net volume.
+      # The Segment's Infiltration flow per exterior area, or nil with no test result. Refuses a result on a
+      # Segment with no Outdoors or Ground Face, which has no envelope a blower door could have tested, and an n50
+      # with no net volume to convert it over.
       def flow(reader, id, values, zones, certified)
         value = values.fetch("value")
         return nil if value.nil?
@@ -76,7 +76,7 @@ module PhComposer
         unless envelope.exposed_area_m2.positive?
           raise Export::Blocked.new("airtightness.no_exposed_face",
                                     "Building Segment #{name} has an airtightness test result but no Outdoors or " \
-                                    "Ground Face, so PHX would read no infiltration.")
+                                    "Ground Face. Correct its Face Boundaries, or clear the result.")
         end
         if values.fetch("basis") == "n50" && !envelope.net_volume_m3.positive?
           raise Export::Blocked.new("airtightness.no_net_volume",

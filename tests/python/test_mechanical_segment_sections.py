@@ -122,7 +122,7 @@ def test_a_record_leaving_out_the_ventilation_system_rate_withholds_the_model_an
 def test_conformance_refuses_a_segment_whose_value_changed_after_assembly() -> None:
     result = run(document())
     hbjson = json.loads(result["canonical_model"]["hbjson"])
-    for segment in hbjson["properties"]["ph"]["bldg_segments"]:
+    for segment in hbjson["properties"]["ph"]["building_segments"]:
         segment["mech_room_temp"] = 25.0
     altered = {**result["canonical_model"], "hbjson": json.dumps(hbjson)}
 

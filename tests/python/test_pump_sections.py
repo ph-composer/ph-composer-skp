@@ -137,18 +137,14 @@ def test_another_sections_supportive_device_on_a_room_is_not_this_sections_to_re
     PumpSection().conformance(model, result[PUMP_SECTION_ID])
 
 
-def test_two_rooms_translated_unequal_under_one_identifier_fail_conformance_on_the_overwritten_room() -> None:
+def test_two_rooms_translated_unequal_under_one_identifier_fail_the_run_naming_both_rooms() -> None:
     value = document()
     records(value)[0]["norm_energy_demand_w"] = 30.0
     result = run(value)
-    rows = result[PUMP_SECTION_ID]["pumps"]
-    assert rows[0]["digest"] != rows[1]["digest"]
-    by_room = devices(result)
-    assert by_room[ZONE_A][P_1].norm_energy_demand_W == by_room[ZONE_B][P_1].norm_energy_demand_W, (
-        "honeybee-ph keeps one supportive device for the shared identifier, hiding the difference"
-    )
-    with pytest.raises(ValueError, match="pump is"):
-        PumpSection().conformance(reloaded(result), result[PUMP_SECTION_ID])
+    assert "canonical_model" not in result
+    failure = result["failure"]
+    assert (failure["stage"], failure["code"]) == ("assembly", "payload.contract")
+    assert "Two different" in failure["detail"] and "Zone A" in failure["detail"] and "Zone B" in failure["detail"]
 
 
 @pytest.mark.parametrize(

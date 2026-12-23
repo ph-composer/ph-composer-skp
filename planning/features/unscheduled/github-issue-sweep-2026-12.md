@@ -537,10 +537,14 @@ overhanging 2.0 m south over `Retail` non-residential, both Phius 2024 CORE, `36
 3. `metr-load-both-certified`: Load `both-certified.metr.json` locally in METr (never cloud-synced), calculate both
    `Apartments` and `Retail` with 0 errors and 0 manual edits for the split, and record loads, shading factors,
    foundation isolation, demands, peak loads, site energy, and finite source energy.
-4. `metr-load-retail-uncertified`: Load `retail-uncertified.metr.json` locally in METr, confirm `Space with the same
-   conditions` adds `387.5 ft²` (`36.0 m²`) to `All components` in both cases, and calculate both with 0 errors.
+4. `metr-load-retail-uncertified`: Load `retail-uncertified.metr.json` locally in METr, confirm that `Apartments` is its
+   only case, that `Space with the same conditions` adds `387.5 ft²` (`36.0 m²`) to `All components` and that
+   `Retail Shading` is present, and calculate it with 0 errors. Until PR #942 `Retail` was a second case, and both
+   calculated.
+5. `sketchup-none-certified-blocks-metr` (since PR #942): With no Building Segment certified, confirm that the Export tab
+   disables **Export METr** with its reason and keeps **Export HBJSON** enabled, and that a METr export is refused.
 
-Passed 2026-12-20 on SketchUp 26.1.188 (`59d1172d080b`, `build 73b69a3f4820`, `PHX 1.61.31`, [PR #932](https://github.com/ph-composer/ph-composer-skp/pull/932)), live METr v.1.98/2.75, and Windows `WUFI-Passive V.3.6.0.1` desktop in Parallels ([evidence](../../native-acceptance/evidence/issue-768-mixed-use-2026-12-20.md)). Issue #768 closed.
+Passed 2026-12-20 on SketchUp 26.1.188 (`59d1172d080b`, `build 73b69a3f4820`, `PHX 1.61.31`, [PR #932](https://github.com/ph-composer/ph-composer-skp/pull/932)), live METr v.1.98/2.75, and Windows `WUFI-Passive V.3.6.0.1` desktop in Parallels ([evidence](../../native-acceptance/evidence/issue-768-mixed-use-2026-12-20.md)). Issue #768 closed. Passed again 2026-12-22 with assertions 4 and 5 as above, on `honeybee-ph 2.0.3` and `PHX 2.1.3` ([evidence](../../native-acceptance/evidence/honeybee-ph-2-2026-12-22.md)).
 
 ## Host results, 2026-12-16
 

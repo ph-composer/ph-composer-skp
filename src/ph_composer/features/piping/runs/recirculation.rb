@@ -3,51 +3,40 @@
 module PhComposer
   module Piping
     module Runs
-      # The recirculation sum per Hot Water System, worked out as honeybee-ph's `PhHotWaterSystem` works out
-      # `recirc_temp` and `recirc_hours` (honeybee_phhvac/hot_water_system.py and hot_water_piping.py in the pinned
-      # wheel): each run, one pipe element, takes the length-weighted mean of its pipes' temperature and hours; the
-      # System takes the length-weighted mean of its runs' means, and truncates the hours toward zero as `int()` does.
-      # With no recirculation pipe, 60.0 and 24.
+      # The recirculation read per Hot Water System, worked out as honeybee-ph's `PhHotWaterSystem` works out
+      # `recirc_temp` and `recirc_hours` (honeybee_phhvac/hot_water_system.py in the pinned wheel): the length-weighted
+      # mean of every recirculation pipe's temperature and hours, whichever run it is in, with the hours to the nearest
+      # hour, halves up. With no recirculation pipe, 60.0 and 24.
       #
-      # The arithmetic copies honeybee-ph's step for step so the values equal what the export reloads to, float noise
-      # included: a segment's length is the square root of its three squared differences added in order, as
-      # ladybug-geometry's Vector3D magnitude is, and every sum adds left to right, as CPython 3.11's `sum` does
-      # (the runtime's Python). Ruby's Array#sum compensates, so it is not used here. Runs are added in identifier
-      # order and a run's pipes in segment identifier order: the canonical HBJSON is written with its keys sorted, and
-      # honeybee-ph keys recirculation elements and segments by identifier, so that is the order a reloaded system sums
-      # them in, and the export's Python section adds them in the same order so its system sums them alike.
+      # The values equal what the export reloads to, to the last bit: a pipe's length is the square root of its three
+      # squared differences added in order, as ladybug-geometry's Vector3D magnitude is, and `exact_sum` rounds once, as
+      # Python's `math.fsum` does. The order of the runs and their pipes therefore changes nothing.
       module Recirculation
         DEFAULT_TEMPERATURE_C = 60.0
         DEFAULT_HOURS = 24
-        Element = Struct.new(:length_m, :temperature_c, :hours, keyword_init: true)
+        # honeybee-ph drops float noise below this many decimals before it rounds the hours.
+        NOISE_DECIMALS = 6
 
         module_function
 
         # `runs` are one System's recirculation runs, in any order.
         def call(runs)
-          elements = runs.sort_by(&:identifier).map { |run| element(run) }
-          total = add(elements.map(&:length_m))
+          facts = runs.flat_map(&:facts)
+          lengths = facts.map { |fact| segment_length(*fact.points_m) }
+          total = exact_sum(lengths)
           result = { "recirculation_length_m" => total, "recirculation_temperature_c" => DEFAULT_TEMPERATURE_C,
-                     "recirculation_hours" => DEFAULT_HOURS, "from_piping" => !elements.empty? }
-          return result if elements.empty? || total.zero?
+                     "recirculation_hours" => DEFAULT_HOURS, "from_piping" => !runs.empty? }
+          return result if total.zero?
 
-          result.merge(
-            "recirculation_temperature_c" => add(elements.map { |one| one.temperature_c * one.length_m }) / total,
-            "recirculation_hours" => (add(elements.map { |one| one.hours * one.length_m }) / total).to_i
-          )
+          mean = ->(key) { exact_sum(facts.zip(lengths).map { |fact, each| fact.values.fetch(key) * each }) / total }
+          result.merge("recirculation_temperature_c" => mean.call("water_temp_c"),
+                       "recirculation_hours" => nearest_hour(mean.call("daily_period")))
         end
 
-        # One run as one pipe element: its length and its pipes' length-weighted temperature and hours, 60.0 and 24.0
-        # when it has no length, as honeybee-ph's element does.
-        def element(run)
-          facts = run.facts.zip(run.segments).sort_by(&:last).map(&:first)
-          lengths = facts.map { |fact| segment_length(*fact.points_m) }
-          length = add(lengths)
-          return Element.new(:length_m => length, :temperature_c => 60.0, :hours => 24.0) if length.zero?
-
-          temperature = add(facts.zip(lengths).map { |fact, each| each * fact.values.fetch("water_temp_c") })
-          hours = add(facts.zip(lengths).map { |fact, each| each * fact.values.fetch("daily_period") })
-          Element.new(:length_m => length, :temperature_c => temperature / length, :hours => hours / length)
+        # Python rounds the exact value of the Float, with a tie to the even digit; Float#round scales it first and can
+        # land on the other side, so the exact Rational is rounded here.
+        def nearest_hour(hours)
+          (hours.to_r.round(NOISE_DECIMALS, :half => :even).to_f + 0.5).floor
         end
 
         def segment_length(start, finish)
@@ -55,8 +44,11 @@ module PhComposer
           Math.sqrt((x**2) + (y**2) + (z**2))
         end
 
-        def add(values)
-          values.inject(0.0) { |sum, value| sum + value }
+        # The Float nearest the exact sum. Array#sum only compensates, so it can differ in the last bit. A Float is an
+        # integer over a power of 2, so the exact sum is one too, and only its numerator's `to_f` rounds.
+        def exact_sum(values)
+          exact = values.sum(0r, &:to_r)
+          Math.ldexp(exact.numerator.to_f, 1 - exact.denominator.bit_length)
         end
       end
     end

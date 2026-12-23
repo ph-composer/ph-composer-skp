@@ -23,6 +23,7 @@ module PhComposer
     FACTOR_MISMATCH = "certification.energy_factor_mismatch"
     FACTOR_NOT_PUBLISHED = "certification.energy_factor_not_published"
     LIMITS_NOT_ENTERED = "certification.limits_not_entered"
+    NONE_CERTIFIED = "certification.none_certified"
     LIMITS_CALCULATED = "certification.limits_calculated"
   end
 end
@@ -63,7 +64,9 @@ module PhComposer
         "description" => "Whether this Building Segment is in Passive House certification scope. " \
                          "Defaults to true when omitted. Faces shared between two certified Segments export " \
                          "as Zone 1 (excluded from envelope area); Faces shared with a non-certified Segment " \
-                         "export as Space with the same inner conditions (code -3, included in envelope area)."
+                         "export as Space with the same inner conditions (code -3, included in envelope area). A " \
+                         "non-certified Segment has no METr or WUFI-Passive case of its own; it still shades and " \
+                         "borders the certified ones. At least one exported Segment must be certified."
       }
     }.freeze
     VALUES = SchemaShapes.object(CERTIFIED_FIELD.merge(Segment::CHOICES.to_h do |field, values|

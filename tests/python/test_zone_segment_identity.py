@@ -58,9 +58,9 @@ def test_managed_segment_rename_retains_adopted_identifier_and_room_references()
         row["building_segment"] = "Renamed Building"
         row["level"] = "Renamed Level"
     after, renamed = reload_model(payload)
-    assert len(after["properties"]["ph"]["bldg_segments"]) == 1
+    assert len(after["properties"]["ph"]["building_segments"]) == 1
     assert renamed.rooms[0].properties.ph.ph_bldg_segment is renamed.rooms[1].properties.ph.ph_bldg_segment
-    assert before["properties"]["ph"]["bldg_segments"][0]["identifier"] == ADOPTED_KEY
+    assert before["properties"]["ph"]["building_segments"][0]["identifier"] == ADOPTED_KEY
     for room, row, serialized_room in zip(renamed.rooms, rows(payload), after["rooms"], strict=True):
         segment = room.properties.ph.ph_bldg_segment
         assert segment.identifier == ADOPTED_KEY
@@ -77,7 +77,7 @@ def test_same_display_name_with_distinct_managed_ids_remains_two_segments() -> N
     assign(first, "bsg_000000000001", "bseg_000000000001")
     assign(second, "bsg_000000000002", "bseg_000000000002")
     serialized, model = reload_model(payload)
-    assert len(serialized["properties"]["ph"]["bldg_segments"]) == 2
+    assert len(serialized["properties"]["ph"]["building_segments"]) == 2
     segments = [room.properties.ph.ph_bldg_segment for room in model.rooms]
     assert segments[0] is not segments[1]
     assert [segment.identifier for segment in segments] == ["bseg_000000000001", "bseg_000000000002"]
@@ -85,7 +85,7 @@ def test_same_display_name_with_distinct_managed_ids_remains_two_segments() -> N
     for row in rows(payload):
         assign(row, "bsg_000000000001", "bseg_000000000001")
     merged, merged_model = reload_model(payload)
-    assert len(merged["properties"]["ph"]["bldg_segments"]) == 1
+    assert len(merged["properties"]["ph"]["building_segments"]) == 1
     assert merged_model.rooms[0].properties.ph.ph_bldg_segment is merged_model.rooms[1].properties.ph.ph_bldg_segment
     assert merged_model.rooms[1].properties.ph.ph_bldg_segment.identifier == "bseg_000000000001"
 

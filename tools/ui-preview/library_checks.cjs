@@ -14,6 +14,17 @@ async function openRow(page, row) {
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await row.click();
 }
+/* Whether `button` in the row's bubble is disabled, once the bubble stays open. A pane that is still scrolling closes it
+   between two reads, so each pass opens it again, lets a scroll run and reads it, at most five times. */
+async function disabledInBubble(page, row, bubble, button) {
+  for (let pass = 0; pass < 5; pass += 1) {
+    if (!(await bubble.isVisible())) await openRow(page, row);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const disabled = await button.isDisabled({ timeout: 1000 }).catch(() => null);
+    if (disabled !== null) return disabled;
+  }
+  throw new Error("the row's bubble did not stay open");
+}
 async function writes(page) {
   return page.evaluate(() => previewHost.sent.filter(item => item.type === "action.invoke").length);
 }
@@ -90,8 +101,8 @@ check({ name: "library_hosted_loading", output }, async ({ newPage, step }) => {
     await page.evaluate(() => previewHost.finishLibraryLoad("synthetic"));
     await sidebar.getByRole("button", { name: "Refresh", exact: true }).waitFor();
     // The status line it leaves can scroll a narrow pane, and the shared bubble closes on scrolling.
-    if (!(await details.isVisible())) await openRow(page, fiber);
-    assert.equal(await details.getByRole("button", { name: "Add to file", exact: true }).isDisabled(), false);
+    const add = details.getByRole("button", { name: "Add to file", exact: true });
+    assert.equal(await disabledInBubble(page, fiber, details, add), false);
     assert.equal(await writes(page), 0);
     const facts = await paneFacts(page, { floating: [], header: null });
     assert.equal(facts.sideways, false, `the pane never scrolls sideways at ${width}`);

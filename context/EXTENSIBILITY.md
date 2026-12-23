@@ -1095,7 +1095,8 @@ and Zones' section hands it the declared fields of each Segment an exported Zone
 [CONTRACTS.md](CONTRACTS.md)). The Zones section's projection (`reader.section(...)`) gives each Zone
 occurrence's `building_segment_id` and `building_segment_export_identifier`, so the owner can write one
 record per exported Segment, defaults included. Its Python section attaches at the `SEGMENT` host, keyed by
-that export identifier, and changes the shared honeybee-ph `BldgSegment` in place. A namespace declared
+that export identifier, and changes the draft of the shared honeybee-ph `BldgSegment` it is handed, which the assembly
+then shares read-only between the Segment's Rooms. A namespace declared
 `export_relevance: "required"` with no claim blocks every export of a Segment that carries it;
 `"local_only"` stays in the Model with a finding.
 
@@ -1110,7 +1111,8 @@ Occupancy (`features/programs/single_dwelling.rb`, `html/features/programs/occup
 transition contributor and a `segmentHeading` contribution. Airtightness (`features/programs/`,
 `html/features/programs/airtightness.js` and
 `airtightness_sections.py`) shows the other shape: its Python section attaches at `ROOM`, one record per
-exported Zone of a Segment with settings, and sets the shared `BldgSegment` from each Room.
+exported Zone of a Segment with settings, and its finalizer sets the shared `BldgSegment` once per Segment
+(`building_segments.edit`).
 
 ### Native menu items
 

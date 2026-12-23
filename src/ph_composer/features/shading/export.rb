@@ -17,6 +17,7 @@ module PhComposer
       SECTION = Preflight::SECTION
       PREFLIGHT = "#{FEATURE_ID}.export_preflight"
       ZONES = "ph_composer.zones.export.zones"
+      CERTIFICATION = "ph_composer.certification.export.segments"
       COMPONENT_FIELDS = %w[display_name face_count area_m2].freeze
       RESULT = { "shading_components" => [PhComposer::Export::Privacy.fields(COMPONENT_FIELDS)],
                  "shade_count" => nil, "area_m2" => nil }.freeze
@@ -30,8 +31,9 @@ module PhComposer
       module_function
 
       def install(feature)
-        feature.export_contributor(SECTION, :section_version => 1, :preflight => PREFLIGHT, :requires => [ZONES],
-                                            :result => RESULT, :report => method(:report)) { |reader| records(reader) }
+        feature.export_contributor(SECTION, :section_version => 1, :preflight => PREFLIGHT,
+                                            :requires => [ZONES, CERTIFICATION], :result => RESULT,
+                                            :report => method(:report)) { |reader| records(reader) }
       end
 
       # One record per Shading Face occurrence, in id order, each `{id, display_name, boundary, holes}` in world
@@ -152,14 +154,16 @@ module PhComposer
       # inter-Building-Segment shading table when two or more Segments export; absent when neither is present.
       def report(result, display_units)
         rows = result.fetch("shading_components", [])
-        segments = if result.respond_to?(:section)
-                     result.section(ZONES).fetch("segment_shading", [])
-                   else
-                     result.fetch("segment_shading", [])
-                   end
+        segments = result.section(ZONES).fetch("segment_shading", [])
+        uncertified = result.section(CERTIFICATION).fetch("building_segments", [])
+                            .reject { |row| row.fetch(Certification::Segment::CERTIFIED) }
+                            .map { |row| row.fetch("export_identifier") }
         return [] if rows.empty? && segments.empty?
 
-        html = components_table(result, rows, display_units) + SegmentShadingReport.call(segments, display_units)
+        html = components_table(result, rows, display_units) +
+               SegmentShadingReport.call(segments, uncertified, display_units)
+        return [] if html.empty?
+
         [PhComposer::Export::ReportHtml.section("Shading", html)]
       end
 

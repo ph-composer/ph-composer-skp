@@ -15,9 +15,10 @@ from xml.etree import ElementTree
 import pytest
 
 from ph_composer_translation import stack
+from ph_composer_translation.metr_exporter import build_project
 from test_site_sections import document, run, site_record
 
-create_project = pytest.importorskip("PHX.from_HBJSON.create_project")
+pytest.importorskip("PHX.from_HBJSON.create_project")
 xml_builder = pytest.importorskip("PHX.to_WUFI_XML.xml_builder")
 metr_builder = pytest.importorskip("PHX.to_METr_JSON.metr_builder")
 
@@ -31,7 +32,7 @@ def convert(result: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     stack.load("honeybee_energy._extend_honeybee")
     stack.load("honeybee_ph")
     model = stack.load("honeybee.model").Model.from_dict(json.loads(result["canonical_model"]["hbjson"]))
-    project = create_project.convert_hb_model_to_PhxProject(model)
+    project = build_project(model)
     return xml_builder.generate_WUFI_XML_from_object(project), metr_builder.generate_metr_json_dict(project)
 
 

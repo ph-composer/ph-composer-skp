@@ -137,18 +137,14 @@ def test_conformance_reads_back_each_slot_and_fails_on_a_tampered_row_or_an_unre
         section.conformance(model, {"hot_water": fields["hot_water"][:1]})
 
 
-def test_two_rooms_translated_unequal_under_one_identifier_fail_conformance_on_the_overwritten_room() -> None:
+def test_two_rooms_translated_unequal_under_one_identifier_fail_the_run_naming_both_rooms() -> None:
     value = document()
     records(value)[0]["tank_1"]["storage_capacity_l"] = 250.0
     result = run(value)
-    rows = result[HOT_WATER_SECTION_ID]["hot_water"]
-    assert rows[0]["digest"] != rows[1]["digest"]
-    by_room = systems(result)
-    assert by_room[ZONE_A].tank_1.storage_capacity == by_room[ZONE_B].tank_1.storage_capacity, (
-        "honeybee-ph keeps one system for the shared identifier, hiding the difference"
-    )
-    with pytest.raises(ValueError, match="hot water system is"):
-        HotWaterSection().conformance(reloaded(result), result[HOT_WATER_SECTION_ID])
+    assert "canonical_model" not in result
+    failure = result["failure"]
+    assert (failure["stage"], failure["code"]) == ("assembly", "payload.contract")
+    assert "Two different" in failure["detail"] and "Zone A" in failure["detail"] and "Zone B" in failure["detail"]
 
 
 #: Each stored piping calculation method and the honeybee-ph method object, with its basis where it has one.
@@ -170,8 +166,8 @@ def test_a_piping_calculation_method_exports_as_its_method_object_with_no_findin
     assert result["findings"] == []
     for system in systems(result).values():
         assert system.piping_method.calc_method == method
-    for room in json.loads(result["canonical_model"]["hbjson"])["rooms"]:
-        written = room["properties"]["ph_hvac"]["hot_water_system"]["piping_method"]
+    for system in json.loads(result["canonical_model"]["hbjson"])["properties"]["ph_hvac"]["hot_water_systems"]:
+        written = system["piping_method"]
         assert (written["type"], written.get("basis")) == METHOD_OBJECTS[method]
     check(result["canonical_model"], result, SECTIONS)
 

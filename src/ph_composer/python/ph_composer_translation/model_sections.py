@@ -313,13 +313,15 @@ class ZoneSection(Section[ZoneRecord, TranslatedZone]):
                 )
             identities[identity] = definition
             export_owners[export_identifier] = identity
-        segments: dict[str, Any] = {}
+        shared: dict[str, Any] = {}
         for zone in objects:
             source = zone.source
             ph = zone.room.properties.ph
-            segment = segments.setdefault(source.building_segment_id, ph.ph_bldg_segment)
-            segment.identifier, segment.display_name = identities[source.building_segment_id]
-            ph.ph_bldg_segment = segment
+            if source.building_segment_id not in shared:
+                draft = ph.ph_bldg_segment.duplicate()
+                draft.identifier, draft.display_name = identities[source.building_segment_id]
+                shared[source.building_segment_id] = draft.as_read_only()
+            ph.ph_bldg_segment = shared[source.building_segment_id]
         emitted = {identifier: face for zone in objects for identifier, face in zone.faces.items()}
         specifications = {identifier: spec for zone in objects for identifier, spec in zone.specifications.items()}
         omissions = _omissions(specifications)

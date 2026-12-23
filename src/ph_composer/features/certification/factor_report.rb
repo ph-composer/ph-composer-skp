@@ -46,7 +46,7 @@ module PhComposer
       def program_note(program)
         unless program.factor_source
           return "PH-Composer knows no published grid electricity factor for #{program.label}. Where none is " \
-                 "entered, it exports #{EnergyFactors::NOT_PUBLISHED}, the default of PHX."
+                 "entered, it exports #{EnergyFactors::NOT_PUBLISHED}."
         end
         "#{program.label} grid electricity, where none is entered: " \
           "#{program.grid_electricity.fetch(EnergyFactors::COUNTRY)}, for a site in the #{EnergyFactors::COUNTRY}. " \

@@ -64,7 +64,7 @@ module PhComposer
         "recirculation_length_m" => NUMBER,
         "recirculation_temperature_c" => Shapes.described(NUMBER, "Length-weighted, as honeybee-ph's recirc_temp; " \
                                                                   "60 with no recirculation pipe."),
-        "recirculation_hours" => Shapes.described(COUNT, "Length-weighted and truncated, as honeybee-ph's " \
+        "recirculation_hours" => Shapes.described(COUNT, "Length-weighted, to the nearest hour, as honeybee-ph's " \
                                                          "recirc_hours; 24 with no recirculation pipe."),
         "from_piping" => Shapes.described({ "type" => "boolean" }, "Whether a recirculation pipe sets the two " \
                                                                    "values above."),

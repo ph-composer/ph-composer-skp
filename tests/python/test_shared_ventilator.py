@@ -1,8 +1,8 @@
 """One Ventilator serving two Zones, written as one honeybee-ph object per (item, Zone) pair that share the item's
 identifiers (context/CONTRACTS.md, "Translation sections and artifacts"): a section attaching at `ROOM` builds a
 separate `PhVentilationSystem` and `Ventilator` for each Room, and the canonical HBJSON reloads both Rooms onto
-one system whose unit carries the record's values. The pinned honeybee-ph keys the systems by identifier on
-reload and refuses two that share one but differ, so equal identifiers must mean equal objects."""
+one system whose unit carries the record's values. The pinned honeybee-ph writes each system once, by identifier, and
+refuses two that share one but differ, so equal identifiers must mean equal objects."""
 
 from __future__ import annotations
 
@@ -11,8 +11,6 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
-
-import pytest
 
 from ph_composer_translation import stack
 from ph_composer_translation.composition import SECTIONS
@@ -140,9 +138,9 @@ def test_two_rooms_written_with_equal_identifiers_reload_onto_one_system_carryin
     assert first is not second and first.identifier == second.identifier, "one object per (item, Zone) pair"
 
     written = json.loads(result["canonical_model"]["hbjson"])
-    systems = [room["properties"]["ph_hvac"]["ventilation_system"] for room in written["rooms"]]
-    assert [system["identifier"] for system in systems] == [ITEM, ITEM]
-    assert systems[0] == systems[1], "two objects, written equal"
+    assert [system["identifier"] for system in written["properties"]["ph_hvac"]["ventilation_systems"]] == [ITEM]
+    held = [room["properties"]["ph_hvac"]["ventilation_system_id"] for room in written["rooms"]]
+    assert held == [ITEM, ITEM], "two equal objects, written once"
 
     model = reload(result["canonical_model"]["hbjson"])
     rooms = {room.identifier: room.properties.ph_hvac.ventilation_system for room in model.rooms}
@@ -153,11 +151,12 @@ def test_two_rooms_written_with_equal_identifiers_reload_onto_one_system_carryin
     assert {key: getattr(unit, key) for key in UNIT} == UNIT
 
 
-def test_two_rooms_sharing_an_identifier_with_different_values_do_not_reload() -> None:
-    result = run(extraction(pair(ZONE_A), pair(ZONE_B)))
-    written = json.loads(result["canonical_model"]["hbjson"])
-    written["rooms"][1]["properties"]["ph_hvac"]["ventilation_system"]["ventilation_unit"]["quantity"] = 3
-
-    # honeybee re-raises the ValueError as a bare Exception naming it.
-    with pytest.raises(Exception, match="Conflicting ventilation systems share identifier"):
-        reload(json.dumps(written))
+def test_two_rooms_sharing_an_identifier_with_different_values_fail_the_run_naming_both() -> None:
+    value = extraction(pair(ZONE_A), {**pair(ZONE_B), "unit": {**UNIT, "quantity": 3}})
+    result = run(value)
+    assert "canonical_model" not in result
+    failure = result["failure"]
+    assert (failure["stage"], failure["code"]) == ("assembly", "payload.contract")
+    assert all(
+        name in failure["detail"] for name in ("Ventilation System", ITEM, "Zone A", "Zone B", "ventilation_unit")
+    )

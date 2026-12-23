@@ -220,6 +220,22 @@ class SegmentCertificationTest < PhComposerTestCase
     assert_equal false, row.fetch("certified")
   end
 
+  # PHX writes a case per certified Segment and refuses a model with none, so METr is blocked and the HBJSON is not.
+  # Spare is certified, but no exported Zone names it.
+  def test_a_model_with_no_exported_certified_segment_blocks_metr_and_not_the_hbjson
+    reference
+    completed(save(segment_id("House"), HOUSE.merge("certified" => false)))
+    assert_empty none_certified_rows, "the ADU is still certified"
+
+    completed(save(segment_id("ADU"), ADU.merge("certified" => false)))
+    row, *rest = none_certified_rows
+    assert_empty rest
+    assert_equal [SECTION, nil, false, ["metr"]], row.values_at("section", "object_id", "blocks_export", "blocks")
+    assert_match(/Check Included in Passive House certification/, row.fetch("message"))
+    refute row.key?("exporters"), "the HBJSON export warns of it too"
+    assert_equal false, export_record(segment_id("ADU")).fetch("certified")
+  end
+
   # ---------------------------------------------------------------- the source energy and CO2e factors
 
   # What a Segment with nothing entered exports for grid electricity under each program.
@@ -402,6 +418,20 @@ class SegmentCertificationTest < PhComposerTestCase
     assert_includes mixed, "<th>Shared area (ft²)</th>"
     assert_includes mixed, "<td>ADU (not certified) / House &lt;1&gt;</td><td>2</td><td>258.33</td>" \
                            "<td>Space with the same inner conditions (code -3)</td><td>Included</td>"
+
+    neither = [REPORT_ROW, adu_row].map { |row| row.merge("certified" => false) }
+    html = C::SegmentExport.report({ "building_segments" => neither, "shared_segment_boundaries" => shared }, "si").join
+    assert_includes html, "<td>None (neither has a case)</td><td>Not in a case</td>"
+  end
+
+  # Factors and limits reach METr and WUFI-Passive in a case, so a Segment with none is left out of both tables.
+  def test_the_report_gives_factors_and_limits_for_certified_segments_only
+    adu = REPORT_ROW.merge("name" => "ADU", "certified" => false, "limits_from" => "climate_data")
+    html = report(REPORT_ROW, adu)
+    assert_includes html, "<td>ADU</td><td>No</td>"
+    refute_includes html, "Calculated by METr"
+    refute_includes html, "<td>ADU</td><td>Electricity"
+    refute_includes report(adu), "Performance limits"
   end
 
   def test_the_report_gives_each_factor_and_where_it_comes_from
@@ -621,6 +651,10 @@ class SegmentCertificationTest < PhComposerTestCase
 
   def preflight
     completed(API.export_preflight(:context => @context)).fetch("findings")
+  end
+
+  def none_certified_rows
+    preflight.select { |row| row.fetch("code") == C::NONE_CERTIFIED }
   end
 
   def floors_rows

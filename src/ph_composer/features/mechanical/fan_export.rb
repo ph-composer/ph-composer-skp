@@ -60,11 +60,20 @@ module PhComposer
           Preflight.row(found.code, SECTION, found.record_id, found.message, found.blocks,
                         Locate.row_locate(found.record_id, references))
         end
-        rows + metr_quantity_rows(plan.pairs, references)
+        rows + metr_quantity_rows(cased_pairs(request, plan.pairs, zones), references)
       end
 
-      # One METr warning per exported kitchen hood or dryer of quantity above 1: the pinned PHX writes METr's exhaust
-      # device with one Fan's flow and no quantity, and only the supportive device its Power makes keeps the
+      # The pairs whose Zone is in a certified Building Segment, the only ones METr gets a case for.
+      def cased_pairs(request, pairs, zones)
+        cased = zones.select(&:exported).group_by(&:segment_id)
+                     .select { |segment_id, _zones| Certification::Segment.certified?(request, segment_id) }
+                     .values.flatten.to_set(&:id)
+        pairs.select { |pair| cased.include?(pair.fetch("zone_id")) }
+      end
+
+      # One METr warning per exported kitchen hood or dryer of quantity above 1: the pinned PHX writes one
+      # range hood and one dryer per Building Segment, each at the average flow of one Fan (the Phius Certification
+      # Guidebook's rule) and with no quantity, and only the supportive device its Power makes keeps the
       # quantity. A user-defined Fan's flow reaches METr times its quantity, so nothing is lost and it has no row.
       def metr_quantity_rows(pairs, references)
         counted = pairs.uniq { |pair| pair.fetch("item_id") }.select do |pair|
@@ -74,8 +83,8 @@ module PhComposer
           quantity = pair.fetch("quantity")
           power = pair.fetch("norm_energy_demand_w") ? " Its Power keeps quantity #{quantity}." : ""
           message = "#{Records::Names.titled('Fan', pair.fetch('display_name'), pair.fetch('item_id'))} has " \
-                    "quantity #{quantity}. METr receives one exhaust device per Building Segment, each with one " \
-                    "Fan's flow.#{power}"
+                    "quantity #{quantity}. METr receives one range hood and one dryer per Building Segment, each " \
+                    "at the average flow of one Fan.#{power}"
           Preflight.row(Codes::FAN_QUANTITY_NOT_IN_METR, SECTION, pair.fetch("item_id"), message, false,
                         Locate.row_locate(pair.fetch("item_id"), references))
                    .merge("exporters" => [METR_EXPORTER])

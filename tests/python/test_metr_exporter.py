@@ -134,7 +134,7 @@ def test_a_model_phx_rejects_fails_at_build_project_naming_the_window() -> None:
     assert output.failure is not None and output.failure.stage == "build_project"
     assert output.failure.subject == {"kind": "Window", "name": aperture["display_name"]}
     assert "InvalidRectangularFaceError" in output.failure.message
-    assert "PHX 1." in output.failure.detail and "honeybee-ph 1." in output.failure.detail
+    assert "PHX 2." in output.failure.detail and "honeybee-ph 2." in output.failure.detail
 
 
 def test_a_schema_miss_fails_at_write_metr(monkeypatch: pytest.MonkeyPatch) -> None:

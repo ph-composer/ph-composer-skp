@@ -14370,7 +14370,7 @@ Example params:
 
 ### `ph_composer.certification.export_preflight`
 
-Phius certification export checks: a Building Segment with no number of floors whose Zones are on more than one Level, source energy and CO2e factors that are not the certification program's, and performance limits not entered or left to METr. Never blocks. Owner: `ph_composer.certification`.
+Phius certification export checks: no Building Segment included in certification, which blocks the METr file, a Building Segment with no number of floors whose Zones are on more than one Level, source energy and CO2e factors that are not the certification program's, and performance limits not entered or left to METr. Never blocks the HBJSON. Owner: `ph_composer.certification`.
 
 Refuses: only the `query` common set.
 
@@ -14589,7 +14589,7 @@ Result:
       "properties": {
         "certified": {
           "type": "boolean",
-          "description": "Whether this Building Segment is in Passive House certification scope. Defaults to true when omitted. Faces shared between two certified Segments export as Zone 1 (excluded from envelope area); Faces shared with a non-certified Segment export as Space with the same inner conditions (code -3, included in envelope area)."
+          "description": "Whether this Building Segment is in Passive House certification scope. Defaults to true when omitted. Faces shared between two certified Segments export as Zone 1 (excluded from envelope area); Faces shared with a non-certified Segment export as Space with the same inner conditions (code -3, included in envelope area). A non-certified Segment has no METr or WUFI-Passive case of its own; it still shades and borders the certified ones. At least one exported Segment must be certified."
         },
         "category": {
           "type": "string",
@@ -38793,7 +38793,7 @@ Result:
           "recirculation_hours": {
             "type": "integer",
             "minimum": 0,
-            "description": "Length-weighted and truncated, as honeybee-ph's recirc_hours; 24 with no recirculation pipe."
+            "description": "Length-weighted, to the nearest hour, as honeybee-ph's recirc_hours; 24 with no recirculation pipe."
           },
           "from_piping": {
             "type": "boolean",
@@ -39069,7 +39069,7 @@ Result:
           "recirculation_hours": {
             "type": "integer",
             "minimum": 0,
-            "description": "Length-weighted and truncated, as honeybee-ph's recirc_hours; 24 with no recirculation pipe."
+            "description": "Length-weighted, to the nearest hour, as honeybee-ph's recirc_hours; 24 with no recirculation pipe."
           },
           "from_piping": {
             "type": "boolean",
@@ -39466,7 +39466,7 @@ Result:
           "recirculation_hours": {
             "type": "integer",
             "minimum": 0,
-            "description": "Length-weighted and truncated, as honeybee-ph's recirc_hours; 24 with no recirculation pipe."
+            "description": "Length-weighted, to the nearest hour, as honeybee-ph's recirc_hours; 24 with no recirculation pipe."
           },
           "from_piping": {
             "type": "boolean",
@@ -39658,7 +39658,7 @@ Result:
           "recirculation_hours": {
             "type": "integer",
             "minimum": 0,
-            "description": "Length-weighted and truncated, as honeybee-ph's recirc_hours; 24 with no recirculation pipe."
+            "description": "Length-weighted, to the nearest hour, as honeybee-ph's recirc_hours; 24 with no recirculation pipe."
           },
           "from_piping": {
             "type": "boolean",
@@ -146580,10 +146580,11 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | Code | Meaning |
 | --- | --- |
 | `certification.energy_factor_mismatch` | A Building Segment has an entered source energy or CO2e factor that is not its certification program's. It exports as entered. |
-| `certification.energy_factor_not_published` | A Building Segment has no grid electricity source energy factor entered, and PH-Composer knows no published one for its certification program, so it exports PHX's default. |
+| `certification.energy_factor_not_published` | A Building Segment has no grid electricity source energy factor entered, and PH-Composer knows no published one for its certification program, so it exports 1.8. |
 | `certification.floors_not_set` | A Building Segment has no number of floors and its Zones are on more than one Level, so it exports as one floor. |
 | `certification.limits_calculated` | A Building Segment leaves its space conditioning limits to METr to calculate from climate data, which PHX writes without heating and cooling degree days or an electricity price. Check the limits METr shows against the Phius calculator. |
 | `certification.limits_not_entered` | A Building Segment that enters its performance limits has left a space conditioning limit blank, so it exports honeybee-ph's default, which is not the project's. |
+| `certification.none_certified` | No exported Building Segment is included in certification. PHX writes one case per certified Building Segment and refuses a model with none, so this blocks the METr file. |
 
 ### `ph_composer.climate`
 
@@ -146633,7 +146634,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 
 | Code | Meaning |
 | --- | --- |
-| `mechanical.fan_quantity_not_in_metr` | A kitchen hood or dryer Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr one exhaust device per Building Segment with one Fan's flow and no quantity; its Power keeps the quantity. A user-defined Fan's flow is written times its quantity. A METr export warning only. |
+| `mechanical.fan_quantity_not_in_metr` | A kitchen hood or dryer Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr one range hood and one dryer per Building Segment, each at the average flow of one Fan and with no quantity; its Power keeps the quantity. A user-defined Fan's flow is written times its quantity. A METr export warning only. |
 | `mechanical.fixture_route_allowances` | A Hot Water System has preliminary fixture route lengths. The export report gives their count and total, and only connected distribution routes enter HBJSON. |
 | `mechanical.hot_water_factors_differ` | A Hot Water Heater with an EF or UEF serves Building Segments that export different grid electricity factors. It carries one pair of them, so export blocks; give each Building Segment its own Hot Water System or the same factors. |
 | `mechanical.hot_water_fixtures_not_exported` | A Hot Water System's fixture choice does not reach WUFI-Passive and METr, because its calculation method carries none or another System of its Building Segment differs; the finding gives what they get. |
@@ -146684,7 +146685,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 
 | Code | Meaning |
 | --- | --- |
-| `airtightness.no_exposed_face` | A Building Segment with an airtightness test result has no Outdoors or Ground Face, so PHX would read no infiltration. |
+| `airtightness.no_exposed_face` | A Building Segment with an airtightness test result has no Outdoors or Ground Face. |
 | `airtightness.no_net_volume` | A Building Segment with an n50 test result has no Space net volume to convert it over. |
 | `programs.counts_missing` | A Dwelling whose Zones use a Phius rule has no bedrooms or occupants, so it exports with none. |
 | `programs.default_in_use` | A Program or Equipment Set is the Model's default; a delete must name a replacement, which becomes the default. |
@@ -146751,7 +146752,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `space.volume_unprotected` | A closed Volume is unlocked, so its Faces can be edited from the Space. |
 | `space.zone_left_out` | A Space is in a Zone in no Building Segment, so export leaves it out with its Zone. |
 | `space.zone_missing` | A Space names a Zone that is no longer in the Model. |
-| `space.zone_without_spaces` | An exported Zone has no Spaces, so WUFI-Passive and METr give it no iCFA, net volume or ventilation. Blocks the METr exporter, not the HBJSON. |
+| `space.zone_without_spaces` | An exported Zone of a certified Building Segment has no Spaces, so WUFI-Passive and METr give it no iCFA, net volume or ventilation. Blocks the METr exporter, not the HBJSON. |
 
 ### `ph_composer.thermal_bridges`
 
@@ -146764,7 +146765,6 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `thermal_bridge.on_window_perimeter` | An assigned Edge lies on a placed Window's outline; its install psi-value belongs to the Window Type. |
 | `thermal_bridge.outside_zone` | An assigned Edge is in no Zone, so it is not exported. |
 | `thermal_bridge.psi_missing` | A Thermal Bridge Type has no psi-value, so an Edge using it cannot export. |
-| `thermal_bridge.quantity_not_in_metr` | A Thermal Bridge run's quantity is not 1. The pinned PHX writes METr its length once, with no quantity. A METr export warning only. |
 | `thermal_bridge.repair_not_needed` | A Zone holds the Edge and its assignment can be read, so edges.clear removes it; edges.repair is for what clear cannot reach. |
 | `thermal_bridge.shared_definition` | An assigned Edge is in shared component storage and counts once per placement. |
 | `thermal_bridge.type_missing` | Assigned Edges name a Thermal Bridge Type that no longer exists, so they cannot export. |
@@ -147100,3 +147100,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.181 | 2026-12-19 | ph_composer.underlays.grid.get, grid.update, grid.check, grid.locate and grid.clear_locate are new: read and replace the project's grid lines and height lines in one Undo step, check placed underlays against them, worst result per drawing, and draw one line of the result in the viewport. Each ph_composer.underlays.list row and grid.check entry gives drawing_state, which changes when the drawing may have moved or changed. The underlays feature now requires ph_composer.zones. |
 | 1.182 | 2026-12-20 | ph_composer.certification.segment and segment.get add certified (boolean, default true; missing means true) and certification.export.segments moves to version 5 carrying certified. ph_composer.zones.export.zones adds shared_segment_boundaries (segment_a_export_identifier, segment_b_export_identifier, face_count, gross_area_m2). |
 | 1.183 | 2026-12-20 | ph_composer.zones.export.zones adds segment_shading (export_identifier, name, shade_component_name, face_count, gross_area_m2), empty for single-Segment Models. PHX 1.61.31 adds each other Building Segment's Outdoors non-AirBoundary Faces as an opaque shading component (<OtherSegment> Shading) in WUFI-Passive and METr Variants; the Export report's Shading section lists them. |
+| 1.184 | 2026-12-22 | Exports are written by honeybee-ph 2.0.3 and PHX 2.1.3. The HBJSON holds each Building Segment, foundation and mechanical system once (properties.ph.building_segments, format_version 2), Rooms name them by identifier, and thermal bridges belong to Rooms. METr and WUFI-Passive leave out a Building Segment with certified false, which still shades the others; certification.none_certified is new and blocks METr when no exported Building Segment is certified. thermal_bridge.quantity_not_in_metr is removed, since METr now gets length times quantity. mechanical.fan_quantity_not_in_metr stays: METr gets one range hood and one dryer per Building Segment, at the average flow of one Fan. piping.schedule rounds recirculation hours to the nearest hour, where it truncated them. space.zone_without_spaces, space.empty and space.volume_empty block METr, and mechanical.fan_quantity_not_in_metr warns, for certified Building Segments only. A run refused as a whole reports why as a blocking finding. |
