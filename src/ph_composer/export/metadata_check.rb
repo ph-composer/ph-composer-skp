@@ -104,14 +104,24 @@ module PhComposer
         end
       end
 
-      # The readable records `store` keeps on entities extraction reads (GeometrySnapshot.walk), through Groups
-      # and component contents, each entity once however many placements show it: a Face or Edge inside a
-      # cutting component is not captured, so its record is not read. An unreadable record is the owner's own
-      # preflight finding already. Nothing inside the containers `skip` names, or any container every walk passes by
-      # (Records::EntityStore.skips_walk?), is read, so a contributor that
-      # leaves out what a container holds checks none of it.
-      def entity_records(scope_or_model, store, skip: [])
-        scope = Scope.coerce(scope_or_model)
+      # The readable records `store` keeps on `carriers` (record_carriers), in their order. An unreadable record is
+      # the owner's own preflight finding already.
+      def entity_records(carriers, store)
+        carriers.filter_map { |entity| readable(store, entity) }
+      end
+
+      # The entities extraction reads (GeometrySnapshot.walk) that carry any PH-Composer record, through Groups
+      # and component contents, each once however many placements show it: a Face or Edge inside a cutting
+      # component is not captured, so it is left out. Nothing inside the containers `skip` names, or any container
+      # every walk passes by (Records::EntityStore.skips_walk?), is read, so a contributor that leaves out what a
+      # container holds checks none of it. One walk serves every contributor of a preflight that skips the same
+      # containers, and every store each of them reads.
+      def record_carriers(request, skip: [])
+        key = ["ph_composer.export.record_carriers", skip.map(&:persistent_id).sort]
+        request.shared_walk(key) { |_kept| walk_carriers(request.scope, skip).freeze }
+      end
+
+      def walk_carriers(scope, skip)
         found = []
         seen = {}
         pending = scope.building_roots.map { |root| [root.entities, true] }
@@ -124,8 +134,7 @@ module PhComposer
             next if skip.any? { |container| container == entity } || Records::EntityStore.skips_walk?(entity)
 
             seen[[entity.object_id, captured]] = true
-            record = readable(store, entity)
-            found << record if record
+            found << entity if Records::RecordFree.recorded?(entity)
             contents = OccurrencePath.contents(entity)
             pending << [contents, captured && !cuts?(entity)] if contents
           end
@@ -145,7 +154,7 @@ module PhComposer
       rescue CodedError, TypeError
         nil
       end
-      private_class_method :readable, :cuts?
+      private_class_method :readable, :cuts?, :walk_carriers
     end
   end
 end

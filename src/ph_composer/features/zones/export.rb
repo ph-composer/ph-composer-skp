@@ -182,7 +182,8 @@ module PhComposer
       end
 
       # The live Zone occurrences in no Building Segment, which export leaves out with everything inside them. A
-      # contributor's preflight passes their entities as `skip` to Export::MetadataCheck.entity_records.
+      # contributor's preflight passes their entities as `skip` to Export::MetadataCheck.record_carriers, and what
+      # that answers to entity_records.
       def left_out_zones(request)
         Index.for(request).zones.reject { |zone| Schema.exported?(zone.record) }
       end

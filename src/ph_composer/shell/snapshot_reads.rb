@@ -121,11 +121,11 @@ module PhComposer
 
     # What the block found walking the live Model, kept for the rest of the pass (HandlerRequest#shared_walk).
     # It can hold live entities, so it is handed out as it is, and a build with a checkpoint, which the user can
-    # edit between, keeps none. A walk that raises is not kept.
+    # edit between, keeps none. A walk that raises is not kept. The block is given whether its value will be kept.
     def walk(key)
-      return yield unless @walks
+      return yield(false) unless @walks
 
-      @walks.fetch(key) { @walks[key] = yield }
+      @walks.fetch(key) { @walks[key] = yield(true) }
     end
 
     # Call between units of read work, after any native collection iteration has returned.

@@ -2853,12 +2853,15 @@ computing it. Memos end with the request. During one Colour-by rebuild, a featur
 request. Each gets its own query stack and only selection readers receive selected paths.
 
 `request.shared_walk(key) { ... }` runs one walk of the live Model for every read of a pass that cannot
-pause: the export preflight, all its contributors included. `key` starts with the id of the feature that owns
-the walk, and the walk is kept per Scope until the pass ends. Its value is not detached and can hold live
-entities, so freeze its records and paths and change none of it. A walk that raises is not kept, so each
-reader meets the refusal itself. Any other request walks anew, as does a panel build, which the user can edit
-between turns, and a request with a proposal. `Zones::Index.for(request)` is the shared Zone walk: a
-contributor's preflight reads the Zones through it.
+pause: the export preflight, all its contributors included. `key` starts with the id of the feature that
+owns the walk, and the walk is kept per Scope until the pass ends. Its value is not detached and can hold
+live entities. The block is given whether the value is kept: freeze its records and paths then, and only
+then, so that no reader changes what the next one sees and a panel refresh does no work for a value it
+drops. A walk that raises is not kept, so each reader meets the refusal itself. Any other request walks
+anew, as does a panel build, which the user can edit between turns, and a request with a proposal.
+`Zones::Index.for(request)` is the shared Zone walk: a contributor's preflight reads the Zones through it.
+`Export::MetadataCheck.record_carriers(request, skip:)` is the shared walk for every entity carrying a
+record, which `entity_records(carriers, store)` reads one store from.
 
 Within one panel snapshot build, plain section queries and their dependency reads
 share successful validated results with the same query name and canonical params. Each caller
@@ -3248,7 +3251,7 @@ WUFI-Passive and METr as written: converted by PHX 1.59.4, each Variant and its 
   (an unclassified Face, a missing Window Type or Space height, a copied Space identity) never blocks. Their
   sections drop what is inside the Zone (`Zones::ExportProjection.left_out?` on a snapshot path) before
   validating or reading it, and their preflights' metadata checks skip the Zone's contents
-  (`Export::MetadataCheck.entity_records(..., skip:)` with `left_out_zones`). A Zone record or thermal-bridge
+  (`Export::MetadataCheck.record_carriers(request, skip:)` with `left_out_zones`). A Zone record or thermal-bridge
   assignment that cannot be read still blocks, as does a Zone nested in a Zone.
 - Solve pairs coincident Faces whatever their boundary, so while any Zone is left out the preflight's
   Solve repair is offered unchecked, its label saying it pairs those Faces again.

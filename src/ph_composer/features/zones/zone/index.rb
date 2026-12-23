@@ -26,12 +26,15 @@ module PhComposer
       # The index every read of one pass shares (HandlerRequest#shared_walk), so the contributors of one export
       # preflight walk the Zones once between them. Read through it: a request that can share nothing gets its own.
       def self.for(request)
-        request.shared_walk("#{FEATURE_ID}.index") { new(request.scope) }
+        request.shared_walk("#{FEATURE_ID}.index") { |kept| new(request.scope, :shared => kept) }
       end
 
-      def initialize(scope_or_model)
+      # `shared` freezes what the index hands out, down to each record and path but not the entities, because readers
+      # of different features then hold the same occurrences.
+      def initialize(scope_or_model, shared: false)
         @scope = Scope.coerce(scope_or_model)
         @model = @scope.model
+        @shared = shared
       end
 
       # An index answers for the Model and Scope it walked and no other. Reads take a Scope or Model and an
@@ -60,8 +63,7 @@ module PhComposer
       # The Faces of one Zone occurrence, walked once per Zone however often they are asked for.
       def faces(zone)
         @faces_by_path ||= {}
-        @faces_by_path[zone.path] ||= Occurrences.scan_faces(zone)
-                                                 .each { |face| [face.path, face].each(&:freeze) }.freeze
+        @faces_by_path[zone.path] ||= Occurrences.scan_faces(zone).tap { |faces| freeze_faces(faces) if @shared }
       end
 
       def all_faces
@@ -81,16 +83,20 @@ module PhComposer
 
       private
 
-      # Frozen down to each record and path, but not the entities, because readers of different features hold the
-      # same occurrences.
       def scan
-        @scan ||= Occurrences.scan_zones(@scope).tap do |found|
-          found.zones.each do |zone|
-            zone.record = DeepCopy.frozen(zone.record)
-            [zone.path, zone].each(&:freeze)
-          end.freeze
-          found.strays.each { |stray| [stray.last, stray].each(&:freeze) }.freeze
-        end
+        @scan ||= Occurrences.scan_zones(@scope).tap { |found| freeze_scan(found) if @shared }
+      end
+
+      def freeze_scan(found)
+        found.zones.each do |zone|
+          zone.record = DeepCopy.frozen(zone.record)
+          [zone.path, zone].each(&:freeze)
+        end.freeze
+        found.strays.each { |stray| [stray.last, stray].each(&:freeze) }.freeze
+      end
+
+      def freeze_faces(faces)
+        faces.each { |face| [face.path, face].each(&:freeze) }.freeze
       end
     end
 

@@ -81,6 +81,29 @@ module PhComposer
         found
       end
 
+      # The strict scan every read of one pass shares (HandlerRequest#shared_walk): the Spaces read and the offset
+      # check of one export preflight. A kept scan is frozen down to each record and path, but not the entities,
+      # since a reader must not change what the next one sees.
+      def shared(request)
+        request.shared_walk("#{FEATURE_ID}.scan") do |kept|
+          found = scan(request.scope)
+          kept ? freeze_scan(found) : found
+        end
+      end
+
+      def freeze_scan(found)
+        volumes = found.volumes + found.orphan_volumes
+        segments = found.segments + found.misplaced_segments
+        found.spaces.each { |space| space.volumes.freeze }
+        volumes.each { |volume| volume.segments.freeze }
+        (found.spaces + volumes + segments).each do |occurrence|
+          occurrence.record = DeepCopy.frozen(occurrence.record)
+          [occurrence.path, occurrence].each(&:freeze)
+        end
+        found.unmarked_faces.each { |face| [face.path, face].each(&:freeze) }
+        found.each(&:freeze).freeze
+      end
+
       # Every Space outside every Building Version, as the spaces of a Scan holding nothing else: what no other
       # read sees, for the active version a Space can move into. It looks through Groups and components, never
       # at a Face or inside a Space, and leaves out a record that does not read. `volumes` is empty on each.
@@ -213,7 +236,7 @@ module PhComposer
         OccurrencePath.entity_at(model, path, :lookup => lookup)
       end
 
-      private_class_method :walk, :face, :container, :contents, :walk_outside, :outside_record
+      private_class_method :walk, :face, :container, :contents, :walk_outside, :outside_record, :freeze_scan
     end
   end
 end

@@ -26,6 +26,44 @@ class SharedWalkTest < PhComposerTestCase
     assert_equal 1, walks
   end
 
+  def test_an_aggregate_preflight_walks_the_records_and_the_spaces_once
+    awkward_model
+    check = PhComposer::Export::MetadataCheck
+    assert_equal 1, count(check, :walk_carriers) { assert_equal "completed", preflight.fetch("status") }
+    assert_equal 1, count(PhComposer::Spaces::Occurrences, :scan) { preflight }
+  end
+
+  # The metadata problems one walk finds for three contributors: on a Space, a Volume, a Floor Segment and an Edge,
+  # none inside the Zone left out, and each once though a component places its Edge twice.
+  def test_every_contributor_reads_its_own_records_from_the_one_walk
+    awkward_model
+    spaces = PhComposer::Spaces
+    reserved = { "ph_composer" => { "x" => 1 } }
+    [[spaces::SPACE_STORE, 1100], [spaces::VOLUME_STORE, 1110], [spaces::FLOOR_SEGMENT_STORE, 1111],
+     [spaces::SPACE_STORE, 2100]].each do |store, id|
+      entity = find(@model.entities, id)
+      store.write(entity, store.read(entity).merge("user_data" => reserved))
+    end
+    tagged_edge_placed_twice
+    codes = %w[export.blocked extension.unavailable]
+    rows = preflight.dig("value", "findings").select { |row| codes.include?(row["code"]) }
+    assert_equal %w[fsg_LLLLLLLLLLLL spc_LLLLLLLLLLLL tbe_CCCCCCCCCCCC vol_LLLLLLLLLLLL],
+                 rows.map { |row| row.fetch("object_id") }.sort
+    assert_equal alone.flat_map { |value| value.fetch("findings") }, preflight.dig("value", "findings")
+  end
+
+  # Extraction reads the Model breadth first, so a Space at the root is reported before one inside a Zone.
+  def test_the_record_walk_reports_one_stores_problems_breadth_first
+    awkward_model
+    store = PhComposer::Spaces::SPACE_STORE
+    [1100, 4000].each do |id|
+      entity = find(@model.entities, id)
+      store.write(entity, store.read(entity).merge("user_data" => { "ph_composer" => { "x" => 1 } }))
+    end
+    rows = preflight.dig("value", "findings").select { |row| row["code"] == "export.blocked" }
+    assert_equal %w[spc_HHHHHHHHHHHH spc_LLLLLLLLLLLL], rows.map { |row| row.fetch("object_id") }
+  end
+
   def test_the_zones_inventory_walks_the_model_once_for_zones_and_once_for_restore_offers
     awkward_model
     before = @model.entities.each_count
@@ -95,9 +133,9 @@ class SharedWalkTest < PhComposerTestCase
     assert_equal 2, reads.walk(:key) { 2 }
   end
 
-  def test_the_shared_index_hands_out_lists_no_reader_can_change
+  def test_a_kept_walk_hands_out_nothing_a_reader_can_change
     awkward_model
-    index = PhComposer::Zones::Index.new(@model)
+    index = PhComposer::Zones::Index.new(@model, :shared => true)
     assert_raises(FrozenError) { index.zones.clear }
     assert_raises(FrozenError) { index.zones.first.path = [] }
     assert_raises(FrozenError) { index.zones.first.path << 1 }
@@ -105,6 +143,24 @@ class SharedWalkTest < PhComposerTestCase
     assert_raises(FrozenError) { index.strays.first.last << 1 }
     assert_raises(FrozenError) { index.faces(index.zones.first).first.path << 1 }
     refute index.zones.first.entity.frozen?
+    space = PhComposer::SnapshotReads.shared do |reads|
+      PhComposer::Spaces::Occurrences.shared(request(reads, PhComposer::Scope.active(@model))).spaces.first
+    end
+    assert_raises(FrozenError) { space.volumes.first.segments.clear }
+    assert_raises(FrozenError) { space.volumes.first.record["number"] = 9 }
+    assert_raises(FrozenError) { space.path << 1 }
+    refute space.entity.frozen?
+  end
+
+  # A panel refresh reads every Zone and Space and keeps neither walk, so it freezes and copies no record.
+  def test_a_panel_build_freezes_no_walk
+    awkward_model
+    assert_equal 0, count(PhComposer::Spaces::Occurrences, :freeze_scan) { PhComposer::Snapshot.build(@context) }
+    [nil, PhComposer::SnapshotReads.new(0) { |_can_yield| nil }].each do |reads|
+      active = request(reads, PhComposer::Scope.active(@model))
+      refute PhComposer::Zones::Index.for(active).zones.first.record.frozen?
+      refute PhComposer::Spaces::Occurrences.shared(active).spaces.first.record.frozen?
+    end
   end
 
   private
@@ -120,6 +176,28 @@ class SharedWalkTest < PhComposerTestCase
     write_managed_zone(claimed, :id => "zon_DDDDDDDDDDDD", :name => "Claimed", :building_segment => "Main Building")
     @model.entities << zone_group(1000, "A", [floor_face(1900, rectangle(0, 0, 5, 5)), space(1100, "L", 1)])
     @model.entities << left_out << component << claimed
+  end
+
+  def tagged_edge_placed_twice
+    edge = Sketchup::Edge.new(901, Geom::Point3d.new(0, 0, 0), Geom::Point3d.new(10, 0, 0))
+    envelope = { "schema_version" => 1, "payload" => {}, "export_relevance" => "required" }
+    PhComposer::ThermalBridges::Assignment::STORE.write(
+      edge, "id" => "tbe_CCCCCCCCCCCC", "schema_version" => 1, "thermal_bridge_type_id" => "tbt_CCCCCCCCCCCC",
+            "quantity" => 1, "user_data" => {}, "extension_data" => { "test.req" => envelope }
+    )
+    definition = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([edge]))
+    [902, 903].each { |id| @model.entities << Sketchup::ComponentInstance.new(id, definition) }
+  end
+
+  def find(entities, id)
+    entities.to_a.each do |entity|
+      return entity if entity.persistent_id == id
+
+      inside = PhComposer::OccurrencePath.contents(entity)
+      found = inside && find(inside, id)
+      return found if found
+    end
+    nil
   end
 
   def space(id, letter, west)

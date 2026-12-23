@@ -77,7 +77,7 @@ module PhComposer
       # Every Space row in path order, each Zone's row with its sums, and the findings of records outside
       # the hierarchy that should hold them. One scan and one metric calculation every Spaces read shares.
       def assemble(request)
-        scan = Occurrences.scan(request.scope)
+        scan = Occurrences.shared(request)
         catalog = request.registry.catalog
         zones = request.query(ZONES_READ).fetch("zones").map do |zone|
           values = zone.fetch("values")

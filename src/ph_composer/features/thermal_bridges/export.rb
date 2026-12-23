@@ -79,9 +79,9 @@ module PhComposer
       # assignment with the envelopes another contributor claims on it.
       def metadata_findings(request)
         check = Export::MetadataCheck
+        carriers = check.record_carriers(request, :skip => left_out_entities(request))
         check.findings(request, check.definitions(request, TYPE_KIND), :section => SECTION) +
-          check.findings(request,
-                         check.entity_records(request.scope, Assignment::STORE, :skip => left_out_entities(request)),
+          check.findings(request, check.entity_records(carriers, Assignment::STORE),
                          :section => SECTION, :target_kind => EDGE_KIND)
       end
 
