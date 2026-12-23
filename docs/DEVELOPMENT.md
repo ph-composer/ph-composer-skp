@@ -195,7 +195,7 @@ The development bridge evaluates Ruby in SketchUp. Install and remove it with
 installed. A check that removes it, such as the release check below, ends with
 `make bridge-install` as soon as the check is recorded. Reinstalling needs no approval. The bridge
 loads at the next SketchUp start. Keep host fixtures and raw evidence in
-gitignored `_private/`. Before quitting a running SketchUp, `launch` and `quit` verify that
+gitignored `_private/`. Before closing a document, `launch`, `swap` and `quit` verify that
 no document is open or that the sole open document is a disposable fixture under `_private/host/`
 or a temporary folder; they refuse any other document, multiple open document windows, or an
 unresponsive bridge unless `--discard-open-documents` is passed. See the
