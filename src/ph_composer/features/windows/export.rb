@@ -160,10 +160,10 @@ module PhComposer
       # and each Unit with its user_data passed through.
       def metadata_findings(request)
         check = Export::MetadataCheck
+        carriers = check.record_carriers(request, :skip => left_out_entities(request))
         kinds = [TYPE_KIND] + Products::KINDS.values.map(&:id)
         kinds.flat_map { |kind| check.findings(request, check.definitions(request, kind), :section => APERTURES) } +
-          check.findings(request,
-                         check.entity_records(request.scope, Units::STORE, :skip => left_out_entities(request)),
+          check.findings(request, check.entity_records(carriers, Units::STORE),
                          :section => APERTURES, :user_data => true, :target_kind => Units::REFERENCE_KIND)
       end
 

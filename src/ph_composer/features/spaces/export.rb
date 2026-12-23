@@ -167,7 +167,7 @@ module PhComposer
           repairs << repair if repair
         end
         findings.concat(offset_findings(request.scope, zones, Zones::Faces::WallThickness.by_assembly(request),
-                                        :index => Zones::Index.for(request)))
+                                        :index => Zones::Index.for(request), :scan => Occurrences.shared(request)))
         findings.concat(metadata_findings(request))
         findings.concat(left_out_findings(gone.map { |space| owners.fetch(space) }, left_out))
         findings.concat(without_spaces_findings(read.fetch("zones"), no_case.merge(left_out.keys),
@@ -230,10 +230,11 @@ module PhComposer
       def metadata_findings(request)
         check = Export::MetadataCheck
         skip = Zones::ExportProjection.left_out_zones(request).map(&:entity)
-        floors = check.entity_records(request.scope, VOLUME_STORE, :skip => skip).map { |volume| floor_part(volume) }
+        carriers = check.record_carriers(request, :skip => skip)
+        floors = check.entity_records(carriers, VOLUME_STORE).map { |volume| floor_part(volume) }
         { SPACE_STORE => SPACE_KIND, VOLUME_STORE => VOLUME_KIND, FLOOR_SEGMENT_STORE => FLOOR_SEGMENT_KIND }
           .flat_map do |store, kind|
-            check.findings(request, check.entity_records(request.scope, store, :skip => skip),
+            check.findings(request, check.entity_records(carriers, store),
                            :section => SECTION, :user_data => true, :target_kind => kind)
           end + check.findings(request, floors, :section => SECTION, :user_data => true)
       end
@@ -269,15 +270,16 @@ module PhComposer
 
       # A Space drawn off to the side of its Zone exports as drawn; the preflight says so, without blocking. A
       # Space that names or sits inside one of the left-out Zone occurrences `left_out_zones` does not export.
-      # `thicknesses` is each Assembly's, in metres by id, for the wall each Zone allows (Extents).
-      def offset_findings(scope_or_model, left_out_zones = [], thicknesses = {}, index: nil)
+      # `thicknesses` is each Assembly's, in metres by id, for the wall each Zone allows (Extents). `index` and
+      # `scan` are walks of the same Scope the caller already has.
+      def offset_findings(scope_or_model, left_out_zones = [], thicknesses = {}, index: nil, scan: nil)
         scope = Scope.coerce(scope_or_model)
         left_out_ids = left_out_zones.to_set { |zone| zone.record.fetch("id") }
         zones = Zones::Occurrences.zones(scope, :index => index)
                                   .reject { |zone| left_out_ids.include?(zone.record.fetch("id")) }
         zones_by_id = zones.group_by { |zone| zone.record.fetch("id") }
                            .transform_values { |candidates| candidates.min_by(&:path) }
-        spaces = Occurrences.scan(scope, :strict => false).spaces
+        spaces = (scan || Occurrences.scan(scope, :strict => false)).spaces
         space_paths = spaces.to_set(&:path)
         faces_by_path = {}
         spaces.filter_map do |space|
