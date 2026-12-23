@@ -24,7 +24,7 @@ CITATION_FLAGS = --untracked
 CITATION_PATHS = src tests
 PATH_LINT_FLAGS = --untracked
 PATH_LINT_PATHS = .
-JS_TESTS := $(wildcard tests/*_test.js services/feedback/*_test.mjs)
+JS_TESTS := $(wildcard tests/js/*_test.js services/feedback/*_test.mjs)
 # Rubocop is reached through the bundler that belongs to $(RUBY), never whatever `bundle` is first
 # on PATH: on macOS that is the system Ruby's, which cannot read this lock.
 BUNDLE := $(dir $(RUBY))bundle
@@ -126,11 +126,11 @@ FOCUSED_FILES = set -f; set -- $$FOCUSED_TESTS; \
 	for file in "$$@"; do [ -f "$$file" ] || { echo "$@: no such test file: $$file"; exit 1; }; done
 
 test-ruby:
-	@$(call FOCUSED_FILES,tests/feature_map_test.rb); \
+	@$(call FOCUSED_FILES,tests/ruby/feature_map_test.rb); \
 	for file in "$$@"; do $(RUBY) -Itests "$$file" || exit 1; done
 
 test-js:
-	@$(call FOCUSED_FILES,tests/feature_map_test.js); \
+	@$(call FOCUSED_FILES,tests/js/feature_map_test.js); \
 	node tools/js_test_guard.js node --require ./tools/js_test_stdout.js --test --test-force-exit --test-timeout=$(NODE_TEST_TIMEOUT_MS) "$$@"
 
 # Three rule sets, one target. Rubocop and eslint are developer tools the extension does not
@@ -202,7 +202,7 @@ fixtures:
 	@owners=$$(mktemp) || exit 1; trap 'rm -f "$$owners"' EXIT; \
 	 export PHC_FIXTURE_OWNERS="$$owners" PHC_WRITE_FIXTURES=1; \
 	 if [ -z "$(strip $(FIXTURE_OWNERS))" ]; then echo "fixtures: no generated goldens yet"; else \
-	  $(RUBY) -Itests $(addprefix -r,$(addsuffix _test,$(FIXTURE_OWNERS))) -e "" || exit 1; fi; \
+	  $(RUBY) -Itests -Itests/ruby $(addprefix -r,$(addsuffix _test,$(FIXTURE_OWNERS))) -e "" || exit 1; fi; \
 	 uv run pytest -q $(PYTHON_FIXTURE_OWNERS) || exit 1; \
 	 python3 tools/fixture_owners.py "$$owners"
 

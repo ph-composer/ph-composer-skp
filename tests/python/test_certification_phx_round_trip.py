@@ -1,5 +1,5 @@
 """The PHX round trip of each Building Segment's Phius certification settings (context/CONTRACTS.md, "Building
-Segment settings"): the canonical HBJSON of the two-Segment extraction tests/segment_certification_test.rb writes,
+Segment settings"): the canonical HBJSON of the two-Segment extraction tests/ruby/segment_certification_test.rb writes,
 House residential and ADU non-residential with no default value on either, converted by the pinned PHX of the
 optional `phx` group. WUFI XML and METr JSON each carry two Variants, and each reads back its Segment's category,
 program, use, status, type, number of floors and source energy and CO2 factors. WUFI-Passive has no Phius 2024
@@ -192,8 +192,8 @@ def test_each_variant_gets_its_segments_limits_or_metrs_calculation_in_both_file
 
 
 def test_two_segments_on_different_programs_get_each_programs_factor() -> None:
-    """Grid electricity as Ruby works it out for Phius 2024 and Phius 2021 (tests/segment_certification_test.rb). The
-    WUFI XML names a 2021 program for both and still carries the 2024 factor."""
+    """Grid electricity as Ruby works it out for Phius 2024 and Phius 2021 (tests/ruby/segment_certification_test.rb).
+    The WUFI XML names a 2021 program for both and still carries the 2024 factor."""
     value = json.loads(FIXTURE.read_text())
     published = json.loads(CHOICES.read_text())["programs"]
     programs = {"House": "phius_2024_core", "ADU": "phius_2021_core"}

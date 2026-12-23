@@ -1,6 +1,6 @@
 """The PHX round trip of each Building Segment's foundation interfaces (context/CONTRACTS.md, "Foundation interfaces"):
-the canonical HBJSON of the two-Segment extraction tests/segment_foundation_interface_test.rb writes, converted by the
-pinned PHX of the optional `phx` group. Each METr Variant's heated zone lists its Segment's interfaces once, though
+the canonical HBJSON of the two-Segment extraction tests/ruby/segment_foundation_interface_test.rb writes, converted by
+the pinned PHX of the optional `phx` group. Each METr Variant's heated zone lists its Segment's interfaces once, though
 the Segment has two Rooms, with every value under its METr key and the settings Phius requires, and the WUFI XML
 carries the same. An attached zone gets no copy.
 Skipped without the group: `uv run --group phx pytest tests/python/test_foundation_phx_round_trip.py`."""
@@ -20,7 +20,7 @@ from test_site_phx_round_trip import convert
 
 create_project = pytest.importorskip("PHX.from_HBJSON.create_project")
 
-#: The attached-zone extraction of tests/segment_export_rules_test.rb: House with an ADU attached to it.
+#: The attached-zone extraction of tests/ruby/segment_export_rules_test.rb: House with an ADU attached to it.
 ATTACHED = Path(__file__).resolve().parents[1] / "fixtures" / "segments" / "extraction.json"
 #: METr's foundation type numbers.
 HEATED_BASEMENT, SLAB_ON_GRADE, VENTED_CRAWLSPACE = 1, 3, 4

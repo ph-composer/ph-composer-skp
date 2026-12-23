@@ -1,5 +1,5 @@
 """The PHX round trip of the ventilation section (context/CONTRACTS.md, "Mechanical equipment"): the canonical
-HBJSON of the reference model tests/mechanical_export_test.rb writes, both Zones in one Building Segment, each with
+HBJSON of the reference model tests/ruby/mechanical_export_test.rb writes, both Zones in one Building Segment, each with
 its detailed Space, converted by the pinned PHX of the optional `phx` group. PHX merges the Segment's Rooms into one
 Variant and keys ventilation devices by identifier: the base case, ERV-1 on Zone A and ERV-2 on Zone B, gives two
 devices, and the shared case, ERV-1 on both, gives one, which every Space names. Skipped without the group:

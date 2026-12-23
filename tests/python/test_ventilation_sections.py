@@ -1,5 +1,5 @@
 """The ventilation section (context/CONTRACTS.md, "Mechanical equipment") over the reference model
-tests/mechanical_export_test.rb writes: in the base case ERV-1 serves Zone A and ERV-2 Zone B, in the shared case
+tests/ruby/mechanical_export_test.rb writes: in the base case ERV-1 serves Zone A and ERV-2 Zone B, in the shared case
 ERV-1 serves both. Each pair builds its own `PhVentilationSystem`, `sys_type` 1, holding a `Ventilator` with the
 record's values; the exact HBJSON reloads with each Room's system, one identifier for one Ventilator across its
 Rooms, and the section's conformance passes, and fails on a tampered row or an unreported system."""

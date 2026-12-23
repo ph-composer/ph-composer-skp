@@ -1,11 +1,11 @@
 """The PHX round trip of the photovoltaic section (context/CONTRACTS.md, "Mechanical equipment"): the canonical HBJSON
-of the reference model tests/mechanical_photovoltaic_export_test.rb writes, Building Segment Main with Zones A and B,
-each with its Space, and Annex with Zone C and none, converted by the pinned PHX of the optional `phx` group. PHX makes
-one case per Segment and reads every Room's renewable devices, with or without Spaces. Each Array reaches METr as one
-Photovoltaic / RES device (`typeDev` 10) in its own Segment's case, and WUFI-Passive once by name, with its location,
-on-site method and off-site kind as METr's option numbers in both (`sitePV`, `suPV` and `ouPV`; `SelectionLocation`,
-`SelectionOnSiteUtilization` and `SelectionUtilization`), the one that does not apply as 1. Skipped without the group:
-`uv run --group phx pytest tests/python/test_photovoltaics_phx_round_trip.py`."""
+of the reference model tests/ruby/mechanical_photovoltaic_export_test.rb writes, Building Segment Main with Zones A and
+B, each with its Space, and Annex with Zone C and none, converted by the pinned PHX of the optional `phx` group. PHX
+makes one case per Segment and reads every Room's renewable devices, with or without Spaces. Each Array reaches METr as
+one Photovoltaic / RES device (`typeDev` 10) in its own Segment's case, and WUFI-Passive once by name, with its
+location, on-site method and off-site kind as METr's option numbers in both (`sitePV`, `suPV` and `ouPV`;
+`SelectionLocation`, `SelectionOnSiteUtilization` and `SelectionUtilization`), the one that does not apply as 1. Skipped
+without the group: `uv run --group phx pytest tests/python/test_photovoltaics_phx_round_trip.py`."""
 
 from __future__ import annotations
 

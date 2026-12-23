@@ -278,7 +278,7 @@ foundation feature, and shared-noun codes a feature raises. A feature declares e
 own nouns with `feature.code(code, description:)`; registration refuses a malformed code, a repeat,
 a noun another feature owns and a noun this table uses (`Declarations::FOUNDATION_CODE_NOUNS`), and `docs/API_REFERENCE.md` lists them by feature under "Feature
 codes". One condition has one code from every read, refusal and preflight that reports it. Add a
-foundation code here before a caller relies on it; `tests/outcome_codes_test.rb` fails when feature,
+foundation code here before a caller relies on it; `tests/ruby/outcome_codes_test.rb` fails when feature,
 library or translation source names a code that is neither listed here nor declared.
 
 Every operation declares `refuses:`, the codes its handler and the dependencies it calls can
@@ -296,7 +296,7 @@ and the `approval` set). Refusal metadata always has `code`, `owner` and `descri
 foundation descriptions are null. `discover.refusal_documentation` links to this section instead
 of duplicating foundation descriptions in code. `Declarations::FOUNDATION_CODES` is the checked
 mirror of this table, and
-`tests/outcome_codes_test.rb` keeps the two equal. `discover` publishes the common sets once as
+`tests/ruby/outcome_codes_test.rb` keeps the two equal. `discover` publishes the common sets once as
 `common_refusals`; `describe` returns an operation's own codes as `refuses` with that uniform metadata,
 and the sets it answers as `common_refusal_sets`. A refusal
 outside an operation's declared and common codes is a defect: dispatch reports every refusal to
@@ -620,7 +620,7 @@ These are personal details. They leave in the HBJSON, on honeybee-ph's project t
 result document carries the names of the fields written (`fields_written`), never a value, and the Export report's
 text shows only those names; the report file still embeds the canonical HBJSON in its result element, as for every run,
 so it holds the values as the HBJSON beside it does. Nothing puts one in the log, a support report, feedback or another
-query's answer (`tests/project_details_test.rb` reads every query and preview a read-only agent can run without
+query's answer (`tests/ruby/project_details_test.rb` reads every query and preview a read-only agent can run without
 arguments). The export section `ph_composer.project.export.details`
 (Python `project_sections.py`, attached at `MODEL`) writes one record with the entered fields, or none.
 
@@ -764,7 +764,7 @@ payload whose status is `understood`; any other stays as stored. The incoming ch
 `copy.rule_missing` for an envelope it cannot read or an `invalid` payload. Any other (outdated, a version no
 migration reaches, a newer version, or a namespace not installed) it scans through the payload's stored reference declarations, so the delete refuses as
 `reference.in_use` only while that payload still names the record. A list that already
-holds the replacement keeps it once. A locked Zone refuses the whole delete. `tests/zone_payload_references_test.rb`
+holds the replacement keeps it once. A locked Zone refuses the whole delete. `tests/ruby/zone_payload_references_test.rb`
 runs each of these over a test-only feature, `tests/support/zone_payload_probe.rb`.
 
 **A library Program on Zones.** `ph_composer.programs.assign_library_program` takes the Zones and the library row
@@ -1040,9 +1040,9 @@ Segment's set points, its Dwellings' units and counts and its multifamily loads 
 ## Mechanical equipment
 
 `ph_composer.mechanical` (`features/mechanical/`) requires Zones, Spaces, Programs, Climate and Certification, and no other feature
-names it but Piping and Ducting, which require it (`tests/mechanical_dependency_test.rb` reads that from the registry). Each
+names it but Piping and Ducting, which require it (`tests/ruby/mechanical_dependency_test.rb` reads that from the registry). Each
 equipment family is a folder of catalog kinds that name nothing they are used by; a test holds that no family folder
-names Zones, Spaces, Programs, the Zone record or `serves/` (`tests/mechanical_dependency_test.rb`). Serves
+names Zones, Spaces, Programs, the Zone record or `serves/` (`tests/ruby/mechanical_dependency_test.rb`). Serves
 (`features/mechanical/serves/`) sits above the families and names them.
 
 - **Ventilator** (`ph_composer.mechanical.ventilator`, `vnt_`, `schema_version` 1): the shared name, notes, datasheet
@@ -1624,7 +1624,7 @@ the room temperature and the bypass mode and not mechanical cooling
 
 `ph_composer.piping` (`features/piping/`) requires Mechanical, which owns the Hot Water System its pipes export into,
 and Zones, and installs after Mechanical. Nothing under `features/mechanical/` or `html/features/mechanical/` names it
-(`tests/piping_dependency_test.rb`); Mechanical's own words for piping, such as `piping_calc_method`, stay. Codes are
+(`tests/ruby/piping_dependency_test.rb`); Mechanical's own words for piping, such as `piping_calc_method`, stay. Codes are
 under the noun `piping` (`features/piping/codes.rb`).
 
 - **Pipe Type** (`ph_composer.piping.pipe_type`, `ppt_`, `schema_version` 1, `features/piping/type/`), a Model-owned
@@ -1770,7 +1770,7 @@ pipe segment carries its pipe's.
 
 `ph_composer.ducting` (`features/ducting/`) requires Mechanical, which owns the Ventilator its ducts export into, and
 Zones, and installs last. Nothing under Mechanical's or Piping's folders, Ruby or panel, names it, and nothing under
-its own names Piping (`tests/ducting_dependency_test.rb`). Codes are under the noun `ducting`
+its own names Piping (`tests/ruby/ducting_dependency_test.rb`). Codes are under the noun `ducting`
 (`features/ducting/codes.rb`).
 
 - **Duct Type** (`ph_composer.ducting.duct_type`, `dct_`, `schema_version` 1, `features/ducting/type/`), a Model-owned

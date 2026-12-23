@@ -19,7 +19,7 @@ module PhComposer
                                object operation params payload proposal query record reference registration request
                                revision runtime scope section selection session target task validation].freeze
     # Every code that table lists, so registration can check an operation's `refuses:` list against it.
-    # The table stays the readable authority; tests/outcome_codes_test.rb keeps the two equal.
+    # The table stays the readable authority; tests/ruby/outcome_codes_test.rb keeps the two equal.
     FOUNDATION_CODES = %w[
       request.malformed request.unknown_operation request.api_version request.capability_denied
       request.response_too_large

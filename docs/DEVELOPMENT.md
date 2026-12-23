@@ -56,7 +56,7 @@ prevent rewriting earlier rows. See the [fault evidence procedure](../tools/host
 the fixture helper or explicitly register a direct writer with `PHC_FIXTURE_OWNERS`.
 
 Use `make lint` and `make test` for focused work. To run only the test files a change touches, use
-`make test-ruby T="tests/<name>_test.rb"` and `make test-js T="tests/<name>_test.js"`. Ruby tests run in
+`make test-ruby T="tests/ruby/<name>_test.rb"` and `make test-js T="tests/js/<name>_test.js"`. Ruby tests run in
 shards and print their seeds.
 Set `RUBY_TEST_JOBS=1` or use `ruby -Itests tests/all_tests.rb` to investigate order-dependent
 failures. Run `make coverage` for an informational line-coverage report (pass `RUBY_COVERAGE_MIN`,
@@ -64,7 +64,7 @@ failures. Run `make coverage` for an informational line-coverage report (pass `R
 
 Four tests skip unless you give them an input or a dependency that the repository does not hold. Set
 `PH_COMPOSER_CLIMATE_CORPUS` to a folder of Phius station files you are licensed to use, to run
-`tests/climate_station_corpus_test.rb`. Set `PH_COMPOSER_MAP_DATA` as the
+`tests/ruby/climate_station_corpus_test.rb`. Set `PH_COMPOSER_MAP_DATA` as the
 [outline map data guide](../tools/map_data/README.md) says, to check the shipped map borders against
 their source. Run `uv run --group phx pytest tests/python` for the PHX round trips of the exported site, the exported
 Shades and a Zone left out of every Building Segment as an Attached zone. Keep the location of any licensed files in a gitignored
@@ -174,8 +174,8 @@ make ui-gallery
 
 The preview runs the real panel in a browser with a stand-in host and synthetic data. Consult
 `tools/ui-preview/feature_map.json` to map a tab, subtab, or dialog to its owning JS modules, Ruby
-operations, and targeted `make ui-checks UI_CHECKS=...` scripts (`tests/feature_map_test.rb` and
-`tests/feature_map_test.js` verify the map offline in `make ci`). `make ui-fuzz` runs the seeded
+operations, and targeted `make ui-checks UI_CHECKS=...` scripts (`tests/ruby/feature_map_test.rb` and
+`tests/js/feature_map_test.js` verify the map offline in `make ci`). `make ui-fuzz` runs the seeded
 Playwright UI fuzzer (`tools/ui-preview/fuzz_checks.cjs`, separate from `make ci`) with
 deterministic seed replay via `UI_FUZZ_SEED`, `UI_FUZZ_STEPS`, `UI_FUZZ_FIXTURES`, and `UI_FUZZ_SIZES`.
 Browser checks record console, page, request and HTTP errors. The gallery captures screen states.

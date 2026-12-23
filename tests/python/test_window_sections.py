@@ -31,7 +31,7 @@ from program_free import without_programs, without_segments
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests/fixtures/windows/aperture_export_section.json"
 LEGACY = ROOT / "tests/fixtures/phase_one/two_zones_extraction.json"
-#: The cases the Ruby preflight's Fit test reads too (tests/window_placement_fit_test.rb).
+#: The cases the Ruby preflight's Fit test reads too (tests/ruby/window_placement_fit_test.rb).
 HOST_EDGE_CASES = json.loads((ROOT / "tests/fixtures/windows/host_edge_cases.json").read_text())["cases"]
 
 

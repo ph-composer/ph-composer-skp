@@ -1,5 +1,5 @@
 """The PHX round trip of a Zone left out of every Building Segment (context/CONTRACTS.md, "Building Segments at
-export"): the canonical HBJSON of the two-Segment reference that tests/segment_export_rules_test.rb writes, with
+export"): the canonical HBJSON of the two-Segment reference that tests/ruby/segment_export_rules_test.rb writes, with
 the ADU Zone moved out and made the Attached zone of the two walls it shares with Living and Kitchen. Converted
 by the pinned PHX of the optional `phx` group, WUFI XML and METr JSON each carry one Variant, House, with the ADU
 as one attached zone, though two Rooms name it, and both walls exposed to it.

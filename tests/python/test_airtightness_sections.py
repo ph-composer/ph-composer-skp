@@ -17,7 +17,7 @@ from ph_composer_translation.conformance import check
 from test_certification_sections import run
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "segments"
-#: Ruby's values and defaults, written by tests/segment_airtightness_test.rb.
+#: Ruby's values and defaults, written by tests/ruby/segment_airtightness_test.rb.
 CHOICES = FIXTURES / "airtightness_choices.json"
 #: House with an n50 result and ADU with a q50 result, written by the same test.
 EXTRACTION = FIXTURES / "airtightness_extraction.json"

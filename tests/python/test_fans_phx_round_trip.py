@@ -1,7 +1,7 @@
 """The PHX round trip of the Fan section (context/CONTRACTS.md, "Mechanical equipment"): the canonical HBJSON of the
-reference model tests/mechanical_fan_export_test.rb writes, Zones A and B in one Building Segment, each with its Space,
-F-1 (two kitchen hoods with Power) on both, and F-2 (a dryer without Power) and F-3 (a user-defined exhaust with Power
-and a named operation) on Zone A, converted by the pinned PHX of the
+reference model tests/ruby/mechanical_fan_export_test.rb writes, Zones A and B in one Building Segment, each with its
+Space, F-1 (two kitchen hoods with Power) on both, and F-2 (a dryer without Power) and F-3 (a user-defined exhaust with
+Power and a named operation) on Zone A, converted by the pinned PHX of the
 optional `phx` group. PHX merges the Segment's Rooms into one Variant and reads each Room's exhaust ventilators and
 supportive devices, keying each by identifier. So one Fan record with Power becomes two PHX objects,
 an exhaust device on the simulated Zone and a supportive device in the Variant's mechanical collection, and one without

@@ -33,7 +33,7 @@ from ph_composer_translation.coordinator import translate
 from test_site_sections import comparable, document
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "segments"
-#: Ruby's values and defaults, written by tests/segment_certification_test.rb.
+#: Ruby's values and defaults, written by tests/ruby/segment_certification_test.rb.
 CHOICES = FIXTURES / "certification_choices.json"
 #: The two-Segment extraction with non-default values on both, written by the same test.
 EXTRACTION = FIXTURES / "certification_extraction.json"

@@ -37,7 +37,7 @@ def test_a_docs_only_commit_runs_only_the_home_path_check() -> None:
 
 
 def test_test_paths_are_checked_too() -> None:
-    assert "home paths" in names(["tests/diagnostics_test.rb", "tools/hostkit/tests/fault_controls_test.rb"])
+    assert "home paths" in names(["tests/ruby/diagnostics_test.rb", "tools/hostkit/tests/fault_controls_test.rb"])
     assert "home paths" in names(["starter-library/materials.json", ".agents/skills/x/SKILL.md"])
 
 
@@ -344,7 +344,7 @@ def test_code_configuration_and_full_route_documents_need_a_pull_request() -> No
     held = [
         "src/ph_composer/shell/api.rb",
         "tools/ci_scope.py",
-        "tests/zones_test.rb",
+        "tests/ruby/zones_test.rb",
         "Makefile",
         ".github/workflows/ci.yml",
         ".githooks/pre-push",
@@ -561,7 +561,7 @@ def test_preview_requires_playwright_in_ci(tmp_path: Path, monkeypatch: pytest.M
     assert local.returncode == 0 and b"skipped" in local.stdout
 
 
-FOCUSED = {"test-ruby": "tests/feature_map_test.rb", "test-js": "tests/feature_map_test.js"}
+FOCUSED = {"test-ruby": "tests/ruby/feature_map_test.rb", "test-js": "tests/js/feature_map_test.js"}
 
 
 def focused(target: str, files: str) -> subprocess.CompletedProcess[str]:

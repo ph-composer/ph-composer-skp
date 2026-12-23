@@ -1,5 +1,5 @@
 # Hand-maintained stubs for sibling un-piloted `PhComposer::*` constants referenced by the Steep pilot.
-# Every constant and method here exists at runtime (verified by `tests/rbs_steep_pilot_test.rb`).
+# Every constant and method here exists at runtime (verified by `tests/ruby/rbs_steep_pilot_test.rb`).
 
 module PhComposer
   DICTIONARY_PREFIX: String

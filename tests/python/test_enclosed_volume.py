@@ -1,5 +1,5 @@
-"""The Room PHX reads back from the HBJSON, over the Zones of tests/enclosed_volume_test.rb. Air changes multiply its
-volume in the export, so the volume PhComposer::EnclosedVolume gives the Programs view has to be the same number.
+"""The Room PHX reads back from the HBJSON, over the Zones of tests/ruby/enclosed_volume_test.rb. Air changes multiply
+its volume in the export, so the volume PhComposer::EnclosedVolume gives the Programs view has to be the same number.
 tests/python/test_program_phx_round_trip.py follows the same Zones into METr."""
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 /* The Agent Access New token form's layout in Chromium, on the dialog's own page with synthetic state. Each
    checkbox must sit on its label's row, left of the label, so it cannot read as the previous row's (#242).
-   This does not prove token issue or the listener; those are tests/agent_access_*_test.rb and host gates. */
+   This does not prove token issue or the listener; those are tests/ruby/agent_access_*_test.rb and host gates. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");

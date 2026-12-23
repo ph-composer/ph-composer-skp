@@ -1,7 +1,7 @@
 /* A stand-in host for the preview page and the editor tests: it answers the panel's messages the way
    shell/panel.rb does, for the example feature's parts only. It keeps one synthetic Model session with a
    revision, refuses a stale revision or a changed expected value with nothing written, and remembers
-   display preferences. It is not the contract: tests/panel_test.rb checks the real host.
+   display preferences. It is not the contract: tests/ruby/panel_test.rb checks the real host.
 
    PhComposerPreviewHost.install(window, { parts, locale, decimal }) sets `window.sketchup` and returns the
    host, whose `sent` lists every message the page sent. */

@@ -10,7 +10,7 @@
 #   ClimateStationFiles.write_second(dir)    the second folder: one station of the same name and state, changed
 #
 # The committed copies under tests/fixtures/climate/ are this module's output; `make fixtures` rewrites them and
-# tests/climate_folder_scan_test.rb fails when they drift.
+# tests/ruby/climate_folder_scan_test.rb fails when they drift.
 module ClimateStationFiles
   # The reference site the fixture stations sit around. Distances are along the meridian, so a station `d` km
   # north is `d / 6371.0088 * 180 / PI` degrees of latitude away.

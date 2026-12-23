@@ -140,7 +140,7 @@ pane, its provider sidebar and the library export); each feature's screens are u
 `html/features/<feature>/`, matching the Ruby feature of the same name (using dot-classifiers such
 as `*.pure.js`, `*.view.js`, `*.section.js`, `*.dialog.js`, `*.host.js` for new and migrated files;
 e.g. `PhComposerUI.define("features/windows/editor_shared.pure", ...)`). A module outside
-`features/` depends on no feature module and names no feature id (`tests/panel_layout_test.js`).
+`features/` depends on no feature module and names no feature id (`tests/js/panel_layout_test.js`).
 
 Drawing dimensions use the kit's `workspace` facade: `ui.dimensionRule` renders a graphic SVG
 rule from `{ axis, from, to, at, extension, points, scale }` in drawing coordinates;
@@ -387,7 +387,7 @@ with their `participants:` edges resolved against the caller's dependencies; cal
 subscriptions and Colour-by projections; and a described `noun.condition` form for each
 `feature.code`, declared once, under a noun no other feature declares and outside the foundation's
 nouns. A test over the built-in registry
-(`tests/api_reference_test.rb`) also requires a description on every top-level param, and an id
+(`tests/ruby/api_reference_test.rb`) also requires a description on every top-level param, and an id
 param carries the `pattern` of its prefix, such as `^asm_[A-Za-z0-9]{12}$`. Write each operation's
 description, Undo name and side effects by hand at its declaration, not by interpolating its name. Every published declaration owns
 deep-frozen copies of its values, and record kinds copy theirs when built, so a test or a
@@ -635,7 +635,7 @@ its own fingerprint of the destination, as `Library::ExportWorkflow` does with
 `Library::FileWriter.state`, and its preview reports that fingerprint through
 `ApprovedLocations.observe(id) { |path| ... }`. Test the location route offline by approving a
 temporary path with `ApprovedLocations.approve(kind:, path:)` and calling the public API with its id
-(`tests/approved_location_use_test.rb`). Ruby contributors remain trusted code and own safe writes.
+(`tests/ruby/approved_location_use_test.rb`). Ruby contributors remain trusted code and own safe writes.
 
 The library exporter uses reverse mappings from each registered kind and checks semantic equality
 after mapping the wire row back. Invalid or lossy reverse mappings refuse in `export_preview`, which
@@ -674,7 +674,7 @@ per occurrence (two occurrences may share a record id), and resolves each row's 
 `ph_composer.zones.occurrences`, which leaves Faces out so an unreadable Face record elsewhere does not turn the
 mode off, and resolves `reference.zone_path`; it paints what Zones' own `by_zone` paints. Mechanical's
 `by_ventilator` (`features/mechanical/colour_modes.rb`) is the example: a Zone its slot leaves empty gets no entry, so
-it stays uncoloured rather than reading as unclassified (`tests/mechanical_balance_test.rb`). Resolving a path walks
+it stays uncoloured rather than reading as unclassified (`tests/ruby/mechanical_balance_test.rb`). Resolving a path walks
 from the Model root, once per row.
 
 A legend row's state answers for the one field its mode paints. The Faces table's row state answers
@@ -867,7 +867,7 @@ end
 
 **The example and the contributor tasks.** `tools/examples/colour_by/example_colour_by.rb` is the
 example to copy: an outside feature with a prism mode and a selection-reading readout, tested by
-`tests/example_colour_by_test.rb`, with no line under `colour_by/` naming it. "Add the By height mode
+`tests/ruby/example_colour_by_test.rb`, with no line under `colour_by/` naming it. "Add the By height mode
 with its prism" (Spaces, P3a-09) changes only
 `features/spaces/`: a `colour_mode` whose projection makes one entry per Volume, with the Volume's
 path, no entity and a prism (the floor loop, a roof at the Volume's height and its sides) in
@@ -1101,11 +1101,11 @@ that export identifier, and changes the shared honeybee-ph `BldgSegment` in plac
 
 The development example is `tools/examples/zones/example_segment_note.rb` (the namespace and its
 validator) and `example_segment_note.js` (its section), loaded together by
-`example_segment_note_load.rb`; `tests/segment_settings_test.rb` runs the Ruby contract and the
+`example_segment_note_load.rb`; `tests/ruby/segment_settings_test.rb` runs the Ruby contract and the
 browser preview loads the section. The first shipped section is Phius certification
 (`features/certification/`, `html/features/certification/section.js` and
 `python/ph_composer_translation/certification_sections.py`), which also exports;
-`tests/segment_certification_test.rb` runs a development namespace through the same claim.
+`tests/ruby/segment_certification_test.rb` runs a development namespace through the same claim.
 Occupancy (`features/programs/single_dwelling.rb`, `html/features/programs/occupancy.js`) is the section with a
 transition contributor and a `segmentHeading` contribution. Airtightness (`features/programs/`,
 `html/features/programs/airtightness.js` and
@@ -1587,7 +1587,7 @@ to one record of its feature; an Edge directly in it may carry the feature's ass
 one, and Ducting groups another. Both features need the same mechanics and neither owns the other, so they sit in a
 foundation package, `src/ph_composer/line_groups/` (`LineGroups`), loaded with the other foundation directories. It
 calls the shell and session (`Pages`, `EditContext`, `ph_composer.context.open`), which is why it is not in `core/`, and it names
-no feature (`tests/line_groups_test.rb`).
+no feature (`tests/ruby/line_groups_test.rb`).
 
 A feature describes its line group once as a `LineGroups::Spec`: the label its messages use ("Piping group") and the
 noun for an assigned Edge ("pipe"), the two reference target ids, their `Records::EntityStore`s and

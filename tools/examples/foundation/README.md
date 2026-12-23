@@ -22,8 +22,8 @@ for a maintained extension with its own record kinds and typed extension data.
 | `walkthrough.rb` | Two clients driving the feature through `PhComposer::API` with the panel closed |
 | `editor.js` | The synthetic editor: a panel section for the parts, built from the shared unit field, record form and request channel |
 
-The offline tests are `tests/example_foundation_test.rb`,
-`tests/export_test.rb` and `tests/python/test_example_translation.py`; the browser preview
+The offline tests are `tests/ruby/example_foundation_test.rb`,
+`tests/ruby/export_test.rb` and `tests/python/test_example_translation.py`; the browser preview
 (`tools/ui-preview/`) loads the editor too. `tests/fixtures/foundation/{extraction,result}.json`
 is one extraction the export contributors produce and the result the sections translate it to.
 
@@ -106,7 +106,7 @@ duck-typed store (`NoteStore`, not `DictionaryStore`) and a nested reference, th
 `Registry.install`. It then edits the field schema and reference it kept and shows discovery still
 reports the admitted values, and installs a third contribution whose store dictionary is outside
 `ph_composer.`: that batch is refused with `registration.schema_invalid`, registers no dictionary,
-and the example's own summary query still answers (`tests/example_foundation_test.rb`).
+and the example's own summary query still answers (`tests/ruby/example_foundation_test.rb`).
 
 ## Try it in a host
 

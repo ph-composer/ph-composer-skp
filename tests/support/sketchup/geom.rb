@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Geom: transformations, points and bounding boxes. Deviations from the host API are pinned by
-# tests/sketchup_stub_deviations_test.rb.
+# tests/ruby/sketchup_stub_deviations_test.rb.
 
 module Geom
   class BoundingBox

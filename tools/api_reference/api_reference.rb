@@ -3,7 +3,7 @@
 require "json"
 
 # Development only: never shipped. Writes docs/API_REFERENCE.md from the registered declarations, so
-# the reference cannot drift from what discovery and validation use. tests/api_reference_test.rb owns
+# the reference cannot drift from what discovery and validation use. tests/ruby/api_reference_test.rb owns
 # the file: `make fixtures` rewrites it and every other run compares it.
 module PhComposerTools
   module ApiReference

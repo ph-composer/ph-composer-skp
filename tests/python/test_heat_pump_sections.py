@@ -1,9 +1,9 @@
 """The heat pump section (context/CONTRACTS.md, "Mechanical equipment") over the reference model
-tests/mechanical_heat_pump_export_test.rb writes: Zones A and B in Building Segment Main, both served by the Segment's
-one blended heat pump. Each pair builds its own `PhHeatPumpRatedMonthly` under the Segment's identifier, with the
-blend's COPs, recirculation cooling and dehumidification and fixed identifiers on its four cooling parameter sets; the
-exact HBJSON reloads with both Rooms holding it, and the section's conformance compares each reloaded Room with its own
-row's digest, so two Rooms translated unequal under one identifier fail it."""
+tests/ruby/mechanical_heat_pump_export_test.rb writes: Zones A and B in Building Segment Main, both served by the
+Segment's one blended heat pump. Each pair builds its own `PhHeatPumpRatedMonthly` under the Segment's identifier, with
+the blend's COPs, recirculation cooling and dehumidification and fixed identifiers on its four cooling parameter sets;
+the exact HBJSON reloads with both Rooms holding it, and the section's conformance compares each reloaded Room with its
+own row's digest, so two Rooms translated unequal under one identifier fail it."""
 
 from __future__ import annotations
 
