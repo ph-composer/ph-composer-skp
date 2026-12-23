@@ -1276,9 +1276,9 @@
       "sha256": "c556eb1bf947a9126ed08c8b02e2875a06d2d230c1eacce445e87c6da4d522c2"
     },
     "python/ph_composer_translation/thermal_bridge_sections.py": {
-      "bytes": 7906,
+      "bytes": 8104,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "5c007265fc5edde5aed2cb62ffa7c340c68fc435b5d26ee085d92cca03032e06"
+      "sha256": "4b3de56ef55dcca9f7263c4064a032681bfc3a4de2a7f13656ef1f2f8cefaaf7"
     },
     "python/ph_composer_translation/window_sections.py": {
       "bytes": 15200,

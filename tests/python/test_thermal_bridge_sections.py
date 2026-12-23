@@ -170,6 +170,25 @@ def test_a_run_whose_identifier_another_rooms_run_holds_is_refused() -> None:
         check(result["canonical_model"], result, sections)
 
 
+def test_a_reported_run_on_a_second_room_fails_conformance() -> None:
+    """Another section can still add to a Room after this one, and PHX would count the run's heat loss once a Room."""
+
+    class OnBothRooms(ThermalBridgeSection):
+        def finalize_model(self, model: Any, records: Sequence[Mapping[str, object]]) -> None:
+            zone_a, zone_b = (
+                next(room.properties.ph for room in model.rooms if room.identifier == zone)
+                for zone in ("zon_AAAAAAAAAAAA", "zon_BBBBBBBBBBBB")
+            )
+            balcony = next(item for item in zone_b.thermal_bridges.values() if item.display_name == "Balcony 1")
+            zone_a.thermal_bridges = zone_a.thermal_bridges.with_added([balcony])
+
+    sections = tuple(OnBothRooms() if item.id == THERMAL_BRIDGE_SECTION_ID else item for item in SECTIONS)
+    result = run(document(), sections)
+    assert result["summary"]["publishable"] is True, "the translation alone does not see it"
+    with pytest.raises(ValueError, match=r"did not report: .* on zon_AAAAAAAAAAAA"):
+        check(result["canonical_model"], result, sections)
+
+
 def test_two_building_segments_each_carry_their_own_zones_runs() -> None:
     value = without_segments(document())
     zones = value["sections"]["ph_composer.zones.export.zones"]["records"]

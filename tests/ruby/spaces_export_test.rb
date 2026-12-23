@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
+require_relative "../support/segment_certification"
 require_relative "../support/space_fixtures"
 require_relative "../support/assembly_record_fixtures"
 
@@ -9,6 +10,7 @@ require_relative "../support/assembly_record_fixtures"
 # each blocks and where it is; and the metadata boundary (context/CONTRACTS.md, "Translation sections and
 # artifacts").
 class SpacesExportTest < PhComposerTestCase
+  include SegmentCertificationSupport
   include SpaceFixtures
   include AssemblyRecordFixtures
 
@@ -174,6 +176,23 @@ class SpacesExportTest < PhComposerTestCase
                   ["space.volume_empty", "vol_FFFFFFFFFFFF", false, ["metr"]],
                   ["space.volume_empty", "vol_NNNNNNNNNNNN", false, nil]],
                  rows.map { |row| row.values_at("code", "object_id", "blocks_export", "blocks") }
+  end
+
+  # The same two floorless Spaces in a Building Segment that is not certified keep their findings and block nothing,
+  # since METr gets no case for it.
+  def test_a_space_with_no_floor_area_in_an_uncertified_segment_does_not_block_metr
+    @model.entities << zone_group(1000, "A", [
+      space_group(1100, space_record("E", :number => "101"), []),
+      space_group(1200, space_record("F", :number => "102"), [volume_group(1210, volume_record("F"), [])])
+    ])
+    rows = lambda do
+      API.query(:context => @context, :name => X::PREFLIGHT).fetch("value").fetch("findings")
+         .select { |finding| %w[space.empty space.volume_empty].include?(finding["code"]) }
+         .map { |row| row.values_at("code", "blocks") }
+    end
+    assert_equal [["space.empty", ["metr"]], ["space.volume_empty", ["metr"]]], rows.call
+    uncertify("Main Building")
+    assert_equal [["space.empty", nil], ["space.volume_empty", nil]], rows.call
   end
 
   def test_disconnected_floor_segments_are_reported_and_the_space_still_exports

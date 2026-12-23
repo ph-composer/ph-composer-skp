@@ -99,13 +99,15 @@ class ThermalBridgeSection(Section[ThermalBridgeRecord, TranslatedThermalBridge]
 
     def conformance(self, model: Any, fields: Mapping[str, JSONValue]) -> None:
         """Each reported run is on its Zone's Room in the reloaded model with the length, psi-value,
-        group and quantity the run reported, and the model holds no thermal bridge the run did not report."""
+        group and quantity the run reported, and no Room holds a thermal bridge the run did not report on it. A
+        bridge on a second Room would count its heat loss twice."""
         by_room = {room.identifier: room.properties.ph.thermal_bridges for room in model.rooms}
         reported = fields.get("thermal_bridge_runs")
         rows = [row for row in (reported if isinstance(reported, list) else []) if isinstance(row, dict)]
-        held = {identifier for bridges in by_room.values() for identifier in bridges}
-        if extra := sorted(held - {str(row.get("identifier")) for row in rows}):
-            raise ValueError(f"the model holds thermal bridges the run did not report: {', '.join(extra)}")
+        held = {(zone_id, identifier) for zone_id, bridges in by_room.items() for identifier in bridges}
+        if extra := held - {(str(row.get("zone_id")), str(row.get("identifier"))) for row in rows}:
+            names = ", ".join(f"{identifier} on {zone_id}" for zone_id, identifier in sorted(extra))
+            raise ValueError(f"the model holds thermal bridges the run did not report: {names}")
         for row in rows:
             identifier = str(row.get("identifier"))
             bridges = by_room.get(str(row.get("zone_id")))
