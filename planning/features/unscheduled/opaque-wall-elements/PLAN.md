@@ -1,7 +1,7 @@
 # Opaque wall elements: build plan
 
 DATE: 2026-12-16
-STATUS: Revised 2026-12-22 from Ed's approval of OE-Q1 to OE-Q5. OE-U2 is next; its release waits for the METr check
+STATUS: Revised 2026-12-22. OE-U2 merged as PHX#345. OE-01 is next and follows PR #942
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#786](https://github.com/ph-composer/ph-composer-skp/issues/786)
 

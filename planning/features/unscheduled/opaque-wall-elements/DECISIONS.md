@@ -1,7 +1,7 @@
 # Opaque wall elements: decisions
 
 DATE: 2026-12-16
-STATUS: Decided. Ed approved OE-Q1 to OE-Q5 as recommended on 2026-12-22. The PHX release waits for the METr check (Ed, 2026-12-16)
+STATUS: Decided. Ed approved OE-Q1 to OE-Q5 as recommended on 2026-12-22. The METr check Ed asked for before the PHX release passed the same day
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#786](https://github.com/ph-composer/ph-composer-skp/issues/786)
 
@@ -26,10 +26,8 @@ ISSUE: [#786](https://github.com/ph-composer/ph-composer-skp/issues/786)
 
 ## Not settled
 
-- Whether METr and WUFI-Passive take an opaque child polygon's area out of its host, as they do a window's. A file
-  saved by WUFI-Passive holds one, so the format allows it ([RESEARCH.md](RESEARCH.md)). The trace proved only a Wall with a real hole. OE-U2 builds the child polygon. If row OE05 shows the Door missing
-  or its area counted twice, PHX writes the host polygon with the hole cut in it instead. The HBJSON does not change.
-- Whether METr shows `eDoorC` as its Exterior door box. The key is PHX's public one and every reference file holds
-  false. OE-U2 writes it, and row OE05 checks the import.
-- Whether WUFI-Passive reads PHX's `ExteriorDoor` node. Saved WUFI files in the PHX tests hold it with both values.
-  Opening a file needs a Windows machine.
+- Settled 2026-12-22 in METr v.1.98/2.75: METr takes an opaque child polygon's area out of its host, and shows
+  `eDoorC` as its Exterior door box ([evidence](https://github.com/PH-Tools/PHX/pull/345#issuecomment-7974394508)).
+- Whether METr's demand results agree for the window route and the opaque route. The checked file calculated nothing,
+  because its rooms have no ventilator. Row OE05 checks it.
+- Whether WUFI-Passive reads PHX's `ExteriorDoor` node. Opening a file needs a Windows machine.
