@@ -1,7 +1,7 @@
 # Opaque wall elements: build plan
 
 DATE: 2026-12-16
-STATUS: On hold 2026-12-16 for research and a prototype (Ed). Nothing below is authorized to build; see [RESEARCH.md](RESEARCH.md)
+STATUS: On hold. Predates the 2026-12-22 research: Record, OE-02 and OE-03 assume OE-D1, OE-D4, OE-D5 and OE-D11. Nothing below is authorized to build; see [RESEARCH.md](RESEARCH.md)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#786](https://github.com/ph-composer/ph-composer-skp/issues/786)
 
@@ -87,7 +87,7 @@ release holds these records. Windows owns all of it, through its existing record
 - New `python/ph_composer_translation/door_sections.py` and `contract/door_records.py`:
   - `DoorSection`, id `ph_composer.windows.export.doors`, attaches at `FACE` and needs the Faces section. It checks
     its host as `ApertureSection` does, uses #800's fit and inset, checks overlap with Apertures, and removes only
-    its own Doors on a refusal.
+    its own Doors on a refusal. honeybee's `remove_doors` detaches the Face's Apertures, so it cannot be used.
   - `OpaqueInstallSection`, id `ph_composer.windows.export.opaque_installs`, attaches at `ROOM`. One
     `PhThermalBridge` per record: a `LineSegment3D` of the side's length, psi, group `15-Ambient`, quantity.
     It marks its bridges with the `user_data` key `psi_install_type_id`, which the Ruby contributor declares in

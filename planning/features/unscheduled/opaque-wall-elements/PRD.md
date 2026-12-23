@@ -1,7 +1,7 @@
 # Opaque wall elements: what they do
 
 DATE: 2026-12-16
-STATUS: On hold 2026-12-16 for research and a prototype (Ed). Nothing below is authorized to build; see [RESEARCH.md](RESEARCH.md)
+STATUS: On hold. Predates the 2026-12-22 research: The element, Screens and Checks assume OE-D1, OE-D4, OE-D5 and OE-D11. Nothing below is authorized to build; see [RESEARCH.md](RESEARCH.md)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#786](https://github.com/ph-composer/ph-composer-skp/issues/786)
 
@@ -105,8 +105,8 @@ The existing host, overlap, identity and geometry checks apply to Units with Opa
 
 ## Out of scope
 
-- A door to an Attached zone or another Zone. honeybee takes a sub-face only on an Outdoors Face, and Windows have
-  the same limit.
+- A door to an Attached zone or another Zone. Windows have the same limit. It is PH-Composer's own: honeybee also
+  takes a sub-face on a Surface Face.
 - Assigning an Assembly to an Opaque element (OE-D4).
 - Opaque Types shaped other than rectangles.
 - Door condensation and comfort checks (#796).

@@ -1,0 +1,22 @@
+/* The mockup's own rules, on top of the panel stylesheets and the kit's mockup.css. */
+.panel-panes { position:relative; }
+#pane { padding:0 var(--page-gutter); }
+.window-layout { grid-template-columns:180px minmax(0,1fr); }
+.window-workspace .window-drawing { min-height:0; }
+.ow-size { padding:2px 0; color:var(--muted); font-size:var(--text-sm); }
+.ow-solid { fill:#cfc8bf; stroke:#8d8378; stroke-width:.75; }
+.ow-label { fill:var(--ink); font-size:12px; font-weight:600; paint-order:stroke; stroke:#fff; stroke-width:3px; pointer-events:none; }
+.ow-label-sub { font-size:10px; font-weight:400; }
+.window-canvas g[role=button] { cursor:pointer; }
+.ow-flag { display:inline-flex; color:#9a6b00; cursor:help; }
+.ow-muted, .ow-unit { color:var(--muted); font-size:12px; }
+.ow-derived { font-variant-numeric:tabular-nums; }
+.phc-workspace .ow-rated { width:70px; height:24px; min-height:24px; padding:0 6px; font-size:12px; text-align:right; }
+.ow-pane { padding:14px 0; }
+.phc-table .mk-name { width:34%; text-align:left; }
+/* Outside the panel's own look on purpose: a note to the reviewer, not a panel part. */
+.ow-outcome { margin:16px 0; padding:10px 12px; border:1px dashed #8a99a0; background:#f4f7f8; font-size:12px; line-height:1.5; }
+.ow-outcome p { margin:6px 0 0; }
+.ow-scroll { overflow-x:auto; }
+.ow-outcome table { width:100%; margin-top:6px; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.ow-outcome th, .ow-outcome td { padding:3px 8px 3px 0; text-align:left; white-space:nowrap; }
