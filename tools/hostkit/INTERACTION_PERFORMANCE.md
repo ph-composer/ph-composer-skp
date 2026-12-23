@@ -129,6 +129,29 @@ read by the plain walk. Repeat it after `PhComposerUnderlayFixture.undo` and `.r
 they call `Sketchup.undo` and `Sketchup.redo`, which act with SketchUp in the background, where the Edit menu's actions
 do nothing. `planted` then drops by one and comes back. A plant that fails aborts its operation.
 
+### Make Zone beside large drawings
+
+`make_zone_timing.py` times successive Make Zones in fresh SketchUp processes and records every call's elapsed time,
+collection time, collection counts and allocated objects, with the live `Sketchup::Edge` objects before and after.
+Build the seeds once, each from a launch of its base: `seed(path, zones)` on a blank template, then
+`draw(path, edges, count: 1, marked: true, hidden: false)` on a seed. Keep plans, seeds and results under
+`_private/host/`.
+
+```sh
+uv run tools/hostkit/host_bridge.py eval \
+  "load \"$PWD/tools/hostkit/make_zone_timing.rb\"; PhComposerMakeZoneTiming.draw(\"$PWD/_private/host/run/marked.skp\", 100_000)"
+uv run tools/hostkit/make_zone_timing.py run _private/host/run/plan.json _private/host/run/results.jsonl
+uv run tools/hostkit/make_zone_timing.py summary _private/host/run/results.jsonl plain
+```
+
+The process starts on the plan's `blank` Model, runs an arm's `before` file, then opens the seed, so `before` can
+detach another extension's observers ahead of the open. An extension that enumerates the drawing creates one Ruby
+object per Edge, which stays live until the Model closes. Read `opened.live_edges` in every row before comparing arms.
+`hold: "walk"` creates those objects on purpose and `hold: "objects:N"` keeps N plain objects instead. A repetition
+runs every arm once and every other repetition runs them backwards. `summary` takes one baseline arm: compare a
+detached arm with the detached baseline, in a summary of its own. Its differences are means. An interrupted run continues where it stopped.
+Do not run anything else on the machine during a series.
+
 ## Capture a manual gesture
 
 Start with the panel closed so the probe can register its separate callback before the
