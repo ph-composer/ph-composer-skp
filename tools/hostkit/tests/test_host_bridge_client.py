@@ -486,10 +486,17 @@ class LaunchTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def launch(self, model: Path, wait: object) -> None:
+        copy = hb.state_path("2026").parent / "working" / model.name
+
+        def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+            if command[0] == "open":
+                self.assertFalse(copy.exists(), "SketchUp would offer the recovery copy")
+            return subprocess.CompletedProcess(command, 0, "", "")
+
         with (
             patch.object(hb, "quit_sketchup", return_value="SketchUp not running"),
             patch.object(hb, "sketchup_running", return_value=False),
-            patch.object(hb.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)),
+            patch.object(hb.subprocess, "run", side_effect=run),
             patch.object(hb, "wait", side_effect=wait),
             patch.object(hb, "evaluate", side_effect=[None, model.name]),
             patch.object(hb, "open_windows", return_value="Open File"),
@@ -606,6 +613,7 @@ class SwapTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
         self.plugins = hb.state_path("2026").parent / "Plugins"
         (self.plugins / "ph_composer").mkdir(parents=True)
+        self.working = self.plugins.parent / "working"
         self.installed = self.plugins / "ph_composer" / "main.rb"
         self.installed.write_text("installed")
         hb.state_path("2026").write_text("{}")
@@ -636,6 +644,7 @@ class SwapTest(unittest.TestCase):
                 path = str(self.root / self.active) if self.active else ""
                 return {"open": self.active is not None, "path": path, "title": ""}
             if code.startswith(hb.OPEN_BESIDE):
+                self.assertFalse((self.working / "next.skp").exists(), "SketchUp would offer the recovery copy")
                 if open_error is not None:
                     raise open_error
                 self.steps.append(f"open {self.model.read_text()}")
@@ -699,6 +708,13 @@ class SwapTest(unittest.TestCase):
         with self.assertRaisesRegex(hb.BridgeError, r"next\.skp did not become the active Model"):
             self.swap(raises_work=False)
         self.assertEqual(self.desk.moves, ["Mail"])
+
+    def test_a_recovery_copy_is_moved_aside_before_the_open_and_never_deleted(self) -> None:
+        self.working.mkdir()
+        (self.working / "next.skp").write_text("autosave")
+        self.swap()
+        kept = (self.working.parent / "ph_composer_set_aside").iterdir()
+        self.assertEqual([path.read_text() for path in kept], ["autosave"])
 
     def test_fresh_from_is_copied_before_the_open(self) -> None:
         source = self.root / "blank.skp"
