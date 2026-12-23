@@ -1,7 +1,7 @@
 # CAD underlays: decisions
 
 DATE: 2026-12-16
-STATUS: Implemented. The CU02 performance investigation continues in [#912](https://github.com/ph-composer/ph-composer-skp/issues/912). See [stage results](README.md#stages).
+STATUS: Implemented. The CU02 investigation closed with [#912](https://github.com/ph-composer/ph-composer-skp/issues/912). Excluding CAD by tag follows in [#949](https://github.com/ph-composer/ph-composer-skp/issues/949). See [stage results](README.md#stages).
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#798](https://github.com/ph-composer/ph-composer-skp/issues/798)
 

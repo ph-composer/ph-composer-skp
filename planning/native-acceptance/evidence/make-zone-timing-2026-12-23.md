@@ -164,6 +164,23 @@ Extraction plus translation took 37.4 ms plain and 39.4 ms marked (+5.4%). Extra
 Every extracted document was the same byte for byte. Both translations were publishable with 74 objects and none
 unavailable. HBJSON matched after normalizing generated UUIDs and resource order, and named no drawing.
 
+## A real drawing set
+
+A private set of 24 architectural drawings, uncleaned, imported through the shipping action: 981,640 unique Edges and
+1,061,334 placed. PH-Navigator detached, three fresh processes per case, medians. The unmarked case is the same Groups,
+locked and on their tags, with the mark removed. The Zones were synthetic boxes.
+
+| | No CAD | Marked, reopened | Marked, just imported | On tags, not marked |
+| --- | ---: | ---: | ---: | ---: |
+| Committed edit, ms | 1.0 | 1.8 | 1.7 | 44.9 |
+| Export extraction, ms | 4.5 | 4.2 | 4.0 | 24,569 |
+| Make Zone at 1 Zone, ms | 10.6 | 13.1 | 12.8 | 167.8 |
+| Make Zone at 27 Zones, ms | 27.7 | 29.9 | 54.0 | 186.3 |
+| Make Zone at 95 Zones, ms | 78.6 | 81.2 | 154.2 | 287.3 |
+
+The extracted document was the same byte for byte in all 12 processes that extracted one. The one-minute load was 7 to
+23 during these runs, so small differences mean little. [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) takes up CAD that nobody has marked.
+
 ## Recommendation
 
 1. **Make no change to the underlay code.** Marked drawings are already passed by.
@@ -179,7 +196,8 @@ unavailable. HBJSON matched after normalizing generated UUIDs and resource order
 
 ## Not covered
 
-- Drawings over 1,000,000 Edges, real client drawings, and a DWG in the timed series.
+- Drawings over about 1,000,000 Edges and a DWG in the timed series.
+- The panel, preflight and hidden tags with the real drawing set.
 - Whether PH-Navigator walks the drawing again after each commit.
 - Viewport frame rate and import time.
 - Other sessions used the machine during some series. The one-minute load reached 13 in the size series and 19 in the

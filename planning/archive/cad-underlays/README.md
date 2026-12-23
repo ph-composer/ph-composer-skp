@@ -1,7 +1,7 @@
 # CAD underlays
 
 DATE: 2026-12-16
-STATUS: Implemented. The CU02 performance investigation continues in [#912](https://github.com/ph-composer/ph-composer-skp/issues/912). See [stage results](README.md#stages).
+STATUS: Implemented. The CU02 investigation closed with [#912](https://github.com/ph-composer/ph-composer-skp/issues/912). Excluding CAD by tag follows in [#949](https://github.com/ph-composer/ph-composer-skp/issues/949). See [stage results](README.md#stages).
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#798](https://github.com/ph-composer/ph-composer-skp/issues/798)
 
@@ -41,8 +41,8 @@ median Make Zone time rose 15.2% and 10.9% in two series against a 10% limit.
 On 2026-12-19 Ed accepted the CAD feature for #798 and moved the Make Zone
 investigation to [#912](https://github.com/ph-composer/ph-composer-skp/issues/912).
 The [native ledger](../../native-acceptance/results.jsonl) retains the failed CU02 result.
-That timing limit no longer blocks #798. The follow-up covers larger drawings, garbage
-collection and a new CU02 run.
+That timing limit no longer blocks #798. The follow-up ran on 2026-12-23. CU02
+exceeded the limit again. See the [findings](../../native-acceptance/evidence/make-zone-timing-2026-12-23.md).
 
 The original package matched all 1,043 installed entries. A fresh process loaded
 the same build and commit. The evidence includes the package hash, host readback
