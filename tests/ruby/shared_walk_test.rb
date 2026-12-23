@@ -40,6 +40,15 @@ class SharedWalkTest < PhComposerTestCase
     assert_equal 1, count(snapshots, :capture) { PhComposer::Export.preflight_findings(@session) }
   end
 
+  # A refusal is kept for the pass: the whole capture, then the Zones alone for the Foundation interface check.
+  def test_a_refused_export_snapshot_is_captured_once
+    awkward_model
+    @model.entities << edge_group_under_a_singular_transform
+    snapshots = PhComposer::Export::GeometrySnapshot
+    assert_equal 2, count(snapshots, :capture) { assert_equal "completed", preflight.fetch("status") }
+    assert_equal 2, count(snapshots, :capture) { PhComposer::Export.preflight_findings(@session) }
+  end
+
   # With no pass to share a whole capture, a reader captures only the part it asks for.
   def test_a_foundation_check_on_its_own_captures_the_zones_alone
     awkward_model
@@ -192,16 +201,15 @@ class SharedWalkTest < PhComposerTestCase
 
   def test_a_shared_export_snapshot_hands_out_nothing_a_reader_can_change
     awkward_model
-    entries = PhComposer::SnapshotReads.shared do |reads|
-      active = request(reads, PhComposer::Scope.active(@model))
-      PhComposer::Export::GeometrySnapshot.shared(active).entries
+    @model.set_attribute("ph_composer.settings", "record", "{}")
+    pane = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([floor_face(6100, rectangle(0, 0, 1, 1))]))
+    @model.entities << Sketchup::ComponentInstance.new(6000, pane)
+    snapshot = PhComposer::SnapshotReads.shared do |reads|
+      PhComposer::Export::GeometrySnapshot.shared(request(reads, PhComposer::Scope.active(@model)))
     end
-    face = entries.find { |entry| entry.kind == "face" }
-    assert_raises(FrozenError) { face.path = [] }
-    assert_raises(FrozenError) { face.geometry.area_m2 = 0 }
-    assert_raises(FrozenError) { face.geometry.loops_m.first.first << 1 }
-    record = entries.filter_map { |entry| entry.dictionaries["ph_composer.zone"] }.first.fetch("record")
-    assert_raises(FrozenError) { record << "x" }
+    parts = [snapshot.entries, snapshot.model_dictionaries, snapshot.version_dictionaries]
+    assert_empty(parts.flat_map { |part| thawed(part) })
+    assert(snapshot.entries.any? { |entry| entry.native&.dig("definition", "entities", 0, "geometry", "loops_m") })
   end
 
   # A panel refresh reads every Zone and Space and keeps neither walk, so it freezes and copies no record.
@@ -228,6 +236,16 @@ class SharedWalkTest < PhComposerTestCase
     write_managed_zone(claimed, :id => "zon_DDDDDDDDDDDD", :name => "Claimed", :building_segment => "Main Building")
     @model.entities << zone_group(1000, "A", [floor_face(1900, rectangle(0, 0, 5, 5)), space(1100, "L", 1)])
     @model.entities << left_out << component << claimed
+  end
+
+  # Every value in `value` that can still be changed.
+  def thawed(value)
+    inside = case value
+             when Hash then value.values
+             when Array, Struct then value.to_a
+             else []
+             end
+    (value.frozen? ? [] : [value]) + inside.flat_map { |item| thawed(item) }
   end
 
   def ground_face(id)

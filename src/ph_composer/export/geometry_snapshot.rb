@@ -116,20 +116,20 @@ module PhComposer
       # gives `keep` reads its part of that. A whole capture can be refused for geometry outside what `keep` holds,
       # so that reader then captures its own part, as any request does whose pass keeps no walk.
       def self.shared(request, keep: nil)
-        whole = begin
-          kept_whole(request)
-        rescue CodedError
-          raise unless keep
-        end
-        return whole.part(keep) if whole && keep
+        whole = kept_whole(request)
+        raise whole if whole.is_a?(CodedError) && keep.nil?
+        return keep ? whole.part(keep) : whole if whole.is_a?(self)
 
-        whole || capture(request.scope, :revision => request.session.revision, :keep => keep)
+        capture(request.scope, :revision => request.session.revision, :keep => keep)
       end
 
-      # The whole capture the pass keeps, or nil when it keeps no walk.
+      # What the whole capture gave this pass, its refusal included, so a refused Model is not walked again for each
+      # reader; nil when the pass keeps no walk.
       def self.kept_whole(request)
         request.shared_walk("ph_composer.export.geometry_snapshot") do |kept|
-          capture(request.scope, :revision => request.session.revision).freeze_entries if kept
+          capture(request.scope, :revision => request.session.revision).freeze_contents if kept
+        rescue CodedError => error
+          error
         end
       end
 
@@ -270,13 +270,17 @@ module PhComposer
                                          :version_dictionaries => version_dictionaries)
       end
 
-      # Freezes each entry with its stored values and world geometry, so no reader of a shared snapshot changes what
-      # the next one sees. Paths, transforms and definition facts are frozen when captured. Returns the snapshot.
-      def freeze_entries
+      # Freezes everything the snapshot hands out, so no reader of a shared one changes what the next sees. Entries
+      # of one component share its definition's facts, which are frozen once. Returns the snapshot.
+      def freeze_contents
+        definitions = {}.compare_by_identity
+        [model_dictionaries, version_dictionaries].each { |dictionaries| DeepCopy.freeze_tree(dictionaries) }
         entries.each do |entry|
-          entry.dictionaries.each_value { |values| values.each_value(&:freeze) }
-          entry.geometry.loops_m.each { |loop| loop.each(&:freeze).freeze }.freeze if entry.kind == "face"
+          DeepCopy.freeze_tree(entry.dictionaries)
+          entry.geometry&.each { |value| DeepCopy.freeze_tree(value) }
           entry.geometry&.freeze
+          facts = entry.native&.fetch("definition")
+          definitions[facts] ||= DeepCopy.freeze_tree(facts) if facts
           entry.freeze
         end
         self

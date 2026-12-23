@@ -13,6 +13,7 @@ module PhComposer
       JsonWalk.map(value) { |leaf| leaf.is_a?(String) ? leaf.dup.freeze : leaf }.then { |copy| freeze_tree(copy) }
     end
 
+    # Freezes `value` itself, a detached JSON-shaped value no one else changes, and everything in it.
     def self.freeze_tree(value)
       case value
       when Hash then value.each_value { |item| freeze_tree(item) }
@@ -20,7 +21,6 @@ module PhComposer
       end
       value.freeze
     end
-    private_class_method :freeze_tree
 
     # The same structure with every Hash key written as a String. Leaves are shared, not copied.
     def self.string_keys(value)

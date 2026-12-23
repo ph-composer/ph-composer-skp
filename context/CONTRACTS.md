@@ -3769,9 +3769,9 @@ query or check that needs part of the Model: `keep` is given each Group's and Co
 dictionaries, and the snapshot holds each container it keeps and everything inside it, with the whole walk's paths
 and transforms, and reads no Face, Edge or definition outside them. A preflight reads its snapshot through
 `GeometrySnapshot.shared(request, keep:)`: the contributors of one export preflight share a single whole capture, and
-one that gives `keep` reads that part of it (`part(keep)`, the same entries). Where the whole capture is refused, a
-reader with `keep` captures its own part, so geometry refused outside that part does not change its answer; one
-without `keep` meets the refusal. A request whose pass keeps no walk captures only what it asks for. Each reader
+one that gives `keep` reads that part of it (`part(keep)`, the same entries). Everything in it is frozen. A refused
+whole capture is kept as its refusal: a reader without `keep` meets it, and one with `keep` captures its own part, so
+geometry refused outside that part does not change its answer. A request whose pass keeps no walk captures only what it asks for. Each reader
 builds its own `SnapshotReader`. Export always reads the whole Model. A changed export-relevant revision discards the
 snapshot; selection and camera neither enter it nor invalidate it. A contributor that reads another contributor's section names it
 in `requires:`; registration refuses a section that is not registered, or whose owner is neither
