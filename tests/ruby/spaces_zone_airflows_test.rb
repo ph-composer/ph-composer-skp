@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
+require_relative "../support/segment_certification"
 require_relative "../support/space_fixtures"
 
 # The airflow mode per Zone (context/CONTRACTS.md, "Translation sections and artifacts"): the extraction carries
@@ -8,6 +9,7 @@ require_relative "../support/space_fixtures"
 # warning that does not block. On the Spaces reference model, Zone A is detailed (Living, Bath and Hall each carry
 # one rate) and Zone B is By Program (Loft carries none).
 class SpacesZoneAirflowsTest < PhComposerTestCase
+  include SegmentCertificationSupport
   include SpaceFixtures
 
   X = PhComposer::Spaces::ExportProjection
@@ -105,6 +107,15 @@ class SpacesZoneAirflowsTest < PhComposerTestCase
     assert_equal [["zon_CCCCCCCCCCCC", false, ["metr"], nil]],
                  findings.map { |row| row.values_at("object_id", "blocks_export", "blocks", "exporters") }
     assert_match(/Zone “Zone C” has no Spaces/, findings.first["message"])
+  end
+
+  # A Building Segment that is not certified gets no METr case, so nothing of its floor area is missing from one.
+  def test_a_zone_with_no_spaces_in_an_uncertified_segment_has_no_warning
+    @model.entities << zone_group(3000, "C", [])
+    rows = -> { query(X::PREFLIGHT).fetch("findings").select { |row| row["code"] == "space.zone_without_spaces" } }
+    refute_empty rows.call
+    uncertify("Main Building")
+    assert_empty rows.call
   end
 
   # Its Locate names the Zone to the Zones Faces Locate, which frames its Faces when the user asks.

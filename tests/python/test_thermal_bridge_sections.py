@@ -148,7 +148,8 @@ def test_a_required_section_refusing_a_run_still_withholds_the_model() -> None:
 
 def test_a_run_whose_identifier_another_rooms_run_holds_is_refused() -> None:
     """honeybee-ph keeps one thermal bridge per identifier in the Model, so the check covers every Room, not only
-    the run's own."""
+    the run's own. Only another section can put one there. The run is refused instead of overwriting it, and
+    conformance then stops the export, since no run accounts for the bridge the model holds."""
 
     class HeldByZoneA(ThermalBridgeSection):
         def attach(self, host: Any, objects: Sequence[TranslatedThermalBridge]) -> None:
@@ -165,6 +166,8 @@ def test_a_run_whose_identifier_another_rooms_run_holds_is_refused() -> None:
     assert (finding["code"], finding["blocks_export"]) == ("object.unavailable", False)
     names = [row["display_name"] for row in result[THERMAL_BRIDGE_SECTION_ID]["thermal_bridge_runs"]]
     assert sorted(names) == sorted(set(EXPECTED) - {"Parapet 2"})
+    with pytest.raises(ValueError, match="the model holds thermal bridges the run did not report"):
+        check(result["canonical_model"], result, sections)
 
 
 def test_two_building_segments_each_carry_their_own_zones_runs() -> None:

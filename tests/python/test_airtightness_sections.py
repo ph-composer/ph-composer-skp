@@ -102,3 +102,23 @@ def test_a_record_for_the_wrong_segment_an_unknown_exposure_or_no_flow_withholds
         assert result["summary"]["publishable"] is False
         rows = [row for row in result["findings"] if row["section"] == AIRTIGHTNESS_SECTION_ID]
         assert [row["blocks_export"] for row in rows] == [True], (change, rows)
+
+
+def test_two_wind_exposures_in_one_segment_withhold_the_model_and_name_the_segment() -> None:
+    """honeybee-ph holds one exposure per Building Segment, so its Zones' records must agree. The fixture's other
+    Segment has its own exposure, and that is no conflict."""
+    value = json.loads(EXTRACTION.read_text())
+    by_segment: dict[str, list[dict[str, Any]]] = {}
+    for row in records(value):
+        by_segment.setdefault(row["export_identifier"], []).append(row)
+    assert len({rows[0]["wind_exposure"] for rows in by_segment.values()}) == 2
+    assert run(value)["summary"]["publishable"] is True
+
+    identifier, shared = next((key, rows) for key, rows in by_segment.items() if len(rows) > 1)
+    shared[0]["wind_exposure"] = "user_defined"
+    result = run(value)
+
+    assert result["summary"]["publishable"] is False
+    assert "canonical_model" not in result
+    assert (result["failure"]["stage"], result["failure"]["code"]) == ("assembly", "payload.contract")
+    assert f"{identifier} has more than one wind exposure" in result["failure"]["detail"]

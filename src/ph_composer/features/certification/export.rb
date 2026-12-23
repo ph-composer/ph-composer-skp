@@ -80,10 +80,17 @@ module PhComposer
                  end
         table = Export::ReportHtml.table(["Building Segment", "Certified", "Certification program", "Number of floors"],
                                          rows.sort)
-        [Export::ReportHtml.section("Building Segments", table + wufi_passive_notes(segments) +
+        cased = segments.select { |row| row.fetch(Segment::CERTIFIED) }
+        [Export::ReportHtml.section("Building Segments", table + wufi_passive_notes(cased) +
                                                          SharedFacesReport.call(segments, shared, display_units) +
-                                                         FactorReport.call(segments, display_units) +
-                                                         LimitReport.call(segments, display_units))]
+                                                         case_reports(cased, display_units))]
+      end
+
+      # The factors and limits METr and WUFI-Passive get, so of the certified Segments alone; nothing with none.
+      def case_reports(cased, display_units)
+        return "" if cased.empty?
+
+        FactorReport.call(cased, display_units) + LimitReport.call(cased, display_units)
       end
 
       def wufi_passive_notes(segments)

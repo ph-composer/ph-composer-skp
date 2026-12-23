@@ -1083,7 +1083,9 @@ module PhComposer
                     "certified. thermal_bridge.quantity_not_in_metr is removed, since METr now gets length times " \
                     "quantity. mechanical.fan_quantity_not_in_metr stays: METr gets one range hood and one dryer per " \
                     "Building Segment, at the average flow of one Fan. piping.schedule rounds recirculation hours " \
-                    "to the nearest hour, where it truncated them." }
+                    "to the nearest hour, where it truncated them. space.zone_without_spaces, space.empty and " \
+                    "space.volume_empty block METr, and mechanical.fan_quantity_not_in_metr warns, for certified " \
+                    "Building Segments only. A run refused as a whole reports why as a blocking finding." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

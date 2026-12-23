@@ -33,8 +33,10 @@ module PhComposer
                        "recirculation_hours" => nearest_hour(mean.call("daily_period")))
         end
 
+        # Python rounds the exact value of the Float, with a tie to the even digit; Float#round scales it first and can
+        # land on the other side, so the exact Rational is rounded here.
         def nearest_hour(hours)
-          (hours.round(NOISE_DECIMALS) + 0.5).floor
+          (hours.to_r.round(NOISE_DECIMALS, :half => :even).to_f + 0.5).floor
         end
 
         def segment_length(start, finish)

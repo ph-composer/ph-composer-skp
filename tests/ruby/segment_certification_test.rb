@@ -418,6 +418,20 @@ class SegmentCertificationTest < PhComposerTestCase
     assert_includes mixed, "<th>Shared area (ft²)</th>"
     assert_includes mixed, "<td>ADU (not certified) / House &lt;1&gt;</td><td>2</td><td>258.33</td>" \
                            "<td>Space with the same inner conditions (code -3)</td><td>Included</td>"
+
+    neither = [REPORT_ROW, adu_row].map { |row| row.merge("certified" => false) }
+    html = C::SegmentExport.report({ "building_segments" => neither, "shared_segment_boundaries" => shared }, "si").join
+    assert_includes html, "<td>None (neither has a case)</td><td>Not in a case</td>"
+  end
+
+  # Factors and limits reach METr and WUFI-Passive in a case, so a Segment with none is left out of both tables.
+  def test_the_report_gives_factors_and_limits_for_certified_segments_only
+    adu = REPORT_ROW.merge("name" => "ADU", "certified" => false, "limits_from" => "climate_data")
+    html = report(REPORT_ROW, adu)
+    assert_includes html, "<td>ADU</td><td>No</td>"
+    refute_includes html, "Calculated by METr"
+    refute_includes html, "<td>ADU</td><td>Electricity"
+    refute_includes report(adu), "Performance limits"
   end
 
   def test_the_report_gives_each_factor_and_where_it_comes_from

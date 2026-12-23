@@ -4462,6 +4462,86 @@
       "trunks": []
     },
     {
+      "id": "hws_VECTOREDGE00",
+      "recirculation": [
+        {
+          "display_name": "Recirculation 1",
+          "identifier": "pipe_2904138068f8ebb8",
+          "segments": [
+            {
+              "daily_period": 12.4999995,
+              "diameter_mm": 12.7,
+              "display_name": "pipe_seg_f309fdbec2775ede",
+              "identifier": "pipe_seg_f309fdbec2775ede",
+              "insulation_conductivity": 0.04,
+              "insulation_quality": 1,
+              "insulation_reflective": true,
+              "insulation_thickness_mm": 12.7,
+              "material": 2,
+              "points_m": [
+                [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  1.0,
+                  0.0,
+                  0.0
+                ]
+              ],
+              "user_data": {},
+              "water_temp_c": 60.0
+            }
+          ]
+        }
+      ],
+      "recirculation_hours": 12,
+      "recirculation_temperature_c": 60.0,
+      "system_id": "hws_VECTOREDGE00",
+      "trunks": []
+    },
+    {
+      "id": "hws_VECTOREDGE01",
+      "recirculation": [
+        {
+          "display_name": "Recirculation 1",
+          "identifier": "pipe_5731f8f013e312a3",
+          "segments": [
+            {
+              "daily_period": 12.4999996,
+              "diameter_mm": 12.7,
+              "display_name": "pipe_seg_f309fdbec2775ede",
+              "identifier": "pipe_seg_f309fdbec2775ede",
+              "insulation_conductivity": 0.04,
+              "insulation_quality": 1,
+              "insulation_reflective": true,
+              "insulation_thickness_mm": 12.7,
+              "material": 2,
+              "points_m": [
+                [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  1.0,
+                  0.0,
+                  0.0
+                ]
+              ],
+              "user_data": {},
+              "water_temp_c": 60.0
+            }
+          ]
+        }
+      ],
+      "recirculation_hours": 13,
+      "recirculation_temperature_c": 60.0,
+      "system_id": "hws_VECTOREDGE01",
+      "trunks": []
+    },
+    {
       "id": "hws_VECTOR000020",
       "recirculation": [
         {

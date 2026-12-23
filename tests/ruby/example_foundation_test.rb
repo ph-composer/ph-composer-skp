@@ -43,10 +43,10 @@ class ExampleFoundationTest < PhComposerTestCase
     registry = PhComposer::Registry.current
 
     assert_equal ExampleFoundation::ID, registry.owner_of("example.foundation.update_parts")
-    assert_equal [PhComposer::Assemblies, PhComposer::BuildingVersions, PhComposer::Zones, PhComposer::Windows,
-                  PhComposer::Spaces, PhComposer::ThermalBridges, PhComposer::Shading, PhComposer::Climate,
-                  PhComposer::Project,
-                  PhComposer::Certification, PhComposer::FoundationInterface, PhComposer::Programs,
+    assert_equal [PhComposer::Assemblies, PhComposer::BuildingVersions, PhComposer::Zones, PhComposer::Certification,
+                  PhComposer::Windows, PhComposer::Spaces, PhComposer::ThermalBridges, PhComposer::Shading,
+                  PhComposer::Climate, PhComposer::Project,
+                  PhComposer::FoundationInterface, PhComposer::Programs,
                   PhComposer::Mechanical, PhComposer::Piping, PhComposer::NavigatorProject,
                   PhComposer::Underlays, PhComposer::Ducting],
                  PhComposer::FEATURES,

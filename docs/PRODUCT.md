@@ -893,7 +893,8 @@ The [library file format](LIBRARY_FILE_FORMAT.md) covers the supported wire kind
 
 A mixed-use building combines separate residential and non-residential parts in one SketchUp Model. Model each part in
 its own **Building Segment** (Phius Certification Guidebook 2024, sections 0.5.3.2, 1.3.4.1 and 1.4.4.1). PH-Composer
-exports each Building Segment containing Zones as its own case in METr and its own Variant in WUFI-Passive.
+exports each Building Segment that contains Zones and is included in certification as its own case in METr and its own
+Variant in WUFI-Passive.
 
 **Building Versions** are design alternatives of a building; exporting from the panel exports the active Building
 Version only. Do not put different parts of one building in separate Building Versions; put them in separate Building

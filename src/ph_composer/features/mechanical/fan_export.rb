@@ -60,7 +60,15 @@ module PhComposer
           Preflight.row(found.code, SECTION, found.record_id, found.message, found.blocks,
                         Locate.row_locate(found.record_id, references))
         end
-        rows + metr_quantity_rows(plan.pairs, references)
+        rows + metr_quantity_rows(cased_pairs(request, plan.pairs, zones), references)
+      end
+
+      # The pairs whose Zone is in a certified Building Segment, the only ones METr gets a case for.
+      def cased_pairs(request, pairs, zones)
+        cased = zones.select(&:exported).group_by(&:segment_id)
+                     .select { |segment_id, _zones| Certification::Segment.certified?(request, segment_id) }
+                     .values.flatten.to_set(&:id)
+        pairs.select { |pair| cased.include?(pair.fetch("zone_id")) }
       end
 
       # One METr warning per exported kitchen hood or dryer of quantity above 1: the pinned PHX writes one

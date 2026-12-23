@@ -30,6 +30,16 @@ class ExportTasksTest < PhComposerTestCase
       @stopped = true
     end
 
+    # What the translator returns when the model as a whole is refused: a failure and no finding.
+    def stopped_whole(detail)
+      @callback.call("runtime.translation", "request_id" => @id, "result" => {
+        "schema_version" => 1, "run_id" => @id, "state" => "failed",
+        "summary" => { "objects" => 2, "unavailable" => 0, "findings" => 0, "publishable" => false },
+        "sections" => [], "findings" => [],
+        "failure" => { "stage" => "assembly", "code" => "payload.contract", "detail" => detail }
+      })
+    end
+
     def blocked(canonical: nil)
       result = {
         "schema_version" => 1, "run_id" => @id, "state" => "complete_with_findings",
@@ -219,6 +229,22 @@ class ExportTasksTest < PhComposerTestCase
     assert @runtime.stopped
     assert_empty Dir.children(@directory)
     assert_empty @session.model.operations
+  end
+
+  # The panel lists the outcome's findings and the report its result's, and "Resolve the blocking findings" needs one.
+  def test_a_run_refused_as_a_whole_lists_why_in_its_findings_and_report
+    task = start
+    drain
+    @runtime.stopped_whole("Ventilation System 'ERV-1' differs on HB Rooms Zone A and Zone B.")
+    outcome = @tasks.status(task.fetch("task_id"), OWNER).fetch("outcome")
+
+    assert_equal %w[refused export.blocked], outcome.values_at("status", "code")
+    row = outcome.fetch("findings").first
+    assert_equal ["payload.contract", "canonical_model", nil, true],
+                 row.values_at("code", "section", "object_id", "blocks_export")
+    assert_match(/The model could not be written: .*ERV-1.*Zone A and Zone B/, row.fetch("message"))
+    assert_match(/ERV-1.*Zone A and Zone B/, outcome.dig("value", "report_html"))
+    assert_equal outcome.fetch("findings").length, outcome.dig("value", "result", "summary", "findings")
   end
 
   def test_a_blocked_run_with_partial_output_carries_no_hbjson_in_its_report

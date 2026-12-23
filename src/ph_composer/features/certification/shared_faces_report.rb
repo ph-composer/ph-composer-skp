@@ -9,11 +9,17 @@ module PhComposer
       ReportHtml = PhComposer::Export::ReportHtml
       ZONE_EXPOSURE = "Zone 1 (code 1)"
       NEIGHBOUR_EXPOSURE = "Space with the same inner conditions (code -3)"
+      NO_CASE = "None (neither has a case)"
       NOTE = "Each shared area is listed once per Building Segment pair. When both Segments are certified, both " \
              "Variants export Zone 1 (code 1), excluding the shared area from envelope area and airtightness. " \
              "When one is not certified, it has no Variant, and the other's exports Space with the same inner " \
-             "conditions (code -3), keeping the area in envelope area and airtightness. Use these areas when " \
-             "entering envelope area in the Phius criteria calculator."
+             "conditions (code -3), keeping the area in envelope area and airtightness. When neither is certified, " \
+             "neither has a Variant to export it in. Use these areas when entering envelope area in the Phius " \
+             "criteria calculator."
+
+      # The outer exposure and the envelope area cell, by how many of the pair are certified.
+      EXPORTED = { 2 => [ZONE_EXPOSURE, "Excluded"], 1 => [NEIGHBOUR_EXPOSURE, "Included"],
+                   0 => [NO_CASE, "Not in a case"] }.freeze
 
       module_function
 
@@ -36,12 +42,9 @@ module PhComposer
         label_a = segment_label(seg_a, entry.fetch("segment_a_export_identifier"))
         label_b = segment_label(seg_b, entry.fetch("segment_b_export_identifier"))
         pair_label = [label_a, label_b].sort.join(" / ")
-        both_certified = !seg_a.nil? && !seg_b.nil? &&
-                         seg_a.fetch(Segment::CERTIFIED) && seg_b.fetch(Segment::CERTIFIED)
+        certified = [seg_a, seg_b].count { |segment| segment&.fetch(Segment::CERTIFIED) }
         area = Units.to_display(entry.fetch("gross_area_m2"), :quantity => "area", :system => display_units)
-        [pair_label, entry.fetch("face_count"), format("%.2f", area),
-         both_certified ? ZONE_EXPOSURE : NEIGHBOUR_EXPOSURE,
-         both_certified ? "Excluded" : "Included"]
+        [pair_label, entry.fetch("face_count"), format("%.2f", area), *EXPORTED.fetch(certified)]
       end
 
       def segment_label(segment, fallback_id)

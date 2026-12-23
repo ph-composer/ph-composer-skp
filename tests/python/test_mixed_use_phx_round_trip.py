@@ -341,6 +341,31 @@ def test_mixed_use_retail_uncertified_switches_shared_faces_and_envelope_area() 
     )
 
 
+@pytest.mark.parametrize("missing", ["spaces", "volumes", "floor_segments"])
+def test_an_uncertified_segment_with_no_floor_area_still_converts(missing: str) -> None:
+    """Why the preflight's floor area checks (`space.zone_without_spaces`, `space.empty`, `space.volume_empty`)
+    block METr for certified Building Segments only: PHX makes no case of Retail, so it never reads its Spaces."""
+    value = copy.deepcopy(json.loads(FIXTURE.read_text()))
+    for row in value["sections"][CERTIFICATION_SECTION_ID]["records"]:
+        if row["name"] == "Retail":
+            row[CERTIFIED] = False
+    spaces = value["sections"]["ph_composer.spaces.export.spaces"]["records"]
+    [retail] = [space for space in spaces if space["name"] == "101 Retail"]
+    if missing == "spaces":
+        spaces.remove(retail)
+    elif missing == "volumes":
+        retail["volumes"] = []
+    else:
+        retail["volumes"][0]["floor_segments"] = []
+
+    result = run(value)
+    assert result["summary"]["publishable"] is True, result["findings"]
+    _xml, metr = convert(result)
+    [variant] = metr["lVariant"]
+    assert variant["n"] == "Apartments"
+    assert "Retail Shading" in [component["n"] for component in variant["building"]["lComponent"]]
+
+
 def test_a_model_with_no_certified_segment_is_refused_by_phx() -> None:
     """Why the preflight blocks METr with `certification.none_certified`. The HBJSON still publishes."""
     value = json.loads(FIXTURE.read_text())

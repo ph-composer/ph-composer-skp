@@ -65,31 +65,16 @@ module PhComposer
       # The row for a Model whose exported Segments are all left out of certification. A Segment whose settings cannot
       # be read gives no row here, since the Zones check blocks the export on it.
       def none_certified_rows(request, ids)
-        return [] if ids.empty? || ids.any? { |id| certified_or_unreadable?(request, id) }
+        return [] if ids.empty? || ids.any? { |id| Segment.certified?(request, id) }
 
         [{ "code" => NONE_CERTIFIED, "section" => SegmentExport::SECTION, "object_id" => nil,
            "message" => NONE_CERTIFIED_MESSAGE, "blocks_export" => false, "blocks" => [METR_EXPORTER] }]
       end
 
-      def certified_or_unreadable?(request, id)
-        read = readable(request, id)
-        read.nil? || read.fetch("values").fetch(Segment::CERTIFIED)
-      end
-
-      # One Segment's settings, or nil where its record or its settings cannot be read.
-      def readable(request, id)
-        read = Segment.read(request, id)
-        read if [nil, "understood"].include?(read.fetch("extension_status"))
-      rescue CodedError => error
-        raise unless %w[target.not_found record.unreadable].include?(error.code)
-
-        nil
-      end
-
       # One Segment's rows. A Segment whose record or settings cannot be read gives none: the Zones check blocks
       # the export on it. A Segment marked not certified gets no certification preflight warnings.
       def segment_rows(request, id, zones)
-        values = readable(request, id)&.fetch("values")
+        values = Segment.readable(request, id)&.fetch("values")
         return [] unless values&.fetch(Segment::CERTIFIED)
 
         name = request.engine.find(Segment::SEGMENT_KIND, id).fetch("name")

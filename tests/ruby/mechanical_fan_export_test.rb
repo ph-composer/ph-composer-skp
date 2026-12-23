@@ -3,6 +3,7 @@
 require_relative "../test_helper"
 require_relative "../support/box_zone_fixtures"
 require_relative "../support/construction_export_fixtures"
+require_relative "../support/segment_certification"
 require_relative "../support/space_fixtures"
 require_relative "../support/zone_options"
 
@@ -15,6 +16,7 @@ class MechanicalFanExportTest < PhComposerTestCase
   include BoxZoneFixtures
   include ConstructionExportFixtures
   include FixtureFiles
+  include SegmentCertificationSupport
   include SpaceFixtures
   include ZoneOptionsSupport
 
@@ -107,6 +109,19 @@ class MechanicalFanExportTest < PhComposerTestCase
     completed(assign(%w[C], hoods))
     assert_includes preflight_rows(:metr => true).map { |row| row.values_at("code", "object_id") },
                     [M::Codes::FAN_QUANTITY_NOT_IN_METR, hoods]
+  end
+
+  # METr gets no case for a Building Segment that is not certified, so a hood serving only that one reaches no file
+  # the warning could be about; the same hood warns once it serves a certified Segment too.
+  def test_a_fan_serving_only_an_uncertified_segment_has_no_metr_quantity_warning
+    reference(:segment_b => "Annex")
+    hoods = create("name" => "F-4", "exhaust_type" => "kitchen_hood", "quantity" => 3)
+    completed(assign(%w[B], hoods))
+    uncertify("Annex")
+    warned = -> { preflight_rows(:metr => true).map { |row| row.values_at("code", "object_id") } }
+    refute_includes warned.call, [M::Codes::FAN_QUANTITY_NOT_IN_METR, hoods]
+    completed(assign(%w[A], hoods))
+    assert_includes warned.call, [M::Codes::FAN_QUANTITY_NOT_IN_METR, hoods]
   end
 
   def test_a_fan_on_a_zone_with_no_spaces_is_written_with_no_finding

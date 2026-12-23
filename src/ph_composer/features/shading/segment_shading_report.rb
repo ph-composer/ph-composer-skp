@@ -2,8 +2,8 @@
 
 module PhComposer
   module Shading
-    # The inter-Building-Segment shading part of the Export report's Shading section: for each exported Building
-    # Segment, the other Segments whose exterior (Outdoors, non-AirBoundary) Faces PHX writes as opaque shading
+    # The inter-Building-Segment shading part of the Export report's Shading section: for each certified Building
+    # Segment, the other exported Segments whose exterior (Outdoors, non-AirBoundary) Faces PHX writes as opaque shading
     # components in that Segment's Variant.
     module SegmentShadingReport
       ReportHtml = PhComposer::Export::ReportHtml
@@ -16,12 +16,16 @@ module PhComposer
 
       module_function
 
-      def call(segments, display_units)
+      # `uncertified` holds the export identifiers of the Segments with no case: they shade the others and are not
+      # listed as shaded.
+      def call(segments, uncertified, display_units)
         return "" if segments.length < 2
+        return "" if segments.all? { |seg| uncertified.include?(seg.fetch("export_identifier")) }
 
         unit = Units.label(:quantity => "area", :system => display_units)
         sorted = segments.sort_by { |seg| [seg.fetch("name"), seg.fetch("export_identifier")] }
-        rows = sorted.flat_map { |target| rows_for(target, sorted, display_units) }
+        targets = sorted.reject { |seg| uncertified.include?(seg.fetch("export_identifier")) }
+        rows = targets.flat_map { |target| rows_for(target, sorted, display_units) }
         headings = ["Building Segment", "Shaded by", "Shading component", "Exterior faces", "Area (#{unit})"]
         ReportHtml.heading(3, "Shading between Building Segments") +
           ReportHtml.table(headings, rows) +

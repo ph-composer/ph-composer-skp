@@ -93,7 +93,7 @@ module PhComposer
         numbers.empty? || numbers.any? { |number| (number - value).abs <= TOLERANCE.fetch(kind) }
       end
 
-      # Whether the Segment exports grid electricity at PHX's default because its program has no published factor.
+      # Whether the Segment exports grid electricity at NOT_PUBLISHED because its program has no published factor.
       def not_published?(values)
         values.fetch("electricity_source_energy").nil? &&
           published(values.fetch("program"), "electricity", SOURCE_ENERGY).nil?

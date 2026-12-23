@@ -2,7 +2,8 @@
 
 # One feature owns shading: the mark on a Face, Group or ComponentInstance that says its Faces shade the
 # building, the actions that write and remove it, and the reads that list it. It requires Zones, whose path
-# reads say which Zone holds a target; no Zones file names it (context/CONTRACTS.md, "The shading mark").
+# reads say which Zone holds a target, and Certification, whose settings say which Building Segments the report lists
+# as shaded; no Zones file names it (context/CONTRACTS.md, "The shading mark").
 #
 #   mark/           the pure store and record, and the step every write goes through
 #   reads.rb        pure: whether a Face is shading through a container, and the component name it exports under
@@ -36,7 +37,8 @@ module PhComposer
 
     def install(registry)
       feature = registry.feature(FEATURE_ID, :contract_version => 1,
-                                             :requires => %w[ph_composer.zones ph_composer.building_versions])
+                                             :requires => %w[ph_composer.zones ph_composer.building_versions
+                                                             ph_composer.certification])
       ColourModes.install(feature)
       Registration.install(feature)
       Menu.install(feature)

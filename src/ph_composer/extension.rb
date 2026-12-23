@@ -63,13 +63,13 @@ module PhComposer
     require_relative "features/assemblies/install"
     require_relative "features/building_versions/install"
     require_relative "features/zones/install"
+    require_relative "features/certification/install"
     require_relative "features/windows/install"
     require_relative "features/spaces/install"
     require_relative "features/thermal_bridges/install"
     require_relative "features/shading/install"
     require_relative "features/climate/install"
     require_relative "features/project/install"
-    require_relative "features/certification/install"
     require_relative "features/foundation_interface/install"
     require_relative "features/programs/install"
     require_relative "features/mechanical/install"
@@ -78,8 +78,8 @@ module PhComposer
     require_relative "features/navigator_project/install"
     require_relative "features/underlays/install"
     unless const_defined?(:FEATURES)
-      FEATURES = [Assemblies, BuildingVersions, Zones, Windows, Spaces, ThermalBridges, Shading, Climate, Project,
-                  Certification, FoundationInterface, Programs, Mechanical, Piping, NavigatorProject,
+      FEATURES = [Assemblies, BuildingVersions, Zones, Certification, Windows, Spaces, ThermalBridges, Shading, Climate,
+                  Project, FoundationInterface, Programs, Mechanical, Piping, NavigatorProject,
                   Underlays, Ducting].freeze
     end
 

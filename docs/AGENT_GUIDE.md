@@ -805,7 +805,7 @@ Zone is `detailed`, and every Space in it exports its own three rates, a blank c
 from each Zone row's `airflow_mode` in `ph_composer.spaces.list`; each Space row carries a copy. Before
 writing one rate into a `by_program` Zone, tell the user that its other Spaces will export 0 until they have
 rates. `ph_composer.spaces.clear_zone_airflows` with the Zones' references (`zone_id`, `zone_path`) returns
-them to By Program in one Undo step. The export preflight warns `space.zone_without_spaces` for a Zone with
+them to By Program in one Undo step. The export preflight warns `space.zone_without_spaces` for a Zone of a certified Building Segment with
 no Spaces; it does not block the HBJSON export, and its `blocks: ["metr"]` blocks the METr exporter. Its `locate`
 frames the Zone's Faces through `ph_composer.zones.faces.locate`, which takes `zones`, Zone references
 (`zone_id`, `zone_path`), in place of `faces`. `space.offset_from_zone` names a Space drawn outside its Zone by more
@@ -1724,17 +1724,17 @@ The export adds to each served Zone's Room one exhaust ventilator per fan servin
 type names, under the fan's id, with its Tag, quantity, flow (in m3/s), runtime and `user_data`. A fan
 with power also adds a supportive device of type 10 under the same id, with its quantity, power,
 operation and in conditioned space: one Fan, two honeybee-ph objects. Every Room one fan serves carries
-the same objects. PHX reads both from each Room, whether or not it has Spaces, and makes one of each
-per fan in each Building Segment it serves. WUFI-Passive and METr hold no quantity on an exhaust device,
-so PHX writes a user-defined fan's flow times its quantity, and a kitchen hood's or dryer's flow for one
-fan. The supportive device keeps its quantity.
+the same objects. PHX reads both from each Room, whether or not it has Spaces, and writes them to
+each certified Building Segment's case: every user-defined fan as its own exhaust device, and all kitchen hoods as
+one and all dryers as one, at the average flow of one fan. WUFI-Passive and METr hold no quantity on an exhaust
+device, so a user-defined fan's flow is written times its quantity. The supportive device keeps its quantity.
 
 1. Before exporting, read `ph_composer.mechanical.preflight`; its fan rows name the Fan export as their
    `section`. `mechanical.item_missing` blocks: a Zone the export writes names a fan that is not in the
    Model. `mechanical.item_unserved`, `mechanical.zone_left_out` and `mechanical.item_across_segments` are as for
    Pumps; none of these blocks. A row about a fan carries
    `locate` with `fan_ids`. `mechanical.fan_quantity_not_in_metr`, a row about the METr file alone
-   (`exporters: ["metr"]`), names an exported kitchen hood or dryer of quantity above 1: METr receives one range hood
+   (`exporters: ["metr"]`), names a kitchen hood or dryer of quantity above 1 that serves a certified Building Segment: METr receives one range hood
    and one dryer per Building Segment, each at the average flow of one fan, and its Power keeps the quantity.
 2. Export, then read back. The result gives `fans`, one row per (fan, Zone) pair: `identifier`,
    `display_name`, `exhaust_type`, `quantity`, `exhaust_flow_rate_m3s`, `annual_runtime_minutes`,

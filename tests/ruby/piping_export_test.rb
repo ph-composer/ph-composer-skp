@@ -297,19 +297,31 @@ class PipingExportTest < PhComposerTestCase
 
   # Recirculation systems of uneven runs: what this Ruby reads for each, for the Python test to hold equal to
   # honeybee-ph's recirc_temp and recirc_hours on the pinned wheel, before and after a reload. The last repeats the
-  # twenty-first with every pipe at 100 C, whose mean comes out a float's width above 100.
+  # twenty-first with every pipe at 100 C, whose mean comes out a float's width above 100. The two before it average a
+  # float's width either side of the six decimals honeybee-ph rounds to first, where Float#round and Python differ.
   def test_recirculation_vectors_are_what_the_ruby_read_gives
     random = Random.new(20_261_124)
     types = { PT1 => P::PipeType::DEFAULTS.merge("id" => PT1, "name" => "PT-1") }
     facts = Array.new(24) { |index| vector_facts(random, "hws_VECTOR#{format('%06d', index)}") }
     hot = facts[20].map { |fact| fact.dup.tap { |copy| copy.values = copy.values.merge("water_temp_c" => 100.0) } }
-    cases = (facts + [hot]).map do |pipes|
+    edges = [12.4999995, 12.4999996].each_with_index.map { |hours, index| edge_facts(hours, index) }
+    cases = (facts + edges + [hot]).map do |pipes|
       system = pipes.first.group.fetch("hot_water_system_id")
       P::Runs::Extraction.records(P::Runs::Tree.call(pipes), :types => types,
                                                              :systems => { system => { "name" => "V" } }).first
     end
     assert_operator cases.last.fetch("recirculation_temperature_c"), :>, 100.0
+    assert_equal [12, 13], cases[-3..-2].map { |record| record.fetch("recirculation_hours") }
     write_or_compare(VECTORS, { "cases" => cases })
+  end
+
+  # One recirculation pipe, a metre long, of `hours` a day.
+  def edge_facts(hours, index)
+    group = { "group_id" => PG1, "group_path" => [900, 0], "name" => "",
+              "hot_water_system_id" => "hws_VECTOREDGE#{format('%02d', index)}", "in_zone" => false }
+    [P::Runs::Fact.new(:path => [900, 0, 0], :group => group, :record_id => "ppe_EDGE#{index}", :pipe_type_id => PT1,
+                       :role => "recirculation", :values => { "water_temp_c" => 60.0, "daily_period" => hours },
+                       :points_m => [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]], :vertex_ids => [0, 1], :shared => false)]
   end
 
   def vector_facts(random, system)

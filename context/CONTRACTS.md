@@ -1565,7 +1565,7 @@ above 0 and its entered factor or off-site kind, id and `identifier` the Array's
 Zone with the lowest id, `building_segment_id`, `segment` (its name), `display_name` the export name, `capacity_kw` (0
 when blank), `annual_production_kwh`, `utilization_factor` (the entered one, or 1.0 where METr works out the share
 credited: the calculator, or off site), `location`, `onsite_method` (null off site), `offsite_kind` (null on site) and
-`user_data`. PV serves the case and PHX makes one case per Segment, reading every Room's renewable devices with or
+`user_data`. PV serves the case and PHX makes one case per certified Segment, reading every Room's renewable devices with or
 without Spaces, so one Room carries each Array. It notes `mechanical.pv_incomplete` (no production above 0, no factor
 where it is entered, or no kind off site; left out), `mechanical.pv_capacity_missing` (still exported; METr gets no
 array size) and `mechanical.pv_unassigned` (in no Segment with an exported Zone; left out), none blocking, and blocks on
@@ -3269,7 +3269,7 @@ the zone with `typeZ` 2 and PHX's default `TRedUD` of 1.0, not the factor
 
 A Building Segment holds up to three foundation interfaces, which METr uses to reduce the heat loss through
 Faces with a Ground boundary (Phius 2024 Certification Guidebook, 1.4.4.4). They belong to the Segment, not a
-Zone: Phius allows three per case and PHX makes one case per Segment. The feature
+Zone: Phius allows three per case and PHX makes one case per certified Segment. The feature
 `ph_composer.foundation_interface` (`features/foundation_interface/`) requires Zones and Assemblies and owns
 the extension `ph_composer.foundation_interface.segment` on `ph_composer.zones.building_segment`, schema 1,
 export relevance `required`. Zones' `save_segment_settings` writes it like every settings section.
@@ -3415,7 +3415,8 @@ the Segment's `bseg_` export identifier; it is made after every `MODEL` section,
 every Room of its Segment as one read-only object (`building_segments.py`). A section that changes a shared `BldgSegment`
 at another host uses `building_segments.edit`. honeybee-ph refuses to serialize two different objects with one
 identifier; that is a `payload.contract` failure at stage `assembly`, whose detail names the object and both Rooms, and no
-canonical model is written. A section checks what one object's own record
+canonical model is written. `Export::RunFindings` adds a run's failure as a blocking finding, so the panel and the report
+say why. A section checks what one object's own record
 shows in `translate`, so `attach` judges only what needs the host. A missing host, or a
 `RecordError` from `attach`, is an `object.unavailable` finding on each of those objects;
 `AttachmentRefused` names only the objects it refused. The canonical model, `{hbjson, rooms, faces,
@@ -3449,11 +3450,13 @@ any Space stores one the Zone is `detailed` and every Space in it writes all thr
 rate, converted from m3/h to m3/s in the section and nowhere else. The section refuses a record whose
 mode is missing or that stores a rate under `by_program`. The reads publish the mode on each Zone row
 and a copy on each Space row; `ph_composer.spaces.clear_zone_airflows` (From Program) returns a Zone to
-By Program in one Undo step. Room ventilation is never written from Space rates. A Zone exported with no
+By Program in one Undo step. Room ventilation is never written from Space rates. A Zone in a certified Building Segment exported with no
 Spaces is the preflight warning `space.zone_without_spaces`, which blocks the METr exporter and not the HBJSON. A Space with
 no floor area, `space.empty` (no Volume) or `space.volume_empty` on every one of its Volumes, also blocks METr (`blocks:
 ["metr"]`) on those rows: the pinned PHX 1.61.26 fails the conversion with `ZeroDivisionError` while it builds the
-project, even beside a valid Space, and a Space with one empty Volume beside a floored one converts.
+project, even beside a valid Space, and a Space with one empty Volume beside a floored one converts. In a Building
+Segment that is not certified neither blocks METr, since PHX makes no case of it and never reads its Spaces
+(`tests/python/test_mixed_use_phx_round_trip.py`).
 `space.offset_from_zone` and the record's flag mark a Space drawn outside the plan rectangle round its Zone's own
 Faces by more than a wall's thickness and 10 mm: the thickest Assembly on the Zone's Wall Faces
 (`wall_thickness_m` in the Zones section's `projection`, membranes left out), or 0.5 m where none is known. Its
@@ -3540,7 +3543,7 @@ It is required for export: a record with a value it does not map, a non-boolean 
 the model. Its result fields list each Segment's export identifier, name, `certified`, the five honeybee-ph values, the
 `number_of_floors` exported, `number_of_floors_entered` and the two factor fields, and its
 conformance reads the values (including `is_certified`) back from every reloaded Building Segment. The export report's Building Segments section
-lists each Segment's certification scope (`Yes`/`No`), certification program and number of floors (the floors marked when none was entered), plus a **Shared faces between Building Segments** table (`shared_faces_report.rb`) summarizing each touching Segment pair from `ph_composer.zones.export.zones`'s `shared_segment_boundaries` result field (`segment_a_export_identifier`, `segment_b_export_identifier`, `face_count`, `gross_area_m2`; single-sided face pair count and average gross area). The section's preflight,
+lists each Segment's certification scope (`Yes`/`No`), certification program and number of floors (the floors marked when none was entered), plus a **Shared faces between Building Segments** table (`shared_faces_report.rb`) summarizing each touching Segment pair from `ph_composer.zones.export.zones`'s `shared_segment_boundaries` result field (`segment_a_export_identifier`, `segment_b_export_identifier`, `face_count`, `gross_area_m2`; single-sided face pair count and average gross area). The factor and limit tables list certified Segments alone, since the others have no case to carry them. The section's preflight,
 `ph_composer.certification.export_preflight`, reports `certification.none_certified` once, with no `object_id`, when no exported
 Segment is certified: PHX writes a Variant for each certified Segment only and refuses a model with none, so the row blocks
 METr (`blocks: ["metr"]`) and not the HBJSON. An unreadable certification counts as certified there, since its own finding
@@ -3567,7 +3570,7 @@ which reads null), else the program's for a site in the United States. Only grid
 by program, and its facts are in `Program::Facts`: 2.014 for Phius 2024 (Guidebook v25.1.0, 1.4.4.2), 1.832 for Phius 2021
 (Guidebook v3.2, 6.2.3) and 2.8 for Phius 2018 (Phius 2021 Standard Setting Documentation v1.1, 4.3.2.2). Every other
 number is the same for all of them. PH-Composer knows no published factor for Phius 2015, so that program exports 1.8,
-PHX's default and what every export carried before API 1.137. A Segment with no settings is Phius 2021 CORE, so it exports
+PH-Composer's own fallback and what every export carried before API 1.137 (PHX 2.1.3 defaults to 1.832). A Segment with no settings is Phius 2021 CORE, so it exports
 1.832. A Model holds no country: a site outside the United States enters its factor, and the ones Phius publishes for Canada
 and Japan count as the program's. `energy_factor_source` is the user's note on the entered numbers, replaced where it names a
 file location.
@@ -3672,7 +3675,8 @@ qualifying exterior Faces emits no shading component. Single-Segment Models are 
 one `{export_identifier, name, shade_component_name, face_count, gross_area_m2}` row per exported Segment),
 checked strictly by `ZoneSection.conformance` against the reloaded HBJSON. `Shading::SegmentShadingReport`
 renders **Shading between Building Segments** inside the Export report's **Shading** section when
-`segment_shading` has two or more rows (`tests/python/test_segment_shading_phx_round_trip.py`).
+`segment_shading` has two or more rows, one group of rows per certified Segment, which lists the uncertified ones it
+is shaded by but never as shaded (`tests/python/test_segment_shading_phx_round_trip.py`).
 
 Hot water piping is the first section that adds to another section's required objects:
 `ph_composer.piping.export.piping` (Ruby `features/piping/export.rb` and the pure `runs/extraction.rb`, Python
@@ -3773,13 +3777,13 @@ A preflight finding about an exporter's file (API 1.119) names the exporter by i
 `blocks_export` says, and `exporters`, the only exporters it is about. `blocks_export` keeps its meaning,
 the HBJSON export; the panel's HBJSON list, the HBJSON run's report and `ready` follow it alone and leave out
 a row with `exporters`. Each finding comes from the feature that owns the record, through its existing preflight:
-`space.zone_without_spaces` (one per Zone) and the one climate row below carry `blocks: ["metr"]`, since a METr
+`space.zone_without_spaces` (one per Zone of a certified Building Segment) and the one climate row below carry `blocks: ["metr"]`, since a METr
 file needs each Zone's floor area and the monthly data and peak loads. The no-Spaces row's `locate` (API 1.121) is
 the Zones feature's Faces Locate with `zones`, every occurrence of the Zone up to 500, which reads and outlines
 their Faces when the user asks, so the preflight never walks a Zone's Faces for it. The climate row is the one whose reason
 the Site section gives for writing no climate (`climate.site_not_set` or `climate.incomplete`), or
 `climate.missing`, a METr-only row, when the Model has none. `certification.none_certified` carries the same `blocks`. The
-METr-only warning `mechanical.fan_quantity_not_in_metr` (an exported kitchen hood or dryer of quantity above 1: the pinned
+METr-only warning `mechanical.fan_quantity_not_in_metr` (a kitchen hood or dryer of quantity above 1 serving a certified Building Segment: the pinned
 PHX writes METr one range hood and one dryer per Building Segment, each at the average flow of one Fan, its Power keeping
 the quantity; a user-defined Fan's flow is written times its quantity and has no finding) says what a conversion of the
 pinned PHX shows (`tests/python/test_metr_quantity_phx_round_trip.py`). A duct run of quantity N reaches METr as N rows of
