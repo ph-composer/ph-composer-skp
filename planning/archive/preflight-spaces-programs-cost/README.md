@@ -1,7 +1,7 @@
 # Preflight cost: the Spaces and Programs checks take seconds at 200 Zones
 
 DATE: 2026-12-12
-STATUS: Merged to main: stage 1 ([PR #752](https://github.com/ph-composer/ph-composer-skp/pull/752), `c2b3f107`, 100% SHA-256 parity on SketchUp 26.1.188). Closed; remaining architectural refactors split to [#750](https://github.com/ph-composer/ph-composer-skp/issues/750) and [#751](https://github.com/ph-composer/ph-composer-skp/issues/751)
+STATUS: Merged to main: stage 1 ([PR #752](https://github.com/ph-composer/ph-composer-skp/pull/752), `c2b3f107`, 100% SHA-256 parity on SketchUp 26.1.188). Closed. Split from here: [#750](https://github.com/ph-composer/ph-composer-skp/issues/750), open, and [#751](https://github.com/ph-composer/ph-composer-skp/issues/751), done 2026-12-23 ([results](#shared-model-walks-751))
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#748](https://github.com/ph-composer/ph-composer-skp/issues/748)
 
@@ -94,3 +94,30 @@ On `large-v1`, `Spaces::ExportProjection.offset_findings` fell from `1,877.9 ms`
 
 - **[#750](https://github.com/ph-composer/ph-composer-skp/issues/750) — Panel refresh < 2 s at 200 Zones:** `web_receive_ms` alone is 3.07 s on `large-v1` alongside `windows.units.all` (1.64 s, `#742` Stage 2) and `SnapshotReads` `DeepCopy`. Inheriting the `BV-56` `< 2 s` panel-refresh target.
 - **[#751](https://github.com/ph-composer/ph-composer-skp/issues/751) — Shared Model-walk reuse:** `Zones.inventory` (3 walks per call), `left_out_zones` (5 calls, 175 ms), and `metadata_findings` (4 walks, 161 ms). Scheduled with or right after `BV-S2` (`#740`), which refactors all `model.entities` walks onto `Scope`.
+
+## Shared Model walks (#751)
+
+Done 2026-12-23 in [PR #952](https://github.com/ph-composer/ph-composer-skp/pull/952) and [PR #953](https://github.com/ph-composer/ph-composer-skp/pull/953). One aggregate preflight now makes one Zone
+walk (18 before), one walk for the entities carrying a record (6) and one Spaces scan (2). `zones.inventory` makes one
+Zone walk (4). The contract is `HandlerRequest#shared_walk` (`context/CONTRACTS.md`, "Handler-side dependency reads").
+
+SketchUp 26.1.188, `f165ec48` (build `5496d19b618c`) against `676449eb` (build `84678daadafa`). Each build ran in a
+fresh process on the same two synthetic files, made with `versions_fixture.rb`. Medians of five calls, in ms. The
+SHA-256 of every result matched between the builds, on both files.
+
+| Call | 30 Zones | 200 Zones |
+| --- | ---: | ---: |
+| `Export.preflight_findings` | 456 → 342 | 3,361 → 2,588 |
+| `API.export_preflight` | 459 → 351 | 3,314 → 2,564 |
+| `zones.inventory` | 33 → 20 | 270 → 170 |
+| `zones.export_preflight` alone | 15 → 11 | 131 → 109 |
+| `spaces.export_preflight` alone | 183 → 159 | 1,311 → 1,220 |
+| `programs.export_preflight` alone | 192 → 171 | 1,494 → 1,381 |
+| `thermal_bridges.export_preflight` alone | 20 → 22 | 139 → 158 |
+| `windows.export_preflight` alone | 64 → 72 | 494 → 543 |
+| Panel snapshot, every section | 333 → 337 | 2,329 → 2,341 |
+
+Thermal bridges and Windows are slower when queried alone: each now looks for any PH-Composer record instead of its
+own, and only a pass with other contributors shares that walk. A panel build shares no walk, because the user can edit
+between its turns, so its total is unchanged. The largest walk still repeated is the export snapshot, captured twice
+(316 ms of the 200-Zone preflight, [#957](https://github.com/ph-composer/ph-composer-skp/issues/957)).
