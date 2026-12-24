@@ -239,6 +239,10 @@ ships the published formulas and typed limits, and takes location values from th
 
 ## Host rows owed
 
+- #949, `CT01`, bridge only (API 1.188): extraction and preflight beside 1,000,000 Edges in a Group nobody marked, at most
+  1 s over the same Model without them and with the same document. The recipe is
+  [Export beside unmarked drawings](../../../tools/hostkit/INTERACTION_PERFORMANCE.md#export-beside-unmarked-drawings).
+
 - #794, bridge only (API 1.177), in a new unsaved file with SketchUp showing it:
   1. Call `ph_composer.zones.draw` with a basement (`-3..0`) and an upper concave L-shaped Zone (`0..3`) with an
      open Group on the Model; verify the edit context closes, both Zones sit inside the first Building Version
@@ -657,9 +661,9 @@ issue's plan comment is the brief for its stage. This table is the state of reco
 
 | # | Stage | Issue | State |
 | --- | --- | --- | --- |
-| 1 | Message after a rollback that cannot be verified | [#904](https://github.com/ph-composer/ph-composer-skp/issues/904) | Not started |
-| 2 | CT-1, export passes by Groups with no record | [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) | Implemented; host row `CT01` owed |
-| 3 | Byte-stable HBJSON | [#318](https://github.com/ph-composer/ph-composer-skp/issues/318) | Not started |
+| 1 | Message after a rollback that cannot be verified | [#904](https://github.com/ph-composer/ph-composer-skp/issues/904) | Merged 2026-12-24, [PR #969](https://github.com/ph-composer/ph-composer-skp/pull/969) |
+| 2 | CT-1, export passes by Groups with no record | [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) | In progress |
+| 3 | Byte-stable HBJSON | [#318](https://github.com/ph-composer/ph-composer-skp/issues/318) | In progress |
 | 4 | WUFI-Passive export | [#764](https://github.com/ph-composer/ph-composer-skp/issues/764) | Not started |
 | 5 | OE-01, OE-02, OE-03 | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) | Not started |
 | 6 | RI-06, then RI-05 up to its host row | [#791](https://github.com/ph-composer/ph-composer-skp/issues/791) | Not started |

@@ -1,0 +1,65 @@
+/* Excluded SketchUp tags mockup: its own rules, on top of the panel stylesheets and the kit's mockup.css. */
+.mk-strip .mk-hint button { margin: 0 4px; }
+
+/* Setup in two scopes, each named by a full-width band that says where its settings are kept. */
+.ct-scope-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0 calc(-1 * var(--page-gutter)) 14px;
+  padding: 7px var(--page-gutter); background: var(--surface-alt); }
+.ct-scope-head h2 { font-size: var(--text-lg); }
+.ct-scope-head span { min-width: 0; color: var(--muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.ct-info { display: inline-flex; vertical-align: -3px; color: var(--muted); cursor: help; }
+
+/* The chosen tags and folders: square rows on hairlines, as the setup entries above them. */
+.ct-rows { margin: 0; padding: 0; list-style: none; }
+.ct-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.ct-row > svg { flex: none; color: var(--muted-strong); }
+.ct-row-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.ct-row-text b { font-weight: 600; }
+.ct-row-text > span { color: var(--muted); font-size: var(--text-sm); line-height: 1.4; }
+.phc-workspace .ct-row button { flex: none; }
+.ct-missing { margin-right: 4px; padding: 0 7px; border: 1px solid var(--warning-ink); border-radius: var(--radius-pill);
+  background: var(--warning-surface); color: var(--warning-ink); }
+
+/* What an excluded tag still holds: one full amber outline, its lines apart by space. */
+.ct-kept { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--warning-border); border-radius: var(--radius-md);
+  background: #fff8df; color: #4f3a0b; }
+.live-panel .ct-kept p { display: flex; gap: 8px; margin: 0; color: inherit; line-height: 1.45; }
+.ct-kept p svg { flex: none; margin-top: 1px; }
+.ct-kept ul { margin: 8px 0 0 24px; padding: 0; list-style: none; }
+.ct-kept li { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
+.ct-kept li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* The tag tree in its dialog. The tree scrolls; the title, filter and footer stay. */
+.phc-dialog.ct-picker { width: 480px; }
+.ct-picker[open] { display: flex; flex-direction: column; overflow: hidden; }
+.ct-picker > * { flex: none; }
+.phc-form-dialog.ct-picker > p { margin-bottom: 12px; }
+.ct-picker > .ct-tree { flex: 0 1 auto; min-height: 90px; margin-top: 8px; overflow: auto; border: 1px solid var(--line); }
+.ct-tree-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; padding: 5px 12px;
+  background: var(--surface-alt); color: var(--muted-strong); font-size: var(--text-sm); font-weight: 500; }
+.ct-tree ul { margin: 0; padding: 0; list-style: none; }
+.ct-node { display: flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 12px 0 6px; border-top: 1px solid var(--line); }
+.ct-node:hover { background: var(--row-hover-wash); }
+.ct-node.is-inside { padding-left: 28px; }
+.phc-workspace .ct-fold { flex: none; width: 22px; height: 22px; min-height: 22px; padding: 3px; border-color: transparent;
+  background: transparent; }
+.ct-fold[aria-expanded="true"] svg { transform: rotate(90deg); }
+.phc-form-dialog .ct-node label { display: flex; flex: 1; flex-direction: row; align-items: center; gap: 8px; min-width: 0;
+  color: var(--ink); font-size: var(--text-md); font-weight: 400; cursor: pointer; }
+.ct-node label svg { flex: none; color: var(--muted-strong); }
+.ct-node label span { min-width: 0; overflow-wrap: anywhere; }
+.phc-form-dialog .ct-node.is-covered label { color: var(--muted); cursor: default; }
+.ct-count { color: var(--muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.phc-dialog .ct-none { margin: 0; padding: 14px 12px; color: var(--muted); }
+
+/* The export-time suggestion: neutral, an offer and not a warning. */
+.live-panel section.ct-suggest { max-width: 620px; margin: 0 auto 18px; padding: 14px 16px; border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md); background: var(--surface-alt); }
+.ct-suggest h2 { font-size: var(--text-md); }
+.ct-suggest ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.ct-suggest li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.ct-suggest li svg { flex: none; color: var(--muted-strong); }
+.ct-suggest li b { font-weight: 600; }
+.ct-suggest li span { color: var(--muted-strong); font-variant-numeric: tabular-nums; }
+.live-panel .ct-suggest p { margin: 8px 0 12px; color: var(--muted-strong); }
+.ct-suggest-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.phc-workspace .ct-suggest-actions .ct-quiet { padding: 4px; border-color: transparent; background: transparent; color: var(--muted-strong); }

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excluded SketchUp tags mockup</title>
+<!-- A planning mockup on the mockup kit (tools/ui-preview/.index.md, "Mockup kit"). -->
+<script src="../../../../../tools/ui-preview/mockup/mockup.js"></script>
+<link rel="stylesheet" href="page.css">
+</head>
+<body class="phc-workspace live-panel">
+<div class="phc-app-header" id="app-header"></div>
+<div class="phc-notice-layer" id="notices"></div>
+<div id="no-model"></div>
+<main class="panel-panes" id="panes"><div data-pane="shown" data-section="export" id="pane"></div></main>
+<footer class="phc-footer"><span>PH-Composer mockup</span><span id="footer-model"></span></footer>
+<dialog class="phc-dialog phc-form-dialog ct-picker" id="picker" aria-labelledby="picker-title"></dialog>
+<script src="model.js"></script>
+<script src="views.js"></script>
+<script src="app.js"></script>
+<script src="scenes.js"></script>
+<script>
+  Mockup.start({ title: "Excluded SketchUp tags", journeys: JOURNEYS, init: init, render: render,
+    steps: STEPS, scenes: SCENES, hint: hint });
+</script>
+</body>
+</html>
