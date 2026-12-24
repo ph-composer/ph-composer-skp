@@ -281,15 +281,18 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     var blockerSets = byExporters(blocks);
     declared().forEach(function (exporter) {
       var sets = blockerSets.filter(function (set) { return set.names.indexOf(exporter.name) >= 0; });
-      row.appendChild(ui.button(label(exporter.name, "Export " + exporter.label + "…"), function () {
+      // The button and its reason mark are one item of the row, so a narrow panel never wraps the mark alone.
+      var action = element("span", "phc-export-action");
+      action.appendChild(ui.button(label(exporter.name, "Export " + exporter.label + "…"), function () {
         choose(exporter.name);
       }, busy || blocked || sets.length > 0));
       if (sets.length) {
         var count = sets.reduce(function (total, set) { return total + grouped(set.rows).length; }, 0);
-        row.appendChild(ui.reasonButton("Export " + exporter.label, "Finish the " + things(count) +
+        action.appendChild(ui.reasonButton("Export " + exporter.label, "Finish the " + things(count) +
           " under " + sets.map(blockersTitle).join(" and ") + "." +
           (blocked ? "" : " Export HBJSON is not affected.")));
       }
+      row.appendChild(action);
     });
     return row;
   }

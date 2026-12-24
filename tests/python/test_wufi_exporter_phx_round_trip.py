@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from collections import defaultdict
 from collections.abc import Callable
 from pathlib import Path
@@ -15,16 +16,19 @@ from xml.etree import ElementTree
 
 import pytest
 
+import test_ducting_sections as ducting
 import test_fan_sections as fans
 import test_foundation_sections as foundations
 import test_heat_pump_sections as heat_pumps
 import test_hot_water_sections as hot_water
 import test_piping_sections as piping
+import test_thermal_bridge_sections as thermal_bridges
 from ph_composer_translation.certification_sections import CERTIFICATION_SECTION_ID, CERTIFIED
-from ph_composer_translation.exporters import ExporterOutput, run_exporter
+from ph_composer_translation.exporters import Exporter, ExporterOutput, run_exporter
 from ph_composer_translation.metr_exporter import METR
 from ph_composer_translation.wufi_exporter import WUFI
 from test_certification_sections import run
+from test_multifamily_phx_round_trip import with_five
 from test_program_sections import extraction
 from test_site_sections import document, site_record
 from test_site_sections import run as run_site
@@ -54,7 +58,7 @@ def content(output: ExporterOutput) -> bytes:
 #: Each reference model as the canonical HBJSON its own section's tests translate.
 MODELS: dict[str, Callable[[], dict[str, Any]]] = {
     "mixed_use": lambda: run(mixed_use()),
-    "multifamily": lambda: run(extraction()),
+    "multifamily": lambda: run(with_five(extraction(), "Apartments")),
     "mechanical": lambda: hot_water.run(hot_water.document()),
     "piping": lambda: piping.run(piping.document()),
     "foundation": lambda: foundations.run(json.loads(foundations.EXTRACTION.read_text())),
@@ -108,7 +112,9 @@ def wufi_building(xml: bytes) -> dict[str, Any]:
             "devices": sorted(
                 node.findtext("Name") or "" for node in variant.iterfind("HVAC/Systems/System/Devices/Device")
             ),
-            "home_devices": len(variant.findall("Building/Zones/Zone/HomeDevice/Device")),
+            "home_devices": sorted(
+                int(number(row, "Type")) for row in variant.iterfind("Building/Zones/Zone/HomeDevice/Device")
+            ),
             "foundations": len(variant.findall(".//FoundationInterface")),
         }
         for variant in ElementTree.fromstring(xml).iterfind("Variants/Variant")
@@ -132,7 +138,7 @@ def metr_building(text: bytes) -> dict[str, Any]:
             "areas": areas,
             "zones": {zone["n"]: (selected(zone["flAreaZ"]), selected(zone["netVolZ"])) for zone in zones},
             "devices": sorted(row["n"] for system in variant["HVAC"]["lSystem"] for row in system["lDevice"]),
-            "home_devices": sum(len(zone["loadsZ"]["lHomeDev"]) for zone in zones),
+            "home_devices": sorted(row["tHdev"] for zone in zones for row in zone["loadsZ"]["lHomeDev"]),
             "foundations": sum(len(zone["lFoundPH"]) for zone in zones),
         }
     return found
@@ -157,8 +163,20 @@ def test_the_xml_describes_the_building_the_metr_file_does(model: str) -> None:
 
 def test_both_exporters_on_one_model_in_one_session_change_neither_file() -> None:
     canonical = hbjson(run(mixed_use()))
-    first = [content(run_exporter(exporter, canonical, {})) for exporter in (WUFI, METR)]
-    again = [content(run_exporter(exporter, canonical, {})) for exporter in (METR, WUFI)]
+
+    def undated(exporter: Exporter) -> str:
+        """The file without the date and minute of the run, the one difference between two of an unchanged Model."""
+        text = content(run_exporter(exporter, canonical, {})).decode("utf-8")
+        if exporter is METR:
+            metr = json.loads(text)
+            assert metr["projD"].pop("date")
+            return json.dumps(metr)
+        stripped, dates = re.subn(r"<Date_Project>.*?</Date_Project>", "", text, flags=re.S)
+        assert dates == 1
+        return stripped
+
+    first = [undated(exporter) for exporter in (WUFI, METR)]
+    again = [undated(exporter) for exporter in (METR, WUFI)]
     assert first == again[::-1]
 
 
@@ -196,6 +214,17 @@ def test_a_writer_that_raises_fails_at_write_wufi(monkeypatch: pytest.MonkeyPatc
     output = run_exporter(WUFI, hbjson(run(mixed_use())), {})
     assert output.failure is not None and output.failure.stage == "write_wufi"
     assert output.failure.message.startswith("PHX could not write the WUFI-Passive XML (")
+
+
+def test_a_control_character_in_a_name_fails_at_write_wufi_and_the_detail_quotes_the_name() -> None:
+    value = json.loads(MIXED_USE.read_text().replace("Retail ERV", "Retail E\\u0001RV"))
+    output = run_exporter(WUFI, hbjson(run(value)), {})
+    assert output.failure is not None and output.content == b""
+    assert (output.failure.stage, output.failure.message) == (
+        "write_wufi",
+        "PHX could not write the WUFI-Passive XML (ControlCharacterInName).",
+    )
+    assert "U+0001 in '<Name>Retail E\\x01RV</Name>'" in output.failure.detail
 
 
 # What the preflight's findings about the WUFI-Passive file rest on (context/CONTRACTS.md, "Translation sections and
@@ -245,3 +274,26 @@ def test_kitchen_hoods_are_one_exhaust_device_at_one_fans_flow_with_no_quantity(
     assert hood.find("Quantity") is None
     [power] = [row for row in document.iter("SupportiveDevice") if row.findtext("Name") == "F-1"]
     assert power.findtext("Quantity") == "2", "Power keeps the quantity"
+
+
+def test_a_user_defined_fan_a_duct_run_and_a_thermal_bridge_of_quantity_2_lose_nothing() -> None:
+    value = fans.document()
+    for record in fans.records(value):
+        if record["item_id"] == fans.F_3:
+            record["quantity"] = 2
+    document = ElementTree.fromstring(content(run_exporter(WUFI, hbjson(fans.run(value)), {})))
+    [fan] = [row for row in document.iter("ExhaustVent") if row.findtext("Name") == "F-3"]
+    assert round(number(fan, "ExhaustVolumeFlowRate"), 6) == 80.0, "40 m3/h each"
+
+    ducts = ElementTree.fromstring(content(run_exporter(WUFI, hbjson(ducting.run(ducting.document(ducting.BASE))), {})))
+    assert [
+        (row.findtext("Name"), round(number(row, "DuctLength"), 6), number(row, "Quantity"))
+        for row in ducts.iter("Duct")
+        if number(row, "DuctType") == 2 and number(row, "DuctShape") == 2
+    ] == [("Exhaust air 1", 1.5, 1), ("Exhaust air 1 (2 of 2)", 1.5, 1)]
+
+    bridges = ElementTree.fromstring(
+        content(run_exporter(WUFI, hbjson(thermal_bridges.run(thermal_bridges.document())), {}))
+    )
+    [balcony] = [row for row in bridges.iter("ThermalBridge") if row.findtext("Name") == "Balcony 1"]
+    assert number(balcony, "Length") == 8.0, "4 m at quantity 2"

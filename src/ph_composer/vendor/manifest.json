@@ -971,9 +971,9 @@
       "sha256": "82aa1df5ded191fbca2876be93dd6660438e63a7a56d40c9f23a6135e4f1c296"
     },
     "html/sections/export.js": {
-      "bytes": 29418,
+      "bytes": 29623,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "26720ad0ea5e993fd2c31b2ec1ecdb2fde01b75c3b502ff47db711a1a94c6316"
+      "sha256": "6f0a18a033d98417394b3ba3ebf365728259ef01833cdec68a505b16a1c7bf8a"
     },
     "html/sections/setup.js": {
       "bytes": 2677,
@@ -991,9 +991,9 @@
       "sha256": "97b8a246cc4d191842bbdf7efcb2301d596831a9059517a667c3011300b0f605"
     },
     "html/shell.css": {
-      "bytes": 9557,
+      "bytes": 9708,
       "mime": "text/css; charset=utf-8",
-      "sha256": "731d78788027489c063ec0919e8b78a7399a49c98fc2635a385452fabc8d0507"
+      "sha256": "f4652e947abeb7bbb61e5b0ac9acfcf6e9df48d6a9175f82596b93f501d3ab05"
     },
     "html/snapshot.js": {
       "bytes": 5944,
@@ -1296,9 +1296,9 @@
       "sha256": "814337d1fa4bd710b75e3e21d06d61e591f1bc9f3c58d35a750dfde39e807ead"
     },
     "python/ph_composer_translation/wufi_exporter.py": {
-      "bytes": 1371,
+      "bytes": 1926,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "3518ecd57fa0cab969d516a38a26d7cc733f0599050341e0074d472d84c4aa9a"
+      "sha256": "6b3aa5804d4e67dc4a3a07ffbc9c6f25757c71bb4772f01e11e80b15ea66fae6"
     },
     "vendor/pyodide/pyodide-lock.json": {
       "bytes": 84412,

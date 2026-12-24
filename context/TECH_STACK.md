@@ -393,7 +393,8 @@ report, so the two files describe the same building and fail alike. Each adds it
 (`metr_builder.generate_metr_json_text`), and `write_wufi`, which splits cooling of 200 kW or more over several
 systems (`_bug_fixes.split_cooling_into_multiple_systems`), as PHX's own command does for WUFI-Passive, and writes
 the XML (`xml_builder.generate_WUFI_XML_from_object`). The XML names no encoding, so it is read as the UTF-8 it is
-written in. The WUFI-Passive exporter needs no wheel the METr one does not. The failure subject is the innermost traceback frame's
+written in. PHX writes a name's text as it is, so a control character in one, which XML cannot hold, fails at
+`write_wufi` rather than giving a file nothing opens. The WUFI-Passive exporter needs no wheel the METr one does not. The failure subject is the innermost traceback frame's
 honeybee or PHX Room, Zone, construction, Face or Aperture, by display name; it does not read the
 exception's arguments, since PHX's `KeyError` names a missing field as often as an item. Its detail
 opens with the PHX and honeybee-ph versions read from the unpacked wheels' metadata and is cut at

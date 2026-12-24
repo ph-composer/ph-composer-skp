@@ -72,8 +72,8 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
       assert.equal(facts.sideways, false, `${name} ${width} x ${height}: the pane does not scroll sideways`);
       const row = await pane.locator(".phc-export-actions").boundingBox();
       assert.ok(row.x >= 0 && row.x + row.width <= width, `${name} ${width} x ${height}: the actions row fits`);
-      // Every control in order and clear of the one before: beside it, or first on the next line where the pane is
-      // narrow. A reason mark is always beside its own button.
+      // Every control in the row on one line, in order and clear of the one before. Only Export WUFI-Passive may
+      // start a second line, and only below the wide size; its reason mark follows it there.
       const actions = pane.locator(".phc-export-actions");
       assert.equal(await actions.getByRole("button").count(), controls.length,
         `${name} ${width} x ${height}: the actions row holds ${controls.join(", ")}`);
@@ -92,8 +92,9 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
         const before = boxes[index];
         const beside = box.y < before.y + before.height && before.y < box.y + box.height &&
           box.x >= before.x + before.width - 0.5;
-        const nextLine = box.y >= before.y + before.height - 0.5;
-        assert.ok(beside || (nextLine && !box.text.startsWith("Why ")),
+        const nextLine = width < 1280 && box.text === "Export WUFI-Passive…" &&
+          box.y >= before.y + before.height - 0.5;
+        assert.ok(beside || nextLine,
           `${name} ${width} x ${height}: ${box.text} follows ${before.text} without covering it`);
       });
       await page.screenshot({ path: path.join(output, `${name}-${width}x${height}.png`), fullPage: true });
@@ -142,6 +143,18 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
   await page.keyboard.press("Escape");
   await shoot("blocked", ["Export HBJSON…", "Export METr…", "Why Export METr is unavailable", "Export WUFI-Passive…",
     "Why Export WUFI-Passive is unavailable"]);
+
+  step("a reason mark stays beside its own button at every width the row wraps at");
+  for (let width = 360; width <= 640; width += 10) {
+    await setPanelSize(page, width, 732);
+    for (const label of ["METr", "WUFI-Passive"]) {
+      const button = await pane.getByRole("button", { name: `Export ${label}…` }).boundingBox();
+      const mark = await pane.getByRole("button", { name: `Why Export ${label} is unavailable` }).boundingBox();
+      assert.ok(Math.abs(button.y + button.height / 2 - mark.y - mark.height / 2) < 1 && mark.x > button.x,
+        `${width} wide: the mark is beside Export ${label}`);
+    }
+  }
+  await setPanelSize(page, 1280, 800);
 
   step("with nothing blocking, each exporter is offered and WUFI-Passive's own warning has its own heading");
   await open(WARNINGS);
