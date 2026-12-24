@@ -1,11 +1,12 @@
 # frozen_string_literal: true
 
 require_relative "export_assessment"
+require_relative "export_opaque_report"
 
 module PhComposer
   module Windows
-    # The constructions and Apertures sections consume one cached detached assessment. The preflight captures
-    # once and uses that same projection; export never performs another native walk or repairs authored records.
+    # The four Window sections consume one cached detached assessment. The preflight captures once and uses that
+    # same projection; export never performs another native walk or repairs authored records.
     module ExportProjection
       CONSTRUCTIONS = "#{FEATURE_ID}.export.window_constructions"
       APERTURES = "#{FEATURE_ID}.export.apertures"
@@ -14,6 +15,7 @@ module PhComposer
       PREFLIGHT = "#{FEATURE_ID}.export_preflight"
       OPAQUE_ELEMENT_FIELDS = %w[identifier unit_id type_id type_name zone_id face_id is_exterior_door u_w_m2k
                                  area_m2].freeze
+      OPAQUE_FACE_FIELDS = (%w[face_id zone_id] + OpaqueReport::FACE_AREAS.keys).freeze
       OPAQUE_INSTALL_FIELDS = %w[identifier display_name zone_id type_id type_name install_id install_name group
                                  psi_w_mk quantity length_m heat_loss_w_k].freeze
       # The Zones Faces section, whose registered projection gives each Face's host context.
@@ -47,17 +49,21 @@ module PhComposer
         install_opaque(feature)
       end
 
-      # An element that exports as an opaque Door, and the installation psi-values of its sides
-      # (python/ph_composer_translation/door_sections.py). No Window Type element can be opaque yet, so neither
-      # section has a record.
+      # Each element that exports as an opaque Door, and the installation psi-values of its sides
+      # (python/ph_composer_translation/door_sections.py). Both read the Apertures section's assessment, and the
+      # Doors section's report covers the two.
       def install_opaque(feature)
-        elements = { "opaque_elements" => [Export::Privacy.fields(OPAQUE_ELEMENT_FIELDS)] }
-        feature.export_contributor(DOORS, :section_version => 1, :result => elements) { |_reader| [] }
         installs = { "opaque_install_runs" => [Export::Privacy.fields(OPAQUE_INSTALL_FIELDS)] }
-        feature.export_contributor(OPAQUE_INSTALLS, :section_version => 1, :result => installs,
-                                                    :user_data_keys => ["ph_composer.psi_install_type_id"]) do |_reader|
-          []
+        feature.export_contributor(OPAQUE_INSTALLS, :section_version => 1, :requires => [FACES, APERTURES],
+                                                    :result => installs,
+                                                    :user_data_keys => ["ph_composer.psi_install_type_id"]) do |reader|
+          ready(reader).opaque_installs
         end
+        elements = { "opaque_elements" => [Export::Privacy.fields(OPAQUE_ELEMENT_FIELDS)],
+                     "opaque_face_areas" => [Export::Privacy.fields(OPAQUE_FACE_FIELDS)] }
+        feature.export_contributor(DOORS, :section_version => 1, :requires => [FACES, APERTURES, OPAQUE_INSTALLS],
+                                          :result => elements,
+                                          :report => OpaqueReport.method(:call)) { |reader| ready(reader).doors }
       end
 
       def assess(**values)
@@ -99,7 +105,7 @@ module PhComposer
       end
 
       # The Apertures contract is the Units' owning section, so claimed Unit data is captured here, once,
-      # and never by the assessment both sections share.
+      # and never by the assessment the Window sections share.
       def apertures(reader)
         assessed = ready(reader)
         left_out_rows(assessed.left_out).each { |row| reader.note(*row.values_at("code", "object_id", "message")) }

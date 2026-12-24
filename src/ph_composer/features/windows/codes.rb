@@ -46,11 +46,14 @@ module PhComposer
                                   "it out with its Zone.",
         "window.unhosted" => "The Window is not glued to a resolvable host Face.",
         "window.unknown_type" => "The Window names a Window Type that is not in the Model.",
-        "window_type.construction_unavailable" => "An element's Uw is outside what the pinned Honeybee simple " \
-                                                  "glazing material accepts.",
+        "window_type.construction_unavailable" => "An element's U-value is outside what its exported construction " \
+                                                  "accepts: above 0 and up to 12 W/m2K for a window, or 5.5 W/m2K " \
+                                                  "for an opaque element.",
         "window_type.construction_unresolved" => "An element is missing a Glazing Ug, Frame Uf or Frame psi-g value.",
         "window_type.default_install_dangling" => "The Model default Psi-Install Type is not in the Model.",
         "window_type.dimensions_incomplete" => "A row or column dimension is missing or not positive.",
+        "window_type.equipment_u_low" => "Through-wall equipment has a U-value better than R-2, the most Phius " \
+                                         "allows for it.",
         "window_type.frame_operation_mismatch" => "A Frame's operation differs from its element's operation.",
         "window_type.frame_width_unresolved" => "An element's Frame width is missing.",
         "window_type.g_value_missing" => "An element's Glazing has no g-value.",
@@ -60,6 +63,9 @@ module PhComposer
                                             "Model default's.",
         "window_type.install_unresolved" => "No Psi-Install Type resolves for an element side.",
         "window_type.no_glazed_elements" => "Every element of the Type is empty.",
+        "window_type.opaque_panel_transmits" => "An opaque element takes its U-value from a Frame and a panel whose " \
+                                                "g-value is above 0.",
+        "window_type.opaque_u_missing" => "An opaque element is rated and has no U-value.",
         "window_type.operation_incomplete" => "An element has no operation or no opening direction.",
         "window_type.partial_shared_edge" => "An element edge is only partly shared, which has no proved " \
                                              "installation mapping.",

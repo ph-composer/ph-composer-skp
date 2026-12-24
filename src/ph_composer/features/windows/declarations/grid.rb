@@ -13,7 +13,8 @@ module PhComposer
       EXAMPLE_ID = "wnt_Ab12Cd34Ef56"
       EXAMPLE_ELEMENT = "wel_Ab12Cd34Ef56"
       ELEMENT_ID = "The element, by its id within this Window Type."
-      Gesture = Struct.new(:description, :undo_name, :properties, :example, :change, :report, :result,
+      # `optional` names the properties a caller may leave out.
+      Gesture = Struct.new(:description, :undo_name, :properties, :optional, :example, :change, :report, :result,
                            keyword_init: true)
       DISCARDED = Shapes.object({
         "element_id" => Shapes::TEXT,
@@ -88,7 +89,8 @@ module PhComposer
         ),
         "kind" => Gesture.new(
           :description => "Make elements glazed or Empty. Empty is wall area: it clears the elements' Glazing, " \
-                          "Frames, installs and operation.",
+                          "Frames, installs, operation, Export as and opaque U-value. A door or a through-wall unit " \
+                          "is a glazed element that exports as opaque; set_element_export makes one.",
           :undo_name => "Change Window Element Kind",
           :properties => { "ids" => elements("The elements to change."),
                            "kind" => { "type" => "string", "enum" => %w[glazed empty],
@@ -111,8 +113,8 @@ module PhComposer
           :change => ->(record, values, _identity) { GridOperations.dimension(record, values) }
         ),
         "paste" => Gesture.new(
-          :description => "Copy one glazed element's Glazing, Frames, operation and installs onto other glazed " \
-                          "elements. Installs copy only where the edges match.",
+          :description => "Copy one glazed element's Glazing, Frames, operation, Export as, opaque U-value and " \
+                          "installs onto other glazed elements. Installs copy only where the edges match.",
           :undo_name => "Paste Window Element",
           :properties => { "source_id" => element("The glazed element to copy from."),
                            "ids" => elements("The glazed elements to paste onto.") },
@@ -153,6 +155,31 @@ module PhComposer
           :example => { "element_id" => EXAMPLE_ELEMENT, "operation" => { "type" => "swing",
                                                                           "directions" => ["left"] } },
           :change => ->(record, values, _identity) { GridOperations.set_element_operation(record, values) }
+        ),
+        "set_element_export" => Gesture.new(
+          :description => "Set what one glazed element exports as, and an opaque one's U-value. window is an " \
+                          "Aperture. opaque_door is an opaque door marked as an exterior door, " \
+                          "through_wall_equipment a louver or packaged unit and opaque_panel a panel, both without " \
+                          "that mark. Each opaque one is taken out of its host Face's area. The Glazing, Frames, " \
+                          "operation, installs and the rated value of each other choice stay, so changing back loses " \
+                          "nothing.",
+          :undo_name => "Set Window Element Export",
+          :properties => {
+            "element_id" => element,
+            "export_as" => Shapes.described(ElementExport::EXPORT_AS, "What the element exports as."),
+            "u_source" => Shapes.described(ElementExport::U_SOURCE,
+                                           "Where a door's or a panel's U-value comes from: frame_and_panel, worked " \
+                                           "out from its Frames and a Glazing with a g-value of 0, or rated. The " \
+                                           "stored one when absent. Equipment is always rated."),
+            "rated_u_w_m2k" => Shapes.described(ElementExport::RATED_U,
+                                                "This choice's rated U-value, for the whole element with air films, " \
+                                                "or null to clear it. The stored one when absent; equipment starts " \
+                                                "at #{ElementExport::R2_U_W_M2K}, which is R-2.")
+          },
+          :optional => %w[u_source rated_u_w_m2k],
+          :example => { "element_id" => EXAMPLE_ELEMENT, "export_as" => "opaque_door", "u_source" => "rated",
+                        "rated_u_w_m2k" => 1.2 },
+          :change => ->(record, values, _identity) { GridOperations.set_element_export(record, values) }
         )
       }.freeze
 
@@ -163,7 +190,8 @@ module PhComposer
           feature.action("#{FEATURE_ID}.types.grid.#{name}",
                          :description => gesture.description,
                          :refuses => Refuses::TYPE_EDIT,
-                         :params => Shapes.object(properties), :result => gesture.result || Shapes::TYPE_RESULT,
+                         :params => Shapes.object(properties, :optional => gesture.optional || []),
+                         :result => gesture.result || Shapes::TYPE_RESULT,
                          :undo_name => gesture.undo_name,
                          :side_effects => Shapes.side_effects("Changes this Window Type; its placed Windows follow."),
                          :examples => [gesture.example.merge("id" => EXAMPLE_ID,

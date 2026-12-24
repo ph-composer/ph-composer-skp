@@ -14,26 +14,42 @@ module PhComposer
                            :optional => %w[frame_area_m2 glass_edge_m h_frame_w_k h_spacer_w_k])
       THERMAL_FINDING = Shapes.object({ "code" => Shapes::TEXT, "message" => Shapes::TEXT, "side" => Shapes::TEXT },
                                       :optional => %w[side])
-      ELEMENT_THERMAL = Shapes.object({ "id" => Shapes::TEXT, "area_m2" => NUM.merge("x-unit" => "m2"),
+      U_SOURCE = { "type" => %w[string null], "description" => "Where an opaque element's U-value comes from, " \
+                                                               "#{ElementExport::U_SOURCES.join(' or ')}; null for " \
+                                                               "a window." }.freeze
+      ELEMENT_THERMAL = Shapes.object({ "id" => Shapes::TEXT, "export_as" => ElementExport::EXPORT_AS,
+                                        "u_source" => U_SOURCE, "area_m2" => NUM.merge("x-unit" => "m2"),
                                         "edges" => Shapes.list(EDGE), "findings" => Shapes.list(THERMAL_FINDING),
                                         "h_construction_w_k" => NUM.merge("x-unit" => "W/K"),
                                         "h_install_w_k" => NUM.merge("x-unit" => "W/K"),
                                         "glazing_area_m2" => NUM.merge("x-unit" => "m2"),
                                         "frame_area_m2" => NUM.merge("x-unit" => "m2"),
                                         "h_glazing_w_k" => NUM.merge("x-unit" => "W/K"), "g_value" => NUM,
-                                        "uw_w_m2k" => NUM.merge("x-unit" => "W/m2K"),
+                                        "uw_w_m2k" => NUM.merge("x-unit" => "W/m2K",
+                                                                "description" => "The element's own U-value with " \
+                                                                                 "air films, whatever it exports as."),
                                         "u_effective_w_m2k" => NUM.merge("x-unit" => "W/m2K"),
                                         "complete" => { "type" => "boolean" } },
                                       :optional => %w[glazing_area_m2 frame_area_m2 h_glazing_w_k])
       THERMAL = Shapes.object({ "elements" => Shapes.list(ELEMENT_THERMAL), "findings" => Shapes.list(THERMAL_FINDING),
                                 "area_m2" => NUM.merge("x-unit" => "m2"),
+                                "opaque_area_m2" => NUM.merge("x-unit" => "m2"),
                                 "empty_area_m2" => NUM.merge("x-unit" => "m2"),
                                 "h_construction_w_k" => NUM.merge("x-unit" => "W/K"),
                                 "h_install_w_k" => NUM.merge("x-unit" => "W/K"),
-                                "uw_w_m2k" => NUM.merge("x-unit" => "W/m2K"),
+                                "h_opaque_w_k" => NUM.merge("x-unit" => "W/K"),
+                                "h_opaque_install_w_k" => NUM.merge("x-unit" => "W/K"),
+                                "uw_w_m2k" => NUM.merge("x-unit" => "W/m2K",
+                                                        "description" => "Over the elements that export as windows; " \
+                                                                         "null when none does."),
                                 "u_effective_w_m2k" => NUM.merge("x-unit" => "W/m2K"),
+                                "u_opaque_w_m2k" => NUM.merge("x-unit" => "W/m2K",
+                                                              "description" => "Over the elements that export as " \
+                                                                               "opaque; null when none does."),
+                                "u_opaque_effective_w_m2k" => NUM.merge("x-unit" => "W/m2K"),
                                 "complete" => { "type" => "boolean" } },
-                              :optional => %w[area_m2 empty_area_m2 h_construction_w_k h_install_w_k])
+                              :optional => %w[area_m2 opaque_area_m2 empty_area_m2 h_construction_w_k h_install_w_k
+                                              h_opaque_w_k h_opaque_install_w_k])
       INSTALL_EDGE = Shapes.object({ "classification" => { "type" => "string", "enum" => %w[perimeter shared partial] },
                                      "paintable" => { "type" => "boolean" } })
       # Derived installation facts (Installs.topology_facts): never stored and never accepted by a write.

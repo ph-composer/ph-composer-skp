@@ -8452,6 +8452,51 @@ Values:
                       }
                     }
                   },
+                  "export_as": {
+                    "type": "string",
+                    "enum": [
+                      "window",
+                      "opaque_door",
+                      "through_wall_equipment",
+                      "opaque_panel"
+                    ]
+                  },
+                  "opaque": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "u_source",
+                      "rated_u_w_m2k",
+                      "equipment_u_w_m2k"
+                    ],
+                    "properties": {
+                      "u_source": {
+                        "type": "string",
+                        "enum": [
+                          "frame_and_panel",
+                          "rated"
+                        ]
+                      },
+                      "rated_u_w_m2k": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "exclusiveMinimum": 0,
+                        "maximum": 5.5,
+                        "x-unit": "W/m2K"
+                      },
+                      "equipment_u_w_m2k": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "exclusiveMinimum": 0,
+                        "maximum": 5.5,
+                        "x-unit": "W/m2K"
+                      }
+                    }
+                  },
                   "user_data": {
                     "type": "object",
                     "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -8667,6 +8712,51 @@ Values:
                     "down"
                   ]
                 }
+              }
+            }
+          },
+          "export_as": {
+            "type": "string",
+            "enum": [
+              "window",
+              "opaque_door",
+              "through_wall_equipment",
+              "opaque_panel"
+            ]
+          },
+          "opaque": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "u_source",
+              "rated_u_w_m2k",
+              "equipment_u_w_m2k"
+            ],
+            "properties": {
+              "u_source": {
+                "type": "string",
+                "enum": [
+                  "frame_and_panel",
+                  "rated"
+                ]
+              },
+              "rated_u_w_m2k": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 5.5,
+                "x-unit": "W/m2K"
+              },
+              "equipment_u_w_m2k": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 5.5,
+                "x-unit": "W/m2K"
               }
             }
           },
@@ -9876,6 +9966,51 @@ Assignment target:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -10100,6 +10235,51 @@ Assignment target:
                         "down"
                       ]
                     }
+                  }
+                }
+              },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
                   }
                 }
               },
@@ -10453,6 +10633,51 @@ Assignment target:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -10677,6 +10902,51 @@ Assignment target:
                         "down"
                       ]
                     }
+                  }
+                }
+              },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
                   }
                 }
               },
@@ -11019,6 +11289,51 @@ Assignment target:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -11243,6 +11558,51 @@ Assignment target:
                         "down"
                       ]
                     }
+                  }
+                }
+              },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
                   }
                 }
               },
@@ -60816,6 +61176,51 @@ Result:
                                 }
                               }
                             },
+                            "export_as": {
+                              "type": "string",
+                              "enum": [
+                                "window",
+                                "opaque_door",
+                                "through_wall_equipment",
+                                "opaque_panel"
+                              ]
+                            },
+                            "opaque": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "u_source",
+                                "rated_u_w_m2k",
+                                "equipment_u_w_m2k"
+                              ],
+                              "properties": {
+                                "u_source": {
+                                  "type": "string",
+                                  "enum": [
+                                    "frame_and_panel",
+                                    "rated"
+                                  ]
+                                },
+                                "rated_u_w_m2k": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ],
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 5.5,
+                                  "x-unit": "W/m2K"
+                                },
+                                "equipment_u_w_m2k": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ],
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 5.5,
+                                  "x-unit": "W/m2K"
+                                }
+                              }
+                            },
                             "user_data": {
                               "type": "object",
                               "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -61034,6 +61439,51 @@ Result:
                         }
                       }
                     },
+                    "export_as": {
+                      "type": "string",
+                      "enum": [
+                        "window",
+                        "opaque_door",
+                        "through_wall_equipment",
+                        "opaque_panel"
+                      ]
+                    },
+                    "opaque": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "u_source",
+                        "rated_u_w_m2k",
+                        "equipment_u_w_m2k"
+                      ],
+                      "properties": {
+                        "u_source": {
+                          "type": "string",
+                          "enum": [
+                            "frame_and_panel",
+                            "rated"
+                          ]
+                        },
+                        "rated_u_w_m2k": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 5.5,
+                          "x-unit": "W/m2K"
+                        },
+                        "equipment_u_w_m2k": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 5.5,
+                          "x-unit": "W/m2K"
+                        }
+                      }
+                    },
                     "user_data": {
                       "type": "object",
                       "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -61116,6 +61566,8 @@ Result:
                   "findings",
                   "uw_w_m2k",
                   "u_effective_w_m2k",
+                  "u_opaque_w_m2k",
+                  "u_opaque_effective_w_m2k",
                   "complete"
                 ],
                 "properties": {
@@ -61126,6 +61578,8 @@ Result:
                       "additionalProperties": false,
                       "required": [
                         "id",
+                        "export_as",
+                        "u_source",
                         "area_m2",
                         "edges",
                         "findings",
@@ -61139,6 +61593,22 @@ Result:
                       "properties": {
                         "id": {
                           "type": "string"
+                        },
+                        "export_as": {
+                          "type": "string",
+                          "enum": [
+                            "window",
+                            "opaque_door",
+                            "through_wall_equipment",
+                            "opaque_panel"
+                          ]
+                        },
+                        "u_source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Where an opaque element's U-value comes from, frame_and_panel or rated; null for a window."
                         },
                         "area_m2": {
                           "type": [
@@ -61294,7 +61764,8 @@ Result:
                             "number",
                             "null"
                           ],
-                          "x-unit": "W/m2K"
+                          "x-unit": "W/m2K",
+                          "description": "The element's own U-value with air films, whatever it exports as."
                         },
                         "u_effective_w_m2k": {
                           "type": [
@@ -61338,6 +61809,13 @@ Result:
                     ],
                     "x-unit": "m2"
                   },
+                  "opaque_area_m2": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "m2"
+                  },
                   "empty_area_m2": {
                     "type": [
                       "number",
@@ -61359,14 +61837,44 @@ Result:
                     ],
                     "x-unit": "W/K"
                   },
+                  "h_opaque_w_k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "W/K"
+                  },
+                  "h_opaque_install_w_k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "W/K"
+                  },
                   "uw_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "W/m2K",
+                    "description": "Over the elements that export as windows; null when none does."
+                  },
+                  "u_effective_w_m2k": {
                     "type": [
                       "number",
                       "null"
                     ],
                     "x-unit": "W/m2K"
                   },
-                  "u_effective_w_m2k": {
+                  "u_opaque_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "W/m2K",
+                    "description": "Over the elements that export as opaque; null when none does."
+                  },
+                  "u_opaque_effective_w_m2k": {
                     "type": [
                       "number",
                       "null"
@@ -61687,6 +62195,8 @@ Result:
             "findings",
             "uw_w_m2k",
             "u_effective_w_m2k",
+            "u_opaque_w_m2k",
+            "u_opaque_effective_w_m2k",
             "complete"
           ],
           "properties": {
@@ -61719,6 +62229,13 @@ Result:
               ],
               "x-unit": "m2"
             },
+            "opaque_area_m2": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-unit": "m2"
+            },
             "empty_area_m2": {
               "type": [
                 "number",
@@ -61740,14 +62257,44 @@ Result:
               ],
               "x-unit": "W/K"
             },
+            "h_opaque_w_k": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-unit": "W/K"
+            },
+            "h_opaque_install_w_k": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-unit": "W/K"
+            },
             "uw_w_m2k": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-unit": "W/m2K",
+              "description": "Over the elements that export as windows; null when none does."
+            },
+            "u_effective_w_m2k": {
               "type": [
                 "number",
                 "null"
               ],
               "x-unit": "W/m2K"
             },
-            "u_effective_w_m2k": {
+            "u_opaque_w_m2k": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-unit": "W/m2K",
+              "description": "Over the elements that export as opaque; null when none does."
+            },
+            "u_opaque_effective_w_m2k": {
               "type": [
                 "number",
                 "null"
@@ -61977,6 +62524,51 @@ Result:
                   }
                 }
               },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  }
+                }
+              },
               "user_data": {
                 "type": "object",
                 "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -61992,6 +62584,8 @@ Result:
             "additionalProperties": false,
             "required": [
               "id",
+              "export_as",
+              "u_source",
               "area_m2",
               "edges",
               "findings",
@@ -62005,6 +62599,22 @@ Result:
             "properties": {
               "id": {
                 "type": "string"
+              },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "u_source": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Where an opaque element's U-value comes from, frame_and_panel or rated; null for a window."
               },
               "area_m2": {
                 "type": [
@@ -62160,7 +62770,8 @@ Result:
                   "number",
                   "null"
                 ],
-                "x-unit": "W/m2K"
+                "x-unit": "W/m2K",
+                "description": "The element's own U-value with air films, whatever it exports as."
               },
               "u_effective_w_m2k": {
                 "type": [
@@ -62702,6 +63313,51 @@ Result:
                                 }
                               }
                             },
+                            "export_as": {
+                              "type": "string",
+                              "enum": [
+                                "window",
+                                "opaque_door",
+                                "through_wall_equipment",
+                                "opaque_panel"
+                              ]
+                            },
+                            "opaque": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "u_source",
+                                "rated_u_w_m2k",
+                                "equipment_u_w_m2k"
+                              ],
+                              "properties": {
+                                "u_source": {
+                                  "type": "string",
+                                  "enum": [
+                                    "frame_and_panel",
+                                    "rated"
+                                  ]
+                                },
+                                "rated_u_w_m2k": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ],
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 5.5,
+                                  "x-unit": "W/m2K"
+                                },
+                                "equipment_u_w_m2k": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ],
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 5.5,
+                                  "x-unit": "W/m2K"
+                                }
+                              }
+                            },
                             "user_data": {
                               "type": "object",
                               "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -62920,6 +63576,51 @@ Result:
                         }
                       }
                     },
+                    "export_as": {
+                      "type": "string",
+                      "enum": [
+                        "window",
+                        "opaque_door",
+                        "through_wall_equipment",
+                        "opaque_panel"
+                      ]
+                    },
+                    "opaque": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "u_source",
+                        "rated_u_w_m2k",
+                        "equipment_u_w_m2k"
+                      ],
+                      "properties": {
+                        "u_source": {
+                          "type": "string",
+                          "enum": [
+                            "frame_and_panel",
+                            "rated"
+                          ]
+                        },
+                        "rated_u_w_m2k": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 5.5,
+                          "x-unit": "W/m2K"
+                        },
+                        "equipment_u_w_m2k": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 5.5,
+                          "x-unit": "W/m2K"
+                        }
+                      }
+                    },
                     "user_data": {
                       "type": "object",
                       "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -63002,6 +63703,8 @@ Result:
                   "findings",
                   "uw_w_m2k",
                   "u_effective_w_m2k",
+                  "u_opaque_w_m2k",
+                  "u_opaque_effective_w_m2k",
                   "complete"
                 ],
                 "properties": {
@@ -63012,6 +63715,8 @@ Result:
                       "additionalProperties": false,
                       "required": [
                         "id",
+                        "export_as",
+                        "u_source",
                         "area_m2",
                         "edges",
                         "findings",
@@ -63025,6 +63730,22 @@ Result:
                       "properties": {
                         "id": {
                           "type": "string"
+                        },
+                        "export_as": {
+                          "type": "string",
+                          "enum": [
+                            "window",
+                            "opaque_door",
+                            "through_wall_equipment",
+                            "opaque_panel"
+                          ]
+                        },
+                        "u_source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Where an opaque element's U-value comes from, frame_and_panel or rated; null for a window."
                         },
                         "area_m2": {
                           "type": [
@@ -63180,7 +63901,8 @@ Result:
                             "number",
                             "null"
                           ],
-                          "x-unit": "W/m2K"
+                          "x-unit": "W/m2K",
+                          "description": "The element's own U-value with air films, whatever it exports as."
                         },
                         "u_effective_w_m2k": {
                           "type": [
@@ -63224,6 +63946,13 @@ Result:
                     ],
                     "x-unit": "m2"
                   },
+                  "opaque_area_m2": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "m2"
+                  },
                   "empty_area_m2": {
                     "type": [
                       "number",
@@ -63245,14 +63974,44 @@ Result:
                     ],
                     "x-unit": "W/K"
                   },
+                  "h_opaque_w_k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "W/K"
+                  },
+                  "h_opaque_install_w_k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "W/K"
+                  },
                   "uw_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "W/m2K",
+                    "description": "Over the elements that export as windows; null when none does."
+                  },
+                  "u_effective_w_m2k": {
                     "type": [
                       "number",
                       "null"
                     ],
                     "x-unit": "W/m2K"
                   },
-                  "u_effective_w_m2k": {
+                  "u_opaque_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "W/m2K",
+                    "description": "Over the elements that export as opaque; null when none does."
+                  },
+                  "u_opaque_effective_w_m2k": {
                     "type": [
                       "number",
                       "null"
@@ -64454,7 +65213,7 @@ Example params:
 
 ### `ph_composer.windows.units.face_areas.list`
 
-One bounded page of ph_composer.windows.units.glazed_area_by_face's Face rows in Zone and Face path order, optionally of some Zones: gross, glazed opening and net opaque area, withheld (null, with findings) when the geometry is uncertain. Owner: `ph_composer.windows`.
+One bounded page of ph_composer.windows.units.glazed_area_by_face's Face rows in Zone and Face path order, optionally of some Zones: gross, glazed opening, opaque element and net opaque area, withheld (null, with findings) when the geometry is uncertain. Owner: `ph_composer.windows`.
 
 Refuses: `geometry.invalid`, `query.cursor_expired`, `query.limit_invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
 
@@ -64519,6 +65278,7 @@ Result:
           "reference",
           "gross_area_m2",
           "glazed_area_m2",
+          "opaque_element_area_m2",
           "net_opaque_area_m2",
           "unit_count",
           "findings"
@@ -64573,13 +65333,22 @@ Result:
             "minimum": 0,
             "x-unit": "m2"
           },
-          "net_opaque_area_m2": {
+          "opaque_element_area_m2": {
             "type": [
               "number",
               "null"
             ],
             "minimum": 0,
             "x-unit": "m2"
+          },
+          "net_opaque_area_m2": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "x-unit": "m2",
+            "description": "The Face less both."
           },
           "unit_count": {
             "type": "integer",
@@ -64634,7 +65403,7 @@ Example params:
 
 ### `ph_composer.windows.units.glazed_area_by_face`
 
-Glazed opening and net opaque area; uncertain geometry withholds values. Owner: `ph_composer.windows`.
+Glazed opening, opaque element and net opaque area; uncertain geometry withholds values. Owner: `ph_composer.windows`.
 
 Refuses: `geometry.invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
 
@@ -64669,6 +65438,7 @@ Result:
           "reference",
           "gross_area_m2",
           "glazed_area_m2",
+          "opaque_element_area_m2",
           "net_opaque_area_m2",
           "unit_count",
           "findings"
@@ -64723,13 +65493,22 @@ Result:
             "minimum": 0,
             "x-unit": "m2"
           },
-          "net_opaque_area_m2": {
+          "opaque_element_area_m2": {
             "type": [
               "number",
               "null"
             ],
             "minimum": 0,
             "x-unit": "m2"
+          },
+          "net_opaque_area_m2": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "x-unit": "m2",
+            "description": "The Face less both."
           },
           "unit_count": {
             "type": "integer",
@@ -120213,6 +120992,51 @@ Params:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -120428,6 +121252,51 @@ Params:
                         "down"
                       ]
                     }
+                  }
+                }
+              },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
                   }
                 }
               },
@@ -120788,6 +121657,51 @@ Params:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -121012,6 +121926,51 @@ Params:
                         "down"
                       ]
                     }
+                  }
+                }
+              },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
                   }
                 }
               },
@@ -121515,6 +122474,51 @@ Params:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -121739,6 +122743,51 @@ Params:
                         "down"
                       ]
                     }
+                  }
+                }
+              },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
                   }
                 }
               },
@@ -122109,6 +123158,51 @@ Params:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -122333,6 +123427,51 @@ Params:
                         "down"
                       ]
                     }
+                  }
+                }
+              },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
                   }
                 }
               },
@@ -122725,6 +123864,51 @@ Params:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -122952,6 +124136,51 @@ Params:
                   }
                 }
               },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  }
+                }
+              },
               "user_data": {
                 "type": "object",
                 "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -123019,7 +124248,7 @@ Example params:
 
 ### `ph_composer.windows.types.grid.kind`
 
-Make elements glazed or Empty. Empty is wall area: it clears the elements' Glazing, Frames, installs and operation. Owner: `ph_composer.windows`.
+Make elements glazed or Empty. Empty is wall area: it clears the elements' Glazing, Frames, installs, operation, Export as and opaque U-value. A door or a through-wall unit is a glazed element that exports as opaque; set_element_export makes one. Owner: `ph_composer.windows`.
 
 Undo step: Change Window Element Kind. Changes this Window Type; its placed Windows follow. It first gives every copied Window Unit that still shares an identity a new one, in the same Undo step; ph_composer.windows.units.repair_copied_identities does only that.
 
@@ -123339,6 +124568,51 @@ Params:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -123563,6 +124837,51 @@ Params:
                         "down"
                       ]
                     }
+                  }
+                }
+              },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
                   }
                 }
               },
@@ -123945,6 +125264,51 @@ Params:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -124172,6 +125536,51 @@ Params:
                   }
                 }
               },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  }
+                }
+              },
               "user_data": {
                 "type": "object",
                 "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -124279,7 +125688,7 @@ Example params:
 
 ### `ph_composer.windows.types.grid.paste`
 
-Copy one glazed element's Glazing, Frames, operation and installs onto other glazed elements. Installs copy only where the edges match. Owner: `ph_composer.windows`.
+Copy one glazed element's Glazing, Frames, operation, Export as, opaque U-value and installs onto other glazed elements. Installs copy only where the edges match. Owner: `ph_composer.windows`.
 
 Undo step: Paste Window Element. Changes this Window Type; its placed Windows follow. It first gives every copied Window Unit that still shares an identity a new one, in the same Undo step; ph_composer.windows.units.repair_copied_identities does only that.
 
@@ -124596,6 +126005,51 @@ Params:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -124820,6 +126274,51 @@ Params:
                         "down"
                       ]
                     }
+                  }
+                }
+              },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
                   }
                 }
               },
@@ -125206,6 +126705,51 @@ Params:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -125433,6 +126977,51 @@ Params:
                   }
                 }
               },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  }
+                }
+              },
               "user_data": {
                 "type": "object",
                 "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -125492,6 +127081,726 @@ Example params:
 {
   "axis": "rows_m",
   "index": 0,
+  "id": "wnt_Ab12Cd34Ef56",
+  "expected_values": {}
+}
+```
+
+### `ph_composer.windows.types.grid.set_element_export`
+
+Set what one glazed element exports as, and an opaque one's U-value. window is an Aperture. opaque_door is an opaque door marked as an exterior door, through_wall_equipment a louver or packaged unit and opaque_panel a panel, both without that mark. Each opaque one is taken out of its host Face's area. The Glazing, Frames, operation, installs and the rated value of each other choice stay, so changing back loses nothing. Owner: `ph_composer.windows`.
+
+Undo step: Set Window Element Export. Changes this Window Type; its placed Windows follow. It first gives every copied Window Unit that still shares an identity a new one, in the same Undo step; ph_composer.windows.units.repair_copied_identities does only that.
+
+Refuses: `copy.rule_missing`, `extension.invalid`, `face.outside_envelope`, `geometry.invalid`, `identity.conflict`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `target.wrong_zone`, `validation.failed`, `window.definition_editing`, `window.definition_missing`, `window.host_required`, `window.nested_units`, `window.overhang`, `window.overlap`, `window.surface_host`, `window.type_geometry_unknown`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "element_id",
+    "export_as",
+    "id",
+    "expected_values"
+  ],
+  "properties": {
+    "element_id": {
+      "type": "string",
+      "pattern": "^wel_[A-Za-z0-9]{12}$",
+      "description": "The element, by its id within this Window Type."
+    },
+    "export_as": {
+      "type": "string",
+      "enum": [
+        "window",
+        "opaque_door",
+        "through_wall_equipment",
+        "opaque_panel"
+      ],
+      "description": "What the element exports as."
+    },
+    "u_source": {
+      "type": "string",
+      "enum": [
+        "frame_and_panel",
+        "rated"
+      ],
+      "description": "Where a door's or a panel's U-value comes from: frame_and_panel, worked out from its Frames and a Glazing with a g-value of 0, or rated. The stored one when absent. Equipment is always rated."
+    },
+    "rated_u_w_m2k": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0,
+      "maximum": 5.5,
+      "x-unit": "W/m2K",
+      "description": "This choice's rated U-value, for the whole element with air films, or null to clear it. The stored one when absent; equipment starts at 2.839, which is R-2."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^wnt_[A-Za-z0-9]{12}$",
+      "description": "The Window Type to edit."
+    },
+    "expected_values": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "datasheet_links": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "source": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "provider_kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "library_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "record_kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "record_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fingerprint": {
+              "type": "string",
+              "minLength": 1
+            },
+            "copied_at": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "manual",
+                "derived",
+                "library"
+              ]
+            },
+            "fingerprint_version": {
+              "type": "integer",
+              "enum": [
+                1
+              ]
+            },
+            "snapshot": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "notes": {
+                  "type": "string"
+                },
+                "datasheet_links": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "rows_m": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 40,
+                  "items": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "x-unit": "m"
+                  }
+                },
+                "columns_m": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 40,
+                  "items": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "x-unit": "m"
+                  }
+                },
+                "elements": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "name",
+                      "kind",
+                      "row_span",
+                      "column_span",
+                      "glazing_id",
+                      "frames",
+                      "installs",
+                      "operation"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "glazed",
+                          "empty"
+                        ]
+                      },
+                      "row_span": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "column_span": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "glazing_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "frames": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "top",
+                          "right",
+                          "bottom",
+                          "left"
+                        ],
+                        "properties": {
+                          "top": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "right": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "bottom": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "left": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      },
+                      "installs": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "top",
+                          "right",
+                          "bottom",
+                          "left"
+                        ],
+                        "properties": {
+                          "top": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "right": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "bottom": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "left": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      },
+                      "operation": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "additionalProperties": false,
+                        "required": [
+                          "type",
+                          "directions"
+                        ],
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "fixed",
+                              "swing",
+                              "slide"
+                            ]
+                          },
+                          "directions": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "left",
+                                "right",
+                                "up",
+                                "down"
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
+                      "user_data": {
+                        "type": "object",
+                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
+                      }
+                    }
+                  }
+                },
+                "install_depth_m": {
+                  "type": "number",
+                  "minimum": 0,
+                  "x-unit": "m"
+                },
+                "product_photos": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "source_revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "source_revision_schema_version": {
+              "type": "integer",
+              "enum": [
+                1
+              ]
+            }
+          }
+        },
+        "rows_m": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0,
+            "x-unit": "m"
+          }
+        },
+        "columns_m": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0,
+            "x-unit": "m"
+          }
+        },
+        "elements": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "row_span",
+              "column_span",
+              "glazing_id",
+              "frames",
+              "installs",
+              "operation"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "glazed",
+                  "empty"
+                ]
+              },
+              "row_span": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "column_span": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "glazing_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "frames": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "top",
+                  "right",
+                  "bottom",
+                  "left"
+                ],
+                "properties": {
+                  "top": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "right": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "bottom": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "left": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "installs": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "top",
+                  "right",
+                  "bottom",
+                  "left"
+                ],
+                "properties": {
+                  "top": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "right": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "bottom": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "left": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "operation": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": false,
+                "required": [
+                  "type",
+                  "directions"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "fixed",
+                      "swing",
+                      "slide"
+                    ]
+                  },
+                  "directions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "left",
+                        "right",
+                        "up",
+                        "down"
+                      ]
+                    }
+                  }
+                }
+              },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  }
+                }
+              },
+              "user_data": {
+                "type": "object",
+                "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
+              }
+            }
+          }
+        },
+        "install_depth_m": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "x-unit": "m"
+        },
+        "product_photos": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Any of the record's values as last read; if one changed since, the edit is refused as target.changed. {} skips the check."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "unit_count"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "unit_count": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "element_id": "wel_Ab12Cd34Ef56",
+  "export_as": "opaque_door",
+  "u_source": "rated",
+  "rated_u_w_m2k": 1.2,
   "id": "wnt_Ab12Cd34Ef56",
   "expected_values": {}
 }
@@ -125825,6 +128134,51 @@ Params:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -126049,6 +128403,51 @@ Params:
                         "down"
                       ]
                     }
+                  }
+                }
+              },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
                   }
                 }
               },
@@ -126434,6 +128833,51 @@ Params:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -126658,6 +129102,51 @@ Params:
                         "down"
                       ]
                     }
+                  }
+                }
+              },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
                   }
                 }
               },
@@ -127038,6 +129527,51 @@ Params:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -127262,6 +129796,51 @@ Params:
                         "down"
                       ]
                     }
+                  }
+                }
+              },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
                   }
                 }
               },
@@ -127672,6 +130251,51 @@ Params:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -127896,6 +130520,51 @@ Params:
                         "down"
                       ]
                     }
+                  }
+                }
+              },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
                   }
                 }
               },
@@ -128276,6 +130945,51 @@ Params:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -128500,6 +131214,51 @@ Params:
                         "down"
                       ]
                     }
+                  }
+                }
+              },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
                   }
                 }
               },
@@ -128880,6 +131639,51 @@ Params:
                                 }
                               }
                             },
+                            "export_as": {
+                              "type": "string",
+                              "enum": [
+                                "window",
+                                "opaque_door",
+                                "through_wall_equipment",
+                                "opaque_panel"
+                              ]
+                            },
+                            "opaque": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "u_source",
+                                "rated_u_w_m2k",
+                                "equipment_u_w_m2k"
+                              ],
+                              "properties": {
+                                "u_source": {
+                                  "type": "string",
+                                  "enum": [
+                                    "frame_and_panel",
+                                    "rated"
+                                  ]
+                                },
+                                "rated_u_w_m2k": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ],
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 5.5,
+                                  "x-unit": "W/m2K"
+                                },
+                                "equipment_u_w_m2k": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ],
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 5.5,
+                                  "x-unit": "W/m2K"
+                                }
+                              }
+                            },
                             "user_data": {
                               "type": "object",
                               "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -129104,6 +131908,51 @@ Params:
                               "down"
                             ]
                           }
+                        }
+                      }
+                    },
+                    "export_as": {
+                      "type": "string",
+                      "enum": [
+                        "window",
+                        "opaque_door",
+                        "through_wall_equipment",
+                        "opaque_panel"
+                      ]
+                    },
+                    "opaque": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "u_source",
+                        "rated_u_w_m2k",
+                        "equipment_u_w_m2k"
+                      ],
+                      "properties": {
+                        "u_source": {
+                          "type": "string",
+                          "enum": [
+                            "frame_and_panel",
+                            "rated"
+                          ]
+                        },
+                        "rated_u_w_m2k": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 5.5,
+                          "x-unit": "W/m2K"
+                        },
+                        "equipment_u_w_m2k": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 5.5,
+                          "x-unit": "W/m2K"
                         }
                       }
                     },
@@ -129899,6 +132748,51 @@ Params:
                   }
                 }
               },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  }
+                }
+              },
               "user_data": {
                 "type": "object",
                 "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -130204,6 +133098,51 @@ Params:
                           }
                         }
                       },
+                      "export_as": {
+                        "type": "string",
+                        "enum": [
+                          "window",
+                          "opaque_door",
+                          "through_wall_equipment",
+                          "opaque_panel"
+                        ]
+                      },
+                      "opaque": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "u_source",
+                          "rated_u_w_m2k",
+                          "equipment_u_w_m2k"
+                        ],
+                        "properties": {
+                          "u_source": {
+                            "type": "string",
+                            "enum": [
+                              "frame_and_panel",
+                              "rated"
+                            ]
+                          },
+                          "rated_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          },
+                          "equipment_u_w_m2k": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 5.5,
+                            "x-unit": "W/m2K"
+                          }
+                        }
+                      },
                       "user_data": {
                         "type": "object",
                         "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
@@ -130428,6 +133367,51 @@ Params:
                         "down"
                       ]
                     }
+                  }
+                }
+              },
+              "export_as": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "opaque_door",
+                  "through_wall_equipment",
+                  "opaque_panel"
+                ]
+              },
+              "opaque": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "u_source",
+                  "rated_u_w_m2k",
+                  "equipment_u_w_m2k"
+                ],
+                "properties": {
+                  "u_source": {
+                    "type": "string",
+                    "enum": [
+                      "frame_and_panel",
+                      "rated"
+                    ]
+                  },
+                  "rated_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
+                  },
+                  "equipment_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 5.5,
+                    "x-unit": "W/m2K"
                   }
                 }
               },
@@ -146916,10 +149900,11 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `window.unhosted` | The Window is not glued to a resolvable host Face. |
 | `window.unknown_type` | The Window names a Window Type that is not in the Model. |
 | `window.zone_left_out` | The Window is hosted on a Face of a Zone in no Building Segment, so export leaves it out with its Zone. |
-| `window_type.construction_unavailable` | An element's Uw is outside what the pinned Honeybee simple glazing material accepts. |
+| `window_type.construction_unavailable` | An element's U-value is outside what its exported construction accepts: above 0 and up to 12 W/m2K for a window, or 5.5 W/m2K for an opaque element. |
 | `window_type.construction_unresolved` | An element is missing a Glazing Ug, Frame Uf or Frame psi-g value. |
 | `window_type.default_install_dangling` | The Model default Psi-Install Type is not in the Model. |
 | `window_type.dimensions_incomplete` | A row or column dimension is missing or not positive. |
+| `window_type.equipment_u_low` | Through-wall equipment has a U-value better than R-2, the most Phius allows for it. |
 | `window_type.frame_operation_mismatch` | A Frame's operation differs from its element's operation. |
 | `window_type.frame_width_unresolved` | An element's Frame width is missing. |
 | `window_type.g_value_missing` | An element's Glazing has no g-value. |
@@ -146928,6 +149913,8 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `window_type.install_depth_zero` | Window Types export with an install depth of 0, their own or the Model default's. |
 | `window_type.install_unresolved` | No Psi-Install Type resolves for an element side. |
 | `window_type.no_glazed_elements` | Every element of the Type is empty. |
+| `window_type.opaque_panel_transmits` | An opaque element takes its U-value from a Frame and a panel whose g-value is above 0. |
+| `window_type.opaque_u_missing` | An opaque element is rated and has no U-value. |
 | `window_type.operation_incomplete` | An element has no operation or no opening direction. |
 | `window_type.partial_shared_edge` | An element edge is only partly shared, which has no proved installation mapping. |
 | `window_type.product_dangling` | An element names a Frame, Glazing or Psi-Install Type that is not in the Model. |
@@ -147191,4 +150178,5 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.189 | 2026-12-24 | Two exports of an unchanged Model by one build write the same HBJSON bytes. The identifiers honeybee-ph makes up inside a Building Segment and the project team are derived from the Segment's export identifier and the object's place, and the Energy collections are sorted by identifier. No field is added or removed. A METr file still carries the date it was converted. |
 | 1.190 | 2026-12-24 | start_export and export_preflight take exporter wufi: the run also converts its HBJSON to a WUFI-Passive file, name.wufi.xml, beside the pair, as metr does for METr. Every finding that named metr in blocks or exporters names wufi as well: space.zone_without_spaces, space.empty, space.volume_empty, climate.site_not_set, climate.incomplete, climate.missing, certification.none_certified and mechanical.fan_quantity_not_in_metr. certification.program_not_in_wufi is new, a warning about the WUFI-Passive file alone: a Building Segment on Phius 2024 CORE or ZERO is written there as the 2021 program of the same level. |
 | 1.191 | 2026-12-24 | The export sections ph_composer.windows.export.doors and ph_composer.windows.export.opaque_installs are new, for Window Type elements that export as opaque Doors with their installation thermal bridges. No element can be opaque yet, so both are empty and the file is the same. |
-| 1.192 | 2026-12-24 | ph_composer.library.import takes keep_local with an assignment on a same or link row, so a record already here can be made the Model's default installation in the import's Undo step. ph_composer.library.providers says which libraries providers.replace_file takes, as replaceable. |
+| 1.192 | 2026-12-24 | A Window Type element may hold export_as (window, opaque_door, through_wall_equipment or opaque_panel; absent is window) and opaque (u_source, rated_u_w_m2k, equipment_u_w_m2k), which ph_composer.windows.types.grid.set_element_export sets. An opaque element exports as an opaque honeybee Door, taken out of its host Face's area, with its installation psi-values as thermal bridges. A Type's thermal read totals its windows and its opaque elements apart (opaque_area_m2, h_opaque_w_k, h_opaque_install_w_k, u_opaque_w_m2k, u_opaque_effective_w_m2k), and an element's gives its export_as and u_source. The Face area reads give opaque_element_area_m2. The findings window_type.opaque_u_missing and window_type.opaque_panel_transmits block export, and window_type.equipment_u_low warns. A window_types library row may carry both fields. A Model with no opaque element exports the same file. |
+| 1.193 | 2026-12-24 | ph_composer.library.import takes keep_local with an assignment on a same or link row, so a record already here can be made the Model's default installation in the import's Undo step. ph_composer.library.providers says which libraries providers.replace_file takes, as replaceable. |

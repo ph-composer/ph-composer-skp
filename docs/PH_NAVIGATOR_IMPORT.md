@@ -59,6 +59,10 @@ Click a record's name to see the values that differ: **Here**, **In the library*
 A Window Type's install depth and an Assembly's color and photos are not in a PH-Navigator project. They are never
 compared, and an import leaves yours as they are.
 
+A project does not say what a window element exports as either, so each of its elements is a window. If you set one
+to **Opaque door**, **Through-wall equipment** or **Opaque panel**, its Window Type reads **Edited here**, and
+**Keep mine** is the suggested answer. **Use library's** sets the element back to **Window**.
+
 ## Set the installation
 
 The review offers **Set as the Model's default installation** for the project's default Psi-Install Type. It is
@@ -77,6 +81,7 @@ These stay in PH-Navigator:
 - Moisture properties of a Material, such as its vapor resistance
 - The sill height of an opening
 - Whole-window ratings, such as an NFRC U-value
+- What a window element exports as, when it is not a window
 - An Assembly's type, where PH-Composer has no matching one
 - Rooms, equipment, thermal bridges and the project's other tables
 

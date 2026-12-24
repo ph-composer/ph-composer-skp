@@ -1,0 +1,3086 @@
+{
+  "run_id": "opaque-types",
+  "schema_version": 1,
+  "sections": {
+    "ph_composer.assemblies.export.constructions": {
+      "records": [
+        {
+          "id": "asm_Single000001",
+          "layers": [
+            {
+              "id": "lyr_000000000001",
+              "segments": [
+                {
+                  "id": "seg_000000000010",
+                  "material_id": "mat_Wool00000001",
+                  "steel_stud_spacing_mm": null,
+                  "width_mm": 1000
+                }
+              ],
+              "thickness_mm": 100
+            },
+            {
+              "id": "lyr_000000000002",
+              "segments": [
+                {
+                  "id": "seg_000000000020",
+                  "material_id": "mat_Wool00000001",
+                  "steel_stud_spacing_mm": null,
+                  "width_mm": 1000
+                }
+              ],
+              "thickness_mm": 50
+            }
+          ],
+          "materials": [
+            {
+              "category": "insulation",
+              "color": "#88aa44",
+              "conductivity_w_mk": 0.04,
+              "density_kg_m3": 40,
+              "emissivity": 0.9,
+              "id": "mat_Wool00000001",
+              "name": "Synthetic wool",
+              "specific_heat_j_kgk": 1400
+            }
+          ],
+          "name": "Two wool thicknesses",
+          "orientation": "first_layer_outside"
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.windows.export.apertures": {
+      "records": [
+        {
+          "construction_id": "wwc_7ebfef7c3becdc0ad75923c0c7c163ccdfcea2f1739b41b02d07db423749dd05",
+          "element_id": "wel_Side00000001",
+          "host_face_id": "fac_H00000000005",
+          "id": "wap_02688d1137bd2a4473c45b47236b09c556bdda66d6b9d827f0fc54ca5f23cac5",
+          "install_depth_m": 0.1,
+          "is_operable": false,
+          "name": "Entry / Side",
+          "polygon_m": [
+            [
+              3.0,
+              0.0,
+              0.0
+            ],
+            [
+              3.5,
+              0.0,
+              0.0
+            ],
+            [
+              3.5,
+              0.0,
+              2.0
+            ],
+            [
+              3.0,
+              0.0,
+              2.0
+            ]
+          ],
+          "type_id": "wnt_Entry0000001",
+          "unit_id": "wun_Entry0000001",
+          "user_data": {
+            "firm": {
+              "tag": "north"
+            }
+          },
+          "variant_type": "Entry",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "construction_id": "wwc_7ebfef7c3becdc0ad75923c0c7c163ccdfcea2f1739b41b02d07db423749dd05",
+          "element_id": "wel_Side00000001",
+          "host_face_id": "fac_H00000000005",
+          "id": "wap_9df1d6d209bca3c632298224d8194b05e02ab1bfb42bff19bce28cefe7d5855f",
+          "install_depth_m": 0.1,
+          "is_operable": false,
+          "name": "Entry / Side",
+          "polygon_m": [
+            [
+              7.0,
+              0.0,
+              0.6000000000000001
+            ],
+            [
+              7.5,
+              0.0,
+              0.6000000000000001
+            ],
+            [
+              7.5,
+              0.0,
+              2.6
+            ],
+            [
+              7.0,
+              0.0,
+              2.6
+            ]
+          ],
+          "type_id": "wnt_Entry0000001",
+          "unit_id": "wun_Entry0000002",
+          "variant_type": "Entry",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.windows.export.doors": {
+      "records": [
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_05a8a0a81f4f42c4f910596b4e4f3f13ba645c67109c3e9185b99a233ee755bf",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              2.75,
+              8.0,
+              0.95
+            ],
+            [
+              2.15,
+              8.0,
+              0.95
+            ],
+            [
+              2.15,
+              8.0,
+              1.25
+            ],
+            [
+              2.75,
+              8.0,
+              1.25
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000022",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_082b9842382290eef1391a2a0e45db845a42c7e493d8c283561699fca496c824",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              5.75,
+              8.0,
+              1.4
+            ],
+            [
+              5.15,
+              8.0,
+              1.4
+            ],
+            [
+              5.15,
+              8.0,
+              1.7
+            ],
+            [
+              5.75,
+              8.0,
+              1.7
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000030",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_09cd186a57ccc89cb1688f7587cf765af2839280a8427ade8f639ad9d48d38bb",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              8.0,
+              8.0,
+              1.4
+            ],
+            [
+              7.4,
+              8.0,
+              1.4
+            ],
+            [
+              7.4,
+              8.0,
+              1.7
+            ],
+            [
+              8.0,
+              8.0,
+              1.7
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000027",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_0f3ec09e864c5ae4618ce4de1f762409c5d8b4007ed5e2da28c1dc31806bf9ec",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              4.25,
+              8.0,
+              0.95
+            ],
+            [
+              3.65,
+              8.0,
+              0.95
+            ],
+            [
+              3.65,
+              8.0,
+              1.25
+            ],
+            [
+              4.25,
+              8.0,
+              1.25
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000020",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_1068c7a148f2adbf66a713223a34929ac2c41a50c38cd65c65a2aa1fd4cd7eb6",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              4.25,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              3.65,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              3.65,
+              8.0,
+              2.6
+            ],
+            [
+              4.25,
+              8.0,
+              2.6
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000056",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_124754b5599d836b3e3c374b09da6e8b2f9468584d221ac7c160dc1ef31f8ce8",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              6.5,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              5.9,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              5.9,
+              8.0,
+              2.1500000000000004
+            ],
+            [
+              6.5,
+              8.0,
+              2.1500000000000004
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000041",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_1451ca0795052ef14a84e0c950b5365d434ab04ffb0f8ed01faacd384a2577aa",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              8.75,
+              8.0,
+              1.4
+            ],
+            [
+              8.15,
+              8.0,
+              1.4
+            ],
+            [
+              8.15,
+              8.0,
+              1.7
+            ],
+            [
+              8.75,
+              8.0,
+              1.7
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000026",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_20c92e0e91be5722b0bfc5b123fb2987d144bd5524177ed521a62814d99822fb",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              9.5,
+              8.0,
+              1.4
+            ],
+            [
+              8.9,
+              8.0,
+              1.4
+            ],
+            [
+              8.9,
+              8.0,
+              1.7
+            ],
+            [
+              9.5,
+              8.0,
+              1.7
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000025",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_273766933c01af5bb190b670a81dae9e6924837ee109773667ae28f739cf2be7",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              3.4999999999999996,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              2.8999999999999995,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              2.8999999999999995,
+              8.0,
+              2.1500000000000004
+            ],
+            [
+              3.4999999999999996,
+              8.0,
+              2.1500000000000004
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000045",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_27c76f14e4983ec005d2ac7afe243a7f43d424751f8d38acc0e03ba4256309aa",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              5.75,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              5.15,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              5.15,
+              8.0,
+              2.1500000000000004
+            ],
+            [
+              5.75,
+              8.0,
+              2.1500000000000004
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000042",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_2b6c16ce2de0226242f3e210eb1d0e207429a2b0a178cb7f86ca1c4aa180a28a",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              7.25,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              6.65,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              6.65,
+              8.0,
+              2.1500000000000004
+            ],
+            [
+              7.25,
+              8.0,
+              2.1500000000000004
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000040",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_2c6157a0746df9650a7d99b1535122d7bb99cf7943cc325ffec8a5cf8bc4445e",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              8.0,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              7.4,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              7.4,
+              8.0,
+              2.6
+            ],
+            [
+              8.0,
+              8.0,
+              2.6
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000051",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_2f35e437e7bddb4e1863b6c052ee9bc95013a1ca7e87e87a094a14edba570a48",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              5.0,
+              8.0,
+              1.4
+            ],
+            [
+              4.4,
+              8.0,
+              1.4
+            ],
+            [
+              4.4,
+              8.0,
+              1.7
+            ],
+            [
+              5.0,
+              8.0,
+              1.7
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000031",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_31112c4d2a00debf0a4d32a43863ff739a27d67a58854cf8f85464ea484eb458",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              1.25,
+              8.0,
+              1.4
+            ],
+            [
+              0.65,
+              8.0,
+              1.4
+            ],
+            [
+              0.65,
+              8.0,
+              1.7
+            ],
+            [
+              1.25,
+              8.0,
+              1.7
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000036",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_31dd805aa8da5518a864b15810a674bcb94b31935c9370fb368ca7ee9c8d3beb",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              2.0,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              1.4,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              1.4,
+              8.0,
+              2.1500000000000004
+            ],
+            [
+              2.0,
+              8.0,
+              2.1500000000000004
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000047",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_3b220297de7986e29154798b8e582dd49760c934b318271a11972e73f2c40acb",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              5.0,
+              8.0,
+              0.95
+            ],
+            [
+              4.4,
+              8.0,
+              0.95
+            ],
+            [
+              4.4,
+              8.0,
+              1.25
+            ],
+            [
+              5.0,
+              8.0,
+              1.25
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000019",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_3e63b1d9834be0e7422fde642388544132c58cebd5815ee785e2bb86ec9d984b",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              4.25,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              3.65,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              3.65,
+              8.0,
+              2.1500000000000004
+            ],
+            [
+              4.25,
+              8.0,
+              2.1500000000000004
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000044",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_42dbd95420053e03072edbdf0a2f059339d0aa8a3ad9863387b19cd3fe1dfafc",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              8.75,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              8.15,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              8.15,
+              8.0,
+              2.1500000000000004
+            ],
+            [
+              8.75,
+              8.0,
+              2.1500000000000004
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000038",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_4330822d19b47cea38d37c8df57aa0e819b2dc0137ad518a7101381c5d1e0235",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              8.0,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              7.4,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              7.4,
+              8.0,
+              2.1500000000000004
+            ],
+            [
+              8.0,
+              8.0,
+              2.1500000000000004
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000039",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_4585826e4b67b2e1402d1da12a79e3ef69d62c856d4e387d4c7afe0993b11b9a",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              3.4999999999999996,
+              8.0,
+              0.95
+            ],
+            [
+              2.8999999999999995,
+              8.0,
+              0.95
+            ],
+            [
+              2.8999999999999995,
+              8.0,
+              1.25
+            ],
+            [
+              3.4999999999999996,
+              8.0,
+              1.25
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000021",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_4664c16b4fe9fa81b2bdf202867eea48c4ee4d3e731b515190d739505ffa606d",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              2.0,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              1.4,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              1.4,
+              8.0,
+              2.6
+            ],
+            [
+              2.0,
+              8.0,
+              2.6
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000059",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_46c5fcfe02f632bdf93dbec47bdb9764b4a3fb2a8a1437113241ffc1e23df3bb",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              4.25,
+              8.0,
+              1.4
+            ],
+            [
+              3.65,
+              8.0,
+              1.4
+            ],
+            [
+              3.65,
+              8.0,
+              1.7
+            ],
+            [
+              4.25,
+              8.0,
+              1.7
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000032",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_46d58f65759297ee53f60f6754be82a31e8a19c545e64104ac4a4522920f4e30",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              1.25,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              0.65,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              0.65,
+              8.0,
+              2.1500000000000004
+            ],
+            [
+              1.25,
+              8.0,
+              2.1500000000000004
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000048",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_493fc3f65174aa9e45a9d02ecc1bd52c33698c022b876f35cd8d38acc26a1727",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              2.0,
+              8.0,
+              0.95
+            ],
+            [
+              1.4,
+              8.0,
+              0.95
+            ],
+            [
+              1.4,
+              8.0,
+              1.25
+            ],
+            [
+              2.0,
+              8.0,
+              1.25
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000023",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_521bef8801bcde2d840346f28746c8e4783f00ca74be01bfa02e5d24ad050023",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              8.0,
+              8.0,
+              0.5
+            ],
+            [
+              7.4,
+              8.0,
+              0.5
+            ],
+            [
+              7.4,
+              8.0,
+              0.8
+            ],
+            [
+              8.0,
+              8.0,
+              0.8
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000003",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_570c3fa8324b43d844a67aa27c5ec8df0da0c422031f22a665acc9f9ad952ea7",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              8.75,
+              8.0,
+              0.95
+            ],
+            [
+              8.15,
+              8.0,
+              0.95
+            ],
+            [
+              8.15,
+              8.0,
+              1.25
+            ],
+            [
+              8.75,
+              8.0,
+              1.25
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000014",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_5f7196b0a45b3c1994ebea29e5205d1f62d1a4517d3b29e9b0b6451027e57a11",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              2.75,
+              8.0,
+              0.5
+            ],
+            [
+              2.15,
+              8.0,
+              0.5
+            ],
+            [
+              2.15,
+              8.0,
+              0.8
+            ],
+            [
+              2.75,
+              8.0,
+              0.8
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000010",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Door00000001",
+          "host_face_id": "fac_H00000000005",
+          "id": "wdr_66dd673e139ae89e1865637515dce8426f48b9abf0f70304d9ae9b00d9ea7c0e",
+          "is_exterior_door": true,
+          "name": "Entry / Door",
+          "polygon_m": [
+            [
+              2.0,
+              0.0,
+              0.0
+            ],
+            [
+              3.0,
+              0.0,
+              0.0
+            ],
+            [
+              3.0,
+              0.0,
+              2.0
+            ],
+            [
+              2.0,
+              0.0,
+              2.0
+            ]
+          ],
+          "type_id": "wnt_Entry0000001",
+          "type_name": "Entry",
+          "u_w_m2k": 1.2,
+          "unit_id": "wun_Entry0000001",
+          "user_data": {
+            "firm": {
+              "tag": "north"
+            }
+          },
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Panel0000001",
+          "host_face_id": "fac_H00000000002",
+          "id": "wdr_67f2f9e3b61e9bb4409018b3286a9d1d22b9defcd385dbc3b20c173ed8c88f47",
+          "is_exterior_door": false,
+          "name": "Panel / Panel",
+          "polygon_m": [
+            [
+              4.0,
+              4.0,
+              3.0
+            ],
+            [
+              5.0,
+              4.0,
+              3.0
+            ],
+            [
+              5.0,
+              5.0,
+              3.0
+            ],
+            [
+              4.0,
+              5.0,
+              3.0
+            ]
+          ],
+          "type_id": "wnt_Panel0000001",
+          "type_name": "Panel",
+          "u_w_m2k": 0.8400000000000001,
+          "unit_id": "wun_Panel0000001",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_6874ff34a76e024086300f38a57190376a23e97148885646c1440ce764c57f1a",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              7.25,
+              8.0,
+              0.5
+            ],
+            [
+              6.65,
+              8.0,
+              0.5
+            ],
+            [
+              6.65,
+              8.0,
+              0.8
+            ],
+            [
+              7.25,
+              8.0,
+              0.8
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000004",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_6abbadf87b00b225f98c82745b723549cb0379e781c1a7fb5316c8eed7fe0107",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              3.4999999999999996,
+              8.0,
+              0.5
+            ],
+            [
+              2.8999999999999995,
+              8.0,
+              0.5
+            ],
+            [
+              2.8999999999999995,
+              8.0,
+              0.8
+            ],
+            [
+              3.4999999999999996,
+              8.0,
+              0.8
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000009",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_6e794003571827e7e41c78509f87877b44f3b47f4ddfb81f809065cd59fb09d0",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              6.5,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              5.9,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              5.9,
+              8.0,
+              2.6
+            ],
+            [
+              6.5,
+              8.0,
+              2.6
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000053",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_73b468035209b5c364f4377abfbb2103e323332655dd6c7af9d0f3df1d4adce0",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              5.75,
+              8.0,
+              0.5
+            ],
+            [
+              5.15,
+              8.0,
+              0.5
+            ],
+            [
+              5.15,
+              8.0,
+              0.8
+            ],
+            [
+              5.75,
+              8.0,
+              0.8
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000006",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_744fc8edcf333208bc5372064daea3e593b654a7b9d30315de37f902ad9906ca",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              5.0,
+              8.0,
+              0.5
+            ],
+            [
+              4.4,
+              8.0,
+              0.5
+            ],
+            [
+              4.4,
+              8.0,
+              0.8
+            ],
+            [
+              5.0,
+              8.0,
+              0.8
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000007",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_78afe566a5a4e4beb7ef3fa4b25c5464dc6c4c0695efe4a258b5bdab64cd3592",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              4.25,
+              8.0,
+              0.5
+            ],
+            [
+              3.65,
+              8.0,
+              0.5
+            ],
+            [
+              3.65,
+              8.0,
+              0.8
+            ],
+            [
+              4.25,
+              8.0,
+              0.8
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000008",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_N00000000004",
+          "id": "wdr_80547a04b9006f2ded6e13e4891e352d15193c4c2698f71adcc6dd14edb183d3",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              29.999999999999996,
+              2.0,
+              1.2
+            ],
+            [
+              29.999999999999996,
+              2.6,
+              1.2
+            ],
+            [
+              29.999999999999996,
+              2.6,
+              1.5
+            ],
+            [
+              29.999999999999996,
+              2.0,
+              1.5
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000061",
+          "zone_id": "zon_NNNNNNNNNNNN"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_846d831a57d91c9671db8944fec7c2f412cd3a73e08b0128bc62afa56b7a4a0c",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              6.5,
+              8.0,
+              0.95
+            ],
+            [
+              5.9,
+              8.0,
+              0.95
+            ],
+            [
+              5.9,
+              8.0,
+              1.25
+            ],
+            [
+              6.5,
+              8.0,
+              1.25
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000017",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_88767625f45d9e96280da14170cb8178d977c05d7905b174cbfbd8e6e5309353",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              8.75,
+              8.0,
+              0.5
+            ],
+            [
+              8.15,
+              8.0,
+              0.5
+            ],
+            [
+              8.15,
+              8.0,
+              0.8
+            ],
+            [
+              8.75,
+              8.0,
+              0.8
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000002",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_9405274bd8d1c93bab24bb6c16e2d2fe9d79fdad9814bd4b264e975d9bf4ffd2",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              2.0,
+              8.0,
+              0.5
+            ],
+            [
+              1.4,
+              8.0,
+              0.5
+            ],
+            [
+              1.4,
+              8.0,
+              0.8
+            ],
+            [
+              2.0,
+              8.0,
+              0.8
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000011",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_9473e124b75910f6096acae9637b7b69759b950f7a632e92d7376491483926bf",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              9.5,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              8.9,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              8.9,
+              8.0,
+              2.1500000000000004
+            ],
+            [
+              9.5,
+              8.0,
+              2.1500000000000004
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000037",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_94be424c0e1a8ae0e7eac421b59fd51839ecdcde36ac5f0579b361352a208ab4",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              8.75,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              8.15,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              8.15,
+              8.0,
+              2.6
+            ],
+            [
+              8.75,
+              8.0,
+              2.6
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000050",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_95b4de93abd4d9b4d98c334b8f7175a9a60b73e39d91a6b4dfec9fd6878719a7",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              5.75,
+              8.0,
+              0.95
+            ],
+            [
+              5.15,
+              8.0,
+              0.95
+            ],
+            [
+              5.15,
+              8.0,
+              1.25
+            ],
+            [
+              5.75,
+              8.0,
+              1.25
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000018",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_9bc02e3fbe6aaa61930ccb0c9aef85f3166c65a669758feb41a503f606f49cce",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              7.25,
+              8.0,
+              0.95
+            ],
+            [
+              6.65,
+              8.0,
+              0.95
+            ],
+            [
+              6.65,
+              8.0,
+              1.25
+            ],
+            [
+              7.25,
+              8.0,
+              1.25
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000016",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_a1253b636e2e8e12e465166ef56e5c12c978681f82281e99ad7e3ec05b3c5950",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              8.0,
+              8.0,
+              0.95
+            ],
+            [
+              7.4,
+              8.0,
+              0.95
+            ],
+            [
+              7.4,
+              8.0,
+              1.25
+            ],
+            [
+              8.0,
+              8.0,
+              1.25
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000015",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_a1e46e9cf0efcb295d43c67584e5e5bff00040e3d69a04df6a81a2671d2c6f26",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              2.75,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              2.15,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              2.15,
+              8.0,
+              2.1500000000000004
+            ],
+            [
+              2.75,
+              8.0,
+              2.1500000000000004
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000046",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_aace9039192ee5ccd6a85bedd33d03d4afba9910ec9f4e61cbe0ea0bfe6f9530",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              7.25,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              6.65,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              6.65,
+              8.0,
+              2.6
+            ],
+            [
+              7.25,
+              8.0,
+              2.6
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000052",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_b0d24c4c5071b5f8896e1a2607f40fe6a6945a69e233c34a1a2b834e21f6c4c2",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              1.25,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              0.65,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              0.65,
+              8.0,
+              2.6
+            ],
+            [
+              1.25,
+              8.0,
+              2.6
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000060",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_b5fd2d3121a86663913ccc8e0d3ec2f07d76d7298aff58337085cf5c77d6f18f",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              9.5,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              8.9,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              8.9,
+              8.0,
+              2.6
+            ],
+            [
+              9.5,
+              8.0,
+              2.6
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000049",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_bc51f5a04cd516073f99caf4708027678a5e8f92e7a802ff4e228df221b26d98",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              6.5,
+              8.0,
+              1.4
+            ],
+            [
+              5.9,
+              8.0,
+              1.4
+            ],
+            [
+              5.9,
+              8.0,
+              1.7
+            ],
+            [
+              6.5,
+              8.0,
+              1.7
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000029",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_bc889081b50cb924c72cd7b411d629b7341da533f3f327f5bce0f02902070fb4",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              1.25,
+              8.0,
+              0.5
+            ],
+            [
+              0.65,
+              8.0,
+              0.5
+            ],
+            [
+              0.65,
+              8.0,
+              0.8
+            ],
+            [
+              1.25,
+              8.0,
+              0.8
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000012",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Door00000001",
+          "host_face_id": "fac_H00000000005",
+          "id": "wdr_bcf61df18c5efb7f61a05574ffec4dc8840d66d1263e40d3ef8de28f34c10872",
+          "is_exterior_door": true,
+          "name": "Entry / Door",
+          "polygon_m": [
+            [
+              6.0,
+              0.0,
+              0.6000000000000001
+            ],
+            [
+              7.0,
+              0.0,
+              0.6000000000000001
+            ],
+            [
+              7.0,
+              0.0,
+              2.6
+            ],
+            [
+              6.0,
+              0.0,
+              2.6
+            ]
+          ],
+          "type_id": "wnt_Entry0000001",
+          "type_name": "Entry",
+          "u_w_m2k": 1.2,
+          "unit_id": "wun_Entry0000002",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_bfadd83e89e428df0298668c1eca830b551a3406a800a4f806285f92b716c902",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              5.0,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              4.4,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              4.4,
+              8.0,
+              2.6
+            ],
+            [
+              5.0,
+              8.0,
+              2.6
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000055",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_c01c32c323a3877c4bef4b45bfa50f18ec6a03a94def0fcd89d9d37714c1eb44",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              3.4999999999999996,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              2.8999999999999995,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              2.8999999999999995,
+              8.0,
+              2.6
+            ],
+            [
+              3.4999999999999996,
+              8.0,
+              2.6
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000057",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_c7a53732b368c2c93a4a2edad470e90c0960788d59754354218993c80df6ce71",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              2.0,
+              8.0,
+              1.4
+            ],
+            [
+              1.4,
+              8.0,
+              1.4
+            ],
+            [
+              1.4,
+              8.0,
+              1.7
+            ],
+            [
+              2.0,
+              8.0,
+              1.7
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000035",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_c8a7609969e4a564304975657d91991338e9104501583b4d276a7ae0bf528eee",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              1.25,
+              8.0,
+              0.95
+            ],
+            [
+              0.65,
+              8.0,
+              0.95
+            ],
+            [
+              0.65,
+              8.0,
+              1.25
+            ],
+            [
+              1.25,
+              8.0,
+              1.25
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000024",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_c9bb38fb9afc043a144784a02f2468a40dc8161f8c2e4b2a4c01c6a506165659",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              5.75,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              5.15,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              5.15,
+              8.0,
+              2.6
+            ],
+            [
+              5.75,
+              8.0,
+              2.6
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000054",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_d04ea176813dcc67c2b6c99f51ce47e728b0111579acbc124b761c9835bb7379",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              7.25,
+              8.0,
+              1.4
+            ],
+            [
+              6.65,
+              8.0,
+              1.4
+            ],
+            [
+              6.65,
+              8.0,
+              1.7
+            ],
+            [
+              7.25,
+              8.0,
+              1.7
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000028",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_d058a4dc1591ba3a3f88453687ba1c1d3bc6f724d0920814bc37bc1987f80383",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              9.5,
+              8.0,
+              0.5
+            ],
+            [
+              8.9,
+              8.0,
+              0.5
+            ],
+            [
+              8.9,
+              8.0,
+              0.8
+            ],
+            [
+              9.5,
+              8.0,
+              0.8
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000001",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_d44a575f6b163971aa105c3009816761e92c910544ebbfb07ccde710eae188e8",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              2.75,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              2.15,
+              8.0,
+              2.3000000000000003
+            ],
+            [
+              2.15,
+              8.0,
+              2.6
+            ],
+            [
+              2.75,
+              8.0,
+              2.6
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000058",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_dd21f3c06c2b9c1f8ea969ded4ed74ac771744f76e42be2b4dbe40361a973ef5",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              2.75,
+              8.0,
+              1.4
+            ],
+            [
+              2.15,
+              8.0,
+              1.4
+            ],
+            [
+              2.15,
+              8.0,
+              1.7
+            ],
+            [
+              2.75,
+              8.0,
+              1.7
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000034",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_e37f29fe28cbdedde3688e038ceec7cc4fdac6217934c0139da7fd87afa4e1ee",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              5.0,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              4.4,
+              8.0,
+              1.8500000000000003
+            ],
+            [
+              4.4,
+              8.0,
+              2.1500000000000004
+            ],
+            [
+              5.0,
+              8.0,
+              2.1500000000000004
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000043",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_fb1ccfabd674b314d4342a267e6c19520f22766fa7f9d8e073c4b76ce9dc421c",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              9.5,
+              8.0,
+              0.95
+            ],
+            [
+              8.9,
+              8.0,
+              0.95
+            ],
+            [
+              8.9,
+              8.0,
+              1.25
+            ],
+            [
+              9.5,
+              8.0,
+              1.25
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000013",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_ff9112c66a1fd99f9689a8094063d63f6adc0bed81c5a024b90cd1817e792ab4",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              6.5,
+              8.0,
+              0.5
+            ],
+            [
+              5.9,
+              8.0,
+              0.5
+            ],
+            [
+              5.9,
+              8.0,
+              0.8
+            ],
+            [
+              6.5,
+              8.0,
+              0.8
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000005",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "element_id": "wel_Sleeve000001",
+          "host_face_id": "fac_H00000000006",
+          "id": "wdr_ffb5f6a5c0979430f0697b0aaabcb816a793692f59dbfcb5a13d240a78001478",
+          "is_exterior_door": false,
+          "name": "Sleeve / Sleeve",
+          "polygon_m": [
+            [
+              3.4999999999999996,
+              8.0,
+              1.4
+            ],
+            [
+              2.8999999999999995,
+              8.0,
+              1.4
+            ],
+            [
+              2.8999999999999995,
+              8.0,
+              1.7
+            ],
+            [
+              3.4999999999999996,
+              8.0,
+              1.7
+            ]
+          ],
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000033",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.windows.export.opaque_installs": {
+      "records": [
+        {
+          "display_name": "Entry: Standard, 2.000 m",
+          "id": "wit_09242dddc322a39eaf846409fa9a03e9ed7257d290bd282cd2f1cf72b2a6e471",
+          "install_id": "psi_Standard0001",
+          "install_name": "Standard",
+          "points_m": [
+            [
+              2.0,
+              0.0,
+              2.0
+            ],
+            [
+              2.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "psi_w_mk": 0.04,
+          "quantity": 2,
+          "type_id": "wnt_Entry0000001",
+          "type_name": "Entry",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "display_name": "Sleeve: Standard, 0.300 m",
+          "id": "wit_10e029bed753c528494fff000da56e57f10ca27661c493b3e5e4503d0c295410",
+          "install_id": "psi_Standard0001",
+          "install_name": "Standard",
+          "points_m": [
+            [
+              9.5,
+              8.0,
+              0.8
+            ],
+            [
+              9.5,
+              8.0,
+              0.5
+            ]
+          ],
+          "psi_w_mk": 0.04,
+          "quantity": 120,
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "display_name": "Panel: Standard, 1.000 m",
+          "id": "wit_50ddc8cb42b81b0654e6a2b82c20a055e928baace0d353690a0dcd2307b981f3",
+          "install_id": "psi_Standard0001",
+          "install_name": "Standard",
+          "points_m": [
+            [
+              4.0,
+              4.0,
+              3.0
+            ],
+            [
+              5.0,
+              4.0,
+              3.0
+            ]
+          ],
+          "psi_w_mk": 0.04,
+          "quantity": 4,
+          "type_id": "wnt_Panel0000001",
+          "type_name": "Panel",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "display_name": "Sleeve: Standard, 0.300 m",
+          "id": "wit_5ecc900595052993c682000beb337946a7e0582589e1b15abceb4196309ed962",
+          "install_id": "psi_Standard0001",
+          "install_name": "Standard",
+          "points_m": [
+            [
+              29.999999999999996,
+              2.0,
+              1.5
+            ],
+            [
+              29.999999999999996,
+              2.0,
+              1.2
+            ]
+          ],
+          "psi_w_mk": 0.04,
+          "quantity": 2,
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "zone_id": "zon_NNNNNNNNNNNN"
+        },
+        {
+          "display_name": "Sleeve: Standard, 0.600 m",
+          "id": "wit_8f0e5c0ffd0881df3fc010fb9b98371d8384c13835074a1b5cddaac9e770f6f4",
+          "install_id": "psi_Standard0001",
+          "install_name": "Standard",
+          "points_m": [
+            [
+              9.5,
+              8.0,
+              0.5
+            ],
+            [
+              8.9,
+              8.0,
+              0.5
+            ]
+          ],
+          "psi_w_mk": 0.04,
+          "quantity": 120,
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "display_name": "Entry: Standard, 1.000 m",
+          "id": "wit_a31541aaebbc61521655efc640aedb223afa32355fb157abbb1e8ce2e7a8062b",
+          "install_id": "psi_Standard0001",
+          "install_name": "Standard",
+          "points_m": [
+            [
+              3.0,
+              0.0,
+              2.0
+            ],
+            [
+              2.0,
+              0.0,
+              2.0
+            ]
+          ],
+          "psi_w_mk": 0.04,
+          "quantity": 2,
+          "type_id": "wnt_Entry0000001",
+          "type_name": "Entry",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "display_name": "Sleeve: Standard, 0.600 m",
+          "id": "wit_ddcbb99a0669409f1633df9e41748d9be08d2fa7cb8931c0c9455c8371e7a45e",
+          "install_id": "psi_Standard0001",
+          "install_name": "Standard",
+          "points_m": [
+            [
+              29.999999999999996,
+              2.0,
+              1.2
+            ],
+            [
+              29.999999999999996,
+              2.6,
+              1.2
+            ]
+          ],
+          "psi_w_mk": 0.04,
+          "quantity": 2,
+          "type_id": "wnt_Sleeve000001",
+          "type_name": "Sleeve",
+          "zone_id": "zon_NNNNNNNNNNNN"
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.windows.export.window_constructions": {
+      "records": [
+        {
+          "glazing": {
+            "g_value": 0.5,
+            "id": "glz_Glass0000001",
+            "name": "Glass",
+            "ug_w_m2k": 0.6
+          },
+          "id": "wwc_7ebfef7c3becdc0ad75923c0c7c163ccdfcea2f1739b41b02d07db423749dd05",
+          "name": "Glass",
+          "sides": {
+            "bottom": {
+              "frame": {
+                "id": "frm_Door00000001",
+                "name": "Door frame",
+                "psi_g_w_mk": 0.03,
+                "uf_w_m2k": 1.0,
+                "width_m": 0.1
+              },
+              "install_id": "psi_Standard0001",
+              "install_name": "Standard",
+              "psi_install_w_mk": 0.04
+            },
+            "left": {
+              "frame": {
+                "id": "frm_Door00000001",
+                "name": "Door frame",
+                "psi_g_w_mk": 0.03,
+                "uf_w_m2k": 1.0,
+                "width_m": 0.1
+              },
+              "install_id": null,
+              "install_name": null,
+              "psi_install_w_mk": 0.0
+            },
+            "right": {
+              "frame": {
+                "id": "frm_Door00000001",
+                "name": "Door frame",
+                "psi_g_w_mk": 0.03,
+                "uf_w_m2k": 1.0,
+                "width_m": 0.1
+              },
+              "install_id": "psi_Standard0001",
+              "install_name": "Standard",
+              "psi_install_w_mk": 0.04
+            },
+            "top": {
+              "frame": {
+                "id": "frm_Door00000001",
+                "name": "Door frame",
+                "psi_g_w_mk": 0.03,
+                "uf_w_m2k": 1.0,
+                "width_m": 0.1
+              },
+              "install_id": "psi_Standard0001",
+              "install_name": "Standard",
+              "psi_install_w_mk": 0.04
+            }
+          },
+          "uw_w_m2k": 0.9099999999999999
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.zones.export.zones": {
+      "records": [
+        {
+          "building_segment": "Main",
+          "building_segment_export_identifier": "bseg_eb814be3ca3b78c0",
+          "building_segment_id": "bsg_656917a677be",
+          "face_ids": [
+            "fac_H00000000001",
+            "fac_H00000000002",
+            "fac_H00000000003",
+            "fac_H00000000004",
+            "fac_H00000000005",
+            "fac_H00000000006"
+          ],
+          "id": "zon_HHHHHHHHHHHH",
+          "level": "L1",
+          "name": "House"
+        },
+        {
+          "building_segment": "Main",
+          "building_segment_export_identifier": "bseg_eb814be3ca3b78c0",
+          "building_segment_id": "bsg_656917a677be",
+          "face_ids": [
+            "fac_N00000000001",
+            "fac_N00000000002",
+            "fac_N00000000003",
+            "fac_N00000000004",
+            "fac_N00000000005",
+            "fac_N00000000006"
+          ],
+          "id": "zon_NNNNNNNNNNNN",
+          "level": "L1",
+          "name": "Annex"
+        }
+      ],
+      "version": 2
+    },
+    "ph_composer.zones.faces.export.faces": {
+      "records": [
+        {
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Ground",
+          "face_type": "Floor",
+          "geometry": {
+            "area_m2": 80.0,
+            "digest": "sha256:eb1184d1b72a4c57a9934d5afc6c0986d484989fa4dc3381050caa4cd5ff2f9d",
+            "loops_m": [
+              [
+                [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  8.0,
+                  0.0
+                ],
+                [
+                  10.0,
+                  8.0,
+                  0.0
+                ],
+                [
+                  10.0,
+                  0.0,
+                  0.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              -1.0
+            ],
+            "plane_offset_m": 0.0
+          },
+          "id": "fac_H00000000001",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Outdoors",
+          "face_type": "RoofCeiling",
+          "geometry": {
+            "area_m2": 80.0,
+            "digest": "sha256:109eca6640b14fb3db467f5067d626e22c92996eec28555ebd9ba449e97340ae",
+            "loops_m": [
+              [
+                [
+                  0.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  10.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  10.0,
+                  8.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  8.0,
+                  3.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "plane_offset_m": 3.0
+          },
+          "id": "fac_H00000000002",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 24.0,
+            "digest": "sha256:bd3255ed3db77ffaf622f0134dd499f301bbf55a7ff977320cc262f98857608d",
+            "loops_m": [
+              [
+                [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  8.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  8.0,
+                  0.0
+                ]
+              ]
+            ],
+            "normal": [
+              -1.0,
+              0.0,
+              0.0
+            ],
+            "plane_offset_m": 0.0
+          },
+          "id": "fac_H00000000003",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 24.0,
+            "digest": "sha256:b556df41b8b857808e7e69ea9f4afd753c8a1d34bec1978f3c5a62a39a8aa18f",
+            "loops_m": [
+              [
+                [
+                  10.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  10.0,
+                  8.0,
+                  0.0
+                ],
+                [
+                  10.0,
+                  8.0,
+                  3.0
+                ],
+                [
+                  10.0,
+                  0.0,
+                  3.0
+                ]
+              ]
+            ],
+            "normal": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "plane_offset_m": 10.0
+          },
+          "id": "fac_H00000000004",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 30.0,
+            "digest": "sha256:6e78ebdebfc74b92dd9bb16bfd482cd07634a6cf9515fff2625e8952d1baf710",
+            "loops_m": [
+              [
+                [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  10.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  10.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  3.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "plane_offset_m": 0.0
+          },
+          "id": "fac_H00000000005",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 30.0,
+            "digest": "sha256:b0f1ff5ab2c40852bc2797e590277dcdda6f6380cb294a389bcfe962adba7cdd",
+            "loops_m": [
+              [
+                [
+                  0.0,
+                  8.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  8.0,
+                  3.0
+                ],
+                [
+                  10.0,
+                  8.0,
+                  3.0
+                ],
+                [
+                  10.0,
+                  8.0,
+                  0.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "plane_offset_m": 8.0
+          },
+          "id": "fac_H00000000006",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Ground",
+          "face_type": "Floor",
+          "geometry": {
+            "area_m2": 79.99999999999997,
+            "digest": "sha256:40e38c3f1f0bddce7e75c96fe68220e7c9fab6d658694bca628db5a05a0a84c8",
+            "loops_m": [
+              [
+                [
+                  20.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  20.0,
+                  8.0,
+                  0.0
+                ],
+                [
+                  29.999999999999996,
+                  8.0,
+                  0.0
+                ],
+                [
+                  29.999999999999996,
+                  0.0,
+                  0.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              -1.0
+            ],
+            "plane_offset_m": 0.0
+          },
+          "id": "fac_N00000000001",
+          "zone_id": "zon_NNNNNNNNNNNN"
+        },
+        {
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Outdoors",
+          "face_type": "RoofCeiling",
+          "geometry": {
+            "area_m2": 79.99999999999997,
+            "digest": "sha256:a702c520fc2ced213451abff3936e463ff279c7e617a08e7a70212f4c3e0dd8f",
+            "loops_m": [
+              [
+                [
+                  20.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  29.999999999999996,
+                  0.0,
+                  3.0
+                ],
+                [
+                  29.999999999999996,
+                  8.0,
+                  3.0
+                ],
+                [
+                  20.0,
+                  8.0,
+                  3.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "plane_offset_m": 3.0
+          },
+          "id": "fac_N00000000002",
+          "zone_id": "zon_NNNNNNNNNNNN"
+        },
+        {
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 24.0,
+            "digest": "sha256:b41c71b2df669bfc6f7749c30cb30e4c1a20f8c5cb0873e11f9b7aca4f0a0824",
+            "loops_m": [
+              [
+                [
+                  20.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  20.0,
+                  0.0,
+                  3.0
+                ],
+                [
+                  20.0,
+                  8.0,
+                  3.0
+                ],
+                [
+                  20.0,
+                  8.0,
+                  0.0
+                ]
+              ]
+            ],
+            "normal": [
+              -1.0,
+              0.0,
+              0.0
+            ],
+            "plane_offset_m": -20.0
+          },
+          "id": "fac_N00000000003",
+          "zone_id": "zon_NNNNNNNNNNNN"
+        },
+        {
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 24.0,
+            "digest": "sha256:bcd7bb8c3ed63f4e4d4790f1b7ff3e66227d7dd098b18af950d3a1246999504d",
+            "loops_m": [
+              [
+                [
+                  29.999999999999996,
+                  0.0,
+                  0.0
+                ],
+                [
+                  29.999999999999996,
+                  8.0,
+                  0.0
+                ],
+                [
+                  29.999999999999996,
+                  8.0,
+                  3.0
+                ],
+                [
+                  29.999999999999996,
+                  0.0,
+                  3.0
+                ]
+              ]
+            ],
+            "normal": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "plane_offset_m": 29.999999999999996
+          },
+          "id": "fac_N00000000004",
+          "zone_id": "zon_NNNNNNNNNNNN"
+        },
+        {
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 29.99999999999999,
+            "digest": "sha256:b4aca46d08cf48a6e5c0eaa82647dd2d97430e9a73b47216ee5880e48220b81e",
+            "loops_m": [
+              [
+                [
+                  20.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  29.999999999999996,
+                  0.0,
+                  0.0
+                ],
+                [
+                  29.999999999999996,
+                  0.0,
+                  3.0
+                ],
+                [
+                  20.0,
+                  0.0,
+                  3.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "plane_offset_m": 0.0
+          },
+          "id": "fac_N00000000005",
+          "zone_id": "zon_NNNNNNNNNNNN"
+        },
+        {
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 29.99999999999999,
+            "digest": "sha256:64de15b3177cbb795818cd06c8e63930679d8cda75ac7c388f1d874ad114612c",
+            "loops_m": [
+              [
+                [
+                  20.0,
+                  8.0,
+                  0.0
+                ],
+                [
+                  20.0,
+                  8.0,
+                  3.0
+                ],
+                [
+                  29.999999999999996,
+                  8.0,
+                  3.0
+                ],
+                [
+                  29.999999999999996,
+                  8.0,
+                  0.0
+                ]
+              ]
+            ],
+            "normal": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "plane_offset_m": 8.0
+          },
+          "id": "fac_N00000000006",
+          "zone_id": "zon_NNNNNNNNNNNN"
+        }
+      ],
+      "version": 2
+    }
+  }
+}

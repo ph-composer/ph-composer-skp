@@ -24,6 +24,18 @@ class PhxZone:
         self.display_name = display_name
 
 
+class PhxComponentOpaque(PhxZone):
+    """Named as PHX names the component of a Face."""
+
+
+class Door(PhxZone):
+    """Named as honeybee names its opaque sub-face."""
+
+
+def door_in(_host: PhxComponentOpaque, _door: Door) -> NoReturn:
+    raise ValueError("no area")
+
+
 def failing_at(zone: PhxZone) -> NoReturn:
     raise ValueError("no floor area")
 
@@ -58,6 +70,15 @@ def test_a_failing_stage_names_itself_and_the_object_it_stopped_at() -> None:
     assert failure.subject == {"kind": "Zone", "name": "North"}
     assert failure.detail.startswith("PHX ") and "honeybee-ph " in failure.detail.splitlines()[0]
     assert "in failing_at" in failure.detail and "ValueError: no floor area" in failure.detail
+
+
+def test_a_failure_at_a_door_names_the_opaque_element_and_not_the_wall_beside_it() -> None:
+    def build(_text: str) -> NoReturn:
+        return door_in(PhxComponentOpaque("South wall"), Door("Entry / Door"))
+
+    with pytest.raises(ExporterFailure) as raised:
+        convert("{}", {}, (Stage("one", "build it", build),))
+    assert raised.value.subject == {"kind": "Opaque element", "name": "Entry / Door"}
 
 
 def test_a_failure_without_a_named_object_still_reads_whole() -> None:

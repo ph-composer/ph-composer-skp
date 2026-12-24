@@ -165,8 +165,8 @@ that pages or fragments what was left out. Fragments join and check exactly as a
   `ph_composer.windows.units.host_extent.holes` pages the holes as rectangles, and
   `ph_composer.windows.units.host_extent.points` pages the outer loop's points, or one hole's with
   `hole`, in the same offsets.
-- **Areas.** `ph_composer.windows.units.face_areas.list` pages the gross, glazed and net opaque area of
-  each Face, optionally of some Zones, with the same nulls and findings where the geometry is
+- **Areas.** `ph_composer.windows.units.face_areas.list` pages the gross, glazed, opaque element and net
+  opaque area of each Face, optionally of some Zones, with the same nulls and findings where the geometry is
   uncertain; `ph_composer.windows.units.unhosted.list` pages the Windows on no Zone Face.
   `ph_composer.zones.faces.assembly_usage.list` pages each Assembly's Face count and gross area, and
   `ph_composer.zones.faces.assembly_usage.faces` one Assembly's Faces. Use these rather than adding
@@ -1018,6 +1018,21 @@ glazed element, and the grid actions (`ph_composer.windows.types.grid.insert`,
 ids themselves; read them back with `ph_composer.windows.types.elements.list`. A layout you write
 whole in `values` keeps the ids you give, and one that leaves a cell uncovered or overlaps is refused
 as `validation.failed`.
+
+A door, a louver or an opaque panel is an element of a Window Type too.
+`ph_composer.windows.types.grid.set_element_export` sets its `export_as`: `window` (the default),
+`opaque_door`, `through_wall_equipment` or `opaque_panel`. An opaque one exports as an opaque door in
+its host Face, and its area comes out of the wall. `opaque_door` alone is marked as an exterior door. Its
+U-value is `rated`, one number for the whole element with air films, above 0 and up to 5.5 W/m²K, or
+`frame_and_panel`, worked out from its Frames and a Glazing with a g-value of 0. Equipment is always
+rated and starts at 2.839 W/m²K, which is R-2. To enter a door at its rated value, send `export_as`,
+`u_source` `"rated"` and `rated_u_w_m2k` together: a value alone does not change the source. Its
+installs work as a window's do, and each side's psi-value exports as a thermal bridge on the Zone. A
+door entered as a window with a frame and a g-value of 0 stays fully supported. A Type's
+`display.thermal` gives Uw for its windows alone, and `u_opaque_w_m2k` beside it for the rest.
+`export_preflight` blocks on `window_type.opaque_u_missing`, a rated element with no value, and on
+`window_type.opaque_panel_transmits`, a frame and panel whose g-value is above 0, and warns with
+`window_type.equipment_u_low` when equipment is better than R-2.
 
 A Window Type with no install depth of its own takes the Model's default, which starts at 0.
 `ph_composer.windows.export_preflight` warns once with `window_type.install_depth_zero`, counting the
@@ -2195,7 +2210,7 @@ read again for the second run.
 Metadata is not exported just because it is stored. Where an entity becomes an HBJSON object of its
 own, its `user_data` passes through to that object, and the report counts those objects as
 `export.user_data_passed`. The Model's map goes to the HBJSON Model, a Zone's to its Room, a Face's to
-its Face, a Window Unit's to each of its Apertures, an Assembly's to its construction, a Space's,
+its Face, a Window Unit's to each of its Apertures and opaque Doors, an Assembly's to its construction, a Space's,
 Volume's, Space Floor's and Floor Segment's to the matching honeybee-ph object. An Assembly Layer's
 map goes to its material (the hybrid material when the Layer is divided), and a divided Layer's
 Layer-Segments' maps go to their cell materials. Every other map stays in the Model with one

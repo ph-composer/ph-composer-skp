@@ -114,8 +114,11 @@ class DoorSection(Section[DoorRecord, TranslatedDoor]):
             host.add_door(item.door)
 
     def result_fields(self, objects: Mapping[str, TranslatedDoor]) -> Mapping[str, JSONValue]:
-        rows: list[JSONValue] = [door_row(item) for _, item in sorted(objects.items()) if item.door.has_parent]
-        return {"opaque_elements": rows}
+        attached = [item for _, item in sorted(objects.items()) if item.door.has_parent]
+        hosts = {item.source.host_face_id: (item.door.parent, item.source.zone_id) for item in attached}
+        elements: list[JSONValue] = [door_row(item) for item in attached]
+        faces: list[JSONValue] = [face_row(face, zone_id) for _, (face, zone_id) in sorted(hosts.items())]
+        return {"opaque_elements": elements, "opaque_face_areas": faces}
 
     def conformance(self, model: Any, fields: Mapping[str, JSONValue]) -> None:
         """Each reported element is one opaque Door in its host Face in the reloaded model, with the area,
@@ -179,6 +182,21 @@ def door_row(item: TranslatedDoor) -> dict[str, JSONValue]:
         "is_exterior_door": source.is_exterior_door,
         "u_w_m2k": source.u_w_m2k,
         "area_m2": float(item.door.area),
+    }
+
+
+def face_row(face: Any, zone_id: str) -> dict[str, JSONValue]:
+    """What a Face that holds a Door keeps, its Apertures counted too: the Apertures section lists only the Faces that
+    hold an Aperture."""
+    glazed = sum(aperture.area for aperture in face.apertures)
+    opaque = sum(door.area for door in face.doors)
+    return {
+        "face_id": face.identifier,
+        "zone_id": zone_id,
+        "gross_area_m2": face.area,
+        "glazed_area_m2": glazed,
+        "opaque_element_area_m2": opaque,
+        "net_area_m2": face.area - glazed - opaque,
     }
 
 

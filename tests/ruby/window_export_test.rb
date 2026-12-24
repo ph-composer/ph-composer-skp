@@ -352,8 +352,8 @@ class WindowExportTest < PhComposerTestCase
     assert_empty extracted.findings
   end
 
-  # A placed Window adds nothing to them: no element can export as opaque yet.
-  def test_the_opaque_element_sections_are_registered_and_empty
+  # A placed Window adds nothing to them; tests/ruby/window_opaque_export_test.rb has the rows.
+  def test_the_opaque_element_sections_are_empty_for_a_window
     seed_export_records
     sections = [X::DOORS, X::OPAQUE_INSTALLS]
     extracted = PhComposer::Export::Collection.build(@model, :run_id => "opaque",
