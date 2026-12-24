@@ -10,6 +10,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { PANEL_SIZES, settle, setPanelSize, paneFacts, assertPaneFits } = require("./support/pane_fit.cjs");
 const { check } = require("./support/browser_evidence.cjs");
+const { FAILED, REFUSED, answerNext } = require("./support/host_answers.cjs");
 const output = process.env.PH_COMPOSER_PREVIEW_EVIDENCE ||
   fs.mkdtempSync(path.join(os.tmpdir(), "phc-spaces-"));
 const port = process.env.UI_PREVIEW_PORT || "8765";
@@ -352,21 +353,7 @@ check({ name: "spaces", output }, async ({ newPage, step }) => {
     // Each way the view sends a command (#962): a failure keeps the panel's own notice, with its incident reference
     // and Get help; a refusal gives its reason as a warning. The host's next answer to `name` is replaced.
     await open(page, "spacesoutside");
-    const answer = (name, outcome, target = page) => target.evaluate(([wanted, result]) => {
-      const receive = previewHost.receive;
-      previewHost.receive = function (message) {
-        if (!message.payload || message.payload.name !== wanted) return receive.call(this, message);
-        previewHost.receive = receive;
-        if (!result) return undefined;
-        setTimeout(() => previewHost.publish(message.type.replace(".invoke", ".result"), {
-          request_id: message.payload.request_id, session: message.payload.session,
-          outcome: Object.assign({ revision: previewHost.revision, effect: "none" }, result) }), 0);
-        return undefined;
-      };
-    }, [name, outcome]);
-    const FAILED = { status: "failed", code: "operation.failed", message: "The change could not be prepared.",
-      detail: { incident: "PHC-3FA9C1", error_class: "ArgumentError" } };
-    const REFUSED = { status: "refused", code: "target.locked", message: "That Space is locked." };
+    const answer = (name, outcome, target = page) => answerNext(target, name, outcome);
     const P = "ph_composer.spaces.";
     const checkedFactor = page.getByRole("textbox", { name: "Weighting factor for checked Floor Segments" });
     const markFloor = async target => {

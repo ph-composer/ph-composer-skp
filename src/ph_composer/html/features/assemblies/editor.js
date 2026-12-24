@@ -182,7 +182,7 @@ function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, Mat
         } else {
           self._forceRebuild = true;
         }
-        self.notice(message);
+        if (snapshot.complaint(outcome, message)) self.notice(message);
       }
     });
     this.paintPending();

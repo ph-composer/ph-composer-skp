@@ -18,8 +18,8 @@
    Restore Original Values sits with the edited line it acts on. Restore, Clear and the wind speed are each one
    Undo step guarded by the values last read. Every rule is the host's; this formats and routes. */
 PhComposerUI.define("features/climate/attached", ["panel", "workspace", "request", "unit_field", "unit_preferences",
-  "units", "fields", "features/climate/shared"],
-function (panel, ui, requests, unitField, preferences, units, fields, shared) {
+  "units", "fields", "features/climate/shared", "snapshot"],
+function (panel, ui, requests, unitField, preferences, units, fields, shared, snapshot) {
   "use strict";
   var el = ui.element, P = shared.PREFIX;
   var MONTHS = shared.MONTHS, CASES = shared.CASES, rowField = shared.rowField;
@@ -181,7 +181,8 @@ function (panel, ui, requests, unitField, preferences, units, fields, shared) {
       this.source = source.status === "completed" ? source.value : { status: "failed", message: source.message };
     }
     if (written && written.status !== "completed") {
-      panel.notify(written.message || "The climate was not changed.", "error");
+      var complaint = snapshot.complaint(written, "The climate was not changed.");
+      if (complaint) panel.notify(complaint, "error");
       this.queued = null;
     }
     // Any answer to a write is followed by a read; an action pressed while a wind speed saves (Restore or Clear)
