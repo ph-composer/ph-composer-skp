@@ -175,7 +175,8 @@ that pages or fragments what was left out. Fragments join and check exactly as a
   `outline_m` in world metres, `area_m2`, `uw_w_m2k` at its real size without installation losses, `ug_w_m2k` and each
   side's Frame `uf_w_m2k` and `frsi`. Empty and opaque elements are left out. A null `outline_m` or `uw_w_m2k` has its
   reason in `findings`. A Type name over 256 characters is cut and named in `truncated`.
-  `ph_composer.windows.units.lites.all` is the same rows, names whole, in one read, for a check of the whole Model.
+  `ph_composer.windows.units.lites.all` is the same rows, names whole, in one read, for a check of the whole Model, with
+  `units`: each placed Window's name, Type, Zone path and extension data.
 - **Floors.** `ph_composer.zones.faces.floors.list` pages the outline of each Face classified as Floor. For one
   with too many corners for a reply, pass `geometry` `"summary"` and read its `["loops_m"]` with
   `ph_composer.zones.faces.floors.detail`.
@@ -1077,12 +1078,15 @@ What the user enters for one lite is an extension payload on its Window, by elem
 `expected_metadata`:
 
 ```json
-{ "extension_payloads": { "ph_composer.window_comfort.unit": { "lites": {
-  "wel_Ab12Cd34Ef56": { "comfort_exemption": "ada_door", "condensation_by": "whole_door" },
-  "wel_Gh78Jk90Lm12": { "head_height_m": 2.4, "rated_u_w_m2k": 1.2 } } } } }
+{ "extension_payloads": { "ph_composer.window_comfort.unit": {
+  "window_type_id": "wnt_Ab12Cd34Ef56",
+  "lites": {
+    "wel_Ab12Cd34Ef56": { "comfort_exemption": "ada_door", "condensation_by": "whole_door" },
+    "wel_Gh78Jk90Lm12": { "head_height_m": 2.4, "rated_u_w_m2k": 1.2 } } } } }
 ```
 
-`comfort_exemption` is `not_regularly_occupied`, `ada_door` or `perimeter_heat`, which counts only for a head height
+`window_type_id` is the Window's Type now. If the Window is given another Type later, the values stop counting and must
+be entered again. `comfort_exemption` is `not_regularly_occupied`, `ada_door` or `perimeter_heat`, which counts only for a head height
 over 6 ft. `condensation_by` is `whole_door` or `test`. Set an exemption only when the user says it applies. The payload
 replaces the one stored, so send every lite's values together and leave out an element the Type no longer has. Export
 does not carry these values. It lists the Window under `export.metadata_omitted` and writes the same file.

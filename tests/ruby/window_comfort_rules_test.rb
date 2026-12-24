@@ -170,6 +170,15 @@ class WindowComfortRulesTest < PhComposerTestCase
                  [strict, strict + 1e-9, loose, loose + 1e-9].map { |u| comfort(:head_ft => 12, :u_value => u) }
   end
 
+  def test_a_floor_at_or_over_a_short_lites_head_is_not_under_it
+    [0.85, 0.89].each do |level|
+      found = measure(lite(0.6, 0.85), :spaces => [floor(level)], :zones => [floor(0.0)])
+      assert_equal [0.85, "zone_floor", false], [found.height_m, found.source, found.crosses_floor], level.to_s
+      assert_nil measure(lite(0.6, 0.85), :spaces => [floor(level)]).height_m
+    end
+    assert_equal 0.15, measure(lite(0.6, 0.85), :spaces => [floor(0.7)]).height_m
+  end
+
   def test_a_zone_floor_height_stands_for_a_pass_and_not_for_a_fail
     zone = { :source => "zone_floor" }
     assert_equal ["pass", nil], comfort(**zone)
@@ -277,11 +286,12 @@ class WindowComfortRulesTest < PhComposerTestCase
   def test_the_values_entered_for_a_window_are_closed_and_positive
     entry = { "comfort_exemption" => "ada_door", "condensation_by" => "test", "head_height_m" => 2.4,
               "rated_u_w_m2k" => 1.2 }
-    problems = ->(change) { WC::UnitValues.problems("lites" => { "wel_Ab12Cd34Ef56" => entry.merge(change) }) }
+    payload = ->(lite) { { "window_type_id" => "wnt_Ab12Cd34Ef56", "lites" => { "wel_Ab12Cd34Ef56" => lite } } }
+    problems = ->(change) { WC::UnitValues.problems(payload.call(entry.merge(change))) }
     assert_empty problems.call({})
-    assert_empty WC::UnitValues.problems("lites" => { "wel_Ab12Cd34Ef56" => {} })
+    assert_empty WC::UnitValues.problems(payload.call({}))
     [{ "comfort_exemption" => "none" }, { "condensation_by" => nil }, { "head_height_m" => 0 },
      { "rated_u_w_m2k" => -1 }, { "note" => "x" }].each { |change| refute_empty problems.call(change), change.inspect }
-    refute_empty WC::UnitValues.problems({})
+    refute_empty WC::UnitValues.problems("lites" => {}), "the Type the values belong to is named"
   end
 end

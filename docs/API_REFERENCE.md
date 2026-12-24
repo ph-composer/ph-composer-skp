@@ -58851,6 +58851,7 @@ Result:
     },
     "required_frsi_note": {
       "type": "string",
+      "maxLength": 1000,
       "description": "Where the value came from, as free text; may be empty."
     }
   }
@@ -67511,7 +67512,7 @@ Example params:
 
 ### `ph_composer.windows.units.lites.all`
 
-Every lite of every placed Window in one read, for a check of the whole Model. Scripts page ph_composer.windows.units.lites.list instead. Owner: `ph_composer.windows`.
+Every lite of every placed Window in one read, with what is stored on each Window, for a check of the whole Model. Scripts page ph_composer.windows.units.lites.list instead. Owner: `ph_composer.windows`.
 
 Unbounded: answers the whole Model in one result. A client with a reply budget reads `ph_composer.windows.units.lites.list` instead.
 
@@ -67535,7 +67536,8 @@ Result:
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "lites"
+    "lites",
+    "units"
   ],
   "properties": {
     "lites": {
@@ -67764,6 +67766,73 @@ Result:
           }
         }
       }
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "name",
+          "window_type_id",
+          "type_found",
+          "zone_path",
+          "extension_data",
+          "extension_status"
+        ],
+        "properties": {
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "unit_id",
+              "entity_path"
+            ],
+            "properties": {
+              "unit_id": {
+                "type": "string"
+              },
+              "entity_path": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "name": {
+            "type": "string",
+            "description": "The native instance name; may be empty."
+          },
+          "window_type_id": {
+            "type": "string"
+          },
+          "type_found": {
+            "type": "boolean",
+            "description": "False when the Model has no such Window Type."
+          },
+          "zone_path": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "integer"
+            },
+            "description": "The Zone whose Face the Window is glued to; null when it is on none. A copied Zone not yet made independent shares its id but not its path."
+          },
+          "extension_data": {
+            "type": "object"
+          },
+          "extension_status": {
+            "type": "object",
+            "description": "Each extension envelope's status, by namespace."
+          }
+        }
+      },
+      "description": "Every placed Window in path order, with lites or without."
     }
   }
 }
@@ -120148,6 +120217,7 @@ Params:
         },
         "required_frsi_note": {
           "type": "string",
+          "maxLength": 1000,
           "description": "Where the value came from, as free text; may be empty."
         }
       },
@@ -120173,6 +120243,7 @@ Params:
         },
         "required_frsi_note": {
           "type": "string",
+          "maxLength": 1000,
           "description": "Where the value came from, as free text; may be empty."
         }
       },
@@ -120205,6 +120276,7 @@ Result:
     },
     "required_frsi_note": {
       "type": "string",
+      "maxLength": 1000,
       "description": "Where the value came from, as free text; may be empty."
     }
   }
@@ -152423,4 +152495,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.192 | 2026-12-24 | A Window Type element may hold export_as (window, opaque_door, through_wall_equipment or opaque_panel; absent is window) and opaque (u_source, rated_u_w_m2k, equipment_u_w_m2k), which ph_composer.windows.types.grid.set_element_export sets. An opaque element exports as an opaque honeybee Door, taken out of its host Face's area, with its installation psi-values as thermal bridges. A Type's thermal read totals its windows and its opaque elements apart (opaque_area_m2, h_opaque_w_k, h_opaque_install_w_k, u_opaque_w_m2k, u_opaque_effective_w_m2k), and an element's gives its export_as and u_source. The Face area reads give opaque_element_area_m2. The findings window_type.opaque_u_missing and window_type.opaque_panel_transmits block export, and window_type.equipment_u_low warns. A window_types library row may carry both fields. A Model with no opaque element exports the same file. |
 | 1.193 | 2026-12-24 | ph_composer.library.import takes keep_local with an assignment on a same or link row, so a record already here can be made the Model's default installation in the import's Undo step. ph_composer.library.providers says which libraries providers.replace_file takes, as replaceable. |
 | 1.194 | 2026-12-24 | ph_composer.windows.units.lites.list and .all are new: each glazed element of each placed Window with its world outline, area, Uw without installation losses, Ug and Frame values. ph_composer.zones.faces.floors.list, .all and .detail are new: each Face classified as Floor with its world outline, the detail in fragments. ph_composer.spaces.floor_segments.all is new: every Space's Floor Segments with their outlines, Space and Zone. A Frame, and a frames library row, may hold frsi, its temperature factor from 0 to 1. A Frame without one keeps its library fingerprint and may replace one that has it. |
-| 1.195 | 2026-12-24 | ph_composer.window_comfort.lites.list and .all are new: each lite of each placed Window checked against Phius's window comfort and condensation criteria, with its head height, the U-value allowed there, its temperature factors, a result and a reason for each, and the Model's counts and inputs. ph_composer.window_comfort.settings.get and .update hold the required temperature factor. The extension ph_composer.window_comfort.unit on a Window holds what is entered for each lite, written with ph_composer.windows.units.update_metadata; export leaves it out with export.metadata_omitted. |
+| 1.195 | 2026-12-24 | ph_composer.window_comfort.lites.list and .all are new: each lite of each placed Window checked against Phius's window comfort and condensation criteria, with its head height, the U-value allowed there, its temperature factors, a result and a reason for each, and the Model's counts and inputs. ph_composer.windows.units.lites.all also answers units: each placed Window with its Type, its Zone and its extension data. ph_composer.window_comfort.settings.get and .update hold the required temperature factor. The extension ph_composer.window_comfort.unit on a Window holds what is entered for each lite, written with ph_composer.windows.units.update_metadata; export leaves it out with export.metadata_omitted. |

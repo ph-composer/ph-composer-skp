@@ -30,13 +30,15 @@ Read in the Guidebook and in the code. Nothing was run in SketchUp.
 **Extension** `ph_composer.window_comfort.unit` on a Window Unit, schema 1, export relevance `local_only`:
 
 ```json
-{ "lites": { "wel_Ab12Cd34Ef56": {
+{ "window_type_id": "wnt_Ab12Cd34Ef56", "lites": { "wel_Ab12Cd34Ef56": {
   "comfort_exemption": "ada_door", "condensation_by": "whole_door", "head_height_m": 2.4, "rated_u_w_m2k": 1.2 } } }
 ```
 
 - `comfort_exemption`: `not_regularly_occupied`, `ada_door`, `perimeter_heat`. `condensation_by`: `whole_door`, `test`.
   `head_height_m` and `rated_u_w_m2k` are above 0. Every key is optional.
 - A key for an Element the Window's Type no longer has is ignored, and is dropped at the next write.
+- `window_type_id` is the Type the values were entered against. Two Types may use one Element id, so the payload is
+  ignored once the Window has another Type.
 - It is written with the existing `ph_composer.windows.units.update_metadata`, in one batch and one Undo step.
 - Export lists each Unit that carries it under `export.metadata_omitted`, as for any local data. The Export tab shows
   that as one line.

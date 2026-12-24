@@ -51,14 +51,15 @@ module PhComposer
       def above(outline_m, floors, source)
         sill_m, head_m = outline_m.map { |point| point[2] }.minmax
         middle = bottom_middle(outline_m)
-        near = floors.select { |floor| plan_distance_m(middle, floor.loops) <= REACH_M + NOISE_M }
+        # A floor at the head or over it is not one the lite stands on, however short the lite.
+        near = floors.select do |floor|
+          floor.level_m < head_m - NOISE_M && plan_distance_m(middle, floor.loops) <= REACH_M + NOISE_M
+        end
         lifted_m = sill_m + BELOW_FLOOR_M + NOISE_M
-        chosen = near.select { |floor| floor.level_m <= lifted_m }.max_by(&:level_m) ||
-                 near.select { |floor| floor.level_m < head_m - NOISE_M }.min_by(&:level_m)
+        chosen = near.select { |floor| floor.level_m <= lifted_m }.max_by(&:level_m) || near.min_by(&:level_m)
         return nil unless chosen
 
-        lowest_other_m = [lifted_m, chosen.level_m + NOISE_M].max
-        crosses = near.any? { |floor| floor.level_m > lowest_other_m && floor.level_m < head_m - NOISE_M }
+        crosses = near.any? { |floor| floor.level_m > [lifted_m, chosen.level_m + NOISE_M].max }
         Measured.new(:height_m => (head_m - chosen.level_m).round(NOISE_DECIMALS), :source => source,
                      :space_name => chosen.space_name, :crosses_floor => crosses)
       end

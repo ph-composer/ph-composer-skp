@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
-require_relative "../support/agent_reads"
 require_relative "../support/assembly_assignment_fixtures"
 require_relative "../support/box_zone_fixtures"
 require_relative "../support/construction_export_fixtures"
@@ -94,7 +93,7 @@ class WindowComfortReadsTest < PhComposerTestCase
     unit = units.first
     done("ph_composer.windows.units.update_metadata",
          "updates" => [{ "reference" => unit.fetch("reference"),
-                         "extension_payloads" => { NAMESPACE => { "lites" => lites } },
+                         "extension_payloads" => { NAMESPACE => { "window_type_id" => @type_id, "lites" => lites } },
                          "expected_metadata" => unit.slice("user_data", "extension_data") }])
   end
 
@@ -176,11 +175,43 @@ class WindowComfortReadsTest < PhComposerTestCase
     assert_equal before, check
   end
 
+  # Two Types may use one element id for different lites, as one written from the other's elements does.
+  def test_what_was_entered_does_not_follow_the_window_to_another_type_with_the_same_element_ids
+    inputs
+    place(2.0)
+    enter(@bottom => { "comfort_exemption" => "ada_door", "condensation_by" => "test", "rated_u_w_m2k" => 0.1 })
+    swapped = type_values.fetch("elements").reverse.each_with_index.map do |cell, row|
+      cell.merge("row_span" => [row, row])
+    end
+    other = create("types", "name" => "Reversed", "rows_m" => [1.0, 1.0], "columns_m" => [1.0], "elements" => swapped)
+    done("ph_composer.windows.units.swap_type", "units" => [units.first.fetch("reference")], "type_id" => other)
+    assert_equal [[@bottom, 2.4, "calculated", "pass", "pass"], [@top, 1.4, "calculated", "pass", "pass"]],
+                 rows("element_id", "head_height_m", "u_source", "comfort", "condensation")
+  end
+
+  def test_a_type_with_a_blank_dimension_leaves_its_own_lites_open_and_no_others
+    inputs
+    place(2.0)
+    whole = rows
+    other = create("types", "name" => "Blank", "rows_m" => [1.0], "columns_m" => [1.0],
+                            "elements" => [type_values.fetch("elements").first])
+    first_type, @type_id = [@type_id, other]
+    place(5.0)
+    kind = W::Types::KIND
+    kind.store.write(@model, kind.store.read(@model, other).merge("rows_m" => [nil]))
+    @type_id = first_type
+    blank, others = rows.partition { |row| row.fetch("type_name") == "Blank" }
+    assert_equal whole, others
+    assert_equal [%w[not_checked geometry_unknown pass]],
+                 blank.map { |row| [row.fetch("comfort"), code(row, "comfort"), row.fetch("condensation")] }
+  end
+
   def test_values_stored_by_another_version_are_not_judged_as_if_there_were_none
     inputs
     place(2.0)
     entity = U::Occurrences.all(PhComposer::Scope.active(@model)).first.entity
-    envelope = WC::UnitValues::EXTENSION.envelope("lites" => {}).merge("schema_version" => 2)
+    envelope = WC::UnitValues::EXTENSION.envelope("window_type_id" => @type_id, "lites" => {})
+                                        .merge("schema_version" => 2)
     U::STORE.write(entity, U::STORE.read(entity).merge("extension_data" => { NAMESPACE => envelope }))
     assert_equal [%w[not_checked not_checked]] * 2, results
     assert_equal "values_unreadable", code(rows.first, "comfort")
@@ -321,6 +352,22 @@ class WindowComfortReadsTest < PhComposerTestCase
     assert_equal "completed", set.call(0.7, unset).fetch("status")
     assert_equal "target.changed", set.call(0.8, unset).fetch("code")
     assert_equal 0.7, assignment_query("#{SETTINGS}.get").fetch("required_frsi")
+  end
+
+  # The longest note, each character escaped to its longest, still reads back over an agent connection.
+  def test_the_longest_note_fits_an_agents_reply_and_a_longer_one_refuses
+    unset = assignment_query("#{SETTINGS}.get")
+    update = lambda do |length|
+      assignment_invoke("#{SETTINGS}.update", "values" => unset.merge("required_frsi_note" => "\u0001" * length),
+                                              "expected_values" => assignment_query("#{SETTINGS}.get"))
+    end
+    longest = WC::Settings::NOTE_LENGTH
+    assert_equal "params.invalid", update.call(longest + 1).fetch("code")
+    changed = update.call(longest)
+    assert_equal "completed", changed.fetch("status")
+    read = API.query(:context => @context, :name => "#{SETTINGS}.get")
+    [changed, read].each { |reply| assert_operator JSON.generate(reply).bytesize, :<, PhComposer::Pages.reply_bytes }
+    assert_equal "completed", update.call(0).fetch("status")
   end
 
   def test_the_check_reads_without_writing_and_is_in_no_panel_section

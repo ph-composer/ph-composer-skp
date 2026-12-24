@@ -159,13 +159,17 @@ class WindowLitesTest < PhComposerTestCase
     assert_equal ["window.scaled"], row.fetch("findings")
     assert_in_delta 1.6, row.fetch("outline_m")[1][0] - row.fetch("outline_m")[0][0], 1e-9
     assert_nil row.fetch("zone_id")
+    assert_nil assignment_query("#{PREFIX}.units.lites.all").fetch("units").first.fetch("zone_path")
   end
 
   def test_a_unit_whose_type_is_missing_has_no_lites_and_does_not_refuse_the_read
     place(2.0, 8.0)
     unit = units.first
     U::STORE.write(unit.entity, unit.record.merge("window_type_id" => "wnt_Unknown00000"))
-    assert_equal [units.last.reference], lites.map { |row| row.fetch("unit") }.uniq
+    read = assignment_query("#{PREFIX}.units.lites.all")
+    assert_equal [units.last.reference], read.fetch("lites").map { |row| row.fetch("unit") }.uniq
+    assert_equal [[units.first.reference, false], [units.last.reference, true]],
+                 read.fetch("units").map { |row| row.values_at("reference", "type_found") }
   end
 
   def test_a_type_with_a_blank_dimension_keeps_its_lites_without_an_outline

@@ -12,9 +12,11 @@ module PhComposer
                         "x-unit" => "fraction",
                         "description" => "The temperature factor the glass and the frame must reach at the " \
                                          "project's location, looked up in Phius's tool; null until entered." }.freeze
+      # Escaped to its longest, a note of this many characters still leaves an agent's reply room for the rest.
+      NOTE_LENGTH = 1000
       VALUES = SchemaShapes.object({
         "required_frsi" => REQUIRED_FRSI,
-        "required_frsi_note" => { "type" => "string",
+        "required_frsi_note" => { "type" => "string", "maxLength" => NOTE_LENGTH,
                                   "description" => "Where the value came from, as free text; may be empty." }
       }).freeze
       SERVICE = ModelSettings.new(:dictionary => "ph_composer.window_comfort_settings", :defaults => DEFAULTS,

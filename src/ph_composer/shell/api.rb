@@ -1161,10 +1161,11 @@ module PhComposer
         "change" => "ph_composer.window_comfort.lites.list and .all are new: each lite of each placed Window checked " \
                     "against Phius's window comfort and condensation criteria, with its head height, the U-value " \
                     "allowed there, its temperature factors, a result and a reason for each, and the Model's counts " \
-                    "and inputs. ph_composer.window_comfort.settings.get and .update hold the required temperature " \
-                    "factor. The extension ph_composer.window_comfort.unit on a Window holds what is entered for " \
-                    "each lite, written with ph_composer.windows.units.update_metadata; export leaves it out with " \
-                    "export.metadata_omitted." }
+                    "and inputs. ph_composer.windows.units.lites.all also answers units: each placed Window with its " \
+                    "Type, its Zone and its extension data. ph_composer.window_comfort.settings.get and .update hold " \
+                    "the required temperature factor. The extension ph_composer.window_comfort.unit on a Window " \
+                    "holds what is entered for each lite, written with ph_composer.windows.units.update_metadata; " \
+                    "export leaves it out with export.metadata_omitted." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

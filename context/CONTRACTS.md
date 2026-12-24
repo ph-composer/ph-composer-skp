@@ -2501,17 +2501,18 @@ compares the limits with cases a person makes from their own copy of the tool, k
 `_private/window_comfort/`; a case that disagrees is reported and the code is not changed to match.
 
 **Settings.** Model settings `ph_composer.window_comfort_settings`: `required_frsi` (above 0 and below 1, or null) and
-`required_frsi_note` (text). `ph_composer.window_comfort.settings.get` and `.update`, which takes both values and is
+`required_frsi_note` (text, at most 1,000 characters, so an agent can always read it back). `ph_composer.window_comfort.settings.get` and `.update`, which takes both values and is
 guarded by both. The 99% heating temperature is Climate's `heating_99_c`; no station value stands in for it.
 
 **Values for one lite.** Extension `ph_composer.window_comfort.unit` on a Window Unit, version 1, by element id:
 
 ```json
-{ "lites": { "wel_Ab12Cd34Ef56": {
+{ "window_type_id": "wnt_Ab12Cd34Ef56", "lites": { "wel_Ab12Cd34Ef56": {
   "comfort_exemption": "ada_door", "condensation_by": "whole_door", "head_height_m": 2.4, "rated_u_w_m2k": 1.2 } } }
 ```
 
-Every key is optional and none may be null. `comfort_exemption` is `not_regularly_occupied`, `ada_door` or
+`window_type_id` is the Window's Type when the values were entered. An element id is unique within its Type alone, so
+the check ignores the payload once the Window has another Type. Every key of a lite is optional and none may be null. `comfort_exemption` is `not_regularly_occupied`, `ada_door` or
 `perimeter_heat`; `condensation_by` is `whole_door` or `test`; both numbers are above 0. The payload is written with
 `ph_composer.windows.units.update_metadata`, which replaces it whole. The check ignores a key for an element the Window's
 Type no longer has, and the extension cannot see the Type, so a writer leaves such keys out of what it sends. Its export
@@ -2519,17 +2520,18 @@ relevance is `local_only`: export lists each Window that carries it under `expor
 file.
 
 **The reads.** `ph_composer.window_comfort.lites.list` (bounded pages) and `.all` answer one row per lite, the whole
-Model's `counts` and the two `inputs`. Each calls each read it depends on once: `windows.units.lites.all`,
-`windows.units.all` (the name, the host's Zone and the extension), `zones.occurrences`, `zones.faces.floors.all`,
-`spaces.floor_segments.all` and `climate.design_temperatures.get`. Neither is in a snapshot section, so a panel refresh
-never runs it. A Window inside a Zone with no Building Segment is left out, as export leaves it out, and counted in
+Model's `counts` and the two `inputs`. Each calls each read it depends on once: `windows.units.lites.all`, whose `units`
+give each Window's name, Zone and extension data, `zones.occurrences`, `zones.faces.floors.all`,
+`spaces.floor_segments.all` (which reads `zones.occurrences` for itself) and `climate.design_temperatures.get`. A page
+makes the whole check, so a caller that wants every lite and has no reply budget asks for `.all`. Neither is in a
+snapshot section, so a panel refresh never runs it. A Window inside a Zone with no Building Segment is left out, as export leaves it out, and counted in
 `windows_left_out`. A Window whose Type is missing has no lites and is counted in `windows_without_type`.
 
 **Head height** (`features/window_comfort/head_height.rb`), the first that answers, named in `head_source`:
 
 1. `typed`: the lite's `head_height_m`.
-2. `space_floor`: of the Zone's Floor Segments within 1.0 m in plan of the middle of the lite's bottom edge, the highest
-   at most 0.3 m above its bottom, otherwise the lowest one below its head.
+2. `space_floor`: of the Zone's Floor Segments below the lite's head and within 1.0 m in plan of the middle of its bottom
+   edge, the highest at most 0.3 m above its bottom, otherwise the lowest.
 3. `zone_floor`: the same rule over the Zone's own Floor Faces. They lie at or below the finished floor, so the height
    may read taller than it is.
 

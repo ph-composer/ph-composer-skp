@@ -8,7 +8,6 @@ module PhComposer
       LIST = "#{FEATURE_ID}.lites.list"
       ALL = "#{FEATURE_ID}.lites.all"
       LITES = "ph_composer.windows.units.lites.all"
-      UNITS = "ph_composer.windows.units.all"
       ZONES = "ph_composer.zones.occurrences"
       ZONE_FLOORS = "ph_composer.zones.faces.floors.all"
       SPACE_FLOORS = "ph_composer.spaces.floor_segments.all"
@@ -47,13 +46,14 @@ module PhComposer
                    "required_frsi" => Settings::SERVICE.read_for(request).fetch("required_frsi") }
         zones = request.query(ZONES).fetch("zones")
         left_out_zones = zones.select { |zone| zone.fetch("values")["building_segment_id"].nil? }
-        left_out, units = request.query(UNITS).fetch("units").partition do |unit|
+        windows = request.query(LITES)
+        left_out, units = windows.fetch("units").partition do |unit|
           left_out_zones.any? { |zone| inside?(path(unit), zone.dig("reference", "zone_path")) }
         end
         context = Context.new(:units => units.to_h { |unit| [path(unit), unit] }, :inputs => inputs,
                               :zones => zones.to_h { |zone| [zone.dig("reference", "zone_path"), zone] },
                               :floors => floors(request, zones))
-        lites = request.query(LITES).fetch("lites").group_by { |lite| lite.dig("unit", "entity_path") }
+        lites = windows.fetch("lites").group_by { |lite| lite.dig("unit", "entity_path") }
         entries = lites.slice(*context.units.keys).flat_map do |unit_path, rows|
           rows.each_with_index.map { |lite, index| Entry.new(:key => [unit_path, index], :row => context.row(lite)) }
         end
@@ -73,12 +73,10 @@ module PhComposer
           found = entries.map { |entry| entry.row.fetch(key) }.tally
           results.to_h { |result| [result, found.fetch(result, 0)] }
         end
-        untyped = units.count do |unit|
-          unit.fetch("findings").any? { |finding| finding.fetch("code") == "window.unknown_type" }
-        end
         { "lites" => entries.length, "comfort" => tally.call("comfort", Check::COMFORT_RESULTS),
           "condensation" => tally.call("condensation", Check::CONDENSATION_RESULTS),
-          "windows_without_type" => untyped, "windows_left_out" => left_out.length }
+          "windows_without_type" => units.count { |unit| !unit.fetch("type_found") },
+          "windows_left_out" => left_out.length }
       end
 
       # The Space floors and Zone floors to measure from, each by the path of the Zone they belong to.
@@ -117,7 +115,7 @@ module PhComposer
           comfort = Check.comfort(facts, inputs.fetch("heating_99_c"))
           condensation = Check.condensation(facts, inputs.fetch("required_frsi"))
           frame = Check.frame(facts)
-          zone = zones[zone_path(unit)]
+          zone = zones[unit.fetch("zone_path")]
           { "unit" => lite.fetch("unit"), "element_id" => lite.fetch("element_id"), "name" => unit.fetch("name"),
             "type_name" => lite.fetch("type_name"), "zone_name" => zone && zone.fetch("values").fetch("name"),
             "space_name" => facts.measured.space_name, "head_height_m" => facts.measured.height_m,
@@ -132,17 +130,13 @@ module PhComposer
 
         private
 
-        def zone_path(unit)
-          unit.fetch("host")&.fetch("zone_path")
-        end
-
         def facts(lite, unit)
           values = UnitValues.of(unit)
           entered = values && values.fetch(lite.fetch("element_id"), {})
           outline_m = lite.fetch("outline_m")
           Check::Lite.new(:entered => entered, :placed => !outline_m.nil?,
                           :sloped => !outline_m.nil? && HeadHeight.sloped?(outline_m),
-                          :measured => measured(outline_m, zone_path(unit), entered || {}),
+                          :measured => measured(outline_m, unit.fetch("zone_path"), entered || {}),
                           :u_value => u_value(lite, entered || {}), :ug_w_m2k => lite.fetch("ug_w_m2k"),
                           :frames => lite.fetch("frames"))
         end
