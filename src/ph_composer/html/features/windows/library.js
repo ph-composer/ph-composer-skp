@@ -1,6 +1,6 @@
 /* Windows supplies three product presentations and owner-shaped targets to the neutral sidebar. */
-PhComposerUI.define("features/windows/library", ["features/windows/editor_shared.pure", "fields", "workspace"],
-  function (shared, fields, ui) {
+PhComposerUI.define("features/windows/library", ["features/windows/editor_shared.pure",
+  "features/windows/element_export.pure", "fields", "workspace"], function (shared, exporting, fields, ui) {
   "use strict";
   var definitions = {
     frames: { title: "Frame Library", localLabel: "Frames in this file", wireKind: "frames",
@@ -50,6 +50,7 @@ PhComposerUI.define("features/windows/library", ["features/windows/editor_shared
       return entry.id === selection.element_id;
     })[0];
     if (!cell || cell.kind !== "glazed") return { hint: "Select a glazed element first." };
+    if (exporting.rated(cell)) return { hint: "This element has a rated U-value, so it takes no Frame or Glazing." };
     if (kind === "frames" && shared.sides.indexOf(selection.side) < 0) return { hint: "Choose a Frame side." };
     var params = { id: record.id, element_id: cell.id, expected_values: shared.clone(record.values) };
     if (kind === "frames") params.side = selection.side;

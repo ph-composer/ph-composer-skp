@@ -1,7 +1,7 @@
 # Opaque wall elements: build plan
 
 DATE: 2026-12-16
-STATUS: Revised 2026-12-24. OE-01 merged as PR #973. OE-02 is built as written, but for the notes under it
+STATUS: Revised 2026-12-24. OE-01 merged as PR #973. OE-02 and OE-03 are built as written, but for the notes under each
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#786](https://github.com/ph-composer/ph-composer-skp/issues/786)
 
@@ -137,6 +137,12 @@ The material's solar absorptance is set to 0.4 (OE-D16). 0.17 is the wall's film
 - Tests: each Export as choice in each view, rated and worked-out values, unit conversion, read-only state, paste onto
   an opaque element, totals with no windows. UI preview checks in light and dark.
 - `docs/PRODUCT.md`: "Doors and through-wall equipment" under "Define and place windows".
+- As built: `element_export.pure.js` is the panel's one reader and word list, which Import from library uses too, and
+  `export_rows.view.js` holds the card's two rows. The panel has no dark theme, so the checks run in light only.
+  `form.js` needed nothing. The Export tab's 5.5 W/m²K limit on a worked-out U-value has no finding in the Type read, so
+  the panel says it on the U-value row and in the Types list. The U-Values tab gives opaque elements a line of their own,
+  which the mockup did not draw. Opaque is marked on the drawing as Empty is. `tests/ruby/window_opaque_panel_test.rb`
+  writes the Types that the JavaScript tests and the preview draw.
 
 ## SketchUp rows
 

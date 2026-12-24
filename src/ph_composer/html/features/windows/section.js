@@ -23,6 +23,8 @@ PhComposerUI.define("features/windows/section", ["panel", "snapshot", "features/
       leaving = next; return next === "windows" || !current ? null : current.guard();
     }, function () {
       if (!current) return;
+      // Said again by the view, whose notice carries Cancel.
+      if (current.ratedDraft()) current.notice.show(current.guard(), { tone: "warning" });
       // The panel has already said why; a staged Installs session also offers to discard and continue.
       if (!current.installEditor.root.hidden && current.installEditor.dirty) {
         var destination = leaving;

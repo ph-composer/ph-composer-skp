@@ -846,7 +846,8 @@
       return unit.host && JSON.stringify(unit.host) === JSON.stringify(face.reference);
     }), uncertain = hosted.some(function (unit) { return unit.findings.length > 0; });
     return { reference: JSON.parse(JSON.stringify(face.reference)), gross_area_m2: face.area_m2,
-      glazed_area_m2: uncertain ? null : 0, net_opaque_area_m2: uncertain ? null : face.area_m2,
+      glazed_area_m2: uncertain ? null : 0, opaque_element_area_m2: uncertain ? null : 0,
+      net_opaque_area_m2: uncertain ? null : face.area_m2,
       unit_count: hosted.length, findings: uncertain ? ["window.geometry_differs"] : [] };
   }), unhosted_units: [FIXTURES.windows.windows.units.units[1].reference] };
 
@@ -1020,6 +1021,25 @@
         message: "The Face is not a rectangle: it needs four square corners and no hole." },
       { paths: [[100, 907]], code: "window.convert_on_boundary",
         message: "The rectangle touches its host Face's edge. Draw it inset, convert it, then move the Window." }] };
+  // Doors, sleeves and a panel in Window Types: the Types and products are Ruby's own answers (host.js,
+  // `opaqueWindows`). Three placed Units, whose Walls keep what their openings leave.
+  FIXTURES.windowsopaque = JSON.parse(JSON.stringify(FIXTURES.windows));
+  FIXTURES.windowsopaque.opaqueWindows = true;
+  FIXTURES.windowsopaque.windows.units = { units: [["wun_a", "wnt_DoorSidelite", 0, 300, 0, 1.2],
+    ["wun_b", "wnt_Sleeve000000", 0, 301, 0.3, 4.1], ["wun_c", "wnt_Sleeve000000", 4, 302, 0.3, 1.5]
+  ].map(function (row) {
+    var host = JSON.parse(JSON.stringify(AUTHORING.faces[row[2]].reference));
+    return { id: row[0], reference: { unit_id: row[0], entity_path: [host.zone_path[0], row[3]] }, name: "",
+      values: { window_type_id: row[1], anchor: "sill_left" }, host: host, offsets: { x_m: row[5], y_m: row[4] },
+      findings: [] };
+  }) };
+  // The door is 0.91 x 2.13 m, its sidelight 0.45 x 2.13 m and a sleeve 1.07 x 0.41 m.
+  FIXTURES.windowsopaque.windows.unit_areas = { faces: AUTHORING.faces.map(function (face, index) {
+    var glazed = index === 0 ? 0.9585 : 0, opaque = { 0: 2.377, 4: 0.4387 }[index] || 0;
+    return { reference: JSON.parse(JSON.stringify(face.reference)), gross_area_m2: face.area_m2, glazed_area_m2: glazed,
+      opaque_element_area_m2: opaque, net_opaque_area_m2: face.area_m2 - glazed - opaque,
+      unit_count: { 0: 2, 4: 1 }[index] || 0, findings: [] };
+  }), unhosted_units: [] };
   FIXTURES.spaceslarge = Object.assign(JSON.parse(JSON.stringify(FIXTURES.authoring)), { spaces: LARGE_SPACES });
 
   /* ------------------------------------------- Whole-app Models: every tab with something to show */

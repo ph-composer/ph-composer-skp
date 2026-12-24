@@ -110,6 +110,8 @@ type PhComposerUIGeneratedModuleName =
   | "features/windows/convert_review"
   | "features/windows/editor"
   | "features/windows/editor_shared.pure"
+  | "features/windows/element_export.pure"
+  | "features/windows/export_rows.view"
   | "features/windows/form"
   | "features/windows/install_editor"
   | "features/windows/inventory"

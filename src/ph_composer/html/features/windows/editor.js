@@ -1,13 +1,25 @@
 /* Window definitions use the public record/grid actions. Selection, viewing and order are panel state. */
 PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", "subtabs", "unit_field", "units",
   "features/windows/audit", "features/windows/canvas", "features/windows/cards", "features/windows/editor_shared.pure",
-  "features/windows/install_editor", "features/windows/type_list", "library/sidebar", "features/windows/library",
-  "features/windows/placement", "features/windows/schedule", "features/windows/convert_review", "fields",
-  "workspace"], function (panel, request, snapshot, Subtabs, unitFields, units, audit, Canvas, cards, shared,
+  "features/windows/element_export.pure", "features/windows/install_editor", "features/windows/type_list",
+  "library/sidebar", "features/windows/library", "features/windows/placement", "features/windows/schedule",
+  "features/windows/convert_review", "fields", "workspace"],
+  function (panel, request, snapshot, Subtabs, unitFields, units, audit, Canvas, cards, shared, exporting,
   InstallEditor, typeList, Sidebar, library, Placement, Schedule, ConvertReview, fields, ui) {
   "use strict";
   var el = ui.element, clone = shared.clone, WINDOW_DIMENSION = shared.WINDOW_DIMENSION,
     VIEW_SIDES = shared.VIEW_SIDES;
+  var RATED_DRAFT = "Finish or cancel the rated U-value.";
+  // A Frame whose operation differs from its element's, and equipment better than R-2.
+  var ADVICE = ["window_type.frame_operation_mismatch", "window_type.equipment_u_low"];
+  /* The Export tab refuses an opaque element whose worked-out U-value is out of range, and the Type read has no
+     finding for it, so the panel says so here: one, whichever and however many elements it is. */
+  function unexportable(raw) {
+    var details = ((raw.display || {}).thermal || {}).elements || [];
+    return details.some(function (detail) {
+      return detail.u_source === "frame_and_panel" && exporting.outOfRange(detail.uw_w_m2k);
+    }) ? [{ message: "An opaque element's U-value cannot be exported." }] : [];
+  }
   function View(root, session, send, page) {
     var self = this; this.root = root; this.session = session; this.send = send; this.page = page || {};
     this.requests = request.channel(session, send, "window-builder"); this.selected = [];
@@ -20,7 +32,8 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     this.products = Object.create(null);
     root.replaceChildren(); root.classList.add("window-workspace");
     // The panel owns the one floating notice; a refused or failed request is already shown there by the panel.
-    this.notice = { show: function (text, options) { panel.notify(text, options && options.tone); },
+    this.notice = { show: function (text, options) {
+      panel.notify(text, options && options.tone, text === RATED_DRAFT ? self.askRated() : undefined); },
       clear: function () { panel.notify(""); } };
     this.layout = el("div", "window-layout"); this.audit = el("div", "window-audit");
     this.scheduleSurface = el("div", "window-schedule-surface");
@@ -76,6 +89,7 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     if (this.requests.busy()) return "Wait for the Window Type edit.";
     if (this.dimensionField && this.dimensionField.editing) return "Apply or cancel the dimension draft.";
     if (this.renameDraft) return "Finish or cancel the name edit.";
+    if (this.ratedDraft()) return RATED_DRAFT;
     if (this.formDraft && this.formDraft.dirty()) return "Apply or cancel the name draft.";
     if (this.placement && this.placement.guard()) return this.placement.guard();
     if (this.schedule && this.schedule.guard()) return this.schedule.guard();
@@ -84,6 +98,25 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     }, this).filter(Boolean)[0];
     if (review) return review;
     return this.installEditor.guard();
+  };
+  /* Whether a card's rated U-value holds a draft: one being typed, or one refused and kept to correct. */
+  View.prototype.ratedDraft = function () {
+    return Object.keys(this.cards).some(function (id) { return this.cards[id].exporting.editing(); }, this);
+  };
+  /* The way out a notice offers from the unfinished U-values it is about. Until none is left, every one waits for Enter
+     or Cancel: pressing the notice's button leaves the field first, which would otherwise send the value. */
+  View.prototype.askRated = function () {
+    this.ratedAsked = true;
+    var drafts = Object.keys(this.cards).map(function (id) { return this.cards[id].exporting; }, this)
+      .filter(function (rows) { return rows.editing(); });
+    drafts.forEach(function (rows) { rows.hold(); });
+    return { label: drafts.length > 1 ? "Cancel all " + drafts.length + " U-value edits" : "Cancel the U-value edit",
+      run: function () { drafts.forEach(function (rows) { if (rows.editing()) rows.field.cancel(); }); } };
+  };
+  View.prototype.releaseRated = function () {
+    if (this.ratedDraft()) return;
+    this.ratedAsked = false;
+    panel.withdraw(RATED_DRAFT);
   };
   // A subtab chosen over an open Installs session ends it the way Cancel does, asking first when changes are staged.
   View.prototype.leaveInstalls = function (id) {
@@ -100,6 +133,7 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     var result = this.requests.run(action, params || {}, { onDone: done, onFail: function (outcome) {
       if (self.renameNodes) self.renameNodes.forEach(function (node) { node.disabled = false; });
       if (self.valueEditor) self.valueEditor.refuse(outcome.message || "Review and retry.");
+      if (self.ratedRequest) self.ratedRequest.refuse(outcome.message);
     } });
     if (result) this.paintPending();
     return result;
@@ -125,6 +159,10 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
       root.appendChild(caption); root.appendChild(value); self.headerMetrics.appendChild(root); return value;
     }
     this.uwMetric = metric("Uw"); this.installedMetric = metric("Uw,installed");
+    this.opaqueMetric = metric("Uopaque"); this.opaqueInstalledMetric = metric("Uopaque,installed");
+    [this.opaqueMetric, this.opaqueInstalledMetric].forEach(function (value) {
+      value.parentNode.classList.add("window-opaque-metric");
+    });
     this.typeActions = el("div", "window-type-actions"); this.heading.appendChild(this.typeActions);
     // The Window Type's tools read as one grouped control, then Place, then the overflow menu.
     this.typeTools = el("div", "phc-toolbar window-type-tools"); this.typeTools.setAttribute("role", "toolbar");
@@ -136,7 +174,8 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     this.paintDimensionControl();
     this.readinessButton = ui.helpButton("Before placing", "Enter every row height and column width. " +
       "Choose a Face in a Zone; paired Surface Faces, overhangs and overlaps are refused. " +
-      "For export, complete the products, operation and installs and classify the host Outdoors.");
+      "For export, complete the products and operation, or an opaque element's rated U-value, and the installs. " +
+      "Classify the host Outdoors.");
     this.typeTools.appendChild(this.readinessButton);
     this.placeButton = ui.button("Place", function () { self.placement.choose(self.active); });
     this.placeButton.className = "primary";
@@ -329,6 +368,25 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     [this.addType, this.firstType, this.installButton, this.merge, this.flip].forEach(function (button) {
       button.disabled = disabled; });
     if (this.dimensionField) this.dimensionField.setDisabled(this.requests.busy());
+    // At once, not at the next repaint: a second value typed before the answer would take the first one's place.
+    if (disabled) Object.keys(this.cards).forEach(function (id) { this.cards[id].exporting.setDisabled(true); }, this);
+  };
+  /* Removes the card of every element not in `ids`, and with it any draft it held. */
+  View.prototype.dropCards = function (ids) {
+    var unfinished = false;
+    Object.keys(this.cards).forEach(function (id) {
+      if (ids.indexOf(id) >= 0) return;
+      var card = this.cards[id];
+      unfinished = unfinished || card.exporting.editing();
+      if (card.root.parentNode) card.root.parentNode.removeChild(card.root);
+      card.exporting.dispose();
+      delete this.cards[id];
+    }, this);
+    // Once every card is gone, since a notice paints this view again. Closing the view says nothing.
+    if (unfinished && !this.disposed) {
+      this.releaseRated();
+      this.notice.show("The element was removed, so its unfinished U-value was not applied.", { tone: "warning" });
+    }
   };
   View.prototype.paint = function () {
     var self = this; if (this.disposed) return;
@@ -349,6 +407,7 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     Object.assign(this.page, { active: this.active, order: this.order, groups: this.groups,
       groupNames: this.groupNames, manual: this.manual, interior: this.interior, zoom: this.zoom,
         collapsed: this.collapsed });
+    this.dropCards(record ? record.elements.map(function (cell) { return cell.id; }) : []);
     // With no Window Type there is nothing to give a product to, so the product libraries stay out of the way.
     if (!record) { Object.keys(this.sidebars).forEach(function (kind) {
       self.sidebars[kind].root.hidden = true;
@@ -363,9 +422,7 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
       self.viewSide.appendChild(ui.option(side.id, side.label)); });
     this.viewSide.value = this.interior ? "interior" : "exterior";
     var entry = this.entryById.get(this.active);
-    this.paintMetric(this.uwMetric, entry.calculation.uw_w_m2k, "Complete dimensions and products to calculate Uw.");
-    this.paintMetric(this.installedMetric, entry.calculation.u_effective_w_m2k,
-      "Complete perimeter installations to calculate installed Uw.");
+    this.paintMetrics(record, entry.calculation);
     var ids = record.elements.map(function (cell) { return cell.id; });
     this.selected = this.selected.filter(function (id) { return ids.indexOf(id) >= 0; });
     if (this.revealInserted && this.revealInserted.type_id === record.id) {
@@ -383,12 +440,12 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     this.pick.setAttribute("aria-pressed", String(Boolean(this.picking || this.source)));
     this.drawing.classList.toggle("is-picking", Boolean(this.picking));
     this.drawing.classList.toggle("is-pasting", Boolean(this.source));
-    // Frame sight lines are the only product input to the canvas. Cards read the other values below.
+    // Frame sight lines and whether a Glazing is a panel are the canvas's product inputs. Cards read the rest below.
     var widths = record.elements.map(function (cell) {
       return cell.kind !== "empty" && shared.sides.map(function (side) {
         var frame = self.product("frames", cell.frames[side]);
         return frame && frame.width_m;
-      });
+      }).concat(self.drawnSolid(cell));
     });
     var signature = JSON.stringify([this.selected, this.source, this.zoom, this.interior, widths,
       units.profile(WINDOW_DIMENSION)]);
@@ -400,10 +457,6 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
       this.drawingSignature = signature;
       this.canvas.render(record);
     }
-    Object.keys(this.cards).forEach(function (id) { if (ids.indexOf(id) < 0) {
-      var node = self.cards[id].root; if (node.parentNode) node.parentNode.removeChild(node);
-      delete self.cards[id];
-    } });
     record.elements.forEach(function (cell, index) {
       var node = self.card(cell); node.hidden = self.selected.length > 0 && self.selected.indexOf(cell.id) < 0;
       if (self.cardStack.children[index] !== node) self.cardStack.insertBefore(node,
@@ -421,6 +474,28 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     this.paintAudit();
     if (this.renameAfter === record.id) { this.renameAfter = null; this.renameInline(); }
   };
+  /* Uw covers the elements that export as windows and Uopaque the others. A Type with no window shows the opaque pair
+     alone, and one with both keeps the windows' installed value. */
+  View.prototype.paintMetrics = function (record, calculation) {
+    var cells = record.elements.filter(function (cell) { return cell.kind !== "empty"; });
+    var opaque = cells.filter(exporting.opaque), windows = opaque.length < cells.length || !cells.length;
+    var withheld = this.opaqueWithheld(opaque);
+    this.uwMetric.parentNode.hidden = this.installedMetric.parentNode.hidden = !windows;
+    this.opaqueMetric.parentNode.hidden = !opaque.length;
+    this.opaqueInstalledMetric.parentNode.hidden = !opaque.length || windows;
+    this.paintMetric(this.uwMetric, calculation.uw_w_m2k, "Complete dimensions and products to calculate Uw.",
+      opaque.length ? "Elements that export as windows" : "");
+    this.paintMetric(this.installedMetric, calculation.u_effective_w_m2k,
+      "Complete perimeter installations to calculate installed Uw.");
+    this.paintMetric(this.opaqueMetric, withheld ? null : calculation.u_opaque_w_m2k,
+      "Complete dimensions and each opaque element's U-value to calculate Uopaque.",
+      "Elements that export as opaque, with air films");
+    this.paintMetric(this.opaqueInstalledMetric, withheld ? null : calculation.u_opaque_effective_w_m2k,
+      "Complete each opaque element's U-value and perimeter installations to calculate installed Uopaque.");
+  };
+  View.prototype.drawnSolid = function (cell) {
+    return exporting.solid(cell, this.product("glazings", cell.glazing_id));
+  };
   View.prototype.projectTypes = function (rows) {
     if (this.typeRows === rows) return;
     var previous = this.entryById, previousRows = this.rawById;
@@ -433,11 +508,11 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
       var entry = previousRows.get(raw.id) === raw ? previous.get(raw.id) : {
         record: Object.assign(shared.flat(raw), { _authored: raw.values }),
         calculation: (raw.display || {}).thermal || { elements: [], findings: [] },
-        // Everything the Model says is unfinished about this Type, its elements included. A Frame whose operation
-        // differs from its element's is advice, not a gap: Export does not block on it.
+        // Everything the Model says is unfinished about this Type, its elements included. ADVICE is not a gap:
+        // Export does not block on it.
         findings: (raw.findings || ((raw.display || {}).thermal || {}).findings || []).filter(function (finding) {
-          return finding.code !== "window_type.frame_operation_mismatch";
-        }) };
+          return ADVICE.indexOf(finding.code) < 0;
+        }).concat(unexportable(raw)) };
       this.entryById.set(raw.id, entry);
       return entry;
     }, this);
@@ -476,6 +551,7 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     this.installEditor.dispose(); if (this.valueEditor) this.valueEditor.dispose();
     this.placement.dispose(); this.schedule.dispose(); this.convertReview.dispose();
     if (this.bubble) this.bubble.close(false);
+    this.dropCards([]);
     Object.keys(this.sidebars).forEach(function (kind) { this.sidebars[kind].dispose(); }, this);
     this.root.removeEventListener("keydown", this.onKeydown); document.removeEventListener("keydown", this.documentKey);
     if (this.resize) this.resize.disconnect();

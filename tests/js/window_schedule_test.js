@@ -167,6 +167,26 @@ test("hosted rows render Sill and Offset in display units and unhosted rows stay
   schedule.dispose();
 });
 
+test("Opaque elements stands beside the net area it is left out of, dashed where the Face withholds it", function () {
+  var schedule = scheduleInstance("SI");
+  var host = { zone_id: "zon_a", zone_path: [100], entity_id: "fac_a", entity_path: [101] };
+  function shown(area) {
+    var snapshot = unitSnapshot([{ id: "wun_a", name: "W-1", reference: { unit_id: "wun_a", entity_path: [100, 102] },
+      host: host, offsets: { x_m: 1, y_m: 0 }, values: { window_type_id: "wnt_a", anchor: "sill_left" },
+      findings: [] }]);
+    snapshot.sections["ph_composer.windows.unit_areas"].value.faces = [Object.assign({ reference: host }, area)];
+    schedule.render(snapshot);
+    return ["opaque_area", "net_area"].map(function (field) {
+      return findCell(schedule, "[100,102]", "col-" + field).textContent;
+    });
+  }
+  schedule.expanded["type:wnt_a"] = true;
+  assert.deepStrictEqual(shown({ opaque_element_area_m2: 2.4, net_opaque_area_m2: 8.6 }), ["2.4", "8.6"]);
+  assert.strictEqual(headerLabel(schedule, "opaque_area"), "Opaque elements m²");
+  assert.deepStrictEqual(shown({ opaque_element_area_m2: null, net_opaque_area_m2: null }), ["—", "—"]);
+  schedule.dispose();
+});
+
 test("editing Sill or Offset sends units.move and settles within tolerance", function () {
   var schedule = scheduleInstance("SI");
   var host = { zone_id: "zon_a", zone_path: [100], entity_id: "fac_a", entity_path: [101] };

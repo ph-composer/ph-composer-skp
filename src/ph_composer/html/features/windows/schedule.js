@@ -110,11 +110,12 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
       if (found) return found;
     }
   }
-  function netArea(areas, unit) {
+  /* One of the host Face's areas, or a dash where the Unit has no host or its geometry withholds the value. */
+  function hostArea(areas, unit, field) {
     var host = unit.host && areas.get(areaKey(unit.host));
-    return !host || host.net_opaque_area_m2 === null ? "—" :
-      units.format(host.net_opaque_area_m2, fields.AREA_M2, units.profile(fields.AREA_M2), { showUnit: false });
-  };
+    return !host || host[field] == null ? "—" :
+      units.format(host[field], fields.AREA_M2, units.profile(fields.AREA_M2), { showUnit: false });
+  }
   Schedule.prototype.rows = function () {
     var self = this, ids = {}, types = this.owner.entries.map(function (entry) { return entry.record; })
       .sort(function (a, b) { return ui.compareText(a.name, b.name); });
@@ -145,7 +146,8 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
             host: unit.host ? names.get(faceKey(unit.host)) || "Host Face" : "Unhosted",
             sill_m: unit.offsets ? unit.offsets.y_m : "—",
             offset_m: unit.offsets ? unit.offsets.x_m : "—",
-            net_area: netArea(areas, unit),
+            opaque_area: hostArea(areas, unit, "opaque_element_area_m2"),
+            net_area: hostArea(areas, unit, "net_opaque_area_m2"),
             state: (unit.findings || []).map(function (finding) {
               return STATES[finding.code] || "Needs review";
             }).join("; ") || "Matches Type" } });
@@ -320,11 +322,12 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
       "Window occurrences are unavailable.";
     this.follow(rows);
     tables.table(this.mount, this.units, { rows: rows, expanded: this.expanded, tree: true,
-      defaultWidths: { count: 84, sill_m: 96, offset_m: 96 },
+      defaultWidths: { count: 84, sill_m: 96, offset_m: 96, opaque_area: 110, net_area: 130 },
       columns: [["actions", "Actions"], ["hierarchy", "Hierarchy"], ["name", "Window Type / Unit"], ["count", "Count"],
         ["zone", "Zone"], ["host", "Host Face"],
         ["sill_m", units.header("Sill", SILL, units.profile(SILL))],
         ["offset_m", units.header("Offset", OFFSET, units.profile(OFFSET))],
+        ["opaque_area", units.header("Opaque elements", fields.AREA_M2, units.profile(fields.AREA_M2))],
         ["net_area", units.header("Net opaque host area", fields.AREA_M2, units.profile(fields.AREA_M2))],
         ["level", "Level"], ["state", "State"]],
       value: function (row, field) { return row.record[field] === undefined ? "" : row.record[field]; },
@@ -352,6 +355,9 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
           cell.classList.toggle("is-numeric", Boolean(row.record.unit));
           cell.classList.toggle("is-muted", Boolean(row.record.unit && !row.record.unit.offsets));
           if (row.record.unit) ui.tooltip(cell, self.offsetTooltip(row.record.unit, field));
+        }
+        if (field === "opaque_area" && row.record.unit) {
+          ui.tooltip(cell, "All opaque elements on the host Face. Its net opaque area leaves them out.");
         }
         // A Window Type nobody has placed yet reads as a quiet zero.
         if (field === "count") cell.classList.toggle("is-muted", row.record.count === 0);

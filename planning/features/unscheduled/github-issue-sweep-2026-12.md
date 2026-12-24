@@ -285,13 +285,15 @@ ships the published formulas and typed limits, and takes location values from th
      measured, so look at the Wall from outside. Then `eval 'PhComposerOpaqueElementsCheck.door_as("through_wall_equipment")'`:
      the same panes and areas, and `u_opaque_w_m2k` 2.839. `eval 'Sketchup.send_action("editUndo:")'`, then in a call of its
      own `eval 'PhComposerOpaqueElementsCheck.report'`: `u_opaque_w_m2k` 1.2 again. Close without saving.
-  2. `OE02`, panel, after OE-03: Windows tab, a new Type, **Export as** Opaque door, a rated U-value. Place it with its sill
-     on the floor line. One Undo removes it and Redo returns it.
+  2. `OE02`, panel, after OE-03: Window Types tab, a new Type, **Export as** Opaque door, **U-value** Rated, 1.2. The header
+     shows Uopaque and no Uw, and the drawing is solid with no frames. Place it with its sill on the floor line. One Undo
+     removes it and Redo returns it.
   3. `OE03`, panel and native gesture, after OE-03: place one sleeve, then Move with Copy and `4x`. Change the Type's
      U-value: `eval 'PhComposerOpaqueElementsCheck.report'` has no `window.copy_id_pending`, and `ph_composer.windows.units.all`
      gives the five sleeves five ids.
   4. `OE04`, panel, after OE-03: `eval 'PhComposerOpaqueElementsCheck.door_as("window")'`, then set the element to Opaque
-     door in the panel. Both elements stay where they are, the door turns solid, and one Undo returns it to glass.
+     door in the panel. Both elements stay where they are, the door turns solid, Uopaque joins Uw in the header, and one
+     Undo returns the door to glass.
   5. `OE05`, METr. The bridge part needs no panel: after `setup`, `eval
      'PhComposerMixedUseFixture.start_metr_export!("<repo>/_private/host/oe05/rated.hbjson")'`, then poll
      `PhComposerMixedUseFixture.export_status` in calls of their own. In METr: the door has **Exterior door** ticked and the

@@ -1,0 +1,1873 @@
+{
+  "frames": {
+    "records": [
+      {
+        "display_label": "Door frame 120",
+        "extension_data": {},
+        "findings": [],
+        "id": "frm_DoorFrame120",
+        "user_data": {},
+        "values": {
+          "name": "Door frame 120",
+          "psi_g_w_mk": 0.05,
+          "uf_w_m2k": 1.6,
+          "width_m": 0.12
+        }
+      },
+      {
+        "display_label": "Fixed frame 90",
+        "extension_data": {},
+        "findings": [],
+        "id": "frm_FixedFrame9",
+        "user_data": {},
+        "values": {
+          "name": "Fixed frame 90",
+          "psi_g_w_mk": 0.035,
+          "uf_w_m2k": 1.1,
+          "width_m": 0.09
+        }
+      },
+      {
+        "display_label": "Aluminium frame 60",
+        "extension_data": {},
+        "findings": [],
+        "id": "frm_AluminumBlk",
+        "user_data": {},
+        "values": {
+          "name": "Aluminium frame 60",
+          "psi_g_w_mk": 0.0,
+          "uf_w_m2k": 7.0,
+          "width_m": 0.06
+        }
+      }
+    ]
+  },
+  "glazings": {
+    "records": [
+      {
+        "display_label": "Insulated door panel",
+        "extension_data": {},
+        "findings": [],
+        "id": "glz_DoorPanel000",
+        "user_data": {},
+        "values": {
+          "g_value": 0.0,
+          "name": "Insulated door panel",
+          "ug_w_m2k": 0.8
+        }
+      },
+      {
+        "display_label": "Triple glazing",
+        "extension_data": {},
+        "findings": [],
+        "id": "glz_TripleGlass0",
+        "user_data": {},
+        "values": {
+          "g_value": 0.5,
+          "name": "Triple glazing",
+          "ug_w_m2k": 0.6
+        }
+      },
+      {
+        "display_label": "Sheet metal panel",
+        "extension_data": {},
+        "findings": [],
+        "id": "glz_SheetMetal00",
+        "user_data": {},
+        "values": {
+          "g_value": 0.0,
+          "name": "Sheet metal panel",
+          "ug_w_m2k": 5.6
+        }
+      }
+    ]
+  },
+  "psi_install_types": {
+    "records": [
+      {
+        "display_label": "Wall edge",
+        "extension_data": {},
+        "findings": [],
+        "id": "psi_WallEdge0000",
+        "user_data": {},
+        "values": {
+          "name": "Wall edge",
+          "psi_w_mk": 0.04
+        }
+      },
+      {
+        "display_label": "Sleeve edge",
+        "extension_data": {},
+        "findings": [],
+        "id": "psi_SleeveEdge00",
+        "user_data": {},
+        "values": {
+          "name": "Sleeve edge",
+          "psi_w_mk": 0.1
+        }
+      }
+    ]
+  },
+  "rules": {
+    "choices": [
+      "window",
+      "opaque_door",
+      "through_wall_equipment",
+      "opaque_panel"
+    ],
+    "defaults": {
+      "equipment_u_w_m2k": 2.839,
+      "rated_u_w_m2k": null,
+      "u_source": "frame_and_panel"
+    },
+    "max_u_w_m2k": 5.5,
+    "r2_u_w_m2k": 2.839,
+    "u_sources": [
+      "frame_and_panel",
+      "rated"
+    ]
+  },
+  "settings": {
+    "default_install_depth_m": 0.1,
+    "default_psi_install_id": "psi_WallEdge0000",
+    "default_psi_install_w_mk": 0.04
+  },
+  "types": {
+    "records": [
+      {
+        "display": {
+          "complete": true,
+          "height_m": 2.13,
+          "install_depth_m": 0.1,
+          "install_topology": {
+            "copy_key": "7f3a3489778c1b79c356dd514bb9b7638ce8e7acbb1788df9620e2b5be277335",
+            "copy_slots": {
+              "wel_000000000002": "[\"glazed\",[0,0],[0,0]]"
+            },
+            "edges": {
+              "wel_000000000002": {
+                "bottom": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "left": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "right": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "top": {
+                  "classification": "perimeter",
+                  "paintable": true
+                }
+              }
+            }
+          },
+          "thermal": {
+            "area_m2": 1.9383,
+            "complete": true,
+            "elements": [
+              {
+                "area_m2": 1.9383,
+                "complete": true,
+                "edges": [
+                  {
+                    "frame_area_m2": 0.0948,
+                    "glass_edge_m": 0.67,
+                    "h_frame_w_k": 0.15168,
+                    "h_spacer_w_k": 0.0335,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 0.91,
+                    "side": "top"
+                  },
+                  {
+                    "frame_area_m2": 0.24119999999999997,
+                    "glass_edge_m": 1.8899999999999997,
+                    "h_frame_w_k": 0.38592,
+                    "h_spacer_w_k": 0.09449999999999999,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 2.13,
+                    "side": "right"
+                  },
+                  {
+                    "frame_area_m2": 0.0948,
+                    "glass_edge_m": 0.67,
+                    "h_frame_w_k": 0.15168,
+                    "h_spacer_w_k": 0.0335,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 0.91,
+                    "side": "bottom"
+                  },
+                  {
+                    "frame_area_m2": 0.24119999999999997,
+                    "glass_edge_m": 1.8899999999999997,
+                    "h_frame_w_k": 0.38592,
+                    "h_spacer_w_k": 0.09449999999999999,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 2.13,
+                    "side": "left"
+                  }
+                ],
+                "export_as": "window",
+                "findings": [],
+                "frame_area_m2": 0.6720000000000002,
+                "g_value": 0.0,
+                "glazing_area_m2": 1.2662999999999998,
+                "h_construction_w_k": 2.34424,
+                "h_glazing_w_k": 1.01304,
+                "h_install_w_k": 0.2432,
+                "id": "wel_000000000002",
+                "u_effective_w_m2k": 1.3349017180003095,
+                "u_source": null,
+                "uw_w_m2k": 1.2094309446422125
+              }
+            ],
+            "empty_area_m2": 0.0,
+            "findings": [],
+            "h_construction_w_k": 2.34424,
+            "h_install_w_k": 0.2432,
+            "h_opaque_install_w_k": null,
+            "h_opaque_w_k": null,
+            "opaque_area_m2": 0,
+            "u_effective_w_m2k": 1.3349017180003095,
+            "u_opaque_effective_w_m2k": null,
+            "u_opaque_w_m2k": null,
+            "uw_w_m2k": 1.2094309446422125
+          },
+          "width_m": 0.91
+        },
+        "display_label": "101 Door as a window",
+        "extension_data": {},
+        "findings": [],
+        "id": "wnt_DoorAsWindow",
+        "user_data": {},
+        "values": {
+          "columns_m": [
+            0.91
+          ],
+          "elements": [
+            {
+              "column_span": [
+                0,
+                0
+              ],
+              "frames": {
+                "bottom": "frm_DoorFrame120",
+                "left": "frm_DoorFrame120",
+                "right": "frm_DoorFrame120",
+                "top": "frm_DoorFrame120"
+              },
+              "glazing_id": "glz_DoorPanel000",
+              "id": "wel_000000000002",
+              "installs": {
+                "bottom": null,
+                "left": null,
+                "right": null,
+                "top": null
+              },
+              "kind": "glazed",
+              "name": "Door",
+              "operation": {
+                "directions": [
+                  "left"
+                ],
+                "type": "swing"
+              },
+              "row_span": [
+                0,
+                0
+              ]
+            }
+          ],
+          "name": "101 Door as a window",
+          "product_photos": [],
+          "rows_m": [
+            2.13
+          ]
+        }
+      },
+      {
+        "display": {
+          "complete": true,
+          "height_m": 2.13,
+          "install_depth_m": 0.1,
+          "install_topology": {
+            "copy_key": "7f3a3489778c1b79c356dd514bb9b7638ce8e7acbb1788df9620e2b5be277335",
+            "copy_slots": {
+              "wel_000000000003": "[\"glazed\",[0,0],[0,0]]"
+            },
+            "edges": {
+              "wel_000000000003": {
+                "bottom": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "left": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "right": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "top": {
+                  "classification": "perimeter",
+                  "paintable": true
+                }
+              }
+            }
+          },
+          "thermal": {
+            "area_m2": 0,
+            "complete": true,
+            "elements": [
+              {
+                "area_m2": 1.9383,
+                "complete": true,
+                "edges": [
+                  {
+                    "frame_area_m2": 0.0948,
+                    "glass_edge_m": 0.67,
+                    "h_frame_w_k": 0.15168,
+                    "h_spacer_w_k": 0.0335,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 0.91,
+                    "side": "top"
+                  },
+                  {
+                    "frame_area_m2": 0.24119999999999997,
+                    "glass_edge_m": 1.8899999999999997,
+                    "h_frame_w_k": 0.38592,
+                    "h_spacer_w_k": 0.09449999999999999,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 2.13,
+                    "side": "right"
+                  },
+                  {
+                    "frame_area_m2": 0.0948,
+                    "glass_edge_m": 0.67,
+                    "h_frame_w_k": 0.15168,
+                    "h_spacer_w_k": 0.0335,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 0.91,
+                    "side": "bottom"
+                  },
+                  {
+                    "frame_area_m2": 0.24119999999999997,
+                    "glass_edge_m": 1.8899999999999997,
+                    "h_frame_w_k": 0.38592,
+                    "h_spacer_w_k": 0.09449999999999999,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 2.13,
+                    "side": "left"
+                  }
+                ],
+                "export_as": "opaque_door",
+                "findings": [],
+                "frame_area_m2": 0.6720000000000002,
+                "g_value": 0.0,
+                "glazing_area_m2": 1.2662999999999998,
+                "h_construction_w_k": 2.34424,
+                "h_glazing_w_k": 1.01304,
+                "h_install_w_k": 0.2432,
+                "id": "wel_000000000003",
+                "u_effective_w_m2k": 1.3349017180003095,
+                "u_source": "frame_and_panel",
+                "uw_w_m2k": 1.2094309446422125
+              }
+            ],
+            "empty_area_m2": 0.0,
+            "findings": [],
+            "h_construction_w_k": null,
+            "h_install_w_k": null,
+            "h_opaque_install_w_k": 0.2432,
+            "h_opaque_w_k": 2.34424,
+            "opaque_area_m2": 1.9383,
+            "u_effective_w_m2k": null,
+            "u_opaque_effective_w_m2k": 1.3349017180003095,
+            "u_opaque_w_m2k": 1.2094309446422125,
+            "uw_w_m2k": null
+          },
+          "width_m": 0.91
+        },
+        "display_label": "102 Entry door",
+        "extension_data": {},
+        "findings": [],
+        "id": "wnt_DoorWorked00",
+        "user_data": {},
+        "values": {
+          "columns_m": [
+            0.91
+          ],
+          "elements": [
+            {
+              "column_span": [
+                0,
+                0
+              ],
+              "export_as": "opaque_door",
+              "frames": {
+                "bottom": "frm_DoorFrame120",
+                "left": "frm_DoorFrame120",
+                "right": "frm_DoorFrame120",
+                "top": "frm_DoorFrame120"
+              },
+              "glazing_id": "glz_DoorPanel000",
+              "id": "wel_000000000003",
+              "installs": {
+                "bottom": null,
+                "left": null,
+                "right": null,
+                "top": null
+              },
+              "kind": "glazed",
+              "name": "Door",
+              "opaque": {
+                "equipment_u_w_m2k": 2.839,
+                "rated_u_w_m2k": null,
+                "u_source": "frame_and_panel"
+              },
+              "operation": {
+                "directions": [
+                  "left"
+                ],
+                "type": "swing"
+              },
+              "row_span": [
+                0,
+                0
+              ]
+            }
+          ],
+          "name": "102 Entry door",
+          "product_photos": [],
+          "rows_m": [
+            2.13
+          ]
+        }
+      },
+      {
+        "display": {
+          "complete": true,
+          "height_m": 2.13,
+          "install_depth_m": 0.1,
+          "install_topology": {
+            "copy_key": "7f3a3489778c1b79c356dd514bb9b7638ce8e7acbb1788df9620e2b5be277335",
+            "copy_slots": {
+              "wel_000000000004": "[\"glazed\",[0,0],[0,0]]"
+            },
+            "edges": {
+              "wel_000000000004": {
+                "bottom": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "left": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "right": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "top": {
+                  "classification": "perimeter",
+                  "paintable": true
+                }
+              }
+            }
+          },
+          "thermal": {
+            "area_m2": 0,
+            "complete": true,
+            "elements": [
+              {
+                "area_m2": 1.9383,
+                "complete": true,
+                "edges": [
+                  {
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 0.91,
+                    "side": "top"
+                  },
+                  {
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 2.13,
+                    "side": "right"
+                  },
+                  {
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 0.91,
+                    "side": "bottom"
+                  },
+                  {
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 2.13,
+                    "side": "left"
+                  }
+                ],
+                "export_as": "opaque_door",
+                "findings": [],
+                "g_value": null,
+                "h_construction_w_k": 2.32596,
+                "h_install_w_k": 0.2432,
+                "id": "wel_000000000004",
+                "u_effective_w_m2k": 1.3254707733580973,
+                "u_source": "rated",
+                "uw_w_m2k": 1.2
+              }
+            ],
+            "empty_area_m2": 0.0,
+            "findings": [],
+            "h_construction_w_k": null,
+            "h_install_w_k": null,
+            "h_opaque_install_w_k": 0.2432,
+            "h_opaque_w_k": 2.32596,
+            "opaque_area_m2": 1.9383,
+            "u_effective_w_m2k": null,
+            "u_opaque_effective_w_m2k": 1.3254707733580973,
+            "u_opaque_w_m2k": 1.2,
+            "uw_w_m2k": null
+          },
+          "width_m": 0.91
+        },
+        "display_label": "103 Service door",
+        "extension_data": {},
+        "findings": [],
+        "id": "wnt_DoorRated000",
+        "user_data": {},
+        "values": {
+          "columns_m": [
+            0.91
+          ],
+          "elements": [
+            {
+              "column_span": [
+                0,
+                0
+              ],
+              "export_as": "opaque_door",
+              "frames": {
+                "bottom": "frm_DoorFrame120",
+                "left": "frm_DoorFrame120",
+                "right": "frm_DoorFrame120",
+                "top": "frm_DoorFrame120"
+              },
+              "glazing_id": "glz_DoorPanel000",
+              "id": "wel_000000000004",
+              "installs": {
+                "bottom": null,
+                "left": null,
+                "right": null,
+                "top": null
+              },
+              "kind": "glazed",
+              "name": "Door",
+              "opaque": {
+                "equipment_u_w_m2k": 2.839,
+                "rated_u_w_m2k": 1.2,
+                "u_source": "rated"
+              },
+              "operation": {
+                "directions": [
+                  "left"
+                ],
+                "type": "swing"
+              },
+              "row_span": [
+                0,
+                0
+              ]
+            }
+          ],
+          "name": "103 Service door",
+          "product_photos": [],
+          "rows_m": [
+            2.13
+          ]
+        }
+      },
+      {
+        "display": {
+          "complete": false,
+          "height_m": 2.13,
+          "install_depth_m": 0.1,
+          "install_topology": {
+            "copy_key": "7f3a3489778c1b79c356dd514bb9b7638ce8e7acbb1788df9620e2b5be277335",
+            "copy_slots": {
+              "wel_000000000005": "[\"glazed\",[0,0],[0,0]]"
+            },
+            "edges": {
+              "wel_000000000005": {
+                "bottom": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "left": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "right": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "top": {
+                  "classification": "perimeter",
+                  "paintable": true
+                }
+              }
+            }
+          },
+          "thermal": {
+            "area_m2": 0,
+            "complete": false,
+            "elements": [
+              {
+                "area_m2": 1.9383,
+                "complete": false,
+                "edges": [
+                  {
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 0.91,
+                    "side": "top"
+                  },
+                  {
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 2.13,
+                    "side": "right"
+                  },
+                  {
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 0.91,
+                    "side": "bottom"
+                  },
+                  {
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 2.13,
+                    "side": "left"
+                  }
+                ],
+                "export_as": "opaque_door",
+                "findings": [
+                  {
+                    "code": "window_type.opaque_u_missing",
+                    "message": "Enter the rated U-value."
+                  }
+                ],
+                "g_value": null,
+                "h_construction_w_k": null,
+                "h_install_w_k": 0.2432,
+                "id": "wel_000000000005",
+                "u_effective_w_m2k": null,
+                "u_source": "rated",
+                "uw_w_m2k": null
+              }
+            ],
+            "empty_area_m2": 0.0,
+            "findings": [],
+            "h_construction_w_k": null,
+            "h_install_w_k": null,
+            "h_opaque_install_w_k": 0.2432,
+            "h_opaque_w_k": null,
+            "opaque_area_m2": 1.9383,
+            "u_effective_w_m2k": null,
+            "u_opaque_effective_w_m2k": null,
+            "u_opaque_w_m2k": null,
+            "uw_w_m2k": null
+          },
+          "width_m": 0.91
+        },
+        "display_label": "104 Door, no value yet",
+        "extension_data": {},
+        "findings": [
+          {
+            "code": "window_type.opaque_u_missing",
+            "element_id": "wel_000000000005",
+            "message": "Enter the rated U-value."
+          }
+        ],
+        "id": "wnt_DoorBlank000",
+        "user_data": {},
+        "values": {
+          "columns_m": [
+            0.91
+          ],
+          "elements": [
+            {
+              "column_span": [
+                0,
+                0
+              ],
+              "export_as": "opaque_door",
+              "frames": {
+                "bottom": null,
+                "left": null,
+                "right": null,
+                "top": null
+              },
+              "glazing_id": null,
+              "id": "wel_000000000005",
+              "installs": {
+                "bottom": null,
+                "left": null,
+                "right": null,
+                "top": null
+              },
+              "kind": "glazed",
+              "name": "Door",
+              "opaque": {
+                "equipment_u_w_m2k": 2.839,
+                "rated_u_w_m2k": null,
+                "u_source": "rated"
+              },
+              "operation": null,
+              "row_span": [
+                0,
+                0
+              ]
+            }
+          ],
+          "name": "104 Door, no value yet",
+          "product_photos": [],
+          "rows_m": [
+            2.13
+          ]
+        }
+      },
+      {
+        "display": {
+          "complete": true,
+          "height_m": 2.13,
+          "install_depth_m": 0.1,
+          "install_topology": {
+            "copy_key": "bc55ba9524755cf2f091ac70b914d5b8604e3aeced413b87fe8d96c7fc97792b",
+            "copy_slots": {
+              "wel_000000000001": "[\"glazed\",[0,0],[1,1]]",
+              "wel_000000000006": "[\"glazed\",[0,0],[0,0]]"
+            },
+            "edges": {
+              "wel_000000000001": {
+                "bottom": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "left": {
+                  "classification": "shared",
+                  "paintable": false
+                },
+                "right": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "top": {
+                  "classification": "perimeter",
+                  "paintable": true
+                }
+              },
+              "wel_000000000006": {
+                "bottom": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "left": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "right": {
+                  "classification": "shared",
+                  "paintable": false
+                },
+                "top": {
+                  "classification": "perimeter",
+                  "paintable": true
+                }
+              }
+            }
+          },
+          "thermal": {
+            "area_m2": 0.9585,
+            "complete": true,
+            "elements": [
+              {
+                "area_m2": 1.9383,
+                "complete": true,
+                "edges": [
+                  {
+                    "frame_area_m2": 0.0948,
+                    "glass_edge_m": 0.67,
+                    "h_frame_w_k": 0.15168,
+                    "h_spacer_w_k": 0.0335,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 0.91,
+                    "side": "top"
+                  },
+                  {
+                    "frame_area_m2": 0.24119999999999997,
+                    "glass_edge_m": 1.8899999999999997,
+                    "h_frame_w_k": 0.38592,
+                    "h_spacer_w_k": 0.09449999999999999,
+                    "install": {
+                      "id": null,
+                      "psi_w_mk": 0.0,
+                      "source": "shared"
+                    },
+                    "length_m": 2.13,
+                    "side": "right"
+                  },
+                  {
+                    "frame_area_m2": 0.0948,
+                    "glass_edge_m": 0.67,
+                    "h_frame_w_k": 0.15168,
+                    "h_spacer_w_k": 0.0335,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 0.91,
+                    "side": "bottom"
+                  },
+                  {
+                    "frame_area_m2": 0.24119999999999997,
+                    "glass_edge_m": 1.8899999999999997,
+                    "h_frame_w_k": 0.38592,
+                    "h_spacer_w_k": 0.09449999999999999,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 2.13,
+                    "side": "left"
+                  }
+                ],
+                "export_as": "opaque_door",
+                "findings": [],
+                "frame_area_m2": 0.6720000000000002,
+                "g_value": 0.0,
+                "glazing_area_m2": 1.2662999999999998,
+                "h_construction_w_k": 2.34424,
+                "h_glazing_w_k": 1.01304,
+                "h_install_w_k": 0.158,
+                "id": "wel_000000000006",
+                "u_effective_w_m2k": 1.2909456740442657,
+                "u_source": "frame_and_panel",
+                "uw_w_m2k": 1.2094309446422125
+              },
+              {
+                "area_m2": 0.9585,
+                "complete": true,
+                "edges": [
+                  {
+                    "frame_area_m2": 0.0324,
+                    "glass_edge_m": 0.27,
+                    "h_frame_w_k": 0.03564,
+                    "h_spacer_w_k": 0.009450000000000002,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 0.45,
+                    "side": "top"
+                  },
+                  {
+                    "frame_area_m2": 0.18359999999999999,
+                    "glass_edge_m": 1.95,
+                    "h_frame_w_k": 0.20196,
+                    "h_spacer_w_k": 0.06825,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 2.13,
+                    "side": "right"
+                  },
+                  {
+                    "frame_area_m2": 0.0324,
+                    "glass_edge_m": 0.27,
+                    "h_frame_w_k": 0.03564,
+                    "h_spacer_w_k": 0.009450000000000002,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 0.45,
+                    "side": "bottom"
+                  },
+                  {
+                    "frame_area_m2": 0.18359999999999999,
+                    "glass_edge_m": 1.95,
+                    "h_frame_w_k": 0.20196,
+                    "h_spacer_w_k": 0.06825,
+                    "install": {
+                      "id": null,
+                      "psi_w_mk": 0.0,
+                      "source": "shared"
+                    },
+                    "length_m": 2.13,
+                    "side": "left"
+                  }
+                ],
+                "export_as": "window",
+                "findings": [],
+                "frame_area_m2": 0.43200000000000005,
+                "g_value": 0.5,
+                "glazing_area_m2": 0.5265,
+                "h_construction_w_k": 0.9465000000000001,
+                "h_glazing_w_k": 0.3159,
+                "h_install_w_k": 0.1212,
+                "id": "wel_000000000001",
+                "u_effective_w_m2k": 1.1139280125195619,
+                "u_source": null,
+                "uw_w_m2k": 0.9874804381846637
+              }
+            ],
+            "empty_area_m2": 4.440892098500626e-16,
+            "findings": [],
+            "h_construction_w_k": 0.9465000000000001,
+            "h_install_w_k": 0.1212,
+            "h_opaque_install_w_k": 0.158,
+            "h_opaque_w_k": 2.34424,
+            "opaque_area_m2": 1.9383,
+            "u_effective_w_m2k": 1.1139280125195619,
+            "u_opaque_effective_w_m2k": 1.2909456740442657,
+            "u_opaque_w_m2k": 1.2094309446422125,
+            "uw_w_m2k": 0.9874804381846637
+          },
+          "width_m": 1.36
+        },
+        "display_label": "105 Door, sidelight",
+        "extension_data": {},
+        "findings": [],
+        "id": "wnt_DoorSidelite",
+        "user_data": {},
+        "values": {
+          "columns_m": [
+            0.91,
+            0.45
+          ],
+          "elements": [
+            {
+              "column_span": [
+                0,
+                0
+              ],
+              "export_as": "opaque_door",
+              "frames": {
+                "bottom": "frm_DoorFrame120",
+                "left": "frm_DoorFrame120",
+                "right": "frm_DoorFrame120",
+                "top": "frm_DoorFrame120"
+              },
+              "glazing_id": "glz_DoorPanel000",
+              "id": "wel_000000000006",
+              "installs": {
+                "bottom": null,
+                "left": null,
+                "right": null,
+                "top": null
+              },
+              "kind": "glazed",
+              "name": "Door",
+              "opaque": {
+                "equipment_u_w_m2k": 2.839,
+                "rated_u_w_m2k": null,
+                "u_source": "frame_and_panel"
+              },
+              "operation": {
+                "directions": [
+                  "left"
+                ],
+                "type": "swing"
+              },
+              "row_span": [
+                0,
+                0
+              ]
+            },
+            {
+              "column_span": [
+                1,
+                1
+              ],
+              "frames": {
+                "bottom": "frm_FixedFrame9",
+                "left": "frm_FixedFrame9",
+                "right": "frm_FixedFrame9",
+                "top": "frm_FixedFrame9"
+              },
+              "glazing_id": "glz_TripleGlass0",
+              "id": "wel_000000000001",
+              "installs": {
+                "bottom": null,
+                "left": null,
+                "right": null,
+                "top": null
+              },
+              "kind": "glazed",
+              "name": "Sidelight",
+              "operation": {
+                "directions": [],
+                "type": "fixed"
+              },
+              "row_span": [
+                0,
+                0
+              ]
+            }
+          ],
+          "name": "105 Door, sidelight",
+          "product_photos": [],
+          "rows_m": [
+            2.13
+          ]
+        }
+      },
+      {
+        "display": {
+          "complete": false,
+          "height_m": 2.13,
+          "install_depth_m": 0.1,
+          "install_topology": {
+            "copy_key": "7f3a3489778c1b79c356dd514bb9b7638ce8e7acbb1788df9620e2b5be277335",
+            "copy_slots": {
+              "wel_000000000007": "[\"glazed\",[0,0],[0,0]]"
+            },
+            "edges": {
+              "wel_000000000007": {
+                "bottom": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "left": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "right": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "top": {
+                  "classification": "perimeter",
+                  "paintable": true
+                }
+              }
+            }
+          },
+          "thermal": {
+            "area_m2": 0,
+            "complete": false,
+            "elements": [
+              {
+                "area_m2": 1.9383,
+                "complete": false,
+                "edges": [
+                  {
+                    "frame_area_m2": 0.0948,
+                    "glass_edge_m": 0.67,
+                    "h_frame_w_k": 0.15168,
+                    "h_spacer_w_k": 0.0335,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 0.91,
+                    "side": "top"
+                  },
+                  {
+                    "frame_area_m2": 0.24119999999999997,
+                    "glass_edge_m": 1.8899999999999997,
+                    "h_frame_w_k": 0.38592,
+                    "h_spacer_w_k": 0.09449999999999999,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 2.13,
+                    "side": "right"
+                  },
+                  {
+                    "frame_area_m2": 0.0948,
+                    "glass_edge_m": 0.67,
+                    "h_frame_w_k": 0.15168,
+                    "h_spacer_w_k": 0.0335,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 0.91,
+                    "side": "bottom"
+                  },
+                  {
+                    "frame_area_m2": 0.24119999999999997,
+                    "glass_edge_m": 1.8899999999999997,
+                    "h_frame_w_k": 0.38592,
+                    "h_spacer_w_k": 0.09449999999999999,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 2.13,
+                    "side": "left"
+                  }
+                ],
+                "export_as": "opaque_door",
+                "findings": [
+                  {
+                    "code": "window_type.opaque_panel_transmits",
+                    "message": "An opaque element's panel lets sun in. Choose a panel with a g-value of 0, or enter a rated U-value."
+                  }
+                ],
+                "frame_area_m2": 0.6720000000000002,
+                "g_value": 0.5,
+                "glazing_area_m2": 1.2662999999999998,
+                "h_construction_w_k": 2.09098,
+                "h_glazing_w_k": 0.7597799999999999,
+                "h_install_w_k": 0.2432,
+                "id": "wel_000000000007",
+                "u_effective_w_m2k": 1.2042408295929423,
+                "u_source": "frame_and_panel",
+                "uw_w_m2k": 1.078770056234845
+              }
+            ],
+            "empty_area_m2": 0.0,
+            "findings": [],
+            "h_construction_w_k": null,
+            "h_install_w_k": null,
+            "h_opaque_install_w_k": 0.2432,
+            "h_opaque_w_k": 2.09098,
+            "opaque_area_m2": 1.9383,
+            "u_effective_w_m2k": null,
+            "u_opaque_effective_w_m2k": 1.2042408295929423,
+            "u_opaque_w_m2k": 1.078770056234845,
+            "uw_w_m2k": null
+          },
+          "width_m": 0.91
+        },
+        "display_label": "106 Glazed door",
+        "extension_data": {},
+        "findings": [
+          {
+            "code": "window_type.opaque_panel_transmits",
+            "element_id": "wel_000000000007",
+            "message": "An opaque element's panel lets sun in. Choose a panel with a g-value of 0, or enter a rated U-value."
+          }
+        ],
+        "id": "wnt_DoorGlazed00",
+        "user_data": {},
+        "values": {
+          "columns_m": [
+            0.91
+          ],
+          "elements": [
+            {
+              "column_span": [
+                0,
+                0
+              ],
+              "export_as": "opaque_door",
+              "frames": {
+                "bottom": "frm_DoorFrame120",
+                "left": "frm_DoorFrame120",
+                "right": "frm_DoorFrame120",
+                "top": "frm_DoorFrame120"
+              },
+              "glazing_id": "glz_TripleGlass0",
+              "id": "wel_000000000007",
+              "installs": {
+                "bottom": null,
+                "left": null,
+                "right": null,
+                "top": null
+              },
+              "kind": "glazed",
+              "name": "Door",
+              "opaque": {
+                "equipment_u_w_m2k": 2.839,
+                "rated_u_w_m2k": null,
+                "u_source": "frame_and_panel"
+              },
+              "operation": {
+                "directions": [
+                  "left"
+                ],
+                "type": "swing"
+              },
+              "row_span": [
+                0,
+                0
+              ]
+            }
+          ],
+          "name": "106 Glazed door",
+          "product_photos": [],
+          "rows_m": [
+            2.13
+          ]
+        }
+      },
+      {
+        "display": {
+          "complete": true,
+          "height_m": 2.13,
+          "install_depth_m": 0.1,
+          "install_topology": {
+            "copy_key": "7f3a3489778c1b79c356dd514bb9b7638ce8e7acbb1788df9620e2b5be277335",
+            "copy_slots": {
+              "wel_000000000008": "[\"glazed\",[0,0],[0,0]]"
+            },
+            "edges": {
+              "wel_000000000008": {
+                "bottom": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "left": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "right": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "top": {
+                  "classification": "perimeter",
+                  "paintable": true
+                }
+              }
+            }
+          },
+          "thermal": {
+            "area_m2": 0,
+            "complete": true,
+            "elements": [
+              {
+                "area_m2": 1.9383,
+                "complete": true,
+                "edges": [
+                  {
+                    "frame_area_m2": 0.051000000000000004,
+                    "glass_edge_m": 0.79,
+                    "h_frame_w_k": 0.35700000000000004,
+                    "h_spacer_w_k": 0.0,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 0.91,
+                    "side": "top"
+                  },
+                  {
+                    "frame_area_m2": 0.12419999999999999,
+                    "glass_edge_m": 2.01,
+                    "h_frame_w_k": 0.8694,
+                    "h_spacer_w_k": 0.0,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 2.13,
+                    "side": "right"
+                  },
+                  {
+                    "frame_area_m2": 0.051000000000000004,
+                    "glass_edge_m": 0.79,
+                    "h_frame_w_k": 0.35700000000000004,
+                    "h_spacer_w_k": 0.0,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 0.91,
+                    "side": "bottom"
+                  },
+                  {
+                    "frame_area_m2": 0.12419999999999999,
+                    "glass_edge_m": 2.01,
+                    "h_frame_w_k": 0.8694,
+                    "h_spacer_w_k": 0.0,
+                    "install": {
+                      "id": "psi_WallEdge0000",
+                      "psi_w_mk": 0.04,
+                      "source": "default"
+                    },
+                    "length_m": 2.13,
+                    "side": "left"
+                  }
+                ],
+                "export_as": "opaque_panel",
+                "findings": [],
+                "frame_area_m2": 0.35040000000000004,
+                "g_value": 0.0,
+                "glazing_area_m2": 1.5878999999999999,
+                "h_construction_w_k": 11.345039999999997,
+                "h_glazing_w_k": 8.892239999999997,
+                "h_install_w_k": 0.2432,
+                "id": "wel_000000000008",
+                "u_effective_w_m2k": 5.978558530671205,
+                "u_source": "frame_and_panel",
+                "uw_w_m2k": 5.853087757313109
+              }
+            ],
+            "empty_area_m2": 0.0,
+            "findings": [],
+            "h_construction_w_k": null,
+            "h_install_w_k": null,
+            "h_opaque_install_w_k": 0.2432,
+            "h_opaque_w_k": 11.345039999999997,
+            "opaque_area_m2": 1.9383,
+            "u_effective_w_m2k": null,
+            "u_opaque_effective_w_m2k": 5.978558530671205,
+            "u_opaque_w_m2k": 5.853087757313109,
+            "uw_w_m2k": null
+          },
+          "width_m": 0.91
+        },
+        "display_label": "201 Sheet metal panel",
+        "extension_data": {},
+        "findings": [],
+        "id": "wnt_PanelMetal00",
+        "user_data": {},
+        "values": {
+          "columns_m": [
+            0.91
+          ],
+          "elements": [
+            {
+              "column_span": [
+                0,
+                0
+              ],
+              "export_as": "opaque_panel",
+              "frames": {
+                "bottom": "frm_AluminumBlk",
+                "left": "frm_AluminumBlk",
+                "right": "frm_AluminumBlk",
+                "top": "frm_AluminumBlk"
+              },
+              "glazing_id": "glz_SheetMetal00",
+              "id": "wel_000000000008",
+              "installs": {
+                "bottom": null,
+                "left": null,
+                "right": null,
+                "top": null
+              },
+              "kind": "glazed",
+              "name": "Panel",
+              "opaque": {
+                "equipment_u_w_m2k": 2.839,
+                "rated_u_w_m2k": null,
+                "u_source": "frame_and_panel"
+              },
+              "operation": {
+                "directions": [
+                  "left"
+                ],
+                "type": "swing"
+              },
+              "row_span": [
+                0,
+                0
+              ]
+            }
+          ],
+          "name": "201 Sheet metal panel",
+          "product_photos": [],
+          "rows_m": [
+            2.13
+          ]
+        }
+      },
+      {
+        "display": {
+          "complete": true,
+          "height_m": 0.41,
+          "install_depth_m": 0.1,
+          "install_topology": {
+            "copy_key": "1fbcb0985b41be3ef4192de2a9f44daf13fbf82d8932278eebf72facba099318",
+            "copy_slots": {
+              "wel_000000000009": "[\"glazed\",[0,0],[0,0]]"
+            },
+            "edges": {
+              "wel_000000000009": {
+                "bottom": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "left": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "right": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "top": {
+                  "classification": "perimeter",
+                  "paintable": true
+                }
+              }
+            }
+          },
+          "thermal": {
+            "area_m2": 0,
+            "complete": true,
+            "elements": [
+              {
+                "area_m2": 0.4387,
+                "complete": true,
+                "edges": [
+                  {
+                    "install": {
+                      "id": "psi_SleeveEdge00",
+                      "psi_w_mk": 0.1,
+                      "source": "assigned"
+                    },
+                    "length_m": 1.07,
+                    "side": "top"
+                  },
+                  {
+                    "install": {
+                      "id": "psi_SleeveEdge00",
+                      "psi_w_mk": 0.1,
+                      "source": "assigned"
+                    },
+                    "length_m": 0.41,
+                    "side": "right"
+                  },
+                  {
+                    "install": {
+                      "id": "psi_SleeveEdge00",
+                      "psi_w_mk": 0.1,
+                      "source": "assigned"
+                    },
+                    "length_m": 1.07,
+                    "side": "bottom"
+                  },
+                  {
+                    "install": {
+                      "id": "psi_SleeveEdge00",
+                      "psi_w_mk": 0.1,
+                      "source": "assigned"
+                    },
+                    "length_m": 0.41,
+                    "side": "left"
+                  }
+                ],
+                "export_as": "through_wall_equipment",
+                "findings": [],
+                "g_value": null,
+                "h_construction_w_k": 1.2454693,
+                "h_install_w_k": 0.29600000000000004,
+                "id": "wel_000000000009",
+                "u_effective_w_m2k": 3.5137207658992478,
+                "u_source": "rated",
+                "uw_w_m2k": 2.839
+              }
+            ],
+            "empty_area_m2": 0.0,
+            "findings": [],
+            "h_construction_w_k": null,
+            "h_install_w_k": null,
+            "h_opaque_install_w_k": 0.29600000000000004,
+            "h_opaque_w_k": 1.2454693,
+            "opaque_area_m2": 0.4387,
+            "u_effective_w_m2k": null,
+            "u_opaque_effective_w_m2k": 3.5137207658992478,
+            "u_opaque_w_m2k": 2.839,
+            "uw_w_m2k": null
+          },
+          "width_m": 1.07
+        },
+        "display_label": "301 Heat pump sleeve",
+        "extension_data": {},
+        "findings": [],
+        "id": "wnt_Sleeve000000",
+        "user_data": {},
+        "values": {
+          "columns_m": [
+            1.07
+          ],
+          "elements": [
+            {
+              "column_span": [
+                0,
+                0
+              ],
+              "export_as": "through_wall_equipment",
+              "frames": {
+                "bottom": null,
+                "left": null,
+                "right": null,
+                "top": null
+              },
+              "glazing_id": null,
+              "id": "wel_000000000009",
+              "installs": {
+                "bottom": "psi_SleeveEdge00",
+                "left": "psi_SleeveEdge00",
+                "right": "psi_SleeveEdge00",
+                "top": "psi_SleeveEdge00"
+              },
+              "kind": "glazed",
+              "name": "Sleeve",
+              "operation": null,
+              "row_span": [
+                0,
+                0
+              ]
+            }
+          ],
+          "name": "301 Heat pump sleeve",
+          "product_photos": [],
+          "rows_m": [
+            0.41
+          ]
+        }
+      },
+      {
+        "display": {
+          "complete": true,
+          "height_m": 0.41,
+          "install_depth_m": 0.1,
+          "install_topology": {
+            "copy_key": "1fbcb0985b41be3ef4192de2a9f44daf13fbf82d8932278eebf72facba099318",
+            "copy_slots": {
+              "wel_000000000010": "[\"glazed\",[0,0],[0,0]]"
+            },
+            "edges": {
+              "wel_000000000010": {
+                "bottom": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "left": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "right": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "top": {
+                  "classification": "perimeter",
+                  "paintable": true
+                }
+              }
+            }
+          },
+          "thermal": {
+            "area_m2": 0,
+            "complete": true,
+            "elements": [
+              {
+                "area_m2": 0.4387,
+                "complete": true,
+                "edges": [
+                  {
+                    "install": {
+                      "id": "psi_SleeveEdge00",
+                      "psi_w_mk": 0.1,
+                      "source": "assigned"
+                    },
+                    "length_m": 1.07,
+                    "side": "top"
+                  },
+                  {
+                    "install": {
+                      "id": "psi_SleeveEdge00",
+                      "psi_w_mk": 0.1,
+                      "source": "assigned"
+                    },
+                    "length_m": 0.41,
+                    "side": "right"
+                  },
+                  {
+                    "install": {
+                      "id": "psi_SleeveEdge00",
+                      "psi_w_mk": 0.1,
+                      "source": "assigned"
+                    },
+                    "length_m": 1.07,
+                    "side": "bottom"
+                  },
+                  {
+                    "install": {
+                      "id": "psi_SleeveEdge00",
+                      "psi_w_mk": 0.1,
+                      "source": "assigned"
+                    },
+                    "length_m": 0.41,
+                    "side": "left"
+                  }
+                ],
+                "export_as": "through_wall_equipment",
+                "findings": [
+                  {
+                    "code": "window_type.equipment_u_low",
+                    "message": "This U-value is better than R-2, the most Phius allows for equipment through an opaque wall."
+                  }
+                ],
+                "g_value": null,
+                "h_construction_w_k": 0.65805,
+                "h_install_w_k": 0.29600000000000004,
+                "id": "wel_000000000010",
+                "u_effective_w_m2k": 2.1747207658992482,
+                "u_source": "rated",
+                "uw_w_m2k": 1.5
+              }
+            ],
+            "empty_area_m2": 0.0,
+            "findings": [],
+            "h_construction_w_k": null,
+            "h_install_w_k": null,
+            "h_opaque_install_w_k": 0.29600000000000004,
+            "h_opaque_w_k": 0.65805,
+            "opaque_area_m2": 0.4387,
+            "u_effective_w_m2k": null,
+            "u_opaque_effective_w_m2k": 2.1747207658992482,
+            "u_opaque_w_m2k": 1.5000000000000002,
+            "uw_w_m2k": null
+          },
+          "width_m": 1.07
+        },
+        "display_label": "302 Tested sleeve",
+        "extension_data": {},
+        "findings": [
+          {
+            "code": "window_type.equipment_u_low",
+            "element_id": "wel_000000000010",
+            "message": "This U-value is better than R-2, the most Phius allows for equipment through an opaque wall."
+          }
+        ],
+        "id": "wnt_SleeveBetter",
+        "user_data": {},
+        "values": {
+          "columns_m": [
+            1.07
+          ],
+          "elements": [
+            {
+              "column_span": [
+                0,
+                0
+              ],
+              "export_as": "through_wall_equipment",
+              "frames": {
+                "bottom": null,
+                "left": null,
+                "right": null,
+                "top": null
+              },
+              "glazing_id": null,
+              "id": "wel_000000000010",
+              "installs": {
+                "bottom": "psi_SleeveEdge00",
+                "left": "psi_SleeveEdge00",
+                "right": "psi_SleeveEdge00",
+                "top": "psi_SleeveEdge00"
+              },
+              "kind": "glazed",
+              "name": "Sleeve",
+              "opaque": {
+                "equipment_u_w_m2k": 1.5,
+                "rated_u_w_m2k": null,
+                "u_source": "frame_and_panel"
+              },
+              "operation": null,
+              "row_span": [
+                0,
+                0
+              ]
+            }
+          ],
+          "name": "302 Tested sleeve",
+          "product_photos": [],
+          "rows_m": [
+            0.41
+          ]
+        }
+      },
+      {
+        "display": {
+          "complete": false,
+          "height_m": null,
+          "install_depth_m": 0.1,
+          "install_topology": {
+            "copy_key": "e0879a85d6d32730ec9cea68667b762b9a917e718611b4315f23ff820c4d0b09",
+            "copy_slots": {
+              "wel_000000000011": "[\"glazed\",[0,0],[0,0]]"
+            },
+            "edges": {
+              "wel_000000000011": {
+                "bottom": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "left": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "right": {
+                  "classification": "perimeter",
+                  "paintable": true
+                },
+                "top": {
+                  "classification": "perimeter",
+                  "paintable": true
+                }
+              }
+            }
+          },
+          "thermal": {
+            "complete": false,
+            "elements": [],
+            "findings": [
+              {
+                "code": "window_type.dimensions_incomplete",
+                "message": "Enter all grid dimensions."
+              }
+            ],
+            "u_effective_w_m2k": null,
+            "u_opaque_effective_w_m2k": null,
+            "u_opaque_w_m2k": null,
+            "uw_w_m2k": null
+          },
+          "width_m": 1.07
+        },
+        "display_label": "303 Sleeve, no size yet",
+        "extension_data": {},
+        "findings": [
+          {
+            "code": "window_type.dimensions_incomplete",
+            "message": "Enter all grid dimensions."
+          }
+        ],
+        "id": "wnt_SleeveNoSize",
+        "user_data": {},
+        "values": {
+          "columns_m": [
+            1.07
+          ],
+          "elements": [
+            {
+              "column_span": [
+                0,
+                0
+              ],
+              "export_as": "through_wall_equipment",
+              "frames": {
+                "bottom": null,
+                "left": null,
+                "right": null,
+                "top": null
+              },
+              "glazing_id": null,
+              "id": "wel_000000000011",
+              "installs": {
+                "bottom": "psi_SleeveEdge00",
+                "left": "psi_SleeveEdge00",
+                "right": "psi_SleeveEdge00",
+                "top": "psi_SleeveEdge00"
+              },
+              "kind": "glazed",
+              "name": "Sleeve",
+              "operation": null,
+              "row_span": [
+                0,
+                0
+              ]
+            }
+          ],
+          "name": "303 Sleeve, no size yet",
+          "product_photos": [],
+          "rows_m": [
+            null
+          ]
+        }
+      }
+    ],
+    "unreadable": []
+  }
+}

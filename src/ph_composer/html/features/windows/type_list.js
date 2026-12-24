@@ -108,7 +108,8 @@ function (shared, preferences, ui) {
   methods.togglePick = function () {
     if (this.picking || this.source) { this.picking = false; this.source = null; this.notice.clear(); }
     else { this.picking = true;
-      this.notice.show("Click a glazed element to copy its glazing, frames, operation and Psi-Install assignments.",
+      this.notice.show("Click a glazed or opaque element to copy its Export as, U-value, glazing, frames, operation " +
+        "and Psi-Install assignments.",
       { persistent: true }); }
     this.paint();
   };
@@ -118,6 +119,8 @@ function (shared, preferences, ui) {
   methods.select = function (id, event) {
     if (this.disposed || !this.enabled || this.requests.busy() || this.dimensionField &&
       this.dimensionField.editing) return;
+    // Choosing another element would hide the card that holds the draft.
+    if (this.ratedDraft()) { this.notice.show(this.guard()); return; }
     var cell = this.record() && this.record().elements.filter(function (c) { return c.id === id; })[0];
     if (this.picking) { if (!cell || cell.kind === "empty") return; this.source = id; this.picking = false;
       this.notice.show("Click elements to paste. Press Escape or click the paint bucket to stop.", {

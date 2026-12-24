@@ -1,4 +1,5 @@
-PhComposerUI.define("features/windows/canvas", ["workspace"], function (ui) {
+PhComposerUI.define("features/windows/canvas", ["features/windows/element_export.pure", "workspace"],
+  function (exporting, ui) {
   "use strict";
   var sides = ["top", "right", "bottom", "left"];
   var svg = ui.svg;
@@ -63,7 +64,8 @@ PhComposerUI.define("features/windows/canvas", ["workspace"], function (ui) {
     this.root.appendChild(overlay);
   };
 
-  /* One group per element: its frame, glazing or empty fill, its name control and its edge inserts. */
+  /* One group per element: its frame, glazing, solid or empty fill, its name control and its edge inserts. A rated
+     element is one solid, without Frames or operation lines. */
   Canvas.prototype.paintElements = function (record, options, overlay, box) {
     var self = this, view = this.view, margin = box.margin, top = box.top, w = box.width, type = box.type,
       scale = box.scale;
@@ -78,9 +80,10 @@ PhComposerUI.define("features/windows/canvas", ["workspace"], function (ui) {
       var group = svg("g", { "data-window-element": cell.id, "class": "window-geometry" +
         (selected ? " selected" : "") + (cell.id === view.source ? " source" : "") });
       var rect = svg("rect", { x: x, y: y, width: cw, height: ch,
-        "class": cell.kind === "empty" ? "window-empty" : "window-glass" });
-      action(rect, cell.name + " " + cell.kind, function (e) { view.select(cell.id, e); }); group.appendChild(rect);
-      if (cell.kind !== "empty") {
+        "class": cell.kind === "empty" ? "window-empty" : view.drawnSolid(cell) ? "window-solid" : "window-glass" });
+      var state = exporting.opaque(cell) ? "opaque" : cell.kind;
+      action(rect, cell.name + " " + state, function (e) { view.select(cell.id, e); }); group.appendChild(rect);
+      if (cell.kind !== "empty" && !exporting.rated(cell)) {
         var widths = sides.map(function (side) { var product = view.product("frames", cell.frames[side]);
           return product && product.width_m != null ? product.width_m * scale : 0; });
         if (view.interior) { var temp = widths[1]; widths[1] = widths[3]; widths[3] = temp; }
@@ -106,7 +109,9 @@ PhComposerUI.define("features/windows/canvas", ["workspace"], function (ui) {
               }).join(" "), "class": "window-operation", "stroke-dasharray": line.dash }));
           });
         });
-        // The element profile draws over its light frame lines at a medium weight.
+      }
+      // The element profile draws over its light frame lines at a medium weight.
+      if (cell.kind !== "empty") {
         group.appendChild(svg("rect", { x: x, y: y, width: cw, height: ch, "class": "window-element-outline" }));
       }
       // The selection fill sits under the name label; its outline rides the overlay above neighbours.
@@ -134,9 +139,9 @@ PhComposerUI.define("features/windows/canvas", ["workspace"], function (ui) {
         "class": "window-name" }, shownName));
       action(nameControl, "Rename " + cell.name, function () { view.editName(cell, nameControl); });
         group.appendChild(nameControl);
-      // Empty is a state the user set, so it says so; an unmarked white element reads as unfinished.
-      if (cell.kind === "empty" && ch > 60 * type && cw > 44 * type) group.appendChild(svg("text", { x: x + cw / 2,
-        y: y + ch / 2 + 27 * type, "text-anchor": "middle", "class": "window-empty-mark" }, "Empty"));
+      // Empty and opaque are states the user set, so each says so; an unmarked white element reads as unfinished.
+      if (state !== "glazed" && ch > 60 * type && cw > 44 * type) group.appendChild(svg("text", { x: x + cw / 2,
+        y: y + ch / 2 + 27 * type, "text-anchor": "middle", "class": "window-state-mark" }, ui.titleCase(state)));
       if (!options.proposed) self.edgeInserts(record, cell, group, overlay, x, y, cw, ch);
       self.root.appendChild(group);
     });

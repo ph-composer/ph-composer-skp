@@ -2,12 +2,9 @@
    Window Type's elements as short lines, the library's default installation offered as the Model's, the caution
    about an install depth of 0, and the Windows a refused Type no longer fits. */
 PhComposerUI.define("features/windows/library_import", ["library/adapters", "features/windows/editor_shared.pure",
-  "features/windows/library", "fields", "snapshot", "workspace"],
-  function (adapters, shared, library, fields, snapshot, ui) {
+  "features/windows/element_export.pure", "features/windows/library", "fields", "snapshot", "workspace"],
+  function (adapters, shared, exporting, library, fields, snapshot, ui) {
   "use strict";
-  // An element with no Export as exports as a window (context/UBIQUITOUS_LANGUAGE.md, "Export as").
-  var EXPORTS = { window: "Window", opaque_door: "Opaque door", through_wall_equipment: "Through-wall equipment",
-    opaque_panel: "Opaque panel" };
   var OPERATIONS = { fixed: "Fixed", swing: "Swing", slide: "Slide" };
   // The most Windows one Locate takes (ph_composer.windows.units.locate).
   var LOCATED = 500;
@@ -41,17 +38,14 @@ PhComposerUI.define("features/windows/library_import", ["library/adapters", "fea
     return names.map(function (name) { return name + " (" + bySide[name].join(", ") + ")"; }).join("; ");
   }
 
-  function exportAs(element) { return element.export_as || "window"; }
-
   /* An opaque element's U-value: worked out from its products, or one number for the whole of it, which equipment
      always has. Values an element keeps but does not use are not shown. */
   function opaqueUValue(element) {
-    var opaque = element.opaque || {};
-    var equipment = exportAs(element) === "through_wall_equipment";
-    if (!equipment && opaque.u_source !== "rated") return "From frame and panel";
-    if (equipment && !element.opaque) return "Rated, the default for equipment";
-    var rated = equipment ? opaque.equipment_u_w_m2k : opaque.rated_u_w_m2k;
-    return "Rated, " + (ui.blank(rated) ? "no value" : shared.format(rated, fields.U_VALUE));
+    var source = exporting.sourceLabel(exporting.uSource(element));
+    if (!exporting.rated(element)) return source;
+    if (!element.opaque) return source + ", the default for equipment";
+    var rated = exporting.ratedU(element);
+    return source + ", " + (ui.blank(rated) ? "no value" : shared.format(rated, fields.U_VALUE));
   }
 
   /* What an element leaves as. Shown on both sides once an element on either has it, so a change back to a window
@@ -61,8 +55,8 @@ PhComposerUI.define("features/windows/library_import", ["library/adapters", "fea
       return (side || []).some(function (other) { return other.export_as || other.opaque; });
     });
     if (!used) return [];
-    var lines = [{ cells: ["Export as", EXPORTS[exportAs(element)] || ui.titleCase(element.export_as)] }];
-    if (exportAs(element) !== "window") lines.push({ cells: ["Opaque U-value", opaqueUValue(element)] });
+    var lines = [{ cells: ["Export as", exporting.choiceLabel(exporting.choice(element))] }];
+    if (exporting.opaque(element)) lines.push({ cells: ["Opaque U-value", opaqueUValue(element)] });
     return lines;
   }
 
