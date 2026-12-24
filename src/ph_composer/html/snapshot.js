@@ -48,6 +48,19 @@ PhComposerUI.define("snapshot", ["units"], function (units) {
    */
   function message(item, fallback) { return units.formatParts(item.message_parts, item.message || fallback); }
 
+  /* What a view says of its own request that did not complete, or null when there is nothing to add: panel.js
+     has already shown a failure that carries an incident, with Get help, and a notice of the view's would
+     replace it. A refusal, and a request the user stopped waiting for, are the view's to say. */
+  /**
+   * @param {PanelOutcome} outcome
+   * @param {string} fallback
+   * @returns {string | null}
+   */
+  function complaint(outcome, fallback) {
+    if (outcome.status === "completed" || outcome.detail && outcome.detail.incident) return null;
+    return message(outcome, fallback);
+  }
+
   /* Apply only to the exact base chosen by the reducer. Leave that base untouched if any splice
      cannot be applied. Renderers still see complete section outcomes. */
   /**
@@ -104,6 +117,6 @@ PhComposerUI.define("snapshot", ["units"], function (units) {
     return { ...outcome, value: { ...outcome.value, [splice.field]: rows } };
   }
 
-  return { section: section, value: value, actionResult: actionResult, message: message,
+  return { section: section, value: value, actionResult: actionResult, message: message, complaint: complaint,
     applySectionChanges: applySectionChanges, keepsValue: keepsValue };
 });

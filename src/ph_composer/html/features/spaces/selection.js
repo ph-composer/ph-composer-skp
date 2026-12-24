@@ -10,8 +10,8 @@
  * rate on each row that has one.
  */
 PhComposerUI.define("features/spaces/selection", ["panel", "workspace", "units", "unit_preferences", "fields",
-  "selection_bar"],
-function (panel, ui, units, preferences, fields, selectionBars) {
+  "selection_bar", "snapshot"],
+function (panel, ui, units, preferences, fields, selectionBars, snapshot) {
   "use strict";
   var KINDS = {
     zone: { noun: ["Zone", "Zones"], controls: [] },
@@ -244,7 +244,8 @@ function (panel, ui, units, preferences, fields, selectionBars) {
     this.selection.cells.submit(edits, function (outcome) {
       // Completed: the next snapshot shows the value. Refused: the text stays for the user to correct.
       if (outcome.status === "completed") { self.held = false; self.startProfile = null; }
-      else host.refuse(outcome.message || "The change was not applied. Nothing was written.");
+      var complaint = snapshot.complaint(outcome, "The change was not applied. Nothing was written.");
+      if (complaint) host.refuse(complaint);
     }, { exact: true });
     panel.repaint();
   };

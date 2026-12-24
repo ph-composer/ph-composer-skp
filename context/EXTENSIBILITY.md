@@ -246,6 +246,11 @@ anything but a string is skipped and logged under its `owner`, and the result st
 requester. The host's message, code and tone stay the contract; the first nonempty string replaces
 only the notice's words.
 
+A view that raises its own notice for a request that did not complete takes the words from
+`snapshot.complaint(outcome, fallback)` and raises none when it answers null. The panel has then
+already shown the failure with its incident reference and **Get help**, and a second notice would
+replace that one.
+
 Shared UI hints use `ui.tooltip(node, text)`: a nonempty string sets `data-tooltip`; an empty
 string clears it. The helper removes native `title` attributes so browser hints cannot obscure
 the panel's styled tooltip. Keep the control's accessible name in `aria-label`; the tooltip
