@@ -281,7 +281,8 @@ module PhComposer
              object({ "session" => SESSION, "name" => NAME, "params" => PARAMS }, %w[session name]),
              :session => true, :capability => "export", &operation { |**call| API.export_file(**call) }),
         tool("start_export", "Starts the HBJSON export of one Model to a destination the user approved, with " \
-                             "exporter metr also its METr file beside it; poll it with export_status.",
+                             "exporter metr or wufi also its METr or WUFI-Passive file beside it; poll it " \
+                             "with export_status.",
              task_schema("start_export"), :session => true, :capability => "export") do |context, arguments|
           API.start_export(:context => context, :location => arguments.fetch("location"),
                            **task_options("start_export", arguments))

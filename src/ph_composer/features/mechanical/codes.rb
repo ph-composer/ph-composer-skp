@@ -75,10 +75,10 @@ module PhComposer
                                     "space heating in all, so METr gives no results, or its electric heaters leave " \
                                     "its heat pump nothing.",
         FAN_QUANTITY_NOT_IN_METR => "A kitchen hood or dryer Fan of quantity above 1 serves an exported Zone. The " \
-                                    "pinned PHX writes METr one range hood and one dryer per Building Segment, each " \
-                                    "at the average flow of one Fan and with no quantity; its Power keeps the " \
-                                    "quantity. A user-defined Fan's flow is written times its quantity. A METr " \
-                                    "export warning only.",
+                                    "pinned PHX writes METr and WUFI-Passive one range hood and one dryer per " \
+                                    "Building Segment, each at the average flow of one Fan and with no quantity; " \
+                                    "its Power keeps the quantity. A user-defined Fan's flow is written times its " \
+                                    "quantity. A warning about the METr and WUFI-Passive files only.",
         PV_INCOMPLETE => "A photovoltaic Array has no annual production above 0, no utilization factor where it " \
                          "is entered, or no kind where it is off site, so the export leaves it out.",
         PV_CAPACITY_MISSING => "A photovoltaic Array has no capacity. Phius asks for it in the device's name; the " \

@@ -454,12 +454,13 @@ or more or null for none entered, and a note on where each comes from: `heating_
 3. Export writes each exported Segment's values, or the defaults, to its honeybee-ph `BldgSegment` (setting
    `is_certified` from `certified`), and PHX carries them to the WUFI-Passive and METr Variant. A Segment that is not
    certified has no Variant in either file; its exterior Faces still shade the others. With no certified Segment the
-   preflight row `certification.none_certified` blocks METr, and the HBJSON still exports. Cross-Segment paired
+   preflight row `certification.none_certified` blocks METr and WUFI-Passive, and the HBJSON still exports. Cross-Segment paired
    Surface Faces export as Zone 1 (code 1, excluded from envelope area and airtightness) when both Segments are
    certified, and as Space with the same inner conditions (code -3, included in envelope area and airtightness) in the
    certified Segment's Variant when the other is not certified. The Export report's Building Segments section lists each Segment's certification
    scope and shared faces by Segment pair. WUFI-Passive has no Phius 2024 program, so there
-   PHX writes the Phius 2021 program of the same level and the export report says so; METr gets Phius 2024.
+   PHX writes the Phius 2021 program of the same level, the export report says so, and the preflight warns
+   `certification.program_not_in_wufi` about the WUFI-Passive file alone; METr gets Phius 2024.
    A Segment with no settings exports as Phius 2021 CORE, so set the program of a Phius 2024 project. Ask the
    user which program applies: the date of the project's certification contract decides it. A Segment no
    exported Zone names keeps its settings in the Model. A Segment whose `certified` is `false` is skipped by
@@ -806,7 +807,8 @@ from each Zone row's `airflow_mode` in `ph_composer.spaces.list`; each Space row
 writing one rate into a `by_program` Zone, tell the user that its other Spaces will export 0 until they have
 rates. `ph_composer.spaces.clear_zone_airflows` with the Zones' references (`zone_id`, `zone_path`) returns
 them to By Program in one Undo step. The export preflight warns `space.zone_without_spaces` for a Zone of a certified Building Segment with
-no Spaces; it does not block the HBJSON export, and its `blocks: ["metr"]` blocks the METr exporter. Its `locate`
+no Spaces; it does not block the HBJSON export, and its `blocks: ["metr", "wufi"]` blocks the METr and
+WUFI-Passive exporters. Its `locate`
 frames the Zone's Faces through `ph_composer.zones.faces.locate`, which takes `zones`, Zone references
 (`zone_id`, `zone_path`), in place of `faces`. `space.offset_from_zone` names a Space drawn outside its Zone by more
 than the thickness of the Zone's thickest Wall Assembly, or 0.5 m where no Wall has one.
@@ -1340,10 +1342,11 @@ its geographic directions. Piping and ducting use drawing coordinates to preserv
 `climate.site_not_set` and `climate.incomplete` for a climate left out,
 `climate.zone_not_set` (written as Not defined) and `climate.utc_offset_not_set` (written empty)
 for a site written with those unset, `climate.outside_phius_limits` and `climate.not_checked`. A
-Model with no climate gives no climate notices for the HBJSON, with or without a site. The METr exporter needs
-the monthly data and peak loads, so one climate row carries `blocks: ["metr"]` whenever the export writes no
+Model with no climate gives no climate notices for the HBJSON, with or without a site. The METr and
+WUFI-Passive exporters need the monthly data and peak loads, so one climate row carries `blocks: ["metr", "wufi"]`
+whenever the export writes no
 climate: the left-out notice whose reason the export gives, or `climate.missing` when the Model has none, a row
-about the METr file alone (`exporters: ["metr"]`). The METr file names a written climate by its `name`. Where the
+about those files alone (`exporters: ["metr", "wufi"]`). The METr file names a written climate by its `name`. Where the
 export writes no climate, the HBJSON's climate has no name. The report's Climate section names the dataset
 and station, never a folder.
 
@@ -1735,9 +1738,9 @@ device, so a user-defined fan's flow is written times its quantity. The supporti
    `section`. `mechanical.item_missing` blocks: a Zone the export writes names a fan that is not in the
    Model. `mechanical.item_unserved`, `mechanical.zone_left_out` and `mechanical.item_across_segments` are as for
    Pumps; none of these blocks. A row about a fan carries
-   `locate` with `fan_ids`. `mechanical.fan_quantity_not_in_metr`, a row about the METr file alone
-   (`exporters: ["metr"]`), names a kitchen hood or dryer of quantity above 1 that serves a certified Building Segment: METr receives one range hood
-   and one dryer per Building Segment, each at the average flow of one fan, and its Power keeps the quantity.
+   `locate` with `fan_ids`. `mechanical.fan_quantity_not_in_metr`, a row about the METr and
+   WUFI-Passive files alone (`exporters: ["metr", "wufi"]`), names a kitchen hood or dryer of quantity above 1 that serves a certified Building Segment: each file receives one
+   range hood and one dryer per Building Segment, each at the average flow of one fan, and its Power keeps the quantity.
 2. Export, then read back. The result gives `fans`, one row per (fan, Zone) pair: `identifier`,
    `display_name`, `exhaust_type`, `quantity`, `exhaust_flow_rate_m3s`, `annual_runtime_minutes`,
    `digest`, and the supportive device's `norm_energy_demand_w`, `in_conditioned_space`,
@@ -2133,7 +2136,7 @@ to choose Allow agents to export here in the Export tab.
 whole preflight is larger than one reply: `compact` answers `ready`, `totals`, `by_owner` and `by_code`
 over the whole preflight, and `part` `"findings"` or `"repairs"` reads one list a page at a time, filtered
 by `owner`, `codes`, `blocks_export` or `object_id`. `blocks_export` is about the HBJSON export. A finding
-about an exporter's file names the exporter, such as `metr`, in `blocks` (the exporters it blocks) or
+about an exporter's file names the exporter, `metr` or `wufi`, in `blocks` (the exporters it blocks) or
 `exporters` (the only exporters it is about); the HBJSON export and `ready` ignore a row with `exporters`, and
 `compact` counts it among the warnings.
 `total` counts the rows matching the filter and
@@ -2182,6 +2185,12 @@ HBJSON and its report and ends `export.exporter_failed`: `outcome.value.exporter
 full detail, and an earlier METr file is left as it was. On success `artifacts` adds `metr` beside `hbjson`
 and `report`. `export.exporter_not_written` means the pair was written but the METr file could not be put in
 place; the earlier one is unchanged.
+
+`exporter` `"wufi"` does the same for WUFI-Passive: `name.wufi.xml` in place of `name.metr.json`, `artifacts.wufi`,
+and `wufi` in a finding's `blocks` or `exporters`. Everything that blocks METr blocks it too. Use it for a project
+already in certification with WUFI-Passive, and METr for a new one; ask the user when you do not know which
+applies. One run writes one exporter's file, so for both run the export twice, with `replace` and the state you
+read again for the second run.
 
 Metadata is not exported just because it is stored. Where an entity becomes an HBJSON object of its
 own, its `user_data` passes through to that object, and the report counts those objects as

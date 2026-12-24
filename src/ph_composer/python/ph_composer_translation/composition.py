@@ -11,6 +11,7 @@ from typing import Any
 from .airtightness_sections import AirtightnessSection
 from .certification_sections import CertificationSection
 from .constructions import ConstructionSection
+from .door_sections import DoorSection, OpaqueInstallSection
 from .ducting_sections import DuctingSection
 from .exporters import Exporter
 from .foundation_sections import FoundationSection
@@ -37,6 +38,7 @@ from .site_sections import SiteSection
 from .space_sections import SpaceSection
 from .thermal_bridge_sections import ThermalBridgeSection
 from .window_sections import ApertureSection, WindowConstructionSection
+from .wufi_exporter import WUFI
 
 SECTIONS: tuple[Section[Any, Any], ...] = (
     ConstructionSection(),
@@ -44,6 +46,8 @@ SECTIONS: tuple[Section[Any, Any], ...] = (
     FaceSection(),
     WindowConstructionSection(),
     ApertureSection(),
+    DoorSection(),
+    OpaqueInstallSection(),
     ZoneSection(),
     SiteSection(),
     CertificationSection(),
@@ -69,4 +73,4 @@ SECTIONS: tuple[Section[Any, Any], ...] = (
     FanSection(),
     PhotovoltaicSection(),
 )
-EXPORTERS: tuple[Exporter, ...] = (METR,)
+EXPORTERS: tuple[Exporter, ...] = (METR, WUFI)

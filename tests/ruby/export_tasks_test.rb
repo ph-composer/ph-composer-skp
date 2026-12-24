@@ -250,7 +250,7 @@ class ExportTasksTest < PhComposerTestCase
     context = PhComposer::API.connect(:session_id => @session.id, :capabilities => %w[read])
     missing = PhComposer::API.export_preflight(:context => context).dig("value", "findings")
                              .find { |row| row["code"] == "climate.missing" }
-    assert_equal [false, ["metr"]], missing.values_at("blocks_export", "exporters")
+    assert_equal [false, %w[metr wufi]], missing.values_at("blocks_export", "exporters")
     refute_includes PhComposer::Export.preflight_warnings(@session).map { |row| row.fetch("code") }, "climate.missing"
   end
 
@@ -850,6 +850,28 @@ class ExportTasksTest < PhComposerTestCase
     refute_includes JSON.generate(status(task)), "Traceback"
     log = PhComposer::Diagnostics.path.to_s
     refute_includes File.read(log), "North" if File.exist?(log)
+  end
+
+  # The second exporter's run is the same run under its own name, suffix and label: its file, its report section, and
+  # the warnings about its file alone in that section.
+  def test_a_wufi_passive_run_writes_its_own_file_and_report_section
+    warning = { "code" => "certification.program_not_in_wufi", "section" => "fixture", "object_id" => "bsg",
+                "message" => "The WUFI-Passive file says Phius 2021 CORE.", "blocks_export" => false,
+                "exporters" => ["wufi"] }
+    task = start(:exporter => "wufi")
+    PhComposer::Export.stub(:preflight_findings, [warning]) { drain }
+    @runtime.success
+    @runtime.exported(complete("<WUFIplusProject/>", "name" => "wufi"))
+    drain
+    outcome = status(task).fetch("outcome")
+    assert_equal ["completed", "export.complete", "WUFI-Passive file, HBJSON and Export report created."],
+                 outcome.values_at("status", "code", "message")
+    assert_equal %w[test-export-report.html test.hbjson test.wufi.xml], Dir.children(@directory).sort
+    assert_equal "<WUFIplusProject/>", File.read(File.join(@directory, "test.wufi.xml"))
+    assert outcome.dig("value", "artifacts").key?("wufi")
+    report = File.read(File.join(@directory, "test-export-report.html"))
+    assert_operator report.index("The WUFI-Passive file says Phius 2021 CORE."), :>,
+                    report.index("<h2>WUFI-Passive</h2>")
   end
 
   # The owner reads the failure whole, its detail included, as the exporter part; the task names its exporter, and a

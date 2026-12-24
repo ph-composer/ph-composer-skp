@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 191
+    MINOR = 192
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1118,7 +1118,21 @@ module PhComposer
                     "honeybee-ph makes up inside a Building Segment and the project team are derived from the " \
                     "Segment's export identifier and the object's place, and the Energy collections are sorted by " \
                     "identifier. No field is added or removed. A METr file still carries the date it was converted." },
+      { "minor" => 190, "date" => "2026-12-24",
+        "change" => "start_export and export_preflight take exporter wufi: the run also converts its HBJSON to a " \
+                    "WUFI-Passive file, name.wufi.xml, beside the pair, as metr does for METr. Every finding that " \
+                    "named metr in blocks or exporters names wufi as well: space.zone_without_spaces, space.empty, " \
+                    "space.volume_empty, climate.site_not_set, climate.incomplete, climate.missing, " \
+                    "certification.none_certified and mechanical.fan_quantity_not_in_metr. " \
+                    "certification.program_not_in_wufi is new, a warning about the WUFI-Passive file alone: a " \
+                    "Building Segment on Phius 2024 CORE or ZERO is written there as the 2021 program of the same " \
+                    "level." },
       { "minor" => 191, "date" => "2026-12-24",
+        "change" => "The export sections ph_composer.windows.export.doors and " \
+                    "ph_composer.windows.export.opaque_installs are new, for Window Type elements that export as " \
+                    "opaque Doors with their installation thermal bridges. No element can be opaque yet, so both " \
+                    "are empty and the file is the same." },
+      { "minor" => 192, "date" => "2026-12-24",
         "change" => "ph_composer.library.import takes keep_local with an assignment on a same or link row, so a " \
                     "record already here can be made the Model's default installation in the import's Undo step." }
     ].freeze
@@ -1292,7 +1306,7 @@ module PhComposer
     # `location` is `{"id" => ..., "replace" => true, "expected_destination" => ...}`: a destination the
     # user approved, never a path (ph_composer.locations.list). `expected_revision`, the revision the caller
     # last read, refuses revision.stale when the Model is at another one (Export::Tasks#start). `exporter`,
-    # a declared exporter's name such as "metr", also writes its file beside the pair (Export::Exporters).
+    # a declared exporter's name, "metr" or "wufi", also writes its file beside the pair (Export::Exporters).
     def start_export(context:, location:, expected_revision: nil, exporter: nil)
       Dispatch.new.export_task(context, :start, :location => location, :expected_revision => expected_revision,
                                                 :exporter => exporter)

@@ -11,17 +11,16 @@ from example_doors import ID, Doors
 from ph_composer_translation import stack
 from ph_composer_translation.composition import SECTIONS
 from ph_composer_translation.coordinator import translate
+from program_free import without_windows
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "phase_one" / "two_zones_extraction.json"
 WALL = "fac_A00000000003"
 
 
 def extraction(*doors: dict[str, Any]) -> dict[str, Any]:
-    value: dict[str, Any] = json.loads(FIXTURE.read_text())
+    value = without_windows(json.loads(FIXTURE.read_text()))
     value["sections"].update(
         {
-            "ph_composer.windows.export.window_constructions": {"version": 1, "records": []},
-            "ph_composer.windows.export.apertures": {"version": 1, "records": []},
             ID: {"version": 1, "records": list(doors)},
         }
     )

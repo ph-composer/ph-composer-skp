@@ -1,7 +1,7 @@
 # Model a building in PH-Composer
 
 Open a SketchUp model of the building. Work through the envelope and Spaces, then save the
-SKP and write HBJSON, or HBJSON and a METr file, from the Export tab.
+SKP and write HBJSON, or HBJSON and a METr or WUFI-Passive file, from the Export tab.
 
 ## Set the site and the design temperatures
 
@@ -305,7 +305,7 @@ to create the Groups and preserve the original Face identities.
    Every Segment starts **Included in Passive House certification** (checked). Uncheck it for a conditioned
    neighbour outside certification scope; its heading row shows a **Not certified** tag, and certification export
    warnings skip that Segment. It gets no case of its own in METr or WUFI-Passive, and its exterior Faces still shade
-   the other Segments. METr needs at least one certified Segment, so with none the METr export is blocked. When two Building Segments share paired Surface Faces, both certified Segments export
+   the other Segments. METr and WUFI-Passive need at least one certified Segment, so with none both exports are blocked. When two Building Segments share paired Surface Faces, both certified Segments export
    the shared Faces as **Zone 1** (code 1), leaving them out of gross envelope area and airtightness; if one
    Segment is not certified, the other's Variant exports them as **Space with the same inner conditions** (code -3),
    keeping them in gross envelope area and airtightness. The Export report's **Building Segments** section lists
@@ -971,12 +971,22 @@ make such Faces an Attached zone boundary, in one Undo step. Click **Export HBJS
 destination and write the HBJSON and its companion report. Use the findings in the Export tab to diagnose a stopped run. Save changes to the SKP through SketchUp.
 
 **Export METr…**, beside it, also converts that HBJSON to a METr file, `name.metr.json`, written beside the
-HBJSON and its report with the same name. Its own findings are listed under **Before exporting METr**: a Zone
-with no Spaces (its **Locate** frames the Zone's Faces) and a Site with no complete climate. While any remains,
-Export METr is unavailable and the mark beside it says why; Export HBJSON is not affected. Warnings about what
-METr receives are under **Worth checking for METr**. If the conversion fails, the HBJSON and report are still
-written and any earlier METr file is kept. The Export tab names the step that failed; **Copy details** copies it
-with the full detail from the report, for a support request.
+HBJSON and its report with the same name.
+
+**Export WUFI-Passive…** converts the HBJSON to a WUFI-Passive file, `name.wufi.xml`, in the same way. Use it for
+projects already in certification with WUFI-Passive.
+
+What must be finished first is listed under **Before exporting METr or WUFI-Passive**: a Zone with no Spaces (its
+**Locate** frames the Zone's Faces), a Space with no floor area, a Site with no complete climate, and a Model with no
+Building Segment included in certification. While any remains, both buttons are unavailable and the mark beside each
+says why; Export HBJSON is not affected. Warnings about what the files receive are under **Worth checking for METr
+and WUFI-Passive**. WUFI-Passive has no Phius 2024 program, so its file says Phius 2021 CORE or ZERO instead, and
+WUFI-Passive checks source energy against the 2021 target. A warning under **Worth checking for WUFI-Passive** names
+each Building Segment this affects.
+
+If a conversion fails, the HBJSON and report are still written and any earlier METr or WUFI-Passive file is kept. The
+Export tab names the step that failed; **Copy details** copies it with the full detail from the report, for a support
+request.
 
 The HBJSON carries each served Zone's equipment on its Room: its Ventilator, Hot Water System with its
 tanks, heaters and piping, the blended heat pump of its Building Segment, and its electric heaters,

@@ -27,13 +27,15 @@ def test_a_document_translates_with_the_given_sections() -> None:
     assert result["state"] == "complete" and result["summary"]["objects"] == 5
 
 
-def test_the_product_build_lists_every_feature_section_and_the_model_section_and_the_metr_exporter() -> None:
+def test_the_product_build_lists_every_feature_section_and_the_model_section_and_both_exporters() -> None:
     assert [section.id for section in SECTIONS] == [
         "ph_composer.assemblies.export.constructions",
         "ph_composer.assemblies.export.material_sources",
         "ph_composer.zones.faces.export.faces",
         "ph_composer.windows.export.window_constructions",
         "ph_composer.windows.export.apertures",
+        "ph_composer.windows.export.doors",
+        "ph_composer.windows.export.opaque_installs",
         "ph_composer.zones.export.zones",
         "ph_composer.climate.export.site",
         "ph_composer.certification.export.segments",
@@ -59,7 +61,7 @@ def test_the_product_build_lists_every_feature_section_and_the_model_section_and
         "ph_composer.mechanical.export.fans",
         "ph_composer.mechanical.export.photovoltaics",
     ]
-    assert [exporter.name for exporter in EXPORTERS] == ["metr"]
+    assert [exporter.name for exporter in EXPORTERS] == ["metr", "wufi"]
     empty = {"schema_version": 1, "run_id": "run-0", "sections": {}}
     result = json.loads(translate_json(json.dumps(empty)))
     assert result["state"] == "failed" and result["failure"]["code"] == "payload.contract"

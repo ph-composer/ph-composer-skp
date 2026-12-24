@@ -1,0 +1,31 @@
+{
+  "ph_composer.windows.export.doors": {
+    "opaque_elements": [
+      "area_m2",
+      "face_id",
+      "identifier",
+      "is_exterior_door",
+      "type_id",
+      "type_name",
+      "u_w_m2k",
+      "unit_id",
+      "zone_id"
+    ]
+  },
+  "ph_composer.windows.export.opaque_installs": {
+    "opaque_install_runs": [
+      "display_name",
+      "group",
+      "heat_loss_w_k",
+      "identifier",
+      "install_id",
+      "install_name",
+      "length_m",
+      "psi_w_mk",
+      "quantity",
+      "type_id",
+      "type_name",
+      "zone_id"
+    ]
+  }
+}

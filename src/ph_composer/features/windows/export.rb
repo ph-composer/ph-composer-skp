@@ -4,12 +4,18 @@ require_relative "export_assessment"
 
 module PhComposer
   module Windows
-    # Both sections consume one cached detached assessment. The preflight captures once and uses
-    # that same projection; export never performs another native walk or repairs authored records.
+    # The constructions and Apertures sections consume one cached detached assessment. The preflight captures
+    # once and uses that same projection; export never performs another native walk or repairs authored records.
     module ExportProjection
       CONSTRUCTIONS = "#{FEATURE_ID}.export.window_constructions"
       APERTURES = "#{FEATURE_ID}.export.apertures"
+      DOORS = "#{FEATURE_ID}.export.doors"
+      OPAQUE_INSTALLS = "#{FEATURE_ID}.export.opaque_installs"
       PREFLIGHT = "#{FEATURE_ID}.export_preflight"
+      OPAQUE_ELEMENT_FIELDS = %w[identifier unit_id type_id type_name zone_id face_id is_exterior_door u_w_m2k
+                                 area_m2].freeze
+      OPAQUE_INSTALL_FIELDS = %w[identifier display_name zone_id type_id type_name install_id install_name group
+                                 psi_w_mk quantity length_m heat_loss_w_k].freeze
       # The Zones Faces section, whose registered projection gives each Face's host context.
       FACES = "ph_composer.zones.faces.export.faces"
 
@@ -38,6 +44,20 @@ module PhComposer
                                                                                        net_area_m2])]
                                    }, :report => method(:report),
                                    :projection => method(:outlines)) { |reader| apertures(reader) }
+        install_opaque(feature)
+      end
+
+      # An element that exports as an opaque Door, and the installation psi-values of its sides
+      # (python/ph_composer_translation/door_sections.py). No Window Type element can be opaque yet, so neither
+      # section has a record.
+      def install_opaque(feature)
+        elements = { "opaque_elements" => [Export::Privacy.fields(OPAQUE_ELEMENT_FIELDS)] }
+        feature.export_contributor(DOORS, :section_version => 1, :result => elements) { |_reader| [] }
+        installs = { "opaque_install_runs" => [Export::Privacy.fields(OPAQUE_INSTALL_FIELDS)] }
+        feature.export_contributor(OPAQUE_INSTALLS, :section_version => 1, :result => installs,
+                                                    :user_data_keys => ["ph_composer.psi_install_type_id"]) do |_reader|
+          []
+        end
       end
 
       def assess(**values)

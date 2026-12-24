@@ -18,6 +18,7 @@ from ph_composer_translation.conformance import check
 from ph_composer_translation.contract.space_records import AIRFLOWS
 from ph_composer_translation.coordinator import translate
 from ph_composer_translation.space_sections import SPACE_SECTION_ID
+from program_free import without_windows
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "phase_one" / "two_zones_extraction.json"
 ZONE_A = "zon_AAAAAAAAAAAA"
@@ -65,11 +66,9 @@ def space(identifier: str, zone: str, volumes: list[dict[str, Any]], **values: A
 
 
 def document(*records: dict[str, Any]) -> dict[str, Any]:
-    value: dict[str, Any] = json.loads(FIXTURE.read_text())
+    value = without_windows(json.loads(FIXTURE.read_text()))
     value["sections"].update(
         {
-            "ph_composer.windows.export.window_constructions": {"version": 1, "records": []},
-            "ph_composer.windows.export.apertures": {"version": 1, "records": []},
             SPACE_SECTION_ID: {"version": 2, "records": list(records)},
         }
     )

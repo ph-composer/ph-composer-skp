@@ -10,7 +10,7 @@
 
 # PH-Composer for SketchUp
 
-PH-Composer is a free, open-source SketchUp extension for authoring Phius passive building models. The `.skp` file holds the geometry, definitions, and assignments. You can enter everything by hand or copy definitions from a library into the model. Export writes HBJSON and a companion report, and Export METr writes a `.metr.json` file beside them.
+PH-Composer is a free, open-source SketchUp extension for authoring Phius passive building models. The `.skp` file holds the geometry, definitions, and assignments. You can enter everything by hand or copy definitions from a library into the model. Export writes HBJSON and a companion report, Export METr writes a `.metr.json` file beside them, and Export WUFI-Passive writes a `.wufi.xml` file.
 
 [Website](https://ph-composer.com) ·
 [Download latest alpha (.rbz)](https://github.com/ph-composer/ph-composer-skp/releases/latest/download/ph_composer.rbz) ·
@@ -31,7 +31,7 @@ PH-Composer is a free, open-source SketchUp extension for authoring Phius passiv
 - **Thermal bridges and shading:** Assign psi-values to edges, review thermal bridge runs in the Schedule, and tag neighbor buildings, fins, and overhangs as Shading surfaces.
 - **Spaces, climate, and programs:** Add Spaces, mark iCFA, enter ventilation rates, configure Climate and site settings, and assign Programs, Dwellings, Equipment Sets, and Building Segments.
 - **Mechanical systems:** Model mechanical equipment, hot water piping, and ERV ducting in the same `.skp` file.
-- **Preflight and export:** Run Export preflight, resolve blocking findings, and write HBJSON and a companion report, or a `.metr.json` file beside them.
+- **Preflight and export:** Run Export preflight, resolve blocking findings, and write HBJSON and a companion report, or a `.metr.json` or `.wufi.xml` file beside them.
 
 ## Install and status
 
@@ -41,7 +41,7 @@ PH-Composer is a free, open-source SketchUp extension for authoring Phius passiv
 2. In SketchUp, open **Extensions > Extension Manager**, choose **Install Extension**, and select the `.rbz`. Alpha packages are unsigned by Trimble. If your policy blocks the extension, choose **Approve Unidentified Extensions** in Extension Manager settings, restart SketchUp, and approve PH-Composer. See [installation help](docs/HELP.md).
 3. To upgrade, uninstall the old build in Extension Manager, restart SketchUp, then install the new one.
 
-PH-Composer authors models. Simulation and compliance verification take place outside the extension. Run simulations in METr with a valid subscription, and use the applicable code or Phius certification process to verify compliance. You are responsible for checking the HBJSON, `.metr.json`, and companion report before using them for design, code compliance, or Phius certification. PH-Composer is provided "AS IS," without warranty. See [LICENSE](LICENSE), sections 15 and 16.
+PH-Composer authors models. Simulation and compliance verification take place outside the extension. Run simulations in METr with a valid subscription, or in WUFI-Passive for projects already in certification with it, and use the applicable code or Phius certification process to verify compliance. You are responsible for checking the HBJSON, `.metr.json` or `.wufi.xml`, and companion report before using them for design, code compliance, or Phius certification. PH-Composer is provided "AS IS," without warranty. See [LICENSE](LICENSE), sections 15 and 16.
 
 ## Documentation
 

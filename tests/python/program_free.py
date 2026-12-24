@@ -1,5 +1,6 @@
 """For tests of Zones, Faces and Windows that rewrite a fixture's Zones: the Program sections emptied, since their
-records name the fixture's own Rooms and Building Segments (context/CONTRACTS.md, "Program export")."""
+records name the fixture's own Rooms and Building Segments (context/CONTRACTS.md, "Program export"). A fixture older
+than the Window sections takes them empty from `without_windows`."""
 
 from __future__ import annotations
 
@@ -30,6 +31,20 @@ SEGMENT_SECTIONS = {
     "ph_composer.programs.export.airtightness": 1,
     "ph_composer.mechanical.export.segments": 1,
 }
+
+#: Every section the Windows feature exports, all version 1.
+WINDOW_SECTIONS = (
+    "ph_composer.windows.export.window_constructions",
+    "ph_composer.windows.export.apertures",
+    "ph_composer.windows.export.doors",
+    "ph_composer.windows.export.opaque_installs",
+)
+
+
+def without_windows(document: dict[str, Any]) -> dict[str, Any]:
+    """`document` with every Window section present and empty."""
+    document["sections"].update({section: {"version": 1, "records": []} for section in WINDOW_SECTIONS})
+    return document
 
 
 def without_programs(document: dict[str, Any]) -> dict[str, Any]:

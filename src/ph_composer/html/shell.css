@@ -89,6 +89,8 @@
   gap: 8px 10px; margin: 16px 0 20px; }
 .live-panel .phc-export-readiness + .phc-export-actions { margin-top: 0; }
 .live-panel .phc-export-actions button { width: auto; }
+/* An exporter's button and its reason mark wrap together. */
+.live-panel .phc-export-action { display: inline-flex; align-items: center; gap: 10px; }
 /* A run whose exporter's file was not written: a borderless red surface with rounded corners. */
 .live-panel .phc-export-failure { display: flex; gap: 10px; margin: 0 0 12px; padding: 12px 14px;
   border-radius: var(--radius-md); background: var(--error-surface); color: var(--red); }

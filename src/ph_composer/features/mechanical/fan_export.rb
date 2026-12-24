@@ -13,8 +13,6 @@ module PhComposer
     module FanExport
       SECTION = "#{FEATURE_ID}.export.fans"
       ZONES = Zones::ExportProjection::SECTION
-      # The exporter whose file the quantity warning is about, by its registered name.
-      METR_EXPORTER = "metr"
       # One result row per pair: what conformance reads back. `digest` is the SHA-256 of the exhaust ventilator's
       # honeybee-ph dictionary as translated and `supportive_device_digest` the supportive device's (null without
       # Power), which conformance compares with each reloaded Room's own. The flow is the exhaust ventilator's, in
@@ -60,10 +58,10 @@ module PhComposer
           Preflight.row(found.code, SECTION, found.record_id, found.message, found.blocks,
                         Locate.row_locate(found.record_id, references))
         end
-        rows + metr_quantity_rows(cased_pairs(request, plan.pairs, zones), references)
+        rows + quantity_rows(cased_pairs(request, plan.pairs, zones), references)
       end
 
-      # The pairs whose Zone is in a certified Building Segment, the only ones METr gets a case for.
+      # The pairs whose Zone is in a certified Building Segment, the only ones METr and WUFI-Passive get a case for.
       def cased_pairs(request, pairs, zones)
         cased = zones.select(&:exported).group_by(&:segment_id)
                      .select { |segment_id, _zones| Certification::Segment.certified?(request, segment_id) }
@@ -71,11 +69,12 @@ module PhComposer
         pairs.select { |pair| cased.include?(pair.fetch("zone_id")) }
       end
 
-      # One METr warning per exported kitchen hood or dryer of quantity above 1: the pinned PHX writes one
-      # range hood and one dryer per Building Segment, each at the average flow of one Fan (the Phius Certification
-      # Guidebook's rule) and with no quantity, and only the supportive device its Power makes keeps the
-      # quantity. A user-defined Fan's flow reaches METr times its quantity, so nothing is lost and it has no row.
-      def metr_quantity_rows(pairs, references)
+      # One warning, about the METr and WUFI-Passive files, per exported kitchen hood or dryer of quantity above 1:
+      # the pinned PHX writes one range hood and one dryer per Building Segment, each at the average flow of one Fan
+      # (the Phius Certification Guidebook's rule) and with no quantity, and only the supportive device its Power
+      # makes keeps the quantity. A user-defined Fan's flow is written times its quantity, so nothing is lost and it
+      # has no row.
+      def quantity_rows(pairs, references)
         counted = pairs.uniq { |pair| pair.fetch("item_id") }.select do |pair|
           pair.fetch("quantity") > 1 && pair.fetch("exhaust_type") != "user_defined"
         end
@@ -83,11 +82,11 @@ module PhComposer
           quantity = pair.fetch("quantity")
           power = pair.fetch("norm_energy_demand_w") ? " Its Power keeps quantity #{quantity}." : ""
           message = "#{Records::Names.titled('Fan', pair.fetch('display_name'), pair.fetch('item_id'))} has " \
-                    "quantity #{quantity}. METr receives one range hood and one dryer per Building Segment, each " \
-                    "at the average flow of one Fan.#{power}"
+                    "quantity #{quantity}. METr and WUFI-Passive receive one range hood and one dryer per Building " \
+                    "Segment, each at the average flow of one Fan.#{power}"
           Preflight.row(Codes::FAN_QUANTITY_NOT_IN_METR, SECTION, pair.fetch("item_id"), message, false,
                         Locate.row_locate(pair.fetch("item_id"), references))
-                   .merge("exporters" => [METR_EXPORTER])
+                   .merge("exporters" => Export::Exporters::THROUGH_PHX)
         end
       end
     end

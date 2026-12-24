@@ -3471,12 +3471,13 @@ rate, converted from m3/h to m3/s in the section and nowhere else. The section r
 mode is missing or that stores a rate under `by_program`. The reads publish the mode on each Zone row
 and a copy on each Space row; `ph_composer.spaces.clear_zone_airflows` (From Program) returns a Zone to
 By Program in one Undo step. Room ventilation is never written from Space rates. A Zone in a certified Building Segment exported with no
-Spaces is the preflight warning `space.zone_without_spaces`, which blocks the METr exporter and not the HBJSON. A Space with
-no floor area, `space.empty` (no Volume) or `space.volume_empty` on every one of its Volumes, also blocks METr (`blocks:
-["metr"]`) on those rows: the pinned PHX 1.61.26 fails the conversion with `ZeroDivisionError` while it builds the
-project, even beside a valid Space, and a Space with one empty Volume beside a floored one converts. In a Building
-Segment that is not certified neither blocks METr, since PHX makes no case of it and never reads its Spaces
-(`tests/python/test_mixed_use_phx_round_trip.py`).
+Spaces is the preflight warning `space.zone_without_spaces`, which blocks the METr and WUFI-Passive
+exporters and not the HBJSON: PHX writes the Zone with a floor area and net volume of 0. A Space with
+no floor area, `space.empty` (no Volume) or `space.volume_empty` on every one of its Volumes, also blocks both (`blocks:
+["metr", "wufi"]`) on those rows: the pinned PHX fails with `ZeroDivisionError` while it builds the project both
+files come from, even beside a valid Space, and a Space with one empty Volume beside a floored one converts. In a Building
+Segment that is not certified neither blocks an exporter, since PHX makes no case of it and never reads its Spaces
+(`tests/python/test_mixed_use_phx_round_trip.py`, `tests/python/test_wufi_exporter_phx_round_trip.py`).
 `space.offset_from_zone` and the record's flag mark a Space drawn outside the plan rectangle round its Zone's own
 Faces by more than a wall's thickness and 10 mm: the thickest Assembly on the Zone's Wall Faces
 (`wall_thickness_m` in the Zones section's `projection`, membranes left out), or 0.5 m where none is known. Its
@@ -3512,8 +3513,29 @@ refused. Its only `user_data` is
 the declared `ph_composer.thermal_bridge_type_id`: a run joins many Edges, so no Edge's own user_data
 leaves. A missing type or psi-value refuses the section; every other finding is a note, and an Edge no Zone
 holds is left out with one. Its result fields list each attached run's length, psi-value, quantity and
-heat loss, and its conformance finds each run on its Zone's Room in the reloaded model. PHX puts a Building Segment's
-Rooms' thermal bridges on its Variant, each at its length times its quantity.
+heat loss, and its conformance finds each run on its Zone's Room in the reloaded model. It refuses a bridge that carries
+its own key and that no run reported; a bridge without the key is another section's to answer for. PHX puts a Building
+Segment's Rooms' thermal bridges on its Variant, each at its length times its quantity.
+
+Two sections carry the elements of a Window Type that export as opaque (Ruby `features/windows/export.rb`, Python
+`door_sections.py`, record shapes `contract/door_records.py`). No element can be opaque yet, so both have no record
+until the element gains **Export as**
+([plan](../planning/features/unscheduled/opaque-wall-elements/PLAN.md)). Both are required for export.
+
+- `ph_composer.windows.export.doors` attaches one opaque honeybee `Door` per record to its host Face. A record is
+  `{id, unit_id, type_id, type_name, element_id, name, host_face_id, zone_id, u_w_m2k, is_exterior_door, polygon_m,
+  user_data}`, with no construction record beside it. `u_w_m2k` is the whole element with air films, above 0 and up to
+  5.5. Its construction is one no-mass material of 1/U less the host's films, 0.17 m2K/W in a Wall and 0.14 in a
+  RoofCeiling, with solar absorptance 0.4, named by a digest of all of these, so equal elements share it.
+  `is_exterior_door` has no default. The host rules, the tolerance and the draw-in on a Face's edge are the Apertures'
+  (`sub_faces.py`). The section requires the Apertures, so it attaches after them, and refuses its Doors on a Face where
+  one leaves the Face or overlaps another opening; the Face keeps its Apertures. `window_face_areas` leaves Doors out of
+  the net area.
+- `ph_composer.windows.export.opaque_installs` attaches at `MODEL` too, and adds one `PhThermalBridge` per record to its
+  Zone's Room, group `15-Ambient`: `{id, display_name, zone_id, type_id, type_name, install_id, install_name, psi_w_mk,
+  quantity, points_m}`. `points_m` is the two ends of one side, and `quantity` counts the equal sides. An identifier that
+  any Room holds, or that two records share, refuses them all. Its only `user_data` is the declared
+  `ph_composer.psi_install_type_id`.
 
 The Site section is the first to attach at `MODEL` after another section: `ph_composer.climate.export.site`
 (Ruby `features/climate/export.rb`, Python `site_sections.py`) `requires:` the Zones section, so in both
@@ -3566,10 +3588,13 @@ conformance reads the values (including `is_certified`) back from every reloaded
 lists each Segment's certification scope (`Yes`/`No`), certification program and number of floors (the floors marked when none was entered), plus a **Shared faces between Building Segments** table (`shared_faces_report.rb`) summarizing each touching Segment pair from `ph_composer.zones.export.zones`'s `shared_segment_boundaries` result field (`segment_a_export_identifier`, `segment_b_export_identifier`, `face_count`, `gross_area_m2`; single-sided face pair count and average gross area). The factor and limit tables list certified Segments alone, since the others have no case to carry them. The section's preflight,
 `ph_composer.certification.export_preflight`, reports `certification.none_certified` once, with no `object_id`, when no exported
 Segment is certified: PHX writes a Variant for each certified Segment only and refuses a model with none, so the row blocks
-METr (`blocks: ["metr"]`) and not the HBJSON. An unreadable certification counts as certified there, since its own finding
+METr and WUFI-Passive (`blocks: ["metr", "wufi"]`) and not the HBJSON. An unreadable certification counts as certified there, since its own finding
 blocks. The preflight skips a Segment whose `certified` is `false` for the rest; otherwise it warns `certification.floors_not_set`, which never blocks, where none is
 entered and the Segment's exported Zones are on more than one Level; the Level count is Zones' own, also each Building
-Segment's `usage.levels`, and is never written as the number of floors. PHX writes the values to the WUFI XML
+Segment's `usage.levels`, and is never written as the number of floors. It also warns `certification.program_not_in_wufi`, a row
+about the WUFI-Passive file alone (`exporters: ["wufi"]`), where the Segment's program is one WUFI-Passive does not
+have (`Program`'s `wufi_passive`: Phius 2024 CORE and ZERO), since PHX writes the 2021 program of the same level
+there. PHX writes the values to the WUFI XML
 (`BuildingCategory`, `PH_CertificateCriteria`, `OccupancyTypeResidential`, `BuildingStatus`,
 `BuildingType`, `CountStories`) and the METr JSON, the floors as `nFloor`
 (`tests/python/test_certification_phx_round_trip.py`).
@@ -3808,21 +3833,23 @@ without its warnings is the defect this rule prevents.
 a code it declares gives one blocking row under its section, `object_id` null, and the others still answer. A
 busy, failed or undeclared outcome ends it, and so does a `session.*` refusal. The run fails on the refusal
 itself, with its code.
-A preflight finding about an exporter's file (API 1.119) names the exporter by its registered name, such as
-`metr`, in one of two optional lists, each absent rather than empty: `blocks`, the exporters it blocks whatever
+A preflight finding about an exporter's file (API 1.119) names the exporter by its registered name, `metr`
+or `wufi`, in one of two optional lists, each absent rather than empty: `blocks`, the exporters it blocks whatever
 `blocks_export` says, and `exporters`, the only exporters it is about. `blocks_export` keeps its meaning,
 the HBJSON export; the panel's HBJSON list, the HBJSON run's report and `ready` follow it alone and leave out
 a row with `exporters`. Each finding comes from the feature that owns the record, through its existing preflight:
-`space.zone_without_spaces` (one per Zone of a certified Building Segment) and the one climate row below carry `blocks: ["metr"]`, since a METr
-file needs each Zone's floor area and the monthly data and peak loads. The no-Spaces row's `locate` (API 1.121) is
+`space.zone_without_spaces` (one per Zone of a certified Building Segment) and the one climate row below carry
+`blocks: ["metr", "wufi"]` (`Export::Exporters::THROUGH_PHX`), since both files need each Zone's floor area and the
+monthly data and peak loads, which PHX writes as 0 where the HBJSON has none. The no-Spaces row's `locate` (API 1.121) is
 the Zones feature's Faces Locate with `zones`, every occurrence of the Zone up to 500, which reads and outlines
 their Faces when the user asks, so the preflight never walks a Zone's Faces for it. The climate row is the one whose reason
 the Site section gives for writing no climate (`climate.site_not_set` or `climate.incomplete`), or
-`climate.missing`, a METr-only row, when the Model has none. `certification.none_certified` carries the same `blocks`. The
-METr-only warning `mechanical.fan_quantity_not_in_metr` (a kitchen hood or dryer of quantity above 1 serving a certified Building Segment: the pinned
-PHX writes METr one range hood and one dryer per Building Segment, each at the average flow of one Fan, its Power keeping
+`climate.missing`, a row about those files alone, when the Model has none. `certification.none_certified` carries the same `blocks`. The
+warning `mechanical.fan_quantity_not_in_metr`, about the METr and WUFI-Passive files alone (a kitchen hood or dryer of quantity above 1 serving a certified Building Segment: the pinned
+PHX writes each file one range hood and one dryer per Building Segment, each at the average flow of one Fan, its Power keeping
 the quantity; a user-defined Fan's flow is written times its quantity and has no finding) says what a conversion of the
-pinned PHX shows (`tests/python/test_metr_quantity_phx_round_trip.py`). A duct run of quantity N reaches METr as N rows of
+pinned PHX shows (`tests/python/test_metr_quantity_phx_round_trip.py`, `tests/python/test_wufi_exporter_phx_round_trip.py`). A duct
+run of quantity N reaches either file as N rows of
 quantity 1 at full length and a thermal bridge as its length times its quantity; neither loses anything, so neither has a
 finding.
 Export contributors extend a composed privacy allowlist, one
@@ -3859,12 +3886,12 @@ from a set, or an object left with a random identifier, fails there with its pat
 The HBJSON carries no date or time of export. The METr file does, and they are the one permitted difference between two
 METr files of an unchanged Model: PHX 2.1.3 writes the date and minute of the run to `projD.date`, and the calendar year
 to the default time profile (`timeProf.lProfile[]`, `begin` and `end`) and each Variant's default simulation period
-(`HaMT`, `calcStart` and `calcEnd`). The export report names its run, so its bytes differ too.
+(`HaMT`, `calcStart` and `calcEnd`). In the WUFI-Passive file it is `Date_Project` alone. The export report names its run, so its bytes differ too.
 
 ### Exporter names
 
 An exporter's name is a lowercase letter followed by lowercase letters, digits or underscores
-(`^[a-z][a-z0-9_]*$`), such as `metr`. The one rule holds wherever a name appears: the Python registry
+(`^[a-z][a-z0-9_]*$`): `metr` and `wufi`. The one rule holds wherever a name appears: the Python registry
 refuses another at registration (`exporters.Exporter`), the host's declarations use it
 (`Export::Exporters::NAME_PATTERN`), and a preflight finding's `blocks` and `exporters` validate against it.
 A `start_export` or Export tab request names only a declared exporter; any other name refuses
@@ -3872,8 +3899,8 @@ A `start_export` or Export tab request names only a declared exporter; any other
 
 ### Exporter files
 
-A run with an exporter (API 1.120) writes three files with one stem: the exporter's file (its suffix, such as
-`name.metr.json`), the HBJSON (`name.hbjson`) and its report (`name-export-report.html`). The HBJSON is the
+A run with an exporter (API 1.120) writes three files with one stem: the exporter's file (its suffix:
+`name.metr.json` or `name.wufi.xml`), the HBJSON (`name.hbjson`) and its report (`name-export-report.html`). The HBJSON is the
 one the exporter's file was converted from. The destination state (`ArtifactPair.state` with the exporter's
 file beside the pair) covers all three, so replacing any of them needs consent to what is there now. The
 task converts after `checking`, in the `converting` stage, then writes: the exporter's file is staged beside

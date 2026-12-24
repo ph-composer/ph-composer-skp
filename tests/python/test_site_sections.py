@@ -32,7 +32,7 @@ from ph_composer_translation.site_sections import (
     comparable,
 )
 from ph_composer_translation.window_sections import APERTURE_SECTION_ID
-from program_free import without_segments
+from program_free import without_segments, without_windows
 from test_window_sections import document as window_document
 from test_window_sections import model as reloaded_model
 
@@ -52,11 +52,9 @@ def site_record() -> dict[str, Any]:
 def document(record: dict[str, Any] | None = None, annex: bool = False) -> dict[str, Any]:
     """The reference model's extraction with the site record added; `annex` moves Zone B to its own Building
     Segment."""
-    value: dict[str, Any] = json.loads(GEOMETRY.read_text())
+    value = without_windows(json.loads(GEOMETRY.read_text()))
     value["sections"].update(
         {
-            "ph_composer.windows.export.window_constructions": {"version": 1, "records": []},
-            "ph_composer.windows.export.apertures": {"version": 1, "records": []},
             SITE_SECTION_ID: {"version": 1, "records": [site_record() if record is None else record]},
         }
     )

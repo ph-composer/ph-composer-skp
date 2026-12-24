@@ -22,6 +22,7 @@ from ph_composer_translation.contract.shade_records import ShadeRecord
 from ph_composer_translation.coordinator import translate
 from ph_composer_translation.sections import AttachmentRefused, Section
 from ph_composer_translation.shade_sections import SHADE_SECTION_ID, ShadeSection, TranslatedShade
+from program_free import without_windows
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 FIXTURE = FIXTURES / "shading" / "extraction.json"
@@ -29,13 +30,10 @@ FIXTURE = FIXTURES / "shading" / "extraction.json"
 RESULT_FIELDS = FIXTURE.with_name("result_fields.json")
 PHASE_ONE = FIXTURES / "phase_one" / "two_zones_extraction.json"
 EXPECTED = {"Fin": 2, "Louvre": 6, "Neighbour": 6, "Shading": 3, "Zone A Shading": 1}
-WINDOWS = ("ph_composer.windows.export.window_constructions", "ph_composer.windows.export.apertures")
 
 
 def document(path: Path = FIXTURE) -> dict[str, Any]:
-    value: dict[str, Any] = json.loads(path.read_text())
-    value["sections"].update({section: {"version": 1, "records": []} for section in WINDOWS})
-    return value
+    return without_windows(json.loads(path.read_text()))
 
 
 def records(value: dict[str, Any]) -> list[dict[str, Any]]:

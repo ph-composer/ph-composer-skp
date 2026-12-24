@@ -1,7 +1,7 @@
 # Photovoltaic systems
 
 DATE: 2026-12-16
-STATUS: Implemented, METr credit broken. On 2026-12-24 host rows PV01 to PV03 passed and PV04 and PV05 failed ([evidence](../../../native-acceptance/evidence/photovoltaics-2026-12-24.md)): METr gives an exported Array no credit until PHX writes `idCPH`, ignores a typed factor and does not apply the off-site factors. Five stages; PV-U1 and PV-U2 are released, PV-01 and PV-02 are merged ([PR #843](https://github.com/ph-composer/ph-composer-skp/pull/843), [PR #844](https://github.com/ph-composer/ph-composer-skp/pull/844)), and PV-03 is implemented ([PR #846](https://github.com/ph-composer/ph-composer-skp/pull/846)). Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
+STATUS: Implemented, waiting on METr. On 2026-12-24 host rows PV01 to PV03 passed and PV04 and PV05 failed ([evidence](../../../native-acceptance/evidence/photovoltaics-2026-12-24.md)) because of five problems in METr v.1.98/2.75. No workaround (PV-D28). The [report for METr's team](metr-report/report.md) is written; resume when they reply. Five stages; PV-U1 and PV-U2 are released, PV-01 and PV-02 are merged ([PR #843](https://github.com/ph-composer/ph-composer-skp/pull/843), [PR #844](https://github.com/ph-composer/ph-composer-skp/pull/844)), and PV-03 is implemented ([PR #846](https://github.com/ph-composer/ph-composer-skp/pull/846)). Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#776](https://github.com/ph-composer/ph-composer-skp/issues/776)
 
