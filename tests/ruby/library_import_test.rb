@@ -432,6 +432,25 @@ class LibraryImportTest < PhComposerTestCase
                                  engine.find(W::PSI_INSTALL_KIND, first).fetch("psi_w_mk")]
   end
 
+  # A second import's default installation is already here and the same, so its row offers no choice; an item that
+  # only assigns it keeps the record as it is, and without an assignment the row still refuses.
+  def test_a_matching_row_takes_an_assignment_and_nothing_else
+    import_defaults
+    row = compared.fetch(%w[psi_install_types install-a])
+    assert_equal ["same", []], row.values_at("state", "choices")
+    before = named(W::PSI_INSTALL_KIND, "Synthetic install")
+    refused = import([item(row, "keep_local")])
+    assert_equal ["params.invalid", "none"], refused.values_at("code", "effect"), refused.inspect
+
+    default = { "mode" => "model_default", "expected_settings" => settings }
+    written = import([item(row, "use_library", :assignment => default)])
+    assert_equal ["params.invalid", "none"], written.values_at("code", "effect"), written.inspect
+    value = imported([item(row, "keep_local", :assignment => default)])
+    assert_equal ["kept", true], value.fetch("items").first.values_at("outcome", "assigned")
+    assert_equal before.fetch("id"), settings.fetch("default_psi_install_id")
+    assert_equal before, named(W::PSI_INSTALL_KIND, "Synthetic install")
+  end
+
   def test_a_stale_review_or_generation_refuses_and_a_refusal_in_the_last_item_writes_nothing
     import_defaults
     change_library do |library|

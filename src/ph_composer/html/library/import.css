@@ -1,0 +1,94 @@
+/* Import from library (import.dialog.js, import_rows.view.js): the shared form dialog, wide enough for three columns
+   of values. Rows are separated by hairlines; a row that needs a choice takes the warning wash, and one an import was
+   refused for the error wash. */
+.phc-dialog.library-import { width: 880px; }
+.library-import > h2 { margin-bottom: 4px; }
+.library-import-source { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 14px; }
+.library-import-library { min-width: 0; color: var(--muted-strong); overflow-wrap: anywhere; }
+.phc-workspace .library-import-source button { min-height: 26px; padding: 2px 8px; font-size: var(--text-sm); }
+.library-import-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.library-import-pick > p { margin: 0 0 4px; color: var(--muted-strong); }
+.phc-workspace .library-import-provider { width: 100%; min-height: 38px; padding: 8px 12px; text-align: left;
+  overflow-wrap: anywhere; }
+.phc-form-dialog .library-import-progress { margin: 0 0 12px; color: var(--muted-strong); }
+.phc-form-dialog .library-import-progress.is-failed { color: var(--red); }
+.phc-form-dialog .library-import-matched { margin: 0 0 14px; color: var(--muted-strong); }
+
+/* A group: its tick box and name, what waits for a choice, then its rows. */
+.library-import .library-import-group { margin: 0 0 26px; }
+.library-import-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 34px;
+  padding: 0 8px 4px; border-bottom: 1px solid var(--line-strong); }
+.phc-form-dialog label.library-import-group-name, .phc-form-dialog label.library-import-unused-tick,
+.phc-form-dialog label.library-import-option { flex: 0 1 auto; flex-direction: row; align-items: center; gap: 8px;
+  color: var(--ink); font-size: var(--text-md); }
+.phc-form-dialog label.library-import-group-name { flex: 1 1 auto; font-size: var(--text-lg); font-weight: 600; }
+.library-import label input[type=checkbox] { flex: none; }
+.library-import-waiting { color: var(--warning-ink); font-size: var(--text-sm); }
+.phc-workspace .library-import-group-head button { min-height: 26px; padding: 2px 8px; font-size: var(--text-sm); }
+.phc-dialog h3.library-import-kind { margin: 0; padding: 12px 8px 4px; border-bottom: 1px solid var(--line);
+  color: var(--muted-strong); font-size: var(--text-sm); }
+
+/* One record. Its columns line up from row to row: name, how it compares, where it is used, the choice. */
+.library-import-row { border-bottom: 1px solid var(--line); }
+.library-import-line { display: grid; align-items: center; gap: 4px 12px; min-height: 38px; padding: 4px 8px;
+  grid-template-columns: minmax(0, 1fr) 132px 150px 118px; }
+.library-import-name { min-width: 0; padding-left: 20px; overflow-wrap: anywhere; }
+.phc-workspace .library-import-toggle { display: flex; align-items: center; gap: 4px; min-height: 28px; padding: 0;
+  border: 0; background: transparent; text-align: left; }
+.phc-workspace .library-import-toggle:hover:enabled { background: transparent; text-decoration: underline; }
+.library-import-toggle > .phc-glyph { flex: none; width: 16px; height: 16px; color: var(--icon-ink);
+  transform: rotate(-90deg); }
+.library-import-toggle[aria-expanded="true"] > .phc-glyph { transform: none; }
+.library-import-toggle > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.library-import-state, .library-import-uses { color: var(--muted-strong); font-size: var(--text-sm); }
+.library-import-uses { color: var(--muted); }
+.library-import-answer { min-width: 0; }
+.phc-form-dialog .library-import-line select { width: 100%; min-height: 28px; font-size: var(--text-sm); }
+.library-import-row.needs-choice { background: var(--warning-surface); }
+.library-import-row.needs-choice.is-alternate { background: var(--warning-surface-alt); }
+.library-import-row.needs-choice .library-import-state { color: var(--warning-ink); font-weight: 600; }
+.library-import-row.is-out .library-import-name { color: var(--muted); }
+.library-import-row.is-refused { background: var(--error-surface); }
+.library-import-problem { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 0 8px 8px 28px;
+  color: var(--red); }
+.phc-form-dialog .library-import-note { margin: 0; padding: 0 8px 8px 28px; color: var(--muted-strong);
+  font-size: var(--text-sm); }
+
+/* What differs, in three columns. */
+.library-import-details { padding: 2px 8px 10px 28px; }
+.library-import-details .library-import-note { padding: 8px 0 0; }
+.library-import-differences { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums; }
+.library-import-differences > thead th { padding: 4px 8px; color: var(--muted); font-weight: 500; text-align: left; }
+.library-import-differences > tbody > tr > :is(th, td) { padding: 6px 8px; border-top: 1px solid var(--line);
+  text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.library-import-differences > tbody > tr > th { color: var(--muted-strong); font-weight: 500; }
+.library-import-differences > thead th:first-child { width: 112px; }
+.library-import-lines { border-collapse: collapse; }
+.library-import-lines td { padding: 0 8px 2px 0; overflow-wrap: break-word; vertical-align: top; }
+.library-import-lines td:nth-child(n+3) { white-space: nowrap; }
+.library-import-lines .is-different { color: var(--ink); font-weight: 600; }
+
+.library-import-unused > summary { padding: 10px 8px; color: var(--muted-strong); cursor: pointer; }
+.phc-form-dialog label.library-import-unused-tick { padding: 2px 8px 8px; }
+.library-import-extras { display: flex; flex-direction: column; gap: 8px; padding: 0 8px; margin-bottom: 8px; }
+.library-import-option-note { color: var(--muted); font-size: var(--text-sm); }
+.phc-form-dialog .library-import-caution { display: flex; align-items: flex-start; gap: 8px; margin: 0;
+  color: var(--ink); }
+.library-import-caution > .phc-glyph { flex: none; color: var(--amber); }
+
+/* Narrow: a record's facts sit under its name, and each value under the name of its column. */
+@media (max-width: 700px) {
+  .library-import-line { grid-template-columns: minmax(0, 1fr) auto; padding: 6px 4px; }
+  .library-import-line > .library-import-name { grid-column: 1 / -1; }
+  .library-import-line > .library-import-state { padding-left: 20px; }
+  .library-import-line > .library-import-uses { text-align: right; }
+  .library-import-line > .library-import-answer { grid-column: 1 / -1; padding-left: 20px; }
+  .library-import-line > .library-import-answer:empty { display: none; }
+  .library-import-details, .library-import-problem { padding-left: 24px; }
+  .library-import-differences > thead { display: none; }
+  .library-import-differences > tbody > tr > :is(th, td) { display: block; }
+  .library-import-differences > tbody > tr > td { padding-top: 2px; border-top: 0; }
+  .library-import-differences > tbody > tr > td::before { content: attr(data-column); display: block;
+    color: var(--muted); font-weight: 400; }
+}

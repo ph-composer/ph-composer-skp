@@ -991,6 +991,7 @@
       "pane": "[data-pane=\"library\"]",
       "fixtures": [
         "libraries",
+        "libraryimport",
         "copylinks",
         "rich",
         "empty"
@@ -1006,6 +1007,7 @@
         "library/locations.js",
         "library/setup.js",
         "library/export.js",
+        "library/import.dialog.js",
         "features/assemblies/materials.js",
         "features/zones/attached_zones.js",
         "features/windows/inventory.js"
@@ -1034,6 +1036,7 @@
       "ui_checks": [
         "tools/ui-preview/inventories_checks.cjs",
         "tools/ui-preview/library_checks.cjs",
+        "tools/ui-preview/library_import_checks.cjs",
         "tools/ui-preview/window_library_checks.cjs"
       ],
       "subtabs": [
@@ -1299,6 +1302,37 @@
       ],
       "ui_checks": [
         "tools/ui-preview/library_checks.cjs"
+      ]
+    },
+    {
+      "id": "library_import",
+      "label": "Import from library",
+      "js_modules": [
+        "library/import.dialog.js",
+        "library/import_rows.view.js",
+        "library/import.pure.js",
+        "library/import_session.js",
+        "library/adapters.js",
+        "library/notes.pure.js",
+        "features/assemblies/library_import.js",
+        "features/windows/library_import.js"
+      ],
+      "ruby_features": [
+        "ph_composer.library",
+        "ph_composer.windows"
+      ],
+      "ruby_operations": [
+        "ph_composer.library.providers",
+        "ph_composer.library.providers.add_file",
+        "ph_composer.library.providers.replace_file",
+        "ph_composer.library.load",
+        "ph_composer.library.compare",
+        "ph_composer.library.catalog",
+        "ph_composer.library.import",
+        "ph_composer.windows.units.locate"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/library_import_checks.cjs"
       ]
     },
     {

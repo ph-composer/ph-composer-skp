@@ -5,8 +5,8 @@ copies definitions into the SKP as editable records. The built-in wire kinds are
 `frames`, `glazings`, `psi_install_types`, `assemblies`, `window_types`, `programs`, `schedules` and
 `equipment_sets`.
 
-For complete Assembly and Window Type definitions from a saved PH-Navigator project, use the
-[PH-Navigator catalog handoff](PH_NAVIGATOR_CATALOG_HANDOFF.md).
+A saved PH-Navigator project is a library file too. See
+[Import a PH-Navigator project](PH_NAVIGATOR_IMPORT.md).
 
 ## Envelope
 

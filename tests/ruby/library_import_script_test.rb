@@ -2,9 +2,8 @@
 
 require_relative "../test_helper"
 require_relative "../support/ph_navigator_project"
-require_relative "../../tools/examples/authoring/ph_navigator_catalog_handoff"
 
-# A Model made with the one-time handoff script, compared with the same project read as a library: every record the
+# A Model made with the former one-time script, compared with the same project read as a library: every record the
 # script wrote matches its row by name and is linked by the import, Assemblies and Window Types included, so the next
 # compare finds each one by source and the same.
 class LibraryImportScriptTest < PhComposerTestCase
@@ -13,7 +12,6 @@ class LibraryImportScriptTest < PhComposerTestCase
   API = PhComposer::API
   L = "ph_composer.library"
   KINDS = %w[materials frames glazings psi_install_types assemblies window_types].freeze
-  HANDOFF = PhComposerPhNavigatorCatalogHandoff
 
   def setup
     super
@@ -36,9 +34,8 @@ class LibraryImportScriptTest < PhComposerTestCase
 
   def test_records_the_script_wrote_are_linked_and_then_matched_by_source
     path = File.join(@directory, "project.json")
-    File.write(path, JSON.generate(project))
-    receipt = HANDOFF.import(path, :expected_digest => HANDOFF.plan(path).fetch("digest"))
-    assert_equal "completed", receipt.fetch("status"), receipt.inspect
+    File.write(path, JSON.generate(scripted_project))
+    author_script_records(@session)
     PhComposer::Library::Setup.add_file(:id => "navigator", :label => "Project", :path => path)
     generations = KINDS.to_h do |kind|
       loaded = API.setup(:context => @context, :name => "#{L}.load", :params => { "provider_id" => "navigator",

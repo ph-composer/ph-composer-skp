@@ -513,6 +513,8 @@ on, with its `state` against the local records (`new`, `same`, `link`, `library_
 one Undo step, all or nothing, naming a refused row in `detail.item`; a stale row refuses as
 `library.comparison_changed`. Resolution, `in_file` and copy included, compares only the fields a row gives, and every
 shipped kind's replacement writes only those ([CONTRACTS.md](CONTRACTS.md), "Library providers and catalogs").
+Since API 1.191 an import item may `keep_local` a `same` or `link` row when it carries an `assignment`, such as the
+Model's default installation.
 Since API 1.170 `ph_composer.programs.segment` removes `average_occupants` and `average_occupants_source`,
 `programs.average_occupants_missing` is retired, and `programs.export.set_points` (version 4) drops
 `average_occupants`; PHX 1.61.27 derives a non-residential Segment's occupant quantity from its Rooms' occupancy

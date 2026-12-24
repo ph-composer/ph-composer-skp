@@ -6852,6 +6852,74 @@
         "src/ph_composer/features/zones/faces/export.rb",
         "tools/hostkit/mixed_use_fixture.rb"
       ]
+    },
+    {
+      "id": "RI03",
+      "label": "Add a synthetic PH-Navigator project through Import from library and the native file picker, and import only the Window Types group into a Model that holds Assemblies. The Assemblies and Materials are unchanged, the Window Types and their products are added, and one Undo removes them all.",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/ph-navigator-reimport/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/library/*",
+        "src/ph_composer/html/library/*",
+        "src/ph_composer/features/navigator_project/*",
+        "src/ph_composer/html/features/assemblies/library_import.js",
+        "src/ph_composer/html/features/windows/library_import.js",
+        "src/ph_composer/features/assemblies/assembly_library.rb",
+        "src/ph_composer/features/windows/type_library.rb",
+        "src/ph_composer/features/windows/library_kinds.rb"
+      ]
+    },
+    {
+      "id": "RI04",
+      "label": "Edit a Material here, choose Use a newer file with a later version of the project, answer each row and import. Kept records are unchanged, the others take the library's values with their Faces and placed Windows following, and one Undo restores them all.",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/ph-navigator-reimport/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/library/*",
+        "src/ph_composer/html/library/*",
+        "src/ph_composer/features/navigator_project/*",
+        "src/ph_composer/html/features/assemblies/library_import.js",
+        "src/ph_composer/html/features/windows/library_import.js",
+        "src/ph_composer/features/assemblies/assembly_library.rb",
+        "src/ph_composer/features/windows/type_library.rb",
+        "src/ph_composer/features/windows/library_kinds.rb"
+      ]
+    },
+    {
+      "id": "RI05",
+      "label": "A Model made with the one-time script at 03dc89ec, compared with the same project: every record it wrote matches, the import links them in one Undo step and changes no value, and the next comparison finds each one by its source after a rename.",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/ph-navigator-reimport/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/library/*",
+        "src/ph_composer/html/library/*",
+        "src/ph_composer/features/navigator_project/*",
+        "src/ph_composer/html/features/assemblies/library_import.js",
+        "src/ph_composer/html/features/windows/library_import.js",
+        "src/ph_composer/features/assemblies/assembly_library.rb",
+        "src/ph_composer/features/windows/type_library.rb",
+        "src/ph_composer/features/windows/library_kinds.rb"
+      ]
+    },
+    {
+      "id": "RI06",
+      "label": "Import a project whose default installation is new to the Model with its tick on: the Psi-Install Type is the Model's default in the same Undo step. The install depth warning shows on the Export tab and the amber mark on Depth, and both go when a depth is typed.",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/ph-navigator-reimport/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/library/*",
+        "src/ph_composer/html/library/*",
+        "src/ph_composer/features/navigator_project/*",
+        "src/ph_composer/html/features/windows/library_import.js",
+        "src/ph_composer/html/features/windows/inventory.js",
+        "src/ph_composer/features/windows/library_assignment.rb",
+        "src/ph_composer/features/windows/settings.rb",
+        "src/ph_composer/features/windows/export_assessment.rb"
+      ]
     }
   ]
 }

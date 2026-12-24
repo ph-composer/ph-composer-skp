@@ -88863,7 +88863,7 @@ Params:
               "keep_local",
               "use_library"
             ],
-            "description": "One of the row's choices. use_library on a link row only links it."
+            "description": "One of the row's choices. use_library on a link row only links it. A same or link row also takes keep_local with an assignment."
           },
           "local_id": {
             "type": "string",
@@ -147106,3 +147106,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.187 | 2026-12-23 | A record stored on an entity whose text is JSON but not an object, such as [] or null, reads as record.unreadable, as text that is not JSON does. A read that met such a Zone or Face record failed with operation.failed, refused validation.failed for a JSON string, or took false or null for no record. export_preflight failed on the first of these and now lists each as a blocking finding beside the others. |
 | 1.188 | 2026-12-24 | An export and its preflight pass by a Group or component that holds no PH-Composer record at any depth and has none on a container above it, such as an imported drawing. Its Faces and Edges are not in the snapshot an export contributor reads, and geometry.invalid no longer refuses the export for one of them. The file is the same. What is inside a Zone, or under a shading mark, is read as before. |
 | 1.189 | 2026-12-24 | Two exports of an unchanged Model by one build write the same HBJSON bytes. The identifiers honeybee-ph makes up inside a Building Segment and the project team are derived from the Segment's export identifier and the object's place, and the Energy collections are sorted by identifier. No field is added or removed. A METr file still carries the date it was converted. |
+| 1.191 | 2026-12-24 | ph_composer.library.import takes keep_local with an assignment on a same or link row, so a record already here can be made the Model's default installation in the import's Undo step. |

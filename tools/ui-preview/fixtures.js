@@ -279,6 +279,9 @@
         density_kg_m3: 55, specific_heat_j_kgk: 1000, emissivity: 0.9, color: "#fff2cc",
         notes: "Revised library notes", datasheet_links: [] } }
   ], other: [] };
+  // A saved project compared with this Model, for Import from library (library_import_host.js).
+  FIXTURES.libraryimport = JSON.parse(JSON.stringify(FIXTURES.libraries));
+  FIXTURES.libraryimport.libraryImport = true;
   // A copied definition whose local and incoming links are both populated, for comparison review.
   FIXTURES.copylinks = JSON.parse(JSON.stringify(FIXTURES.libraries));
   FIXTURES.copylinks.materials.records[0].values.datasheet_links = ["https://example.com/local.pdf"];

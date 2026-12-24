@@ -24,4 +24,5 @@ one Glazing, two Psi-Install Types, one Assembly, and one Window Type.
 | Save, reopen and edit | All local IDs, values, and source metadata matched in a fresh process. The normal Assembly update renamed the Assembly with its local and source IDs intact. |
 
 Verification used an in-memory PH-Navigator document and disposable SKPs.
-[Catalog handoff procedure](../../../docs/PH_NAVIGATOR_CATALOG_HANDOFF.md).
+The procedure it followed is `docs/PH_NAVIGATOR_CATALOG_HANDOFF.md` at `03dc89ec`; the script was removed after
+that commit, in favour of [Import from library](../../../docs/PH_NAVIGATOR_IMPORT.md) (#791).

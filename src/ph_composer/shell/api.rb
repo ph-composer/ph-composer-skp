@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 189
+    MINOR = 191
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1117,7 +1117,10 @@ module PhComposer
         "change" => "Two exports of an unchanged Model by one build write the same HBJSON bytes. The identifiers " \
                     "honeybee-ph makes up inside a Building Segment and the project team are derived from the " \
                     "Segment's export identifier and the object's place, and the Energy collections are sorted by " \
-                    "identifier. No field is added or removed. A METr file still carries the date it was converted." }
+                    "identifier. No field is added or removed. A METr file still carries the date it was converted." },
+      { "minor" => 191, "date" => "2026-12-24",
+        "change" => "ph_composer.library.import takes keep_local with an assignment on a same or link row, so a " \
+                    "record already here can be made the Model's default installation in the import's Undo step." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
