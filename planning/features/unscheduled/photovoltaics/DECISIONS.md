@@ -37,6 +37,11 @@ ISSUE: [#776](https://github.com/ph-composer/ph-composer-skp/issues/776)
 
 ## Not settled
 
+Measured on 2026-12-24 ([evidence](../../../native-acceptance/evidence/photovoltaics-2026-12-24.md)), which answers the
+first two points below. METr's calculator runs for 2021 and 2024. METr does not apply the off-site factors, so PV-D12 does
+not hold, and it ignores a typed factor. None of this shows in a shipped export, because PHX does not write `idCPH` and
+METr gives the Array no credit. Still to decide: whether PH-Composer or PHX multiplies the production by the factor for METr.
+
 - **Whether METr's calculator runs for the 2021 and 2024 programs.** Its help text speaks only of PHIUS+ 2015 and 2018.
   Row PV05 checks it. If it does not, a follow-up drops that choice and the factor is always typed.
 - **Whether METr applies the off-site factors.** Its option list holds one for each kind, but no file has been loaded to
