@@ -1103,9 +1103,10 @@ module PhComposer
                     "it, or that block its exporter's file, for part findings and the diagnostics counts." },
       { "minor" => 187, "date" => "2026-12-23",
         "change" => "A record stored on an entity whose text is JSON but not an object, such as [] or null, reads " \
-                    "as record.unreadable, as text that is not JSON does. Every read of a Model with such a Zone " \
-                    "or Face record failed with operation.failed, or took a null for no record; export_preflight " \
-                    "now lists it as a blocking finding beside the others." }
+                    "as record.unreadable, as text that is not JSON does. A read that met such a Zone or Face " \
+                    "record failed with operation.failed, refused validation.failed for a JSON string, or took " \
+                    "false or null for no record. export_preflight failed on the first of these and now lists " \
+                    "each as a blocking finding beside the others." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

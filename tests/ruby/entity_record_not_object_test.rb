@@ -7,7 +7,7 @@ require_relative "../test_helper"
 class EntityRecordNotObjectTest < PhComposerTestCase
   API = PhComposer::API
   ZONES = PhComposer::Zones
-  NOT_OBJECTS = ["[]", "[1]", "123", "\"text\"", "true", "null"].freeze
+  NOT_OBJECTS = ["[]", "[1]", "123", "\"text\"", "true", "false", "null"].freeze
   # The Zone and Face the Zones queries' declared examples name.
   ZONE_ID = "zon_Ab12Cd34Ef56"
   ZONE_PID = 1201
@@ -43,7 +43,7 @@ class EntityRecordNotObjectTest < PhComposerTestCase
   end
 
   def test_zone_and_face_validation_refuse_a_value_that_is_not_an_object
-    [[], [1], 123, "text", true, nil].each do |value|
+    [[], [1], 123, "text", true, false, nil].each do |value|
       [ZONES::Schema, ZONES::Faces::Schema].each do |schema|
         error = assert_raises(PhComposer::CodedError, value.inspect) { schema.validate!(value) }
         assert_equal "validation.failed", error.code
