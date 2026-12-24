@@ -247,6 +247,19 @@ class WindowOpaqueExportTest < PhComposerTestCase
     assert_equal "window_type.opaque_u_missing", refused.code
   end
 
+  # The Python section refuses this value too, since its resistance is not finite.
+  def test_a_value_too_small_to_have_a_resistance_blocks
+    assert_equal [["window_type.construction_unavailable", true]],
+                 findings_of(element("wel_Sleeve000001", **rated("opaque_door", 1e-310)))
+  end
+
+  # A caller may write a band as 1 or as 1.0.
+  def test_a_square_sleeve_is_one_install_row_however_its_sides_are_written
+    write_type(SLEEVE, "Sleeve", 1.0, [[1, element("wel_Sleeve000001", **rated("through_wall_equipment", 2.839))]])
+    place(@house, SOUTH, SLEEVE, "wun_Sleeve000001", [2, 0, 2])
+    assert_equal [4], rows(extract, X::OPAQUE_INSTALLS).map { |row| row["quantity"] }
+  end
+
   def test_a_panel_that_lets_sun_in_blocks
     assert_equal [["window_type.opaque_panel_transmits", true]],
                  findings_of(element("wel_Sleeve000001", :export_as => "opaque_door", **made_of("glz_Glass0000001")))

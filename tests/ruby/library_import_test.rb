@@ -370,6 +370,32 @@ class LibraryImportTest < PhComposerTestCase
     assert_equal [1.5, 1.8], heights
   end
 
+  def pane_materials
+    @model.definitions.to_a.select { |definition| definition.name.start_with?("PhComposer_Window_") }
+          .to_h { |definition| [definition.name, definition.entities.grep(Sketchup::Face).first.material.name] }
+  end
+
+  # A change of what an element exports as redraws the placed Windows at the same size, and counts as a resize does.
+  def test_a_placed_type_that_exports_as_something_else_is_imported_alone
+    two_placed_types
+    before = pane_materials
+    change_library do |library|
+      library.fetch("window_types")[0]["elements"][0].merge!("export_as" => "through_wall_equipment")
+      library.fetch("window_types")[1]["name"] = "Second, renamed"
+    end
+    found = compared
+    items = [item(found.fetch(%w[window_types win-a])), item(found.fetch(%w[window_types win-b]))]
+    state = [@session.revision, records(W::TYPE_KIND)]
+    refused = import(items)
+    assert_equal %w[validation.failed none], refused.values_at("code", "effect"), refused.inspect
+    assert_equal state, [@session.revision, records(W::TYPE_KIND)]
+    assert_equal before, pane_materials
+    imported([items.first])
+    assert_equal "PhComposer_Window_Opaque", pane_materials.fetch("PhComposer_Window_Synthetic window")
+    assert_equal "PhComposer_Window_Glass", pane_materials.fetch("PhComposer_Window_Second window")
+    assert_equal [1.5, 1.5], heights
+  end
+
   def settings
     W::Settings.read(@model)
   end

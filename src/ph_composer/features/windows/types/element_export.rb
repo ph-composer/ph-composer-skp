@@ -22,7 +22,9 @@ module PhComposer
                   "x-unit" => "W/m2K" }.freeze
       EXPORT_AS = { "type" => "string", "enum" => CHOICES }.freeze
       U_SOURCE = { "type" => "string", "enum" => U_SOURCES }.freeze
-      DEFAULTS = { "u_source" => FRAME_AND_PANEL, "rated_u_w_m2k" => nil, "equipment_u_w_m2k" => nil }.freeze
+      # What an element without `opaque` reads as, however it was written. A blank equipment value is one cleared.
+      DEFAULTS = { "u_source" => FRAME_AND_PANEL, "rated_u_w_m2k" => nil,
+                   "equipment_u_w_m2k" => R2_U_W_M2K }.freeze
       # The two element fields this module owns.
       FIELDS = %w[export_as opaque].freeze
 
@@ -62,13 +64,9 @@ module PhComposer
         cell.fetch("opaque", DEFAULTS).fetch(rated_field(choice(cell)))
       end
 
-      # `cell` with `choice` and the `opaque` values given over the ones it holds. An element that becomes
-      # equipment and has no equipment value starts at R-2, unless one is given; giving nil leaves it blank.
+      # `cell` with `choice` and the `opaque` values given over the ones it holds.
       def set(cell, choice, given)
-        opaque = DEFAULTS.merge(cell.fetch("opaque", {}))
-        becomes_equipment = choice == EQUIPMENT && choice(cell) != EQUIPMENT
-        opaque["equipment_u_w_m2k"] ||= R2_U_W_M2K if becomes_equipment
-        canonical(cell.merge("export_as" => choice, "opaque" => opaque.merge(given)))
+        canonical(cell.merge("export_as" => choice, "opaque" => cell.fetch("opaque", DEFAULTS).merge(given)))
       end
 
       # The element without whichever of the two fields says only what its absence says, so an element that never

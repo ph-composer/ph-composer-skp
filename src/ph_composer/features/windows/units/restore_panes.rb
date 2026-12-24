@@ -47,10 +47,9 @@ module PhComposer
           RestoreGeometry.refuse! unless faces_valid && stamps_valid && ids_match
           @faces.each do |face|
             only_stamped = dictionaries(face).transform_values(&:keys) == { PANE_STORE.dictionary => [PANE_STORE.key] }
-            # Either generated material: the Type may have changed what the element exports as since.
-            generated = [face.material, face.back_material].all? do |item|
-              DefinitionWriter::MATERIALS.key?(item&.name)
-            end
+            # Either generated material, on both sides: the Type may have changed what the element exports as since.
+            names = [face.material&.name, face.back_material&.name].uniq
+            generated = names.length == 1 && DefinitionWriter::MATERIALS.key?(names.first)
             RestoreGeometry.refuse! unless only_stamped && generated
           end
           @edges.each do |edge|

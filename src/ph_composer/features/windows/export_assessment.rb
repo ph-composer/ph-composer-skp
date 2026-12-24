@@ -78,7 +78,8 @@ module PhComposer
           opaque = element.fetch("export_as") != ElementExport::WINDOW
           limit = opaque ? ElementExport::MAX_U_W_M2K : UW_LIMIT_W_M2K
           u_w = element["uw_w_m2k"]
-          next if u_w.nil? || (u_w.finite? && u_w.positive? && u_w <= limit)
+          # A value so small that its resistance overflows is no better than 0.
+          next if u_w.nil? || (u_w.finite? && u_w.positive? && (1.0 / u_w).finite? && u_w <= limit)
 
           reason = opaque ? "for its construction without air films" : "for the pinned Honeybee simple glazing material"
           issues << ["window_type.construction_unavailable",

@@ -10,9 +10,9 @@ module PhComposer
       # One perimeter side of one placed element. `side_id` orders the sides the same way on every export.
       Side = Data.define(:side_id, :zone_id, :type_id, :type_name, :install_id, :install_name, :psi_w_mk, :length_m,
                          :points_m) do
-        # Two lengths closer than the geometry stamp's own step are one.
+        # Two lengths closer than the geometry stamp's own step are one, and so are 1 and 1.0.
         def group
-          [zone_id, type_id, install_id, length_m.round(LENGTH_DIGITS)]
+          [zone_id, type_id, install_id, length_m.to_f.round(LENGTH_DIGITS)]
         end
       end
       # The two corners each side runs between in a pane's polygon, which starts at the bottom left and goes round

@@ -2209,7 +2209,7 @@ read again for the second run.
 Metadata is not exported just because it is stored. Where an entity becomes an HBJSON object of its
 own, its `user_data` passes through to that object, and the report counts those objects as
 `export.user_data_passed`. The Model's map goes to the HBJSON Model, a Zone's to its Room, a Face's to
-its Face, a Window Unit's to each of its Apertures, an Assembly's to its construction, a Space's,
+its Face, a Window Unit's to each of its Apertures and opaque Doors, an Assembly's to its construction, a Space's,
 Volume's, Space Floor's and Floor Segment's to the matching honeybee-ph object. An Assembly Layer's
 map goes to its material (the hybrid material when the Layer is divided), and a divided Layer's
 Layer-Segments' maps go to their cell materials. Every other map stays in the Model with one

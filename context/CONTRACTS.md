@@ -3522,13 +3522,14 @@ the one reader of both):
 
 ```json
 { "export_as": "opaque_door",
-  "opaque": { "u_source": "rated", "rated_u_w_m2k": 1.2, "equipment_u_w_m2k": null } }
+  "opaque": { "u_source": "rated", "rated_u_w_m2k": 1.2, "equipment_u_w_m2k": 2.839 } }
 ```
 
 `export_as` is `window`, `opaque_door`, `through_wall_equipment` or `opaque_panel`, and absent reads `window`.
 `u_source` is `frame_and_panel`, worked out from the element's Frames and a panel with a g-value of 0, or `rated`. The
 two values are null, or above 0 and up to 5.5 W/m²K with air films. Equipment is always rated, at `equipment_u_w_m2k`;
-a door and a panel read `rated_u_w_m2k`. An Empty element refuses both fields. `set_element_export` leaves out a field
+a door and a panel read `rated_u_w_m2k`. Absent `opaque` reads `frame_and_panel`, a null rated value and 2.839 (R-2) for
+equipment, however the element was written; a null equipment value is one that was cleared, and stays so. An Empty element refuses both fields. `set_element_export` leaves out a field
 that says only what its absence says, and the `window_types` library kind maps rows the same way, so an element that
 never was opaque compares and fingerprints as it did before the fields. The element's kind, products, operation and
 installs do not depend on it, so changing back loses nothing. Paste, merge, split, flip, Duplicate, the flipped Type and

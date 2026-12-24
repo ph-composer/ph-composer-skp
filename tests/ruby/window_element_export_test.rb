@@ -10,7 +10,7 @@ class WindowElementExportTest < PhComposerTestCase
 
   E = W::ElementExport
   U = W::Units
-  RATED = { "u_source" => "rated", "rated_u_w_m2k" => 1.2, "equipment_u_w_m2k" => nil }.freeze
+  RATED = { "u_source" => "rated", "rated_u_w_m2k" => 1.2, "equipment_u_w_m2k" => 2.839 }.freeze
   DEFAULT_PSI = "psi_AAAAAAAAAAAA"
 
   def door(cell, opaque = RATED)
@@ -96,10 +96,14 @@ class WindowElementExportTest < PhComposerTestCase
   def test_equipment_starts_at_r2_stays_blank_when_cleared_and_keeps_a_doors_source
     started = set(type, "export_as" => "through_wall_equipment")
     assert_equal 2.839, E.rated_u(started["elements"].first)
-    assert_equal "frame_and_panel", started["elements"].first.dig("opaque", "u_source")
+    typed = set(started, "export_as" => "through_wall_equipment", "rated_u_w_m2k" => 3.0)
+    assert_equal "frame_and_panel", typed["elements"].first.dig("opaque", "u_source")
     cleared = set(started, "export_as" => "through_wall_equipment", "rated_u_w_m2k" => nil)
     assert_nil E.rated_u(cleared["elements"].first)
-    assert_nil E.rated_u(set(cleared, "export_as" => "through_wall_equipment")["elements"].first)
+    returned = set(set(cleared, "export_as" => "window"), "export_as" => "through_wall_equipment")
+    assert_nil E.rated_u(returned["elements"].first), "a cleared value stays cleared through a window and back"
+    written = type["elements"].first.merge("export_as" => "through_wall_equipment")
+    assert_equal 2.839, E.rated_u(written), "written whole, it starts there too"
     assert_equal "rated", E.u_source(cleared["elements"].first)
     [{ "export_as" => "through_wall_equipment", "u_source" => "frame_and_panel" },
      { "export_as" => "window", "rated_u_w_m2k" => 1.0 }].each do |values|
