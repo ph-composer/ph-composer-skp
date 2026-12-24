@@ -91,6 +91,41 @@
           },
           "variant_type": "Entry",
           "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
+          "construction_id": "wwc_7ebfef7c3becdc0ad75923c0c7c163ccdfcea2f1739b41b02d07db423749dd05",
+          "element_id": "wel_Side00000001",
+          "host_face_id": "fac_H00000000005",
+          "id": "wap_9df1d6d209bca3c632298224d8194b05e02ab1bfb42bff19bce28cefe7d5855f",
+          "install_depth_m": 0.1,
+          "is_operable": false,
+          "name": "Entry / Side",
+          "polygon_m": [
+            [
+              7.0,
+              0.0,
+              0.6000000000000001
+            ],
+            [
+              7.5,
+              0.0,
+              0.6000000000000001
+            ],
+            [
+              7.5,
+              0.0,
+              2.6
+            ],
+            [
+              7.0,
+              0.0,
+              2.6
+            ]
+          ],
+          "type_id": "wnt_Entry0000001",
+          "unit_id": "wun_Entry0000002",
+          "variant_type": "Entry",
+          "zone_id": "zon_HHHHHHHHHHHH"
         }
       ],
       "version": 1
@@ -1803,6 +1838,40 @@
           "zone_id": "zon_HHHHHHHHHHHH"
         },
         {
+          "element_id": "wel_Door00000001",
+          "host_face_id": "fac_H00000000005",
+          "id": "wdr_bcf61df18c5efb7f61a05574ffec4dc8840d66d1263e40d3ef8de28f34c10872",
+          "is_exterior_door": true,
+          "name": "Entry / Door",
+          "polygon_m": [
+            [
+              6.0,
+              0.0,
+              0.6000000000000001
+            ],
+            [
+              7.0,
+              0.0,
+              0.6000000000000001
+            ],
+            [
+              7.0,
+              0.0,
+              2.6
+            ],
+            [
+              6.0,
+              0.0,
+              2.6
+            ]
+          ],
+          "type_id": "wnt_Entry0000001",
+          "type_name": "Entry",
+          "u_w_m2k": 1.2,
+          "unit_id": "wun_Entry0000002",
+          "zone_id": "zon_HHHHHHHHHHHH"
+        },
+        {
           "element_id": "wel_Sleeve000001",
           "host_face_id": "fac_H00000000006",
           "id": "wdr_bfadd83e89e428df0298668c1eca830b551a3406a800a4f806285f92b716c902",
@@ -2267,7 +2336,7 @@
             ]
           ],
           "psi_w_mk": 0.04,
-          "quantity": 1,
+          "quantity": 2,
           "type_id": "wnt_Entry0000001",
           "type_name": "Entry",
           "zone_id": "zon_HHHHHHHHHHHH"
@@ -2382,7 +2451,7 @@
             ]
           ],
           "psi_w_mk": 0.04,
-          "quantity": 1,
+          "quantity": 2,
           "type_id": "wnt_Entry0000001",
           "type_name": "Entry",
           "zone_id": "zon_HHHHHHHHHHHH"

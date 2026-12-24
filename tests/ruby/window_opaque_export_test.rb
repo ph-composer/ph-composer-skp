@@ -7,9 +7,9 @@ require_relative "../support/space_fixtures"
 require_relative "../support/window_record_fixtures"
 
 # The Door and installation rows of the Window Type elements that export as opaque, from a native Model: two 10 m by
-# 8 m by 3 m Zones, House with an opaque door beside its sidelight on the floor line, 60 equal sleeves in its north
-# wall and a panel in its roof, and Annex with one sleeve. The extraction golden feeds the METr and WUFI-Passive round
-# trips (tests/python/test_door_phx_round_trip.py).
+# 8 m by 3 m Zones, House with an opaque door beside its sidelight on the floor line and again above it, 60 equal
+# sleeves in its north wall and a panel in its roof, and Annex with one sleeve. The extraction golden feeds the METr
+# and WUFI-Passive round trips (tests/python/test_door_phx_round_trip.py).
 class WindowOpaqueExportTest < PhComposerTestCase
   include BoxZoneFixtures
   include ConstructionExportFixtures
@@ -109,6 +109,7 @@ class WindowOpaqueExportTest < PhComposerTestCase
     write_type(PANEL, "Panel", 1.0,
                [[1.0, element("wel_Panel0000001", 0, :export_as => "opaque_panel", **made_of("glz_Panel0000001"))]])
     place(@house, SOUTH, ENTRY, "wun_Entry0000001", [2, 0, 2], :user_data => { "firm" => { "tag" => "north" } })
+    place(@house, SOUTH, ENTRY, "wun_Entry0000002", [6, 0, 2.6])
     60.times do |index|
       # The north wall is seen from outside with x running west.
       corner = [9.5 - (index % 12) * 0.75, 8, 0.8 + (index / 12) * 0.45]
@@ -141,8 +142,8 @@ class WindowOpaqueExportTest < PhComposerTestCase
     extraction = extract
     doors = rows(extraction, X::DOORS)
     by_type = doors.group_by { |row| row.fetch("type_name") }
-    assert_equal({ "Entry" => 1, "Panel" => 1, "Sleeve" => 61 }, by_type.transform_values(&:length))
-    door = by_type.fetch("Entry").first
+    assert_equal({ "Entry" => 2, "Panel" => 1, "Sleeve" => 61 }, by_type.transform_values(&:length))
+    door = by_type.fetch("Entry").find { |row| row["unit_id"] == "wun_Entry0000001" }
     assert_equal ["wun_Entry0000001", "wel_Door00000001", "Entry / Door", HOUSE, 1.2, true,
                   { "firm" => { "tag" => "north" } }],
                  door.values_at("unit_id", "element_id", "name", "zone_id", "u_w_m2k", "is_exterior_door", "user_data")
@@ -154,7 +155,7 @@ class WindowOpaqueExportTest < PhComposerTestCase
     panel = by_type.fetch("Panel").first
     assert_in_delta 0.64 * 0.6 + 0.36 * 1.0 + 3.2 * 0.03, panel["u_w_m2k"], 1e-9
     assert_equal false, panel["is_exterior_door"]
-    assert_equal ["Entry / Side"], rows(extraction, X::APERTURES).map { |row| row["name"] }
+    assert_equal ["Entry / Side"] * 2, rows(extraction, X::APERTURES).map { |row| row["name"] }
     assert_equal 1, rows(extraction, X::CONSTRUCTIONS).length, "an opaque element has no window construction"
     write_or_compare(GOLDEN, extraction.document)
   end
@@ -165,7 +166,7 @@ class WindowOpaqueExportTest < PhComposerTestCase
     reference
     found = rows(extract, X::OPAQUE_INSTALLS)
     assert_equal [
-      ["Entry: Standard, 1.000 m", HOUSE, 1, 1.0], ["Entry: Standard, 2.000 m", HOUSE, 1, 2.0],
+      ["Entry: Standard, 1.000 m", HOUSE, 2, 1.0], ["Entry: Standard, 2.000 m", HOUSE, 2, 2.0],
       ["Panel: Standard, 1.000 m", HOUSE, 4, 1.0],
       ["Sleeve: Standard, 0.300 m", ANNEX, 2, 0.3], ["Sleeve: Standard, 0.300 m", HOUSE, 120, 0.3],
       ["Sleeve: Standard, 0.600 m", ANNEX, 2, 0.6], ["Sleeve: Standard, 0.600 m", HOUSE, 120, 0.6]
@@ -195,6 +196,31 @@ class WindowOpaqueExportTest < PhComposerTestCase
     [X::DOORS, X::OPAQUE_INSTALLS].each do |section|
       assert_equal first.dig("sections", section), second.dig("sections", section), section
     end
+  end
+
+  # The copy's Unit has its own id once its Zone does, so its Door does too, and its sides are its own Zone's.
+  def test_a_copied_zones_opaque_unit_leaves_as_a_door_of_its_own
+    write_type(SLEEVE, "Sleeve", 0.3, [[0.6, element("wel_Sleeve000001", **rated("through_wall_equipment", 2.839))]])
+    place(@annex, EAST, SLEEVE, "wun_Sleeve000001", [30, 2, 1.5])
+    @model.entities.erase_entities(@house)
+    copy = Sketchup::Group.new(3000, @annex.entities, :name => "Annex copy")
+    copy.transformation = Geom::Transformation.translation([0, 20 * INCHES, 0])
+    copy.set_attribute("ph_composer.zone", "record", @annex.get_attribute("ph_composer.zone", "record"))
+    @model.entities << copy
+    treat_duplicates_as_existing(@model)
+    session = PhComposer::Sessions.for(@model)
+    context = PhComposer::API.connect(:session_id => session.id)
+    result = PhComposer::API.invoke(:context => context, :name => "ph_composer.zones.make_independent",
+                                    :params => { "zone_path" => [copy.persistent_id] },
+                                    :request => { "sequence" => 1, "expected_revision" => session.revision })
+    assert_equal "completed", result["status"], result.inspect
+
+    extraction = extract
+    doors = rows(extraction, X::DOORS)
+    %w[id unit_id zone_id host_face_id].each { |key| assert_equal 2, doors.map { |row| row[key] }.uniq.length, key }
+    installs = rows(extraction, X::OPAQUE_INSTALLS).group_by { |row| row["zone_id"] }
+    assert_equal doors.map { |row| row["zone_id"] }.sort, installs.keys.sort
+    installs.each_value { |held| assert_equal [2, 2], held.map { |row| row["quantity"] } }
   end
 
   def test_the_models_default_value_leaves_under_the_settings_record
