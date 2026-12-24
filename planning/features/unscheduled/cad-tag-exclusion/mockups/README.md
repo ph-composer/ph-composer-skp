@@ -1,7 +1,7 @@
 # Excluded SketchUp tags mockup
 
 DATE: 2026-12-24
-STATUS: Draft for the maintainer's review. Clickable mockup, not a screen; no panel code
+STATUS: Approved 2026-12-24. Clickable mockup, not a screen; no panel code
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#949](https://github.com/ph-composer/ph-composer-skp/issues/949)
 

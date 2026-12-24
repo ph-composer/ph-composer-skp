@@ -1,7 +1,7 @@
 # Excluded SketchUp tags: what it does
 
 DATE: 2026-12-24
-STATUS: Draft, from the CT-2 mockup. Waiting for the maintainer's review
+STATUS: Approved by the maintainer on 2026-12-24, with the mockup
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#949](https://github.com/ph-composer/ph-composer-skp/issues/949)
 

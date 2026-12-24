@@ -1,7 +1,7 @@
 # Excluded SketchUp tags: decisions
 
 DATE: 2026-12-24
-STATUS: CT-D1 to CT-D10 decided by the maintainer on 2026-12-24. CT-M1 to CT-M12 are the mockup's choices, open to veto. Two questions are open
+STATUS: Decided. The maintainer approved the mockup on 2026-12-24, with CT-M1 to CT-M12 as drawn and both questions as recommended
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#949](https://github.com/ph-composer/ph-composer-skp/issues/949)
 
@@ -22,7 +22,7 @@ From the issue's [plan comment](https://github.com/ph-composer/ph-composer-skp/i
 | CT-D9 | A suggestion before an export names the actual tags and their Edge counts. It shows once per Model, can be dismissed, and excludes nothing without a click |
 | CT-D10 | The panel is built only after this mockup is approved |
 
-## Chosen in the mockup, open to veto
+## Chosen in the mockup, approved 2026-12-24
 
 | Id | Choice | Why |
 | --- | --- | --- |
@@ -39,9 +39,9 @@ From the issue's [plan comment](https://github.com/ph-composer/ph-composer-skp/i
 | CT-M11 | A missing row shows the name the tag or folder had when it was chosen | A later rename shows while it exists. Keeping the stored name current would mean writing to the Model on a rename. So a folder renamed and then deleted shows its old name |
 | CT-M12 | **Don't suggest again** is stored in the Model as its own Undo step | Everyone who opens the file gets the same answer, and Undo brings the suggestion back |
 
-## Open
+## Questions, answered 2026-12-24 as recommended
 
-| Id | Question | Recommendation |
+| Id | Question | Answer |
 | --- | --- | --- |
 | CT-Q1 | If the user exports without answering the suggestion, has it been shown "once"? | No. Keep it on the Export tab until they exclude or dismiss, and store only that answer. Otherwise an export would have to write to the Model to remember it was shown |
 | CT-Q2 | When every tag in a folder qualifies, should the suggestion exclude the folder or the tags? | The tags it names, as drawn. A click then covers exactly what was read. The folder, which also covers later tags, is one step away in **Choose tags…** |
