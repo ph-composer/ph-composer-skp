@@ -3835,10 +3835,10 @@ document, after every section and finalizer:
   `bseg_` export identifier or the Model, and the keys that lead to the object. Two Segments therefore never share one. A
   display name that only repeats the identifier follows it. An identifier a section sets is kept, and so is the Segment's
   own, which Rooms refer to. The namespace never changes.
-- **The order of the Energy collections**, which honeybee-energy builds from sets: the Model's `constructions`,
-  `construction_sets`, `hvacs`, `materials`, `program_types`, `schedule_type_limits`, `schedules` and `shws`, and the
-  `constructions` and `materials` of its `global_construction_set`. They are sorted by identifier. A reader finds these by
-  identifier. Every other list keeps its order, such as a construction's materials, a Schedule's days and rules, and
+- **The order of the Energy collections.** honeybee-energy builds the Model's `constructions`, `construction_sets`,
+  `materials`, `program_types`, `schedule_type_limits` and `schedules`, and the `constructions` and `materials` of its
+  `global_construction_set`, from sets. They are sorted by identifier, and so are `hvacs` and `shws`, which it writes in
+  Room order, so one rule covers every collection a reader finds by identifier. Every other list keeps its order, such as a construction's materials, a Schedule's days and rules, and
   vertices.
 
 A section gives each object it creates an identifier from its record. `tests/python/test_byte_stable_export.py`
@@ -3846,7 +3846,7 @@ translates every extraction fixture in fresh processes with different hash seeds
 from a set, or an object left with a random identifier, fails there with its path.
 
 The HBJSON carries no date or time of export. The METr file does: PHX writes the time of conversion to `projD.date`,
-the one permitted difference between two METr files of an unchanged Model. The export report states its own run and time.
+the one permitted difference between two METr files of an unchanged Model. The export report names its run, so its bytes differ too.
 
 ### Exporter names
 

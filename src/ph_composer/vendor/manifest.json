@@ -1271,9 +1271,9 @@
       "sha256": "2edd9370c79b197f92deda6696d8fa2383d31fcf999eff2c6dff0faa85cda47a"
     },
     "python/ph_composer_translation/stable_document.py": {
-      "bytes": 3951,
+      "bytes": 3966,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "43738058f3f016c1814756009739ed81d974468636bfa3192ae726c029f1d806"
+      "sha256": "9f42cb47a608e9f77300a4fe2db8b3d48d3c07771dd9cd640f80eee06624dbcd"
     },
     "python/ph_composer_translation/stack.py": {
       "bytes": 1534,

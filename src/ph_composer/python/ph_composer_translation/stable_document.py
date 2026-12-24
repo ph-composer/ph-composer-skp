@@ -2,10 +2,11 @@
 same file").
 
 Two things in a serialized Model come from the process that wrote it, not from the Model: the random identifier
-honeybee-ph gives each object it makes by default, and the order of the Energy collections honeybee-energy builds
-from Python sets. Both are settled here, on the finished document, so an object that a section or a later edit
-replaced is covered too. Every other list keeps the order it was written in: the materials of a construction, the
-vertices of a face, the days and rules of a Schedule and the segments of a pipe or duct run mean something by it.
+honeybee-ph gives each object it makes by default, and the order of the Energy collections, most of which
+honeybee-energy builds from Python sets. Both are settled here, on the finished document, so an object that a section
+or a later edit replaced is covered too. Every other list keeps the order it was written in: the materials of a
+construction, the vertices of a face, the days and rules of a Schedule and the segments of a pipe or duct run mean
+something by it.
 """
 
 from __future__ import annotations
