@@ -674,19 +674,18 @@ issue's plan comment is the brief for its stage. This table is the state of reco
 | # | Stage | Issue | State |
 | --- | --- | --- | --- |
 | 1 | Message after a rollback that cannot be verified | [#904](https://github.com/ph-composer/ph-composer-skp/issues/904) | Merged 2026-12-24, [PR #969](https://github.com/ph-composer/ph-composer-skp/pull/969) |
-| 2 | CT-1, export passes by Groups with no record | [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) | In progress |
-| 3 | Byte-stable HBJSON | [#318](https://github.com/ph-composer/ph-composer-skp/issues/318) | In progress |
-| 4 | WUFI-Passive export | [#764](https://github.com/ph-composer/ph-composer-skp/issues/764) | Not started |
+| 2 | CT-1, export passes by Groups with no record | [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) | Merged 2026-12-24, [PR #970](https://github.com/ph-composer/ph-composer-skp/pull/970); host row CT01 owed |
+| 3 | Byte-stable HBJSON | [#318](https://github.com/ph-composer/ph-composer-skp/issues/318) | In review, [PR #971](https://github.com/ph-composer/ph-composer-skp/pull/971) |
+| 4 | WUFI-Passive export | [#764](https://github.com/ph-composer/ph-composer-skp/issues/764) | In progress |
 | 5 | OE-01, OE-02, OE-03 | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) | Not started |
 | 6 | RI-06, then RI-05 up to its host row | [#791](https://github.com/ph-composer/ph-composer-skp/issues/791) | Not started |
 | 7 | WC-01 to WC-04 | [#796](https://github.com/ph-composer/ph-composer-skp/issues/796) | Not started |
 | 8 | BV-S4, BV-S5, BV-S6 | [#740](https://github.com/ph-composer/ph-composer-skp/issues/740) | Not started |
 | 9 | Schemas, the standards repository, then S2 | [#914](https://github.com/ph-composer/ph-composer-skp/issues/914) | Not started |
-| 10 | CT-3, CT-4, after Ed approves the CT-2 mockup | [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) | Waits on CT-2 |
+| 10 | CT-3, CT-4, from the [approved mockup](cad-tag-exclusion/README.md) | [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) | Not started; CT-2 approved 2026-12-24 |
 
 Beside that order, when the seat or Ed is free:
 
-- CT-2, the mockup for [#949](https://github.com/ph-composer/ph-composer-skp/issues/949), early, so Ed's approval does not hold up CT-3.
 - Stage 0 of [#750](https://github.com/ph-composer/ph-composer-skp/issues/750), with the [#950](https://github.com/ph-composer/ph-composer-skp/issues/950) measurement, once SketchUp is free.
 - The fixture for [#678](https://github.com/ph-composer/ph-composer-skp/issues/678), offline.
 - One SketchUp sitting near the end for every owed row: [#785](https://github.com/ph-composer/ph-composer-skp/issues/785), [#792](https://github.com/ph-composer/ph-composer-skp/issues/792), [#791](https://github.com/ph-composer/ph-composer-skp/issues/791), [#786](https://github.com/ph-composer/ph-composer-skp/issues/786), [#796](https://github.com/ph-composer/ph-composer-skp/issues/796), [#740](https://github.com/ph-composer/ph-composer-skp/issues/740), [#764](https://github.com/ph-composer/ph-composer-skp/issues/764), [#318](https://github.com/ph-composer/ph-composer-skp/issues/318), [#949](https://github.com/ph-composer/ph-composer-skp/issues/949).

@@ -20,6 +20,9 @@ where they differ.
   `node_modules` into a worktree.
   Run `git rev-parse --abbrev-ref HEAD` before every commit. Stage named paths only, never `git add -A`.
   After `git mv`, `git add` only the new path.
+- Stages share the session's scratchpad. Keep every temporary file (review context, commit message, PR body, logs) in the
+  stage's own subfolder of it, named in the brief. Two stages once wrote the same names, and one pull request briefly
+  carried the other's text.
 - Leave the main checkout on `main` when the stage ends. A stage in a worktree leaves its worktree as it is;
   the conductor removes it after the PR merges.
 
