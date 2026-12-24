@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 193
+    MINOR = 194
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1147,7 +1147,16 @@ module PhComposer
       { "minor" => 193, "date" => "2026-12-24",
         "change" => "ph_composer.library.import takes keep_local with an assignment on a same or link row, so a " \
                     "record already here can be made the Model's default installation in the import's Undo step. " \
-                    "ph_composer.library.providers says which libraries providers.replace_file takes, as replaceable." }
+                    "ph_composer.library.providers says which libraries providers.replace_file takes, as " \
+                    "replaceable." },
+      { "minor" => 194, "date" => "2026-12-24",
+        "change" => "ph_composer.windows.units.lites.list and .all are new: each glazed element of each placed " \
+                    "Window with its world outline, area, Uw without installation losses, Ug and Frame values. " \
+                    "ph_composer.zones.faces.floors.list, .all and .detail are new: each Face classified as Floor " \
+                    "with its world outline, the detail in fragments. ph_composer.spaces.floor_segments.all is new: " \
+                    "every Space's Floor Segments with their outlines, Space and Zone. A Frame, and a frames " \
+                    "library row, may hold frsi, its temperature factor from 0 to 1. A Frame without one keeps its " \
+                    "library fingerprint and may replace one that has it." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

@@ -47,7 +47,7 @@ module PhComposer
       OWN_FIELDS = {
         "frames" => [text("manufacturer"), text("brand"), text("product_code"), text("position"), text("operation"),
                      number("width_m", "m", :minimum => 0), number("uf_w_m2k", "W/m2K", :minimum => 0),
-                     number("psi_g_w_mk", "W/mK"), color],
+                     number("psi_g_w_mk", "W/mK"), number("frsi", "fraction", :minimum => 0, :maximum => 1), color],
         "glazings" => [text("manufacturer"), text("product_code"), text("description"),
                        number("ug_w_m2k", "W/m2K", :minimum => 0),
                        number("g_value", "fraction", :minimum => 0, :maximum => 1), color],
@@ -63,9 +63,22 @@ module PhComposer
                                     :own_fields => OWN_FIELDS.fetch("psi_install_types"))
       }.freeze
 
-      # The collection's numeric fields: thermal inputs a replacement must also carry.
+      # Numbers a product is complete without. A Frame's temperature factor (fRsi) is one few makers publish, and a
+      # reader estimates it from Uf when it is blank.
+      OPTIONAL_NUMBERS = { "frames" => %w[frsi] }.freeze
+
+      # The collection's numeric fields.
       def number_keys(collection)
         OWN_FIELDS.fetch(collection).reject { |field| field.schema.fetch("type") == "string" }.map(&:key)
+      end
+
+      def optional_number?(collection, key)
+        OPTIONAL_NUMBERS.fetch(collection, []).include?(key)
+      end
+
+      # The numbers a Window Type's thermal values need, which a replacement must also carry.
+      def thermal_input_keys(collection)
+        number_keys(collection).reject { |key| optional_number?(collection, key) }
       end
 
       # Authored text starts empty and color white; numbers stay absent.

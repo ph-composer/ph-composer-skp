@@ -105,6 +105,11 @@ module PhComposer
             "faces" => Shapes.list(GEOMETRY_ROW, :description => "Every Face occurrence geometry and classification.")
           )
         ).freeze
+        FLOOR_LOOPS = Shapes.list(
+          { "type" => "array", "items" => { "type" => "array", "items" => { "type" => "number", "x-unit" => "m" },
+                                            "minItems" => 3, "maxItems" => 3 } },
+          :description => "The Face's outer loop, then its holes, each a list of [x, y, z] points in world metres."
+        ).freeze
         # A row as `list` returns it: whole, or with `fields` only its reference and those values.
         PROJECTED_FACE_ROW = FACE_ROW.merge(
           "required" => %w[reference values],
@@ -265,6 +270,7 @@ module PhComposer
             Faces.all(request)
           end
           declare_geometry(feature)
+          declare_floors(feature)
           feature.query("#{PREFIX}.host_context",
                         :description => "The reference and values of the Faces at explicit native paths, for a " \
                                         "feature that hosts objects on Faces. Scans only each path, never the " \
@@ -431,6 +437,57 @@ module PhComposer
                                         "reading Assembly or Material catalogs.",
                         :refuses => Refuses::READ + %w[geometry.invalid], :params => Shapes::NONE,
                         :result => GEOMETRY_RESULT, :examples => [{}]) { |request| Faces.geometry(request) }
+        end
+
+        def declare_floors(feature)
+          row = Shapes.object({ "reference" => FACE_REFERENCE, "loops_m" => FLOOR_LOOPS })
+          paged = Shapes.object({
+            "reference" => FACE_REFERENCE,
+            "loops_m" => Shapes.described(FLOOR_LOOPS, "#{FLOOR_LOOPS.fetch('description')} Absent with geometry " \
+                                                       "summary."),
+            "loop_count" => Shapes::COUNT.merge("description" => "With geometry summary: how many loops."),
+            "point_count" => Shapes::COUNT.merge("description" => "With geometry summary: the points in them all.")
+          }, :optional => %w[loops_m loop_count point_count])
+          geometry = { "type" => "string", "enum" => %w[full summary],
+                       "description" => "full (the default): loops_m. summary: their counts instead, for a Floor " \
+                                        "too detailed for one reply; read its loops with #{Floors::DETAIL}." }
+          feature.query(Floors::LIST,
+                        :description => "One bounded page of the Faces classified as Floor in authored Zones, each " \
+                                        "with its world outline.",
+                        :refuses => Refuses::READ + Refuses::PAGE + %w[geometry.invalid],
+                        :params => Shapes.object({ "geometry" => geometry, "limit" => Pages::LIMIT,
+                                                   "cursor" => Pages::CURSOR },
+                                                 :optional => %w[geometry] + Pages::PAGE_KEYS),
+                        :result => Shapes.object({ "floors" => Shapes.list(paged, :description => "In path order."),
+                                                   "next_cursor" => Pages::NEXT_CURSOR, "total" => Pages::TOTAL }),
+                        :examples => [{}, { "geometry" => "summary", "limit" => 20 }]) do |request|
+            Floors.list(request)
+          end
+          declare_floor_detail(feature)
+          feature.query(Floors::ALL,
+                        :response => { "bounded" => false, "prefer" => Floors::LIST },
+                        :description => "Every Floor Face with its world outline in one read, for a check of the " \
+                                        "whole Model. Scripts page #{Floors::LIST} instead.",
+                        :refuses => Refuses::READ + %w[geometry.invalid], :params => Shapes::NONE,
+                        :result => Shapes.object({ "floors" => Shapes.list(row) }),
+                        :examples => [{}]) { |request| Floors.all(request) }
+        end
+
+        def declare_floor_detail(feature)
+          feature.query(Floors::DETAIL,
+                        :description => "One Floor Face's loops_m, exactly, as canonical JSON text in fragments: " \
+                                        "join every fragment's text in order, check its sha256 and parse it.",
+                        :refuses => Refuses::READ + %w[geometry.invalid query.cursor_expired target.changed
+                                                       target.not_found],
+                        :params => Shapes.object({
+                          "face" => FACE_REFERENCE.merge("description" => "The Floor Face, as the list names it."),
+                          "path" => Fragments.path_param(Floors::DETAIL_PARTS, "[\"loops_m\", 0]"),
+                          "cursor" => Pages::CURSOR
+                        }, :optional => %w[cursor]),
+                        :result => Shapes.object({ "type" => Fragments::TYPE, "fragment" => Fragments::FRAGMENT,
+                                                   "next_cursor" => Pages::NEXT_CURSOR }),
+                        :examples => [{ "face" => EXAMPLE_FACE.merge("entity_id" => "fac_Ab12Cd34Ef56"),
+                                        "path" => ["loops_m"] }]) { |request| Floors.detail(request) }
         end
 
         # Attached zones are read through the foundation's own ph_composer.records.list, so this feature

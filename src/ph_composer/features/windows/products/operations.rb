@@ -64,7 +64,8 @@ module PhComposer
 
         # Every Window Type element using `current` takes `replacement` instead, or none when it is nil.
         def replace_in_types(request, proposal, collection, current, replacement)
-          if replacement && Products.number_keys(collection).any? { |key| !current[key].nil? && replacement[key].nil? }
+          if replacement &&
+             Products.thermal_input_keys(collection).any? { |key| !current[key].nil? && replacement[key].nil? }
             raise CodedError.new("validation.failed", "The replacement is missing an authored thermal input.")
           end
 

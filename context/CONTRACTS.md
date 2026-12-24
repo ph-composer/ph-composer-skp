@@ -3178,6 +3178,9 @@ leaves out, such as `notes`, `type` or `install_depth_m`, stays as it is, though
 Layer, Layer-Segment and element whose id stays keeps its `user_data`. An Assembly's colour and photos and a Window Type's product photos are
 not in the wire row. A `psi_install_types` row may carry `is_default`, whether it is its library's default
 installation: read beside the mapped values, never part of them or the fingerprint, and written false by an export.
+A `frames` row may carry `frsi`, the Frame's temperature factor. It is a number a product is complete without
+(`Products::OPTIONAL_NUMBERS`): the fingerprint leaves it out while it is blank, so a Frame copied before the field
+existed still reads as `same`, and a replacement product need not have it.
 
 **Library import.** `ph_composer.library.compare` reads every row of the kinds `generations` names (each at the
 generation given, refused as `library.catalog_stale` otherwise) against the local records, and

@@ -107,7 +107,7 @@ values refuse copying. Frame and Glazing colors use six-digit hexadecimal string
 
 | Kind | Quantity fields | Other fields and defaults |
 | --- | --- | --- |
-| `frames` | `width_m`: nonnegative m; `uf_w_m2k`: nonnegative W/m²K; `psi_g_w_mk`: signed W/mK | `manufacturer`, `brand`, `product_code`, `position`, `operation`: empty strings; `color`: `#ffffff` |
+| `frames` | `width_m`: nonnegative m; `uf_w_m2k`: nonnegative W/m²K; `psi_g_w_mk`: signed W/mK; `frsi`: 0 through 1, the temperature factor | `manufacturer`, `brand`, `product_code`, `position`, `operation`: empty strings; `color`: `#ffffff` |
 | `glazings` | `ug_w_m2k`: nonnegative W/m²K; `g_value`: 0 through 1 | `manufacturer`, `product_code`, `description`: empty strings; `color`: `#ffffff` |
 | `psi_install_types` | `psi_w_mk`: signed W/mK | `is_default`: optional boolean; no manufacturer or color field |
 
@@ -115,7 +115,8 @@ All three kinds also accept `notes` (empty string by default) and `datasheet_lin
 by default). As for Materials, their wire rows carry no `user_data` or extension payloads: a copy
 starts with an empty map, a replacement keeps the local map, and an export lists the maps it
 leaves out. Their semantic fingerprints exclude local identity, source attribution and
-extension payloads. Export uses the same mapped values and retains local ids as wire row ids.
+extension payloads. A Frame row may leave `frsi` out, as files written before the field existed do: a Frame
+copied from one still reads as unchanged. Export uses the same mapped values and retains local ids as wire row ids.
 `is_default` on a Psi-Install Type row says it is the library's default installation. It is not
 part of the copied values or the fingerprint, and an export writes it as `false`.
 The synthetic file at `tools/examples/library/materials.json` includes all four kinds, and an

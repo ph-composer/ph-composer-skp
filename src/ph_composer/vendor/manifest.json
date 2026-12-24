@@ -641,14 +641,14 @@
       "sha256": "27f16d774916ebdb6ad8802e21386360df02425ba4b7a080e213489bdeb22895"
     },
     "html/features/windows/inventory.js": {
-      "bytes": 18078,
+      "bytes": 18459,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "1b7b56dfd5878334e4efa0dda7cfc8ed2ca30f7c3c3ed6c53be43a59a1dd609c"
+      "sha256": "af9bb21fc41fd67527c6f83244886265be3df94757ff045951481ecacd618f7b"
     },
     "html/features/windows/library.js": {
-      "bytes": 3496,
+      "bytes": 3531,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "f85c3dea6f84f4788b5c55c4838a726ba54d818f7397d41d184c95c6cda95efe"
+      "sha256": "a8a6b7e6b887fde38e028f695132585ad37baf95b1f5871eac0c51359cdf36cb"
     },
     "html/features/windows/library_import.js": {
       "bytes": 7599,

@@ -205,6 +205,14 @@ result reads exactly through `Fragments.detail`, a path into the row the list bu
 Unit reference), `units.convert_review.detail` (a group's sources, whose SHA-256 is the compact `sources_digest`),
 `zones.restorable.detail`, `zones.options.adoption_sources.detail` and `spaces.detail` (a Space, Volume or Floor Segment row, loops included). Every one
 reads the owner's own whole result, so a page never computes a rule of its own.
+Implemented (API 1.194): the world outlines a check of the whole Model measures. `windows.units.lites.list` and `.all`
+give one row per lite, a glazed element of one placed Unit, with the Type's thermal values
+(`features/windows/units/lites.rb`); `zones.faces.floors.list` and `.all` each Face classified as Floor
+(`features/zones/faces/floors.rb`); and `spaces.floor_segments.all` every Space's Floor Segments with their loops, Space
+and Zone, where the paged read takes one Space or Volume. A Floor too detailed for a reply is counted by
+`floors.list` with `geometry` `"summary"` and read by `floors.detail` in fragments. Each `.all` declares
+`response.bounded: false`, makes one walk per feature it reads (a Space's Zone comes from Zones' own read) and is in no
+snapshot section, so a panel refresh never runs it.
 Implemented (API 1.39): the same for library catalogs and exports (`library/catalog_reads.rb`,
 `library/export_registration.rb`). `library.load`, `catalog`, `in_file`, `export_preview` and `export_file` take
 `compact`, the whole reply the default: the catalog summary counts its notes (`warning_total`, `unavailable_total`),
