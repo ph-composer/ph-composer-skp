@@ -97,7 +97,14 @@ check({ name: "window_opaque", output: directory }, async ({ newPage, step }) =>
   await pane.getByRole("tab", { name: "Schedule", exact: true }).click();
   await page.getByText("Finish or cancel the rated U-value.").waitFor();
   assert.strictEqual(await value.isVisible(), true, "the tab stays while the value is unfinished");
-  await value.press("Escape");
+  await page.getByRole("button", { name: "Cancel the U-value edit" }).filter({ hasText: "Cancel" }).click();
+  assert.strictEqual(await value.inputValue(), "1.2");
+  await page.getByText("Finish or cancel the rated U-value.").waitFor({ state: "hidden" });
+  await value.fill("9");
+  await value.press("Enter");
+  await page.getByRole("button", { name: "Assemblies", exact: true }).click();
+  await page.getByText("Finish or cancel the rated U-value.").waitFor();
+  await card.getByRole("button", { name: "Cancel the U-value edit" }).click();
   assert.strictEqual(await value.inputValue(), "1.2");
 
   step("a refused value stays to be corrected");
@@ -106,6 +113,11 @@ check({ name: "window_opaque", output: directory }, async ({ newPage, step }) =>
   await value.blur();
   await message.getByText("The Window Type changed.").waitFor();
   assert.strictEqual(await value.inputValue(), "1.4");
+  const attempts = (await sent(page)).length;
+  await value.focus();
+  await value.blur();
+  assert.strictEqual((await sent(page)).length, attempts, "leaving a refused value does not send it again");
+  await page.screenshot({ path: path.join(directory, "rated-refused.png") });
   await value.press("Enter");
   await page.waitForFunction(() => previewHost.windows.types.records[0].values.elements[0].opaque.rated_u_w_m2k === 1.4);
 

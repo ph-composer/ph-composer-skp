@@ -9,6 +9,7 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
   "use strict";
   var el = ui.element, clone = shared.clone, WINDOW_DIMENSION = shared.WINDOW_DIMENSION,
     VIEW_SIDES = shared.VIEW_SIDES;
+  var RATED_DRAFT = "Finish or cancel the rated U-value.";
   // A Frame whose operation differs from its element's, and equipment better than R-2.
   var ADVICE = ["window_type.frame_operation_mismatch", "window_type.equipment_u_low"];
   /* The Export tab refuses an opaque element whose worked-out U-value is out of range, and the Type read has no
@@ -31,7 +32,10 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     this.products = Object.create(null);
     root.replaceChildren(); root.classList.add("window-workspace");
     // The panel owns the one floating notice; a refused or failed request is already shown there by the panel.
-    this.notice = { show: function (text, options) { panel.notify(text, options && options.tone); },
+    this.notice = { show: function (text, options) {
+      // What an unfinished U-value holds back can be let go from the notice itself.
+      panel.notify(text, options && options.tone, text === RATED_DRAFT ? { label: "Cancel the U-value edit",
+        run: function () { self.cancelRated(); } } : undefined); },
       clear: function () { panel.notify(""); } };
     this.layout = el("div", "window-layout"); this.audit = el("div", "window-audit");
     this.scheduleSurface = el("div", "window-schedule-surface");
@@ -87,7 +91,7 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     if (this.requests.busy()) return "Wait for the Window Type edit.";
     if (this.dimensionField && this.dimensionField.editing) return "Apply or cancel the dimension draft.";
     if (this.renameDraft) return "Finish or cancel the name edit.";
-    if (this.ratedDraft()) return "Finish or cancel the rated U-value.";
+    if (this.ratedDraft()) return RATED_DRAFT;
     if (this.formDraft && this.formDraft.dirty()) return "Apply or cancel the name draft.";
     if (this.placement && this.placement.guard()) return this.placement.guard();
     if (this.schedule && this.schedule.guard()) return this.schedule.guard();
@@ -101,6 +105,12 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
   View.prototype.ratedDraft = function () {
     return Object.keys(this.cards).some(function (id) { return this.cards[id].exporting.editing(); }, this);
   };
+  View.prototype.cancelRated = function () {
+    Object.keys(this.cards).forEach(function (id) {
+      if (this.cards[id].exporting.editing()) this.cards[id].exporting.field.cancel();
+    }, this);
+  };
+  View.prototype.releaseRated = function () { if (!this.ratedDraft()) panel.withdraw(RATED_DRAFT); };
   // A subtab chosen over an open Installs session ends it the way Cancel does, asking first when changes are staged.
   View.prototype.leaveInstalls = function (id) {
     var self = this, installs = this.installEditor;
@@ -358,10 +368,14 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
   View.prototype.dropCards = function (ids) {
     Object.keys(this.cards).forEach(function (id) {
       if (ids.indexOf(id) >= 0) return;
-      var card = this.cards[id];
+      var card = this.cards[id], unfinished = card.exporting.editing();
       if (card.root.parentNode) card.root.parentNode.removeChild(card.root);
       card.exporting.dispose();
       delete this.cards[id];
+      // Last, since a notice paints this view again. Closing the view says nothing.
+      if (unfinished && !this.disposed) {
+        this.notice.show("The element was removed, so its unfinished U-value was not applied.", { tone: "warning" });
+      }
     }, this);
   };
   View.prototype.paint = function () {

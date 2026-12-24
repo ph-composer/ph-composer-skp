@@ -32,8 +32,9 @@ function mount(name, options) {
   dom.attachEvents(context);
   var notices = [];
   var modules = panelSource.start(context, ["features/windows/editor", "unit_preferences"], { panel: {
-    notify: function (text) { notices.push(text); }, repaint: function () {}, navigate: function () {},
-    setPreference: function () {} } });
+    notify: function (text, tone, action) { notices.push(text); notices.action = action; },
+    withdraw: function (text) { if (notices[notices.length - 1] === text) notices.withdrawn = text; },
+    repaint: function () {}, navigate: function () {}, setPreference: function () {} } });
   modules.unit_preferences.replace({ unit_system: settings.units || "SI",
     number_format: { decimal: ".", locale: "en-US" } });
   var root = context.document.body.appendChild(dom.element("section"));
@@ -237,6 +238,87 @@ test("a rated value is sent against the Type it was typed over, so a change in b
   assert.deepStrictEqual(plain(api.params().expected_values), api.type().values, "sent again over what is there now");
 });
 
+test("leaving a refused value does not send it again; Enter or more typing does", function () {
+  var api = mount("103"), field = api.card().exporting.field;
+  type(field.input, "1.6");
+  api.answer({ status: "refused", code: "target.changed", message: "The Window Type changed." });
+  field.input.listeners.blur({});
+  assert.strictEqual(api.sent.length, 1);
+  assert.strictEqual(field.input.value, "1.6");
+  field.input.listeners.keydown({ key: "Enter", preventDefault: function () {} });
+  assert.strictEqual(api.sent.length, 2);
+  api.answer({ status: "refused", code: "target.changed", message: "The Window Type changed." });
+  typing(field.input, "1.7");
+  field.input.listeners.blur({});
+  assert.strictEqual(api.sent.length, 3);
+});
+
+test("a value this screen held back is still sent over what it was typed over", function () {
+  var api = mount("105");
+  api.type().values.elements.forEach(function (cell) {
+    cell.export_as = "opaque_door";
+    cell.opaque = { u_source: "rated", rated_u_w_m2k: 1.2, equipment_u_w_m2k: 2.839 };
+  });
+  api.data.types = plain(api.data.types);
+  api.render();
+  var first = api.card(0).exporting.field, second = api.card(1).exporting.field, before = plain(api.type().values);
+  typing(second.input, "1.6");
+  type(first.input, "9");
+  api.data.types = plain(api.data.types);
+  api.type().values.elements[1].opaque.rated_u_w_m2k = 1.1;
+  api.render();
+  second.input.listeners.blur({});
+  assert.strictEqual(api.sent.length, 0, "the first draft holds the screen");
+  first.input.listeners.keydown({ key: "Escape", preventDefault: function () {} });
+  second.input.listeners.keydown({ key: "Enter", preventDefault: function () {} });
+  assert.deepStrictEqual(plain(api.params().expected_values), before);
+});
+
+test("a held value shows Cancel, on its row and on the notice it raises", function () {
+  var api = mount("103"), rows = api.card().exporting;
+  assert.strictEqual(rows.cancel.hidden, true);
+  type(rows.field.input, "9");
+  assert.strictEqual(rows.cancel.hidden, false);
+  rows.cancel.listeners.click({});
+  assert.deepStrictEqual([rows.cancel.hidden, rows.field.input.value, api.view.guard()], [true, "1.2", null]);
+  type(rows.field.input, "9");
+  api.view.choose(api.data.types.records[0].id);
+  assert.strictEqual(api.notices.action.label, "Cancel the U-value edit");
+  api.notices.action.run();
+  assert.strictEqual(api.view.guard(), null);
+  assert.strictEqual(api.notices.withdrawn, "Finish or cancel the rated U-value.");
+});
+
+test("a value typed back in place follows a change of Export as, with nothing said", function () {
+  var api = mount("103"), field = api.card().exporting.field;
+  typing(field.input, "1.6");
+  typing(field.input, "1.2");
+  api.type().values.elements[0].export_as = "through_wall_equipment";
+  api.data.types = plain(api.data.types);
+  api.render();
+  assert.strictEqual(field.input.value, "2.839");
+  assert.strictEqual(api.notices.length, 0);
+  type(field.input, "3");
+  assert.strictEqual(api.params().export_as, "through_wall_equipment");
+});
+
+test("a value refused because the Model came to hold it is no longer a draft", function () {
+  var api = mount("103"), field = api.card().exporting.field;
+  type(field.input, "1.6");
+  api.type().values.elements[0].opaque.rated_u_w_m2k = 1.6;
+  api.data.types = plain(api.data.types);
+  api.answer({ status: "refused", code: "target.changed", message: "The Window Type changed." });
+  assert.deepStrictEqual([field.editing, field.error.hidden, field.input.value], [false, true, "1.6"]);
+});
+
+test("a request given up without an answer leaves the Model's value", function () {
+  var api = mount("103");
+  type(api.card().exporting.field.input, "1.6");
+  api.view.requests.reset();
+  api.render();
+  assert.strictEqual(api.card().exporting.field.input.value, "1.2");
+});
+
 test("an edit typed back leaves nothing for the next one", function () {
   var api = mount("103"), field = api.card().exporting.field;
   type(field.input, "1.2");
@@ -271,12 +353,14 @@ test("a value refused after its element stopped taking it is not given back", fu
   assert.strictEqual(api.view.guard(), null);
 });
 
-test("removing every Window Type lets go of an unfinished value", function () {
+test("removing every Window Type lets go of an unfinished value and says so", function () {
   var api = mount("103");
   type(api.card().exporting.field.input, "9");
   api.data.types = { records: [], unreadable: [] };
   api.render();
   assert.strictEqual(api.view.guard(), null);
+  assert.deepStrictEqual(api.notices.slice(-1),
+    ["The element was removed, so its unfinished U-value was not applied."]);
 });
 
 test("a draft kept over a unit switch is refused in the units it is read in", function () {

@@ -1,8 +1,9 @@
 /* The two rows an element's card opens with: Export as, and for an opaque element its U-value, worked out from the
    rows beneath or typed as one rated number. The rated field is a shared unit field: leaving it or Enter applies,
-   Escape restores, and an invalid or refused draft stays in the field, which holds the screen (`editing`). A draft
-   belongs to the element as it was when typing began: it is sent against that Type, and is dropped, with a notice, when
-   the element stops taking it. */
+   Escape or Cancel restores, and an invalid or refused draft stays in the field, which holds the screen (`editing`). A
+   draft belongs to the element as it was when typing began: it is sent against that Type, and is dropped, with a
+   notice, when the element stops taking it. A refused one is sent again only by Enter or more typing, never by leaving
+   the field, since its change would go over what refused it. */
 PhComposerUI.define("features/windows/export_rows.view", ["features/windows/editor_shared.pure",
   "features/windows/element_export.pure", "unit_field", "units", "workspace"],
   function (shared, exporting, unitFields, units, ui) {
@@ -30,8 +31,11 @@ PhComposerUI.define("features/windows/export_rows.view", ["features/windows/edit
     this.source.addEventListener("change", function () { self.send({ u_source: self.source.value }); });
     this.field = new unitFields.UnitField({ field: exporting.RATED_FIELD, commitOnBlur: true,
       onCommit: function (value, draft) { self.apply(value, draft); },
-      onCancel: function () { self.base = null; } });
-    this.field.input.addEventListener("input", function () { if (!self.base) self.base = self.baseline(); });
+      onCancel: function () { self.ended(); } });
+    this.field.input.addEventListener("input", function () {
+      self.field.commitOnBlur = true;
+      if (!self.base) self.base = self.baseline();
+    });
     // The shared field's own limits are worded in the stored unit, so this one is checked and worded here.
     this.field.parse = function () {
       var parsed = unitFields.UnitField.prototype.parse.call(this);
@@ -41,14 +45,24 @@ PhComposerUI.define("features/windows/export_rows.view", ["features/windows/edit
     // An edit that ends without a value to send, as one typed back does, leaves no base for the next.
     this.field.commit = function () {
       var result = unitFields.UnitField.prototype.commit.call(this);
-      if (!this.editing) self.base = null;
+      if (!this.editing) self.ended();
+      else self.cancel.hidden = false;
       return result;
     };
+    this.cancel = ui.iconButton("Cancel the U-value edit", "clear", function () {
+      self.field.cancel();
+      self.field.input.focus({ preventScroll: true });
+    });
+    this.cancel.classList.add("window-rated-cancel");
+    this.cancel.hidden = true;
+    // Pressing it must not leave the field first, which would apply what it is about to cancel.
+    this.cancel.addEventListener("mousedown", function (event) { event.preventDefault(); });
     this.field.root.classList.add("window-rated-value");
     // The section tabs ask a focused field whether it holds an edit (subtabs.js).
     Object.defineProperty(this.field.input, "typed", { get: function () { return self.editing(); } });
     this.derived = el("strong", "window-derived-value");
     this.note = el("span", "window-value-note");
+    this.field.root.appendChild(this.cancel);
     [this.source, this.field.root, this.derived, this.note].forEach(function (node) {
       self.uRow.controls.appendChild(node);
     });
@@ -57,10 +71,9 @@ PhComposerUI.define("features/windows/export_rows.view", ["features/windows/edit
     var self = this, record = this.view.record();
     return record && record.elements.filter(function (cell) { return cell.id === self.cellId; })[0];
   };
-  /* What a draft is typed over: the Type and the element's choice, value and source at that moment. */
+  /* What a draft is typed over: the Type at that moment, and the choice the value belongs to. */
   ExportRows.prototype.baseline = function () {
-    var cell = this.cell();
-    return { record: shared.clone(this.view.record()), choice: exporting.choice(cell), stored: exporting.ratedU(cell) };
+    return { record: shared.clone(this.view.record()), choice: exporting.choice(this.cell()) };
   };
   /* Whether the element still takes a value typed over `base`: the same Type and choice, and still rated. */
   ExportRows.prototype.takes = function (base) {
@@ -85,31 +98,45 @@ PhComposerUI.define("features/windows/export_rows.view", ["features/windows/edit
     this.sent = sent;
     this.view.ratedRequest = this;
     if (!this.send({ rated_u_w_m2k: value }, sent.base, function () { self.settled(); })) {
-      this.refuse(this.view.guard());
+      this.settled();
+      this.redraft(sent, this.view.guard());
     }
+  };
+  /* No draft is left in the field. */
+  ExportRows.prototype.ended = function () {
+    this.base = null;
+    this.field.commitOnBlur = true;
+    this.cancel.hidden = true;
+    this.view.releaseRated();
   };
   ExportRows.prototype.settled = function () {
     this.sent = null;
     this.view.ratedRequest = null;
   };
+  /* The Model refused the value and the user is told why, so sending it again answers what the Model holds now. */
   ExportRows.prototype.refuse = function (message) {
     var sent = this.sent;
     this.settled();
-    if (sent && !this.field.disposed) this.redraft(sent, message);
+    if (!sent || this.field.disposed) return;
+    if (this.takes(sent.base)) sent.base = this.baseline();
+    this.redraft(sent, message);
   };
-  /* Gives a refused value back as the draft it was, over what the Model holds now, so sending it again is the user's
-     answer to the refusal. An element that no longer takes it shows its own value instead. */
+  /* Gives a value back as the draft it was. One this screen held back, never sent, keeps the base it was typed over.
+     An element that no longer takes it shows its own value instead. */
   ExportRows.prototype.redraft = function (sent, message) {
     if (!this.takes(sent.base)) { this.drop(); return; }
-    this.base = this.baseline();
-    this.field.setValue(this.base.stored);
+    this.base = sent.base;
+    this.field.setValue(exporting.ratedU(this.cell()));
     this.field.restore(sent.draft);
+    // What was typed is what the Model has come to hold.
+    if (!this.editing()) { this.field.cancel(); return; }
+    this.field.commitOnBlur = false;
+    this.cancel.hidden = false;
     this.field.error.textContent = message || "Review and retry.";
     this.field.error.hidden = false;
     this.field.input.setAttribute("aria-invalid", "true");
   };
   ExportRows.prototype.drop = function () {
-    this.base = null;
     this.field.cancel();
     this.view.notice.show("The element changed, so its unfinished U-value was not applied.", { tone: "warning" });
   };
@@ -121,12 +148,17 @@ PhComposerUI.define("features/windows/export_rows.view", ["features/windows/edit
   /* `u` is the element's worked-out U-value, or null while something withholds it. */
   ExportRows.prototype.paint = function (cell, u, readOnly) {
     var rated = exporting.rated(cell), choice = exporting.choice(cell);
+    // A request the view gave up settles without an answer.
+    if (this.sent && !this.view.requests.busy()) this.settled();
     this.uRow.row.hidden = !exporting.opaque(cell);
     this.choice.setAttribute("aria-label", "Export as for " + cell.name);
     this.source.setAttribute("aria-label", "U-value source for " + cell.name);
     this.field.input.setAttribute("aria-label", "Rated U-value for " + cell.name);
     this.setDisabled(readOnly);
-    if (this.editing() && this.base && !this.takes(this.base)) this.drop();
+    if (this.field.editing && this.base && !this.takes(this.base)) {
+      if (this.editing()) this.drop();
+      else this.field.cancel(); // Typed back to where it began: nothing is lost, so nothing is said.
+    }
     var focus = !readOnly && document.activeElement === document.body ? this.refocus : null;
     if (!readOnly) this.refocus = null;
     if (this.sourcesOf !== choice) {
@@ -147,7 +179,7 @@ PhComposerUI.define("features/windows/export_rows.view", ["features/windows/edit
     if (focus) focus.focus({ preventScroll: true });
   };
   ExportRows.prototype.setDisabled = function (disabled) {
-    this.choice.disabled = this.source.disabled = disabled;
+    this.choice.disabled = this.source.disabled = this.cancel.disabled = disabled;
     this.field.setDisabled(disabled);
   };
   ExportRows.prototype.dispose = function () {
