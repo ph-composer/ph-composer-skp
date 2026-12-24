@@ -25,18 +25,14 @@ Shipping code lives in `src/ph_composer/`. Development tools live in `tools/`. U
 `PhComposer` in Ruby and `ph_composer` for machine identifiers. Use [project terms](context/UBIQUITOUS_LANGUAGE.md)
 in code, schemas and UI text.
 
-A file's name says whether it is pure or host code. `make lint-architecture`, ESLint and
-`make panel-manifest-check` enforce the [path classifiers](context/CODING_STANDARDS.md#pure-vs-host-path-classifiers),
-so name a new file from that list.
-
 ## Apply the repository contracts
 
 - Put model state and domain calculations in Ruby. JavaScript formats results and routes UI
   actions. Python translation produces HBJSON. Downstream exporters consume HBJSON.
 - Build features through the same contribution contracts as third-party extensions. Register
   each contribution explicitly at the composition root or through its documented registration entry point.
-- Preserve native transactions and Undo/Redo, observer ordering, active edit paths and
-  per-Model state. Cite the [measured host behavior](context/SKETCHUP_HOST_BEHAVIOR.md) for host assumptions.
+- Preserve native Undo/Redo, observer ordering and per-Model state. Cite the
+  [measured host behavior](context/SKETCHUP_HOST_BEHAVIOR.md) for host assumptions.
 - Keep a pending gesture tied to the Model revision and tool run that started it. Test a replacement run and a concurrent edit.
 - Target Ruby 3.2 and Chromium 137, the SketchUp 2026 compatibility floor. Use the owning
   acceptance record for tested hosts and the [security policy](docs/SECURITY.md) for supported builds.

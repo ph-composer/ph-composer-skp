@@ -8,6 +8,9 @@ description: Exercise a PH-Composer code change before committing it by running 
 The pre-commit hook and `make ci` check that the tree is sound. This step checks that the change does what it
 was meant to do.
 
+While you work, run one test file with `make test-ruby T="tests/ruby/<name>_test.rb"` or
+`make test-js T="tests/js/<name>_test.js"`, never a bare `node --test`. Before the commit:
+
 1. Run `make verify`. It reads what changed since the branch left `origin/main`, writes the manifests a shipped
    asset needs, runs the tests, browser checks, goldens and round trips those files call for, and stops at the
    first failure. `make verify VERIFY_ARGS=--plan` prints the plan without running it.

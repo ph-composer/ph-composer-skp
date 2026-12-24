@@ -1,7 +1,7 @@
 # Rule ledger: agent instructions
 
 DATE: 2026-12-24
-STATUS: Written for AT-01. The results of AT-02 decide the rows marked "reader".
+STATUS: Complete. [RESULTS.md](RESULTS.md) holds the measurements behind the rows marked "reader".
 
 Each row is one rule, however many files state it. **Held by** names what fails when the rule is broken.
 "Reader" means no check can decide it. Rows about facts of the host, the domain or a public contract are left
@@ -42,14 +42,14 @@ out: those documents are reference, not instructions.
 | JavaScript tests run below the memory guard | Verify skill, development guide | The DOM stub refuses to load without it (new) |
 | Which checks a changed file needs | Verify skill, UI skill, development guide | `make verify` (new) |
 | Native results are append-only and recovery is recorded | Native acceptance skill | `ledger-check`, CI |
-| A new or changed test is seen failing | Verify skill | Reader |
-| `Data.define` for plans and values, `Struct` only when mutated | Standards | Reader |
-| `fetch` for a required key | Standards | Reader |
-| Names carry the domain meaning, units and identity | Standards | Reader |
-| A blocked action says why, beside it, with the kit's reason button | UI skill | Reader |
+| A new or changed test is seen failing | Verify skill | Reader; the text helps |
+| `Data.define` for plans and values, `Struct` only when mutated | Standards | Reader; the text decides it |
+| `fetch` for a required key | Standards | Reader; the code teaches it |
+| Names carry the domain meaning, units and identity | Standards | Reader; the code teaches the units |
+| A blocked action says why, beside it, with the kit's reason button | UI skill | Reader; the code teaches it |
 | New panel module carries its role suffix | Standards | Reader; `ci-diff` prints an advisory line |
-| Which guides a public change needs | Stage brief | Reader |
+| Which guides a public change needs | Stage brief | Reader; held without the text |
 | Stage only named paths | Stage brief | Reader |
 | Hierarchy, disclosure, notices, drawing interaction | UI skill | Reader |
-| Severity calibration | Review instructions | Reader |
+| Severity calibration | Review instructions | Reader; the text decides it |
 | Host sitting etiquette and approval cards | Native acceptance skill | Reader |

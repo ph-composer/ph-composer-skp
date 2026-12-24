@@ -1,6 +1,6 @@
 # PH-Composer UI Reference Patterns
 
-Token values, kit-part guidelines and static previews are in the [PH-Composer Design System](https://github.com/ph-composer/ph-composer-design-system). All paths below are relative to `src/ph_composer/html/`. The UI kit registers modules with `PhComposerUI.define` and uses the `phc-` class prefix. Reinspect the live file before reusing or extracting a shared primitive.
+Token values are in `base.css`. Kit-part guidelines and static previews are in the [PH-Composer Design System](https://github.com/ph-composer/ph-composer-design-system). All paths below are relative to `src/ph_composer/html/`. The UI kit registers modules with `PhComposerUI.define` and uses the `phc-` class prefix. Reinspect the live file before reusing or extracting a shared primitive.
 
 ## Shared Primitives
 
@@ -48,12 +48,12 @@ Token values, kit-part guidelines and static previews are in the [PH-Composer De
 
 | Token | Usage |
 | --- | --- |
-| `--interaction-highlight` | Espresso (`#33261d`): interactive borders, selected controls, active sidebar rows, primary button, selected drawing elements |
-| `--interaction-highlight-hover` | Deeper espresso (`#241a13`): stronger hover and active emphasis |
-| `--interaction-highlight-tint` | Low-contrast espresso tint (`#33261d14`): selected backgrounds (sidebar rows, pressed choices, selected drawing fill) |
-| `--chosen-accent` | Contrast-safe green (`#7d9415`): checkboxes and chosen-state indicators |
+| `--interaction-highlight` | Espresso: interactive borders, selected controls, active sidebar rows, primary button, selected drawing elements |
+| `--interaction-highlight-hover` | Deeper espresso: stronger hover and active emphasis |
+| `--interaction-highlight-tint` | Low-contrast espresso tint: selected backgrounds (sidebar rows, pressed choices, selected drawing fill) |
+| `--chosen-accent` | Contrast-safe green: checkboxes and chosen-state indicators |
 | `--drawing-highlight` | Drawing hover, keyboard focus, insertion geometry, drop targets (never selection) |
 | `--drawing-highlight-halo` | Focused or hovered drawing affordance halo |
-| `--surface-alt`, `--line`, `--line-strong`, `--muted-strong`, `--muted`, `--surface` | SketchUp grey neutral structure (`#f3f3f7`, `#e0e1e9`, `#c9cdd2`, `#4a4d57`, `#6a6e79`, `#fff`) |
+| `--surface-alt`, `--line`, `--line-strong`, `--muted-strong`, `--muted`, `--surface` | SketchUp grey neutral structure |
 
 Do not create feature-local substitutes unless evidence shows the shared token is wrong app-wide.

@@ -16,7 +16,7 @@ requests. A packet moves into a phase directory when it is scheduled.
 | [legend-hover-highlight](legend-hover-highlight/README.md) | feature | Requested |
 | [zones-entry-points](zones-entry-points/README.md) | feature | Requested |
 | [panel-keyboard-focus](panel-keyboard-focus/README.md) | feature | Requested |
-| [agent-text](agent-text/README.md) | workflow | AT-01 implemented, AT-02 in progress ([#977](https://github.com/ph-composer/ph-composer-skp/issues/977)) |
+| [agent-text](agent-text/README.md) | workflow | AT-01 and AT-02 implemented 2026-12-24 ([#977](https://github.com/ph-composer/ph-composer-skp/issues/977)) |
 | [ph-composer-standards](ph-composer-standards/README.md) | workflow | Scoped 2026-11-15: PRD and stages S1 to S4; repository needs Ed's go |
 | [zone-shading](zone-shading.md) | feature | Requested; brief only (2026-11-15); SH-3 and SH-4 closed by Phase 5 (2026-11-19) |
 | [brand-and-docs](brand-and-docs/README.md) | workflow | Scoped (Tracks 1–2, all gates resolved) / Requested (Track 3); restructured 2026-11-28 (`BR-D13`–`BR-D19`): Track 1 app re-skin (`BR-01`–`BR-04`) and Track 2 landing site + custom domain (`BR-05`–`BR-07`) ready for authorization; Track 3 docs & tutorials (`BR-08`) held for dedicated planning pass |
