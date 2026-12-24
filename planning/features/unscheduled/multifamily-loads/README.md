@@ -1,7 +1,7 @@
 # Multifamily lighting and plug loads
 
 DATE: 2026-12-16
-STATUS: Built. MF-01 to MF-03 merged or armed; host rows MF01 to MF06 owed. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
+STATUS: Built. MF-01 to MF-03 merged; host rows MF01 to MF06 owed. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#785](https://github.com/ph-composer/ph-composer-skp/issues/785)
 
