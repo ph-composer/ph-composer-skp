@@ -203,7 +203,7 @@ class SharedWalkTest < PhComposerTestCase
     awkward_model
     @model.set_attribute("ph_composer.settings", "record", "{}")
     pane = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([floor_face(6100, rectangle(0, 0, 1, 1))]))
-    @model.entities << Sketchup::ComponentInstance.new(6000, pane)
+    @model.entities << Sketchup::ComponentInstance.new(6000, pane, { "ph_composer.test" => { "record" => "{}" } })
     snapshot = PhComposer::SnapshotReads.shared do |reads|
       PhComposer::Export::GeometrySnapshot.shared(request(reads, PhComposer::Scope.active(@model)))
     end
@@ -257,10 +257,10 @@ class SharedWalkTest < PhComposerTestCase
     face
   end
 
-  # Geometry the export snapshot refuses to read.
+  # Geometry the export snapshot refuses to read. The Group carries a record, or the walk would pass it by.
   def edge_group_under_a_singular_transform
     edge = Sketchup::Edge.new(9001, Geom::Point3d.new(0, 0, 0), Geom::Point3d.new(1, 0, 0))
-    Sketchup::Group.new(9000, Sketchup::Entities.new([edge]),
+    Sketchup::Group.new(9000, Sketchup::Entities.new([edge]), { "ph_composer.test" => { "record" => "{}" } },
                         :transformation => Geom::Transformation.scaling(0, 1, 1))
   end
 

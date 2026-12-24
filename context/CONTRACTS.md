@@ -1995,12 +1995,17 @@ access and never fall back to selection, display name, proximity or the active M
 **Groups that hold no record.** A walk that reads only records passes by a Group or component that carries no
 `ph_composer.*` dictionary and holds none at any depth, such as an imported drawing (`Scope#record_free?`,
 `Records::RecordFree`). The Building Versions index, Zone, Space, Window Unit, line group, stamp, Face record and
-shading reads all ask it. These never do: a Zone's own Faces, a resolver following a path, the claim and
-removal checks, identity repair and the export snapshot. What is kept is local to one collection: its length, its
+shading reads and the export's metadata check all ask it. These never do: a Zone's own Faces, a resolver following a
+path, the claim and removal checks and identity repair. The export snapshot reads geometry too, so it asks only where no
+container above carries a record: a plain Group inside a Zone or inside a marked shading Group is always read, and one
+outside both is passed by when it holds no record (API 1.188). Any `ph_composer.*` dictionary above counts, registered or
+not, except a Building Version's own on its container (`BuildingVersions.only_version_records?`): its record and the
+catalog records it keeps, which are on the Model until there is a version and say nothing about geometry. So a drawing
+inside a Building Group and outside its Zones is passed by. What is kept is local to one collection: its length, its
 Groups and components, and whether a loose entity in it carries a record. The record on each Group and the definition
 it places are read live. A reading is dropped when something is added to the collection, when its length changes,
 when PH-Composer writes or deletes a record on anything in it, and, for the whole Model, on Undo, Redo, an aborted
-operation, opening or showing the Model, and before an export or its preflight. After an Undo, a Redo or an open,
+operation, opening or showing the Model, and before an export or its preflight, one contributor's own preflight query included. After an Undo, a Redo or an open,
 nothing is passed by until the container watch's next pass has found every collection again. A feature writes its records through a
 `Records::EntityStore`, which reports the write. A script that writes a `ph_composer.*` dictionary straight onto
 a loose Face or Edge is not heard, and that record is first read after one of those events.
@@ -3765,7 +3770,11 @@ id number, so a Ventilator on two Rooms gives its ducts once (`tests/python/test
 Export reads one revision-bound `GeometrySnapshot`: one traversal recording each occurrence path
 and accumulated transform, with no live SketchUp objects. Its entries are Faces, Edges (world SI
 endpoints, vertex and Face ids within their container), Groups and ComponentInstances; Faces and
-Edges inside a cutting component are left out, and their dictionaries are not read. Contributors project from it
+Edges inside a cutting component are left out, and their dictionaries are not read. A Group or component that holds no
+record, with none above it, is not entered and has no entry ("Groups that hold no record"), so a contributor finds
+geometry through a record on it, in its container or above it, and a singular transform or a non-finite coordinate in an
+imported drawing does not refuse the export. The first reading of such a Group runs in one piece; the walk's slices bound
+the rest. Contributors project from it
 and never rescan the Model. `GeometrySnapshot.capture(scope, revision:, keep:)` takes a partial snapshot for a
 query or check that needs part of the Model: `keep` is given each Group's and ComponentInstance's detached
 dictionaries, and the snapshot holds each container it keeps and everything inside it, with the whole walk's paths
@@ -3774,7 +3783,7 @@ and transforms, and reads no Face, Edge or definition outside them. A preflight 
 one that gives `keep` reads that part of it (`part(keep)`, the same entries). Everything in it is frozen. A refused
 whole capture is kept as its refusal: a reader without `keep` meets it, and one with `keep` captures its own part, so
 geometry refused outside that part does not change its answer. A request whose pass keeps no walk captures only what it asks for. Each reader
-builds its own `SnapshotReader`. Export always reads the whole Model. A changed export-relevant revision discards the
+builds its own `SnapshotReader`. Export always takes the whole snapshot, never a part. A changed export-relevant revision discards the
 snapshot; selection and camera neither enter it nor invalidate it. A contributor that reads another contributor's section names it
 in `requires:`; registration refuses a section that is not registered, or whose owner is neither
 the contributor's feature nor one that feature requires, with `registration.missing_dependency`.

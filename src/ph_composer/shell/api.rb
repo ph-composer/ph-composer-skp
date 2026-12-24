@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 188
+    MINOR = 189
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1108,6 +1108,12 @@ module PhComposer
                     "false or null for no record. export_preflight failed on the first of these and now lists " \
                     "each as a blocking finding beside the others." },
       { "minor" => 188, "date" => "2026-12-24",
+        "change" => "An export and its preflight pass by a Group or component that holds no PH-Composer record at " \
+                    "any depth and has none on a container above it, such as an imported drawing. Its Faces and " \
+                    "Edges are not in the snapshot an export contributor reads, and geometry.invalid no longer " \
+                    "refuses the export for one of them. The file is the same. What is inside a Zone, or under a " \
+                    "shading mark, is read as before." },
+      { "minor" => 189, "date" => "2026-12-24",
         "change" => "Two exports of an unchanged Model by one build write the same HBJSON bytes. The identifiers " \
                     "honeybee-ph makes up inside a Building Segment and the project team are derived from the " \
                     "Segment's export identifier and the object's place, and the Energy collections are sorted by " \
