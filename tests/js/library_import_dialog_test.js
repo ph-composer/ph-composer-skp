@@ -378,6 +378,29 @@ test("a kept record names a product this import renames", function () {
   assert.match(column(wall, 0)[0], /^1 Plywood 12\.5 mm/);
 });
 
+test("a kept record names a product another library renames", function () {
+  var rows = plain(REVIEW.comparison.rows);
+  var plywood = rows.filter(function (row) { return row.record_id === "plywood"; })[0];
+  var local = plywood.candidates[0].id;
+  // The wall here holds a Material the second library brought in, so its own library has no record of it.
+  rows.splice(rows.indexOf(plywood), 1, Object.assign(plain(plywood), { library_id: "synthetic.second",
+    record_id: "sheet", display_label: "New plywood", needed_by: [] }));
+  var wall = rows.filter(function (row) { return row.record_id === "wall"; })[0];
+  wall.candidates[0].differences[0].local[0].segments[0].material_id = local;
+  var api = harness({ rows: rows }).open();
+  var row = openRow(api, "assemblies", "wall");
+  api.pick(row, "keep_local");
+  assert.match(column(row, 2)[0], /^1 Plywood 12\.5 mm/);
+  var sheet = api.dialog.entries.filter(function (entry) { return entry.row.record_id === "sheet"; })[0];
+  Object.assign(sheet, { out: false, choice: "use_library", localId: local });
+  api.dialog.paint();
+  assert.match(column(row, 2)[0], /^1 New plywood 12\.5 mm/);
+  assert.match(column(row, 0)[0], /^1 Plywood 12\.5 mm/);
+  sheet.choice = "keep_local";
+  api.dialog.paint();
+  assert.match(column(row, 2)[0], /^1 Plywood 12\.5 mm/);
+});
+
 test("a change inside a Layer or an element shows, and one no words cover says so", function () {
   var rows = plain(REVIEW.comparison.rows);
   function only(id, field, change) {
@@ -509,6 +532,34 @@ test("the installation the user picked of two projects stands when the other one
   api.refresh();
   api.settle();
   assert.deepStrictEqual(boxes(), [false, true]);
+});
+
+test("an installation left out and brought back does not become a second default", function () {
+  var rows = plain(REVIEW.comparison.rows);
+  var first = rows.filter(function (row) { return row.record_id === "install-default"; })[0];
+  rows.push(Object.assign(plain(first), { library_id: "synthetic.second", display_label: "Second", state: "new",
+    choices: ["create"], default_choice: "create", candidates: [], needed_by: [], expected_digest: "a".repeat(64) }));
+  var api = harness({ rows: rows });
+  api.installations = REVIEW.installations.concat(REVIEW.installations.map(function (row) {
+    return Object.assign({}, row, { library_id: "synthetic.second" });
+  }));
+  api.open();
+  var label = "Set as the Model's default installation: ";
+  var second = api.dialog.entries.filter(function (entry) { return entry.row.library_id === "synthetic.second"; })[0];
+  function leaveOut(out) {
+    second.out = out;
+    api.dialog.paint();
+  }
+  leaveOut(false);
+  api.tick(label + "Second", true);
+  leaveOut(true);
+  assert.strictEqual(api.box(label + "Second"), undefined);
+  api.tick(label + "Default", true);
+  leaveOut(false);
+  assert.deepStrictEqual([api.box(label + "Default").checked, api.box(label + "Second").checked], [true, false]);
+  api.tick("Assemblies", false);
+  api.button("Import").listeners.click();
+  assert.strictEqual(api.last("import").params.items.filter(function (item) { return item.assignment; }).length, 1);
 });
 
 test("a finished import closes with what it did", function () {

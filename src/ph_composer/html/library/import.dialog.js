@@ -234,8 +234,9 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
     return this.byKey[rules.key({ kind: kind, library_id: libraryId, record_id: id })] || null;
   };
 
-  /* A product as a record here holds it. The comparison names it by its library record; of several copies of that
-     record, `record` says which it holds. `after` the import, a product replaced from the library has its name. */
+  /* A product as a record here holds it. The comparison names it by its library record, or by its id here when it
+     came from another library; of several copies of a library record, `record` says which it holds. `after` the
+     import, a product replaced from any library has its name there. */
   ImportDialog.prototype.hereName = function (libraryId, kind, id, record, after) {
     var entry = this.entryFor(libraryId, kind, id);
     var candidates = entry ? entry.row.candidates : [];
@@ -243,9 +244,19 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
     var used = candidates.length > 1 ? candidates.filter(function (candidate) {
       return held.indexOf(JSON.stringify(candidate.id)) >= 0;
     }) : candidates;
-    if (used.length !== 1) return this.nameFor(libraryId, kind, id);
-    var replaced = after && entry.localId === used[0].id && rules.writes(entry, this.needed);
-    return !replaced && used[0].display_label || this.nameFor(libraryId, kind, id);
+    if (entry && used.length !== 1) return this.nameFor(libraryId, kind, id);
+    var replacement = after && this.replacementOf(kind, entry ? used[0].id : id);
+    if (replacement) return this.nameFor(replacement.library_id, kind, replacement.record_id);
+    return entry && used[0].display_label || this.nameFor(libraryId, kind, id);
+  };
+
+  /* The library row this import replaces a record here with, or undefined. */
+  ImportDialog.prototype.replacementOf = function (kind, localId) {
+    var found = this.entries.filter(function (entry) {
+      return entry.row.kind === kind && entry.localId === localId && rules.writes(entry, this.needed) &&
+        rules.effective(entry, this.needed) === "use_library";
+    }, this)[0];
+    return found && found.row;
   };
 
   /* A product as this import leaves it: the record kept here, or the library's. */
@@ -432,12 +443,19 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
     this.extras.hidden = !offered.length && !notes.length;
   };
 
+  /* Ticking one clears the others, and an earlier answer on a row that is left out for now and so not offered. */
   ImportDialog.prototype.tickOption = function (item, on) {
     var self = this;
+    var id = item.option.id;
+    if (on) {
+      Object.keys(this.options).forEach(function (key) {
+        if (self.options[key].id === id) self.options[key].on = false;
+      });
+    }
     this.offered().forEach(function (other) {
-      if (other.option.id !== item.option.id) return;
-      if (other.key === item.key) self.options[other.key] = { on: on, digest: other.digest };
-      else if (on) self.options[other.key] = { on: false, digest: other.digest };
+      if (other.option.id !== id) return;
+      if (other.key === item.key) self.options[other.key] = { id: id, on: on, digest: other.digest };
+      else if (on) self.options[other.key] = { id: id, on: false, digest: other.digest };
     });
   };
 

@@ -841,9 +841,9 @@
       "sha256": "eaa1854b5dffa233381dfde37de01a8409ac8e8d9e387bb0064bd65a60388156"
     },
     "html/library/import.dialog.js": {
-      "bytes": 26625,
+      "bytes": 27512,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "60c21acfb54208591c6e8958f81dafd596b0c89c5642670cfd28790212a5bb00"
+      "sha256": "d43cc50c2f2cd43c927e25923e01dfc52227b29d81e33ce55d2d3d76669dae54"
     },
     "html/library/import.pure.js": {
       "bytes": 9571,
