@@ -7,10 +7,11 @@
 .phc-zone-findings { display: grid; gap: 4px; }
 .phc-zone-finding { margin: 0; padding: 6px 10px; border: 1px solid var(--warning-border);
   background: var(--warning-surface); color: var(--warning-ink); }
-/* A Space outside the building: its words, then Locate and the move, wrapped under them in a narrow panel. */
+/* A Space outside the building: its words, then Locate and the move, which wrap under them together. */
 .phc-spaces-outside { display: grid; gap: 4px; margin-top: 12px; }
 .phc-space-outside { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .phc-space-outside > span { flex: 1 1 240px; min-width: 0; }
+.phc-space-outside > div { display: flex; gap: 8px; }
 /* The shown view's tools in the controls row: its help, then what it binds there (Spaces' range-edit tools). */
 .phc-overview .phc-view-tools { display: flex; align-items: center; gap: 8px; }
 .phc-overview .phc-view-tools:empty { display: none; }

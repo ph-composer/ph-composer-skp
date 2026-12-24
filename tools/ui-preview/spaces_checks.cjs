@@ -293,6 +293,9 @@ check({ name: "spaces", output }, async ({ newPage, step }) => {
         `the pane does not scroll sideways at ${width} x ${height}`);
       assert(await outside.evaluateAll(nodes => nodes.every(node => node.scrollWidth <= node.clientWidth)),
         `each line keeps its buttons inside it at ${width} x ${height}`);
+      assert(await outside.evaluateAll(nodes => nodes.every(node => new Set([...node.querySelectorAll("button")]
+        .map(button => button.getBoundingClientRect().top)).size === 1)),
+        `Locate and the move stay side by side at ${width} x ${height}`);
       await page.screenshot({ path: path.join(output, `spaces-outside-${width}x${height}.png`) });
     }
     await page.setViewportSize({ width: 1280, height: 900 });

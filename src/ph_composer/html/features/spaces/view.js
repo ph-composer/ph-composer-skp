@@ -133,10 +133,11 @@ function (panel, ui, snapshot, units, preferences, fields, tableViews, SpaceCell
     var busy = vs.actions.busy();
     ui.memoPaint(vs.outsideList, "outside", [vs.outsideBuilding, busy], function () {
       vs.outsideList.replaceChildren.apply(vs.outsideList, vs.outsideBuilding.map(function (finding) {
-        var line = ui.element("div", "phc-zone-finding phc-space-outside");
+        var line = ui.element("div", "phc-zone-finding phc-space-outside"), commands = ui.element("div");
         line.appendChild(ui.element("span", "", finding.message));
-        line.appendChild(ui.button("Locate", function () { vs.actions.locate(finding.reference); }, busy));
-        line.appendChild(ui.button("Move into the building", function () {
+        line.appendChild(commands);
+        commands.appendChild(ui.button("Locate", function () { vs.actions.locate(finding.reference); }, busy));
+        commands.appendChild(ui.button("Move into the building", function () {
           vs.actions.moveIntoBuilding(finding.reference);
         }, busy));
         return line;
