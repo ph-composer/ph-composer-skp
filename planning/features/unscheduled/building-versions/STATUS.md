@@ -1,7 +1,7 @@
 # Building versions: status
 
 DATE: 2026-12-13
-STATUS: BV-S3 done (#759–#762); Ed authorized BV-S4, BV-S5 and BV-S6 on 2026-12-24
+STATUS: BV-S3 done (#759–#762); Ed deferred BV-S4 to BV-S6 to a later session on 2026-12-24
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
@@ -99,6 +99,6 @@ BV-24 and BV-37 settled 2026-12-12 ([DECISIONS.md](DECISIONS.md#decided-by-ed-fo
 BV-S3 is done (merged to main in [#759](https://github.com/ph-composer/ph-composer-skp/pull/759), [#760](https://github.com/ph-composer/ph-composer-skp/pull/760), [#761](https://github.com/ph-composer/ph-composer-skp/pull/761), and [#762](https://github.com/ph-composer/ph-composer-skp/pull/762); API `1.127`–`1.129`; SketchUp `26.1.188` build `b0e6f4633ff3` host acceptance, lifecycle timings, and BV-S2 regression check recorded in [bv-s3-host-measurement.md](evidence/bv-s3-host-measurement.md)). Interactive native Copy/Paste gesture remains owed for a native sitting (covered offline in `tests/building_versions_watchers_and_recovery_test.rb` and for drop semantics in BV-S1).
 
 Next step:
-- **`BV-S4`**, authorized 2026-12-24 with BV-S5 and BV-S6 (the two-row tab bar with the Version row, switcher, Manage versions, corner-tick overlay, root/lost/outside banners, and export filename).
+- **`BV-S4`**, deferred by Ed on 2026-12-24 with BV-S5 and BV-S6; confirm the go when it resumes (the two-row tab bar with the Version row, switcher, Manage versions, corner-tick overlay, root/lost/outside banners, and export filename).
 
 Note for BV-S4 and release: copying the open version leaves the edit path inside the hidden, locked source; a locked Group cannot be opened by double-click or moved natively, so a version locked while closed cannot be entered. BV-S3 is not released without BV-S5.

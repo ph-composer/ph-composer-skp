@@ -148,3 +148,4 @@ tabs with a version bar.
 | Id | Decision |
 | --- | --- |
 | BV-59 | BV-S4, BV-S5 and BV-S6 are authorized together. BV-S7 moves to [#967](https://github.com/ph-composer/ph-composer-skp/issues/967). No release is published until BV-S5 has merged |
+| BV-60 | Later the same day Ed deferred BV-S4 to BV-S6 to a later session. BV-59's release rule stands until he changes it |
