@@ -12,11 +12,21 @@ module PhComposer
       # One rule for an exporter's name, here, in the Python registry and in a preflight finding's `blocks` and
       # `exporters` (context/CONTRACTS.md, "Exporter names").
       NAME_PATTERN = "^[a-z][a-z0-9_]*$"
-      # `label` is how the panel, the report and messages name its file ("METr file").
-      Declared = Struct.new(:name, :format, :suffix, :label, :title, keyword_init: true)
+      METR = "metr"
+      WUFI = "wufi"
+      # The exporters that convert through PHX. A preflight finding about what PHX refuses, or leaves out of every
+      # file it writes, names these in `blocks` or `exporters`; one about a single file names that exporter.
+      THROUGH_PHX = [METR, WUFI].freeze
+      # `label` is how the panel, the report and messages name its file ("METr file"), and `note`, when there is
+      # one, the sentence the Export tab adds on when to use it.
+      Declared = Struct.new(:name, :format, :suffix, :label, :title, :note, keyword_init: true)
+      # In the order the Export tab offers them.
       ALL = {
-        "metr" => Declared.new(:name => "metr", :format => "METr JSON", :suffix => ".metr.json", :label => "METr",
-                               :title => "Export METr")
+        METR => Declared.new(:name => METR, :format => "METr JSON", :suffix => ".metr.json", :label => "METr",
+                             :title => "Export METr"),
+        WUFI => Declared.new(:name => WUFI, :format => "WUFI-Passive XML", :suffix => ".wufi.xml",
+                             :label => "WUFI-Passive", :title => "Export WUFI-Passive",
+                             :note => "Use it for projects already in certification with WUFI-Passive.")
       }.freeze
 
       module_function
@@ -30,9 +40,10 @@ module PhComposer
         end
       end
 
-      # Each declared exporter as the panel's Export tab offers it: its name, label and format.
+      # Each declared exporter as the panel's Export tab offers it: its name, label and format, and its note when it
+      # has one.
       def offered
-        ALL.values.map { |exporter| exporter.to_h.slice(:name, :label, :format).transform_keys(&:to_s) }
+        ALL.values.map { |exporter| exporter.to_h.slice(:name, :label, :format, :note).compact.transform_keys(&:to_s) }
       end
 
       # The exporter's file beside the HBJSON at `hbjson_path`: the same stem with its suffix.

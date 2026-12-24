@@ -389,7 +389,7 @@ Since API 1.183 `ph_composer.zones.export.zones` adds `segment_shading` (`export
 `shade_component_name`, `face_count`, `gross_area_m2`; empty when fewer than two Building Segments export),
 reporting the per-Segment inter-Segment shading components that PHX derives from other Segments' exterior Faces.
 Since API 1.184 exports use honeybee-ph 2.0.3 and PHX 2.1.3. A Building Segment with `certified` false has no METr or
-WUFI-Passive Variant and still shades the others; `certification.none_certified` blocks METr when no exported Segment is
+WUFI-Passive Variant and still shades the others; `certification.none_certified` blocks METr and WUFI-Passive when no exported Segment is
 certified. The checks about METr's floor area and hood or dryer quantity cover certified Segments alone, and a run
 refused as a whole lists why as a blocking `payload.contract` finding. `thermal_bridge.quantity_not_in_metr` is gone, since METr gets length times quantity, and
 `ph_composer.piping.schedule` rounds recirculation hours to the nearest hour.
@@ -719,7 +719,7 @@ Its bounded forms (`Export::DiagnosticPages`) leave every contributor's own pref
 row's owner and key, filtered by owner, codes, severity or record id without changing the declared
 `unfiltered_total`, and `row` reads one row whole; their cursors bind the Model revision. A finding about an
 exporter's file (API 1.119) adds `blocks`, the exporters it blocks, or `exporters`, the only exporters it is about,
-each a list of registered exporter names such as `metr`; `blocks_export` and `ready` stay about the HBJSON, and
+each a list of registered exporter names, `metr` or `wufi`; `blocks_export` and `ready` stay about the HBJSON, and
 an HBJSON run's report leaves out a row with `exporters` (CONTRACTS.md, "Translation sections and artifacts").
 `compact`'s counts cover every row, those with `exporters` among the warnings. Since API 1.121
 `ph_composer.zones.faces.locate` takes `zones` in place of `faces`, and `space.zone_without_spaces` carries that
@@ -745,11 +745,11 @@ Collection is deferred to timer slices, so until the read is done every reading 
 compare it again (`Task#coherent!`), before the content generation check: a change before the read finishes fails the task `revision.stale`, writing
 nothing. Without it, a start is bound to no revision and only a content change during the run stops it
 (`export.model_changed`).
-`exporter` (API 1.120), a declared exporter's name (`Export::Exporters`, today `metr`), adds that exporter's
-file beside the pair: the same stem with the exporter's suffix (`name.metr.json`). The approved destination
+`exporter` (API 1.120), a declared exporter's name (`Export::Exporters`: `metr`, and `wufi` for WUFI-Passive), adds that exporter's
+file beside the pair: the same stem with the exporter's suffix (`name.metr.json`, `name.wufi.xml`). The approved destination
 covers it as it covers the report, a file derived from the approved HBJSON path, so the grant reaches no other
 name. `export_preflight` with `exporter` and `location` reports one `destination.state` over all three files,
-and the start compares the same state, so replacing any of them, the METr file alone included, needs
+and the start compares the same state, so replacing any of them, the exporter's file alone included, needs
 `replace` and that state; with `compact`, `ready` is false while a finding names the exporter in `blocks`.
 The task reads the preflight once at the revision it exports: any row with `blocks_export` (API 1.186), or with an
 exporter one naming it in `blocks`, refuses the run `export.blocked` before translation, and rows naming it in `exporters` go to the report's section for

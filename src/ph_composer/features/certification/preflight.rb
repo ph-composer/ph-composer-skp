@@ -3,7 +3,7 @@
 module PhComposer
   module Certification
     # `ph_composer.certification.export_preflight`, over each exported Building Segment. One row blocks the METr
-    # file; no row blocks the HBJSON.
+    # and WUFI-Passive files; no row blocks the HBJSON.
     #
     # - No exported Building Segment included in certification. PHX writes a case for each one that is, and refuses a
     #   model with none.
@@ -13,10 +13,9 @@ module PhComposer
     # - No grid electricity factor entered, under a program PH-Composer knows no published one for.
     # - A space conditioning limit not entered, which exports honeybee-ph's default, or the limits left to METr to
     #   calculate from climate data that PHX writes without what the Phius formulas need.
+    # - For the WUFI-Passive file alone, a certification program WUFI-Passive does not have, so PHX writes another.
     module Preflight
       NAME = "#{FEATURE_ID}.export_preflight"
-      # The exporter a Model with no certified Segment blocks, by its registered name.
-      METR_EXPORTER = "metr"
       NONE_CERTIFIED_MESSAGE = "No Building Segment is included in Passive House certification, so there is nothing " \
                                "to write to METr or WUFI-Passive. Check Included in Passive House certification in " \
                                "the settings of at least one Building Segment."
@@ -26,7 +25,8 @@ module PhComposer
       def install(feature)
         feature.code(NONE_CERTIFIED, :description => "No exported Building Segment is included in certification. PHX " \
                                                      "writes one case per certified Building Segment and refuses a " \
-                                                     "model with none, so this blocks the METr file.")
+                                                     "model with none, so this blocks the METr and " \
+                                                     "WUFI-Passive files.")
         feature.code(FLOORS_NOT_SET, :description => "A Building Segment has no number of floors and its Zones are " \
                                                      "on more than one Level, so it exports as one floor.")
         feature.code(FACTOR_MISMATCH, :description => "A Building Segment has an entered source energy or CO2e " \
@@ -44,12 +44,17 @@ module PhComposer
                                                         "without heating and cooling degree days or an electricity " \
                                                         "price. Check the limits METr shows against the Phius " \
                                                         "calculator.")
+        feature.code(PROGRAM_NOT_IN_WUFI, :description => "A Building Segment is on a Phius 2024 program, which " \
+                                                          "WUFI-Passive does not have, so PHX writes the 2021 " \
+                                                          "program of the same level to the WUFI-Passive file. A " \
+                                                          "warning about that file only.")
         feature.query(NAME, :description => "Phius certification export checks: no Building Segment included in " \
-                                            "certification, which blocks the METr file, a Building Segment with no " \
-                                            "number of floors whose Zones are on more than one Level, source energy " \
-                                            "and CO2e factors that are not the certification program's, and " \
-                                            "performance limits not entered or left to METr. Never blocks " \
-                                            "the HBJSON.",
+                                            "certification, which blocks the METr and WUFI-Passive files, a Building " \
+                                            "Segment with no number of floors whose Zones are on more than one " \
+                                            "Level, source energy and CO2e factors that are not the certification " \
+                                            "program's, performance limits not entered or left to METr, and, for " \
+                                            "the WUFI-Passive file alone, a program WUFI-Passive does not have. " \
+                                            "Never blocks the HBJSON.",
                             :refuses => Zones::Refuses::READ, :params => SchemaShapes.object({}),
                             :result => Export::PREFLIGHT_RESULT, :examples => [{}]) { |request| call(request) }
       end
@@ -68,7 +73,7 @@ module PhComposer
         return [] if ids.empty? || ids.any? { |id| Segment.certified?(request, id) }
 
         [{ "code" => NONE_CERTIFIED, "section" => SegmentExport::SECTION, "object_id" => nil,
-           "message" => NONE_CERTIFIED_MESSAGE, "blocks_export" => false, "blocks" => [METR_EXPORTER] }]
+           "message" => NONE_CERTIFIED_MESSAGE, "blocks_export" => false, "blocks" => Export::Exporters::THROUGH_PHX }]
       end
 
       # One Segment's rows. A Segment whose record or settings cannot be read gives none: the Zones check blocks
@@ -78,16 +83,22 @@ module PhComposer
         return [] unless values&.fetch(Segment::CERTIFIED)
 
         name = request.engine.find(Segment::SEGMENT_KIND, id).fetch("name")
-        [[FLOORS_NOT_SET, floors_message(name, values, Zones::Options.level_count(zones))],
-         [FACTOR_MISMATCH, mismatch_message(name, values)],
-         [FACTOR_NOT_PUBLISHED, not_published_message(name, values)],
-         [LIMITS_NOT_ENTERED, limits_message(name, values)],
-         [LIMITS_CALCULATED, calculated_message(name, values)]].filter_map do |code, message|
-          next unless message
+        rows = [
+          [FLOORS_NOT_SET, floors_message(name, values, Zones::Options.level_count(zones))],
+          [FACTOR_MISMATCH, mismatch_message(name, values)],
+          [FACTOR_NOT_PUBLISHED, not_published_message(name, values)],
+          [LIMITS_NOT_ENTERED, limits_message(name, values)],
+          [LIMITS_CALCULATED, calculated_message(name, values)]
+        ].filter_map { |code, message| message && segment_row(code, id, message) }
+        substituted = wufi_program_message(name, values)
+        return rows unless substituted
 
-          { "code" => code, "section" => SegmentExport::SECTION, "object_id" => id, "message" => message,
-            "blocks_export" => false }
-        end
+        rows << segment_row(PROGRAM_NOT_IN_WUFI, id, substituted).merge("exporters" => [Export::Exporters::WUFI])
+      end
+
+      def segment_row(code, id, message)
+        { "code" => code, "section" => SegmentExport::SECTION, "object_id" => id, "message" => message,
+          "blocks_export" => false }
       end
 
       # Each message is nil where there is nothing to warn about.
@@ -140,6 +151,17 @@ module PhComposer
         "Building Segment #{name} leaves its space conditioning limits to METr to calculate from climate data. PHX " \
           "writes that climate data without heating and cooling degree days or an electricity price, which the " \
           "Phius formulas need, so check the limits METr shows against the Phius calculator."
+      end
+
+      # PHX writes the program `Program` names as `wufi_passive` in place of one WUFI-Passive does not have.
+      def wufi_program_message(name, values)
+        program = Program::ALL.fetch(values.fetch("program"))
+        return unless program.wufi_passive
+
+        written = Program::ALL.fetch(program.wufi_passive)
+        "Building Segment #{name} is on #{program.label}, which WUFI-Passive does not have. The WUFI-Passive file " \
+          "says #{written.label}, so WUFI-Passive checks source energy against the Phius #{written.edition} target, " \
+          "not the Phius #{program.edition} one."
       end
     end
   end

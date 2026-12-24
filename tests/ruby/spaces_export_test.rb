@@ -160,9 +160,9 @@ class SpacesExportTest < PhComposerTestCase
     assert_equal 2, records.first.fetch("volumes").first.fetch("floor_segments").length
   end
 
-  # A Space with no floor area, no Volume or no Floor Segment in any Volume, blocks the METr file (the pinned PHX
-  # fails on it), not the HBJSON; an empty Volume beside a floored one in the same Space blocks nothing.
-  def test_a_space_with_no_floor_area_blocks_metr_and_an_empty_volume_beside_a_floored_one_does_not
+  # A Space with no floor area, no Volume or no Floor Segment in any Volume, blocks the METr and WUFI-Passive files (the
+  # pinned PHX fails on it), not the HBJSON; an empty Volume beside a floored one in the same Space blocks nothing.
+  def test_a_space_with_no_floor_area_blocks_both_exporters_and_an_empty_volume_beside_a_floored_one_does_not
     floored = floor_face(1311, rectangle(0, 0, 2, 2), segment_record("L"))
     @model.entities << zone_group(1000, "A", [
       space_group(1100, space_record("E", :number => "101"), []),
@@ -172,15 +172,15 @@ class SpacesExportTest < PhComposerTestCase
     ])
     rows = API.query(:context => @context, :name => X::PREFLIGHT).fetch("value").fetch("findings")
               .select { |finding| %w[space.empty space.volume_empty].include?(finding["code"]) }
-    assert_equal [["space.empty", "spc_EEEEEEEEEEEE", false, ["metr"]],
-                  ["space.volume_empty", "vol_FFFFFFFFFFFF", false, ["metr"]],
+    assert_equal [["space.empty", "spc_EEEEEEEEEEEE", false, %w[metr wufi]],
+                  ["space.volume_empty", "vol_FFFFFFFFFFFF", false, %w[metr wufi]],
                   ["space.volume_empty", "vol_NNNNNNNNNNNN", false, nil]],
                  rows.map { |row| row.values_at("code", "object_id", "blocks_export", "blocks") }
   end
 
   # The same two floorless Spaces in a Building Segment that is not certified keep their findings and block nothing,
-  # since METr gets no case for it.
-  def test_a_space_with_no_floor_area_in_an_uncertified_segment_does_not_block_metr
+  # since neither file gets a case for it.
+  def test_a_space_with_no_floor_area_in_an_uncertified_segment_blocks_no_exporter
     @model.entities << zone_group(1000, "A", [
       space_group(1100, space_record("E", :number => "101"), []),
       space_group(1200, space_record("F", :number => "102"), [volume_group(1210, volume_record("F"), [])])
@@ -190,7 +190,7 @@ class SpacesExportTest < PhComposerTestCase
          .select { |finding| %w[space.empty space.volume_empty].include?(finding["code"]) }
          .map { |row| row.values_at("code", "blocks") }
     end
-    assert_equal [["space.empty", ["metr"]], ["space.volume_empty", ["metr"]]], rows.call
+    assert_equal [["space.empty", %w[metr wufi]], ["space.volume_empty", %w[metr wufi]]], rows.call
     uncertify("Main Building")
     assert_equal [["space.empty", nil], ["space.volume_empty", nil]], rows.call
   end

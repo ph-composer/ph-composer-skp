@@ -100,11 +100,12 @@ class SpacesZoneAirflowsTest < PhComposerTestCase
     assert_equal "detailed", zone("Zone A")["airflow_mode"]
   end
 
-  # It blocks the METr exporter, whose file would give the Zone no floor area, and leaves Export HBJSON enabled.
-  def test_a_zone_with_no_spaces_is_an_export_warning_that_blocks_only_metr
+  # It blocks the METr and WUFI-Passive exporters, whose files would give the Zone no floor area, and leaves Export
+  # HBJSON enabled.
+  def test_a_zone_with_no_spaces_is_an_export_warning_that_blocks_only_the_exporters
     @model.entities << zone_group(3000, "C", [])
     findings = query(X::PREFLIGHT).fetch("findings").select { |row| row["code"] == "space.zone_without_spaces" }
-    assert_equal [["zon_CCCCCCCCCCCC", false, ["metr"], nil]],
+    assert_equal [["zon_CCCCCCCCCCCC", false, %w[metr wufi], nil]],
                  findings.map { |row| row.values_at("object_id", "blocks_export", "blocks", "exporters") }
     assert_match(/Zone “Zone C” has no Spaces/, findings.first["message"])
   end
@@ -164,7 +165,7 @@ class SpacesZoneAirflowsTest < PhComposerTestCase
     codes = %w[space.zone_left_out space.zone_without_spaces space.offset_from_zone]
     rows = query(X::PREFLIGHT).fetch("findings").select { |row| codes.include?(row["code"]) }
     assert_equal [["space.zone_left_out", "zon_OOOOOOOOOOOO", nil],
-                  ["space.zone_without_spaces", "zon_CCCCCCCCCCCC", ["metr"]]],
+                  ["space.zone_without_spaces", "zon_CCCCCCCCCCCC", %w[metr wufi]]],
                  rows.map { |row| row.values_at("code", "object_id", "blocks") }.sort_by(&:first)
   end
 end

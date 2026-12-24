@@ -1,6 +1,7 @@
-"""The METr exporter (context/TECH_STACK.md, "The exporter seam"): PHX in three named stages, each failure one
-`ExporterFailure` naming its stage. The stage tests run without PHX; the conversions run the pinned PHX of the
-optional `phx` group and skip without it: `uv run --group phx pytest tests/python/test_metr_exporter.py`."""
+"""The METr exporter and what it shares with the WUFI-Passive one (context/TECH_STACK.md, "The exporter seam"): PHX in
+three named stages, each failure one `ExporterFailure` naming its stage. The stage tests run without PHX; the
+conversions run the pinned PHX of the optional `phx` group and skip without it:
+`uv run --group phx pytest tests/python/test_metr_exporter.py`."""
 
 from __future__ import annotations
 
@@ -10,7 +11,10 @@ from typing import Any, NoReturn
 import pytest
 
 from ph_composer_translation.exporters import ExporterFailure, run_exporter
-from ph_composer_translation.metr_exporter import METR, STAGES, Stage, convert
+from ph_composer_translation.metr_exporter import METR, STAGES, convert
+from ph_composer_translation.phx_exporter import Stage
+from ph_composer_translation.wufi_exporter import STAGES as WUFI_STAGES
+from ph_composer_translation.wufi_exporter import WUFI
 
 
 class PhxZone:
@@ -27,6 +31,12 @@ def failing_at(zone: PhxZone) -> NoReturn:
 def test_the_exporter_is_named_metr_and_writes_metr_json() -> None:
     assert (METR.name, METR.format, METR.suffix) == ("metr", "METr JSON", ".metr.json")
     assert [stage.id for stage in STAGES] == ["read_hbjson", "build_project", "write_metr"]
+
+
+def test_the_wufi_exporter_shares_the_stages_that_build_the_project_and_adds_its_own() -> None:
+    assert (WUFI.name, WUFI.format, WUFI.suffix) == ("wufi", "WUFI-Passive XML", ".wufi.xml")
+    assert WUFI_STAGES[:2] == STAGES[:2]
+    assert [stage.id for stage in WUFI_STAGES[2:]] == ["write_wufi"]
 
 
 def test_each_stage_passes_its_value_to_the_next_and_the_last_is_the_file() -> None:
@@ -62,12 +72,12 @@ def test_a_failure_without_a_named_object_still_reads_whole() -> None:
 def test_a_defect_in_the_failure_wrapper_is_a_failure_at_stage_unknown(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from ph_composer_translation import metr_exporter
+    from ph_composer_translation import phx_exporter
 
-    def crash(_stage: Stage, _error: BaseException) -> NoReturn:
+    def crash(_stage: Stage, _error: BaseException, _label: str) -> NoReturn:
         raise RuntimeError("the wrapper broke")
 
-    monkeypatch.setattr(metr_exporter, "failure", crash)
+    monkeypatch.setattr(phx_exporter, "failure", crash)
     output = run_exporter(METR, json.dumps({"type": "Model"}), {})
     assert output.failure is not None and output.failure.stage == "unknown"
     assert "RuntimeError: the wrapper broke" in output.failure.detail
@@ -169,6 +179,7 @@ def test_a_runtime_without_phx_says_so_at_the_first_stage(monkeypatch: pytest.Mo
         raise stack.StackUnavailable(f"{module} is not installed in this runtime")
 
     monkeypatch.setattr(stack, "load", missing)
-    output = run_exporter(METR, json.dumps({"type": "Model"}), {})
-    assert output.failure is not None and output.failure.stage == "read_hbjson"
-    assert output.failure.message == "This runtime does not carry PHX, so no METr file was written."
+    for exporter, label in ((METR, "METr"), (WUFI, "WUFI-Passive")):
+        output = run_exporter(exporter, json.dumps({"type": "Model"}), {})
+        assert output.failure is not None and output.failure.stage == "read_hbjson"
+        assert output.failure.message == f"This runtime does not carry PHX, so no {label} file was written."
