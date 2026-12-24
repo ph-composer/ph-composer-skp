@@ -15,7 +15,7 @@ from xml.etree import ElementTree
 import pytest
 
 from ph_composer_translation import stack
-from ph_composer_translation.metr_exporter import build_project
+from ph_composer_translation.phx_exporter import build_project
 from test_site_sections import document, run, site_record
 
 pytest.importorskip("PHX.from_HBJSON.create_project")

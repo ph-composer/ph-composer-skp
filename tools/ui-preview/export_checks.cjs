@@ -1,5 +1,6 @@
-/* The Export tab with a declared exporter, METr, on the shipped panel page in Chromium at each panel size: a
-   METr blocker disables Export METr with its reason mark and leaves Export HBJSON enabled, the findings under
+/* The Export tab with the two declared exporters, METr and WUFI-Passive, on the shipped panel page in Chromium at
+   each panel size: findings that block both disable both buttons, each with its reason mark, are listed once under
+   one heading and leave Export HBJSON enabled; warnings about both files and about the WUFI-Passive one alone have
    their own headings; a METr run shows its converting stage with only Cancel; a failed conversion shows the
    host's sentence, reads the run's report in fragments, and Copy details copies the report's METr section. A
    stand-in `sketchup` bridge records what the page sends; host answers are delivered as the host's
@@ -19,17 +20,27 @@ const SNAPSHOT = { product: "PH-Composer", version: "0.1.0-dev", session: "sessi
   build: { build: "0123456789ab", commit: null }, file_name: "townhouse.skp", edit_path: [], sections: {},
   preferences: { unit_system: "SI", dimension_formats: {}, number_format: { decimal: ".", locale: "en-US" } } };
 const METR = { name: "metr", label: "METr", format: "METr JSON" };
+const WUFI = { name: "wufi", label: "WUFI-Passive", format: "WUFI-Passive XML",
+  note: "Use it for projects already in certification with WUFI-Passive." };
+const BOTH = ["metr", "wufi"];
 const zone = name => ({ code: "space.zone_without_spaces", section: "ph_composer.spaces.export.spaces",
-  object_id: `zon_${name}`, blocks_export: false, blocks: ["metr"],
+  object_id: `zon_${name}`, blocks_export: false, blocks: BOTH,
   message: `Zone “${name}” has no Spaces. It exports its geometry, but WUFI-Passive and METr give it no iCFA, ` +
     "net volume or ventilation. Add Spaces before calculating.",
   locate: { name: "ph_composer.zones.faces.locate", params: { zones: [{ zone_id: `zon_${name}`, zone_path: [1] }] } } });
 const BLOCKERS = [zone("Level 2 East"), zone("Stair"), { code: "climate.missing", section: "ph_composer.climate.export.site",
-  object_id: null, blocks_export: false, blocks: ["metr"], exporters: ["metr"],
-  message: "The Model has no climate. Choose a station in the Site section before exporting METr." }];
+  object_id: null, blocks_export: false, blocks: BOTH, exporters: BOTH,
+  message: "The Model has no climate. METr and WUFI-Passive need the monthly data and peak loads; add a climate in " +
+    "Climate." }];
 const WARNINGS = [{ code: "mechanical.fan_quantity_not_in_metr", section: "ph_composer.mechanical.export.fans",
-  object_id: "fan_Aa11Bb22Cc33", blocks_export: false, exporters: ["metr"],
-  message: "Fan “Kitchen hood” has quantity 2. METr receives one exhaust device per Building Segment, with one Fan's flow." }];
+  object_id: "fan_Aa11Bb22Cc33", blocks_export: false, exporters: BOTH,
+  message: "Fan “Kitchen hood” has quantity 2. METr and WUFI-Passive receive one range hood and one dryer per " +
+    "Building Segment, each at the average flow of one Fan." },
+{ code: "certification.program_not_in_wufi", section: "ph_composer.certification.export.segments",
+  object_id: "bsg_Aa11Bb22Cc33", blocks_export: false, exporters: ["wufi"],
+  message: "Building Segment Townhouse is on Phius 2024 CORE, which WUFI-Passive does not have. The WUFI-Passive " +
+    "file says Phius 2021 CORE, so WUFI-Passive checks source energy against the Phius 2021 target, not the Phius " +
+    "2024 one." }];
 const FAILURE = "METr conversion failed: PHX could not build the PHX project at Zone \"Level 2 East\" (KeyError). The " +
   "HBJSON and Export report were written; any previous METr file is unchanged.";
 const TRACE = "PHX 1.61.1, honeybee-ph 1.33.68\nTraceback (most recent call last):\n" +
@@ -61,8 +72,8 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
       assert.equal(facts.sideways, false, `${name} ${width} x ${height}: the pane does not scroll sideways`);
       const row = await pane.locator(".phc-export-actions").boundingBox();
       assert.ok(row.x >= 0 && row.x + row.width <= width, `${name} ${width} x ${height}: the actions row fits`);
-      // Every control in the row on one line, in order and clear of the one before, the reason mark itself
-      // measured beside Export METr.
+      // Every control in order and clear of the one before: beside it, or first on the next line where the pane is
+      // narrow. A reason mark is always beside its own button.
       const actions = pane.locator(".phc-export-actions");
       assert.equal(await actions.getByRole("button").count(), controls.length,
         `${name} ${width} x ${height}: the actions row holds ${controls.join(", ")}`);
@@ -79,9 +90,11 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
       }
       boxes.slice(1).forEach((box, index) => {
         const before = boxes[index];
-        assert.ok(box.y < before.y + before.height && before.y < box.y + box.height &&
-          box.x >= before.x + before.width - 0.5,
-          `${name} ${width} x ${height}: ${box.text} sits beside ${before.text} without covering it`);
+        const beside = box.y < before.y + before.height && before.y < box.y + box.height &&
+          box.x >= before.x + before.width - 0.5;
+        const nextLine = box.y >= before.y + before.height - 0.5;
+        assert.ok(beside || (nextLine && !box.text.startsWith("Why ")),
+          `${name} ${width} x ${height}: ${box.text} follows ${before.text} without covering it`);
       });
       await page.screenshot({ path: path.join(output, `${name}-${width}x${height}.png`), fullPage: true });
     }
@@ -94,7 +107,7 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
     const [preflight] = await sent("export.preflight");
     const [latest] = await sent("export.latest");
     await deliver("export.result", { request_id: preflight.payload.request_id, session: "session-a",
-      outcome: { status: "completed", value: { findings, exporters: [METR],
+      outcome: { status: "completed", value: { findings, exporters: [METR, WUFI],
         repairs: [{ id: "solve", label: "Re-solve adjacencies before export", checked: true }] } } });
     await deliver("export.result", { request_id: latest.payload.request_id, session: "session-a",
       outcome: { status: "completed", value: null } });
@@ -106,11 +119,15 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
   const metr = pane.getByRole("button", { name: "Export METr…" });
   assert.equal(await hbjson.isEnabled(), true);
   assert.equal(await metr.isDisabled(), true);
+  assert.equal(await pane.getByRole("button", { name: "Export WUFI-Passive…" }).isDisabled(), true);
+  assert.match(await pane.locator(".phc-heading + p").innerText(),
+    /converts that HBJSON to a WUFI-Passive XML file\. Use it for projects already in certification with WUFI-Passive\.$/);
   assert.equal(await pane.locator(".phc-heading button").count(), 0, "the header holds the title only");
   assert.equal(await pane.locator(".phc-export-readiness").innerText(),
-    "Ready to export HBJSON. Finish 3 things before exporting METr.");
+    "Ready to export HBJSON. Finish 3 things before exporting METr or WUFI-Passive.");
   assert.deepEqual(await pane.locator(".phc-export-group > h2, .phc-export-group > summary").allInnerTexts(),
-    ["Before exporting METr", "Worth checking for METr · 1 finding"]);
+    ["Before exporting METr or WUFI-Passive", "Worth checking for METr and WUFI-Passive · 1 finding",
+      "Worth checking for WUFI-Passive · 1 finding"], "a finding both exporters share is listed once");
   const hb = await hbjson.boundingBox(), mt = await metr.boundingBox(), list = await pane.locator(".phc-export-group").first().boundingBox();
   assert.ok(hb.y > list.y + list.height - 1, "the buttons sit under the attached list");
   assert.equal(await pane.locator(".phc-export-readiness + .phc-export-group").count(), 1,
@@ -118,11 +135,20 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
   assert.ok(Math.abs(hb.y - mt.y) < 1 && hb.x < mt.x, "Export HBJSON and Export METr side by side");
   const reason = pane.getByRole("button", { name: "Why Export METr is unavailable" });
   await reason.click();
-  assert.match(await page.locator(".phc-blocked-reason-text", { hasText: "METr" }).innerText(),
-    /^Finish the 3 things under Before exporting METr\. Export HBJSON is not affected\.$/);
+  assert.match(await page.getByRole("dialog", { name: "Why Export METr is unavailable" })
+    .locator(".phc-blocked-reason-text").innerText(),
+    /^Finish the 3 things under Before exporting METr or WUFI-Passive\. Export HBJSON is not affected\.$/);
   await page.screenshot({ path: path.join(output, "blocked-reason.png") });
   await page.keyboard.press("Escape");
-  await shoot("blocked", ["Export HBJSON…", "Export METr…", "Why Export METr is unavailable"]);
+  await shoot("blocked", ["Export HBJSON…", "Export METr…", "Why Export METr is unavailable", "Export WUFI-Passive…",
+    "Why Export WUFI-Passive is unavailable"]);
+
+  step("with nothing blocking, each exporter is offered and WUFI-Passive's own warning has its own heading");
+  await open(WARNINGS);
+  assert.equal(await pane.locator(".phc-export-readiness").innerText(), "Ready to export.");
+  await shoot("ready", ["Export HBJSON…", "Export METr…", "Export WUFI-Passive…"]);
+  await pane.getByRole("button", { name: "Export WUFI-Passive…" }).click();
+  assert.equal((await sent("export.start"))[0].payload.exporter, "wufi");
 
   step("a METr run says Converting to METr and offers only Cancel export");
   await open(WARNINGS);
@@ -179,12 +205,12 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
   assert.ok(copied.includes("Stage: build_project") && copied.includes("KeyError: 'seg_level2_east'"), copied);
   await failure.getByText("Details", { exact: true }).click();
   assert.match(await failure.locator("pre").innerText(), /Subject: Zone "Level 2 East"/);
-  await shoot("failed", ["Export HBJSON…", "Export METr…"]);
+  await shoot("failed", ["Export HBJSON…", "Export METr…", "Export WUFI-Passive…"]);
   await pane.getByText("Last export report").click();
   await deliverParts("report", REPORT);
   await page.frameLocator("iframe[title='Last export report']").getByRole("heading", { name: "METr" }).waitFor();
   await page.screenshot({ path: path.join(output, "failed-report.png"), fullPage: true });
-  return `PASS: Export METr at ${PANEL_SIZES.length} panel sizes: blocked with its reason and Export HBJSON enabled, ` +
+  return `PASS: Export METr and WUFI-Passive at ${PANEL_SIZES.length} panel sizes: blocked with their reasons and Export HBJSON enabled, ` +
     `findings under their own headings, Converting to METr with only Cancel, the failure sentence, the failure read ` +
     `in fragments for Copy details, and the report read when opened; evidence in ${output}`;
 });

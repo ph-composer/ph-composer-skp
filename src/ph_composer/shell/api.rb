@@ -1112,7 +1112,16 @@ module PhComposer
                     "any depth and has none on a container above it, such as an imported drawing. Its Faces and " \
                     "Edges are not in the snapshot an export contributor reads, and geometry.invalid no longer " \
                     "refuses the export for one of them. The file is the same. What is inside a Zone, or under a " \
-                    "shading mark, is read as before." }
+                    "shading mark, is read as before." },
+      { "minor" => 189, "date" => "2026-12-24",
+        "change" => "start_export and export_preflight take exporter wufi: the run also converts its HBJSON to a " \
+                    "WUFI-Passive file, name.wufi.xml, beside the pair, as metr does for METr. Every finding that " \
+                    "named metr in blocks or exporters names wufi as well: space.zone_without_spaces, space.empty, " \
+                    "space.volume_empty, climate.site_not_set, climate.incomplete, climate.missing, " \
+                    "certification.none_certified and mechanical.fan_quantity_not_in_metr. " \
+                    "certification.program_not_in_wufi is new, a warning about the WUFI-Passive file alone: a " \
+                    "Building Segment on Phius 2024 CORE or ZERO is written there as the 2021 program of the same " \
+                    "level." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
@@ -1284,7 +1293,7 @@ module PhComposer
     # `location` is `{"id" => ..., "replace" => true, "expected_destination" => ...}`: a destination the
     # user approved, never a path (ph_composer.locations.list). `expected_revision`, the revision the caller
     # last read, refuses revision.stale when the Model is at another one (Export::Tasks#start). `exporter`,
-    # a declared exporter's name such as "metr", also writes its file beside the pair (Export::Exporters).
+    # a declared exporter's name, "metr" or "wufi", also writes its file beside the pair (Export::Exporters).
     def start_export(context:, location:, expected_revision: nil, exporter: nil)
       Dispatch.new.export_task(context, :start, :location => location, :expected_revision => expected_revision,
                                                 :exporter => exporter)

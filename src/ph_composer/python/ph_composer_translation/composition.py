@@ -37,6 +37,7 @@ from .site_sections import SiteSection
 from .space_sections import SpaceSection
 from .thermal_bridge_sections import ThermalBridgeSection
 from .window_sections import ApertureSection, WindowConstructionSection
+from .wufi_exporter import WUFI
 
 SECTIONS: tuple[Section[Any, Any], ...] = (
     ConstructionSection(),
@@ -69,4 +70,4 @@ SECTIONS: tuple[Section[Any, Any], ...] = (
     FanSection(),
     PhotovoltaicSection(),
 )
-EXPORTERS: tuple[Exporter, ...] = (METR,)
+EXPORTERS: tuple[Exporter, ...] = (METR, WUFI)

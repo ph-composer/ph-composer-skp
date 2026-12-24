@@ -202,7 +202,7 @@ module PhComposer
                            "fails the task revision.stale. A preflight finding with blocks_export refuses the run " \
                            "export.blocked before translation, with nothing written. With exporter, the run also " \
                            "converts its HBJSON to that exporter's file, written beside the pair with the same " \
-                           "stem (metr: name.metr.json); " \
+                           "stem (metr: name.metr.json; wufi, for WUFI-Passive: name.wufi.xml); " \
                            "a finding that blocks the exporter refuses the run export.blocked, the replace " \
                            "consent and expected_destination cover all three files, and a failed conversion " \
                            "still writes the pair and ends export.exporter_failed.",

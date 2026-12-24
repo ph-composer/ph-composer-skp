@@ -1,14 +1,15 @@
 /* Export uses public preflight, native destination selection and Model-owned task handles.
    Closing this page stops polling; the host task continues and can be retrieved when reopened. The preflight
-   answer names the declared exporters (`exporters`: name, label, format); each gets its own Export button beside
-   Export HBJSON, and the findings that block or are about one alone are listed under its own headings. */
+   answer names the declared exporters (`exporters`: name, label, format and, for some, a note); each gets its own
+   Export button beside Export HBJSON. The findings that block exporters, or are about their files alone, are listed
+   once under a heading that names those exporters. */
 PhComposerUI.define("sections/export", ["panel", "request", "workspace"], function (panel, requests, ui) {
   "use strict";
   var element = ui.element;
   var sequence = 0, session = null, revision = null, last = null, seen = null, timer = null;
   var pending = {}, checks = null, selected = {}, task = null, message = "", findings = [], retrieved = false;
   var blockedReport = null;
-  // Which collapsible lists the user left open, by list: "" for Worth checking, an exporter's name for its own.
+  // Which collapsible lists the user left open, by list: "" for Worth checking, the exporters' names for theirs.
   var openLists = {};
   // The exporter the last Export button asked for ("" for HBJSON), and what a finished task kept as read in
   // fragments, by part: { taskId, text, value, failed }.
@@ -49,29 +50,45 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     return declared().filter(function (exporter) { return exporter.name === name; })[0] || null;
   }
   function labelOf(name) { var exporter = exporterNamed(name); return exporter ? exporter.label : name; }
-  // A finding that blocks a declared exporter, and not the HBJSON, is listed under that exporter alone.
+  function blocks(finding, name) {
+    return !finding.blocks_export && (finding.blocks || []).indexOf(name) >= 0;
+  }
+  // A warning about exporter `name`'s file alone that does not block it; blocking another does not matter.
+  function warnsOf(finding, name) {
+    return !finding.blocks_export && !blocks(finding, name) && (finding.exporters || []).indexOf(name) >= 0;
+  }
+  // A finding that blocks a declared exporter, and not the HBJSON, is listed under its exporters alone.
   function blocksExporter(finding) {
-    return !finding.blocks_export && (finding.blocks || []).some(function (name) { return exporterNamed(name); });
+    return declared().some(function (exporter) { return blocks(finding, exporter.name); });
   }
-  function blockersFor(name) {
-    return checks ? checks.findings.filter(function (finding) {
-      return !finding.blocks_export && (finding.blocks || []).indexOf(name) >= 0;
-    }) : [];
+  function isBlocked(name) {
+    return Boolean(checks) && checks.findings.some(function (finding) { return blocks(finding, name); });
   }
-  // The warnings about one exporter's file alone that do not block it; blocking another exporter does not matter.
-  function warningsFor(name) {
-    return checks ? checks.findings.filter(function (finding) {
-      return !finding.blocks_export && (finding.blocks || []).indexOf(name) < 0 &&
-        (finding.exporters || []).indexOf(name) >= 0;
-    }) : [];
+  /* The findings `about(finding, name)` holds for, one entry per set of declared exporters it holds for, so a
+     finding two exporters share is listed once: { names, labels, rows }. The set of most exporters comes first. */
+  function byExporters(about) {
+    var sets = [];
+    (checks ? checks.findings : []).forEach(function (finding) {
+      var held = declared().filter(function (exporter) { return about(finding, exporter.name); });
+      if (!held.length) return;
+      var names = held.map(function (exporter) { return exporter.name; });
+      var set = sets.filter(function (entry) { return entry.names.join() === names.join(); })[0];
+      if (!set) {
+        set = { names: names, labels: held.map(function (exporter) { return exporter.label; }), rows: [] };
+        sets.push(set);
+      }
+      set.rows.push(finding);
+    });
+    return sets.sort(function (a, b) { return b.names.length - a.names.length; });
   }
+  function blockersTitle(set) { return "Before exporting " + set.labels.join(" or "); }
   function hbjsonBlocked() {
     return !checks || checks.findings.some(function (finding) { return finding.blocks_export; });
   }
   // `name`, a declared exporter's, also writes its file beside the pair; none exports the HBJSON alone.
   function choose(name) {
     if (active() || waiting("start") || waiting("preflight") || hbjsonBlocked() ||
-        (name && blockersFor(name).length)) return;
+        (name && isBlocked(name))) return;
     message = ""; findings = []; requested = name || "";
     var payload = { repairs: Object.keys(selected).filter(function (id) { return selected[id]; }) };
     if (name) payload.exporter = name;
@@ -245,7 +262,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
   function aboutHbjson(finding) { return !finding.exporters; }
   function things(count) { return count + (count === 1 ? " thing" : " things"); }
   /* The export buttons, centred under the readiness line or the list attached to it: Export HBJSON first and
-     primary, then one per declared exporter, with the reason mark beside one its own findings block. While a
+     primary, then one per declared exporter, with the reason mark beside one that findings block. While a
      run is going, Cancel export takes their place. */
   function actionsRow() {
     var row = element("div", "phc-export-actions");
@@ -261,14 +278,16 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     var hbjson = ui.button(label("", "Export HBJSON…"), function () { choose(""); }, busy || blocked);
     hbjson.className = "primary";
     row.appendChild(hbjson);
+    var blockerSets = byExporters(blocks);
     declared().forEach(function (exporter) {
-      var blockers = grouped(blockersFor(exporter.name));
+      var sets = blockerSets.filter(function (set) { return set.names.indexOf(exporter.name) >= 0; });
       row.appendChild(ui.button(label(exporter.name, "Export " + exporter.label + "…"), function () {
         choose(exporter.name);
-      }, busy || blocked || blockers.length > 0));
-      if (blockers.length) {
-        row.appendChild(ui.reasonButton("Export " + exporter.label, "Finish the " + things(blockers.length) +
-          " under Before exporting " + exporter.label + "." +
+      }, busy || blocked || sets.length > 0));
+      if (sets.length) {
+        var count = sets.reduce(function (total, set) { return total + grouped(set.rows).length; }, 0);
+        row.appendChild(ui.reasonButton("Export " + exporter.label, "Finish the " + things(count) +
+          " under " + sets.map(blockersTitle).join(" and ") + "." +
           (blocked ? "" : " Export HBJSON is not affected.")));
       }
     });
@@ -340,18 +359,17 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     status.setAttribute("role", "status");
     var header = ui.pageHeader({ title: "Export" });
     var intro = "Export creates an HBJSON model and an HTML Export report." + declared().map(function (exporter) {
-      return " Export " + exporter.label + " also converts that HBJSON to a " + exporter.format + " file.";
+      return " Export " + exporter.label + " also converts that HBJSON to a " + exporter.format + " file." +
+        (exporter.note ? " " + exporter.note : "");
     }).join("");
     root.replaceChildren(header.root, element("p", "", intro));
     if (active()) root.appendChild(status);
     if (!checks) root.appendChild(element("p", "phc-export-readiness", "Checking the Model…"));
-    var blockedExporters = checks ? declared().filter(function (exporter) {
-      return blockersFor(exporter.name).length > 0;
-    }) : [];
     if (checks && !active()) {
       var causes = grouped(blocking).length;
-      var exporterCauses = blockedExporters.map(function (exporter) {
-        return things(grouped(blockersFor(exporter.name)).length) + " before exporting " + exporter.label;
+      var blockerSets = byExporters(blocks);
+      var exporterCauses = blockerSets.map(function (set) {
+        return things(grouped(set.rows).length) + " before exporting " + set.labels.join(" or ");
       });
       root.appendChild(element("p", "phc-export-readiness" + (causes || exporterCauses.length ? " is-blocked" : ""),
         checks.failed ? "The Model could not be checked." : (causes ? "Finish " + things(causes) +
@@ -360,9 +378,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       // Each blocker list is listed whenever the line above counts it, the first attached to the line; the
       // repairs follow them, so they sit with the commands they change.
       if (blocking.length) root.appendChild(findingList("Before exporting", blocking));
-      blockedExporters.forEach(function (exporter) {
-        root.appendChild(findingList("Before exporting " + exporter.label, blockersFor(exporter.name)));
-      });
+      blockerSets.forEach(function (set) { root.appendChild(findingList(blockersTitle(set), set.rows)); });
     }
     if (checks) {
       checks.repairs.forEach(function (repair) {
@@ -377,9 +393,8 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     if (checks && !active()) {
       if (advisory.length) root.appendChild(findingList("Worth checking", advisory,
         grouped(advisory).length > 5 ? "" : null));
-      declared().forEach(function (exporter) {
-        var rows = warningsFor(exporter.name);
-        if (rows.length) root.appendChild(findingList("Worth checking for " + exporter.label, rows, exporter.name));
+      byExporters(warnsOf).forEach(function (set) {
+        root.appendChild(findingList("Worth checking for " + set.labels.join(" and "), set.rows, set.names.join()));
       });
     }
     if (!active() && (message || !task || !task.outcome)) root.appendChild(status);

@@ -971,9 +971,9 @@
       "sha256": "82aa1df5ded191fbca2876be93dd6660438e63a7a56d40c9f23a6135e4f1c296"
     },
     "html/sections/export.js": {
-      "bytes": 28395,
+      "bytes": 29418,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "c6b019c3930c8eea8743d442f9eaa27024bd34b7e9a71092271a39a997d2b473"
+      "sha256": "26720ad0ea5e993fd2c31b2ec1ecdb2fde01b75c3b502ff47db711a1a94c6316"
     },
     "html/sections/setup.js": {
       "bytes": 2677,
@@ -1086,9 +1086,9 @@
       "sha256": "f8d9f967c5528d9f4cc30e6276aa55085cd367d178998e7bd32079d9aa2f9642"
     },
     "python/ph_composer_translation/__init__.py": {
-      "bytes": 1314,
+      "bytes": 1531,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "91fe30d2cc8fa6cdebef75ebbbdeeac63e1b41ba10822717279b51a7d3812878"
+      "sha256": "664b4694949e557d4a93b7c614b065393aeb448e04292a8d3f3952c3be06079f"
     },
     "python/ph_composer_translation/airtightness_sections.py": {
       "bytes": 7255,
@@ -1111,9 +1111,9 @@
       "sha256": "c3ffe3f911c78ba0166d6eec89038740553c8002524fd67bbb3e5799941f3a8e"
     },
     "python/ph_composer_translation/composition.py": {
-      "bytes": 2374,
+      "bytes": 2411,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "0a3ede284e12052e413bbebc00623cca7b03dc1a47cc0e811a3db34ab32d7b1f"
+      "sha256": "bbafdf992cd53b7f20d45ec3a279fc7359cc5ba0b2d9e8aed3e7591feb6efa07"
     },
     "python/ph_composer_translation/conformance.py": {
       "bytes": 3346,
@@ -1216,9 +1216,9 @@
       "sha256": "8f1abfca256210c1a647a0e9511cb54d3e164584442cc7eeaaf230352a83e416"
     },
     "python/ph_composer_translation/metr_exporter.py": {
-      "bytes": 5223,
+      "bytes": 1053,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "bb639722cc069a1376355f17bd8feef23fbe41d215358bc9317641a9e36348f3"
+      "sha256": "01891bb1901750f12cb4fdc58574cd2e6d49f17ffe07ca4ecf7e05bc299ab94f"
     },
     "python/ph_composer_translation/model_metadata.py": {
       "bytes": 1484,
@@ -1229,6 +1229,11 @@
       "bytes": 35165,
       "mime": "text/plain; charset=utf-8",
       "sha256": "1d9aba2633c609d83670c34c42a531f530e1c0959804b1adaee8ad88e757fe06"
+    },
+    "python/ph_composer_translation/phx_exporter.py": {
+      "bytes": 5214,
+      "mime": "text/plain; charset=utf-8",
+      "sha256": "565b8bf9b3121d66cee863d52069aa0a86c1750db6fd96fee7f982b58a8ed4dc"
     },
     "python/ph_composer_translation/piping_sections.py": {
       "bytes": 13293,
@@ -1284,6 +1289,11 @@
       "bytes": 15200,
       "mime": "text/plain; charset=utf-8",
       "sha256": "814337d1fa4bd710b75e3e21d06d61e591f1bc9f3c58d35a750dfde39e807ead"
+    },
+    "python/ph_composer_translation/wufi_exporter.py": {
+      "bytes": 1371,
+      "mime": "text/plain; charset=utf-8",
+      "sha256": "3518ecd57fa0cab969d516a38a26d7cc733f0599050341e0074d472d84c4aa9a"
     },
     "vendor/pyodide/pyodide-lock.json": {
       "bytes": 84412,
@@ -1526,6 +1536,7 @@
     "python/ph_composer_translation/metr_exporter.py",
     "python/ph_composer_translation/model_metadata.py",
     "python/ph_composer_translation/model_sections.py",
+    "python/ph_composer_translation/phx_exporter.py",
     "python/ph_composer_translation/piping_sections.py",
     "python/ph_composer_translation/program_sections.py",
     "python/ph_composer_translation/project_sections.py",
@@ -1536,7 +1547,8 @@
     "python/ph_composer_translation/space_sections.py",
     "python/ph_composer_translation/stack.py",
     "python/ph_composer_translation/thermal_bridge_sections.py",
-    "python/ph_composer_translation/window_sections.py"
+    "python/ph_composer_translation/window_sections.py",
+    "python/ph_composer_translation/wufi_exporter.py"
   ],
   "wheel_order": [
     "ladybug_geometry-1.35.3-py3-none-any.whl",

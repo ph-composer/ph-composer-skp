@@ -28,7 +28,7 @@ module PhComposer
         "space.zone_missing" => "A Space names a Zone that is no longer in the Model.",
         "space.zone_without_spaces" => "An exported Zone of a certified Building Segment has no Spaces, so " \
                                        "WUFI-Passive and METr give it no iCFA, net volume or ventilation. Blocks " \
-                                       "the METr exporter, not the HBJSON.",
+                                       "the METr and WUFI-Passive exporters, not the HBJSON.",
         "space.same_zone" => "The Space is already in that Zone.",
         "space.solid_invalid" => "The chosen Group or component is not a closed solid, or encloses no volume.",
         "space.shares_edge" => "A Face shares an Edge with a Face outside the set being grouped.",

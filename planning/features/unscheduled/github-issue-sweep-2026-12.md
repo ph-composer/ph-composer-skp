@@ -243,6 +243,16 @@ ships the published formulas and typed limits, and takes location values from th
   1 s over the same Model without them and with the same document. The recipe is
   [Export beside unmarked drawings](../../../tools/hostkit/INTERACTION_PERFORMANCE.md#export-beside-unmarked-drawings).
 
+- #764, the WUFI-Passive export, on the mixed-use fixture (`tools/hostkit/mixed_use_fixture.rb`):
+  1. `WX01`, SketchUp with the panel: the Export tab offers **Export WUFI-Passive…** after **Export METr…**, and its line
+     says to use it for projects already in certification with WUFI-Passive. **Worth checking for WUFI-Passive** names each
+     Phius 2024 Segment. The export writes `name.wufi.xml`, `name.hbjson` and the report with one stem. Export METr in the
+     same session, then both again: each exporter's two files are the same.
+  2. `WX02`, WUFI-Passive on Windows: the file opens with no edit and both cases calculate with no error. The certification
+     program reads Phius 2021 CORE. Then set one Segment to **Calculated by METr from climate data**, export again, and
+     record what WUFI-Passive shows for its four space conditioning limits: PHX writes selection 1 beside honeybee-ph's
+     default limits, and what WUFI-Passive does with it has not been read.
+
 - #794, bridge only (API 1.177), in a new unsaved file with SketchUp showing it:
   1. Call `ph_composer.zones.draw` with a basement (`-3..0`) and an upper concave L-shaped Zone (`0..3`) with an
      open Group on the Model; verify the edit context closes, both Zones sit inside the first Building Version

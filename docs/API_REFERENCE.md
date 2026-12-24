@@ -14370,7 +14370,7 @@ Example params:
 
 ### `ph_composer.certification.export_preflight`
 
-Phius certification export checks: no Building Segment included in certification, which blocks the METr file, a Building Segment with no number of floors whose Zones are on more than one Level, source energy and CO2e factors that are not the certification program's, and performance limits not entered or left to METr. Never blocks the HBJSON. Owner: `ph_composer.certification`.
+Phius certification export checks: no Building Segment included in certification, which blocks the METr and WUFI-Passive files, a Building Segment with no number of floors whose Zones are on more than one Level, source energy and CO2e factors that are not the certification program's, performance limits not entered or left to METr, and, for the WUFI-Passive file alone, a program WUFI-Passive does not have. Never blocks the HBJSON. Owner: `ph_composer.certification`.
 
 Refuses: `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
 
@@ -144963,7 +144963,8 @@ Keyword arguments besides context:
     "exporter": {
       "type": "string",
       "enum": [
-        "metr"
+        "metr",
+        "wufi"
       ],
       "description": "With location, the destination's state also covers this exporter's file beside the pair, as a start with it compares; with compact, ready also needs no finding that blocks it."
     },
@@ -145165,7 +145166,7 @@ Example arguments:
 
 ### `PhComposer::API.start_export`
 
-Start one export of the canonical HBJSON and its report to a destination the user approved (ph_composer.locations.approve_destination). An existing pair is replaced only with replace and the expected_destination export_preflight reported; one task runs per Model at a time. With expected_revision, a Model at another revision refuses revision.stale and starts nothing, and one that changes before the run has read it fails the task revision.stale. A preflight finding with blocks_export refuses the run export.blocked before translation, with nothing written. With exporter, the run also converts its HBJSON to that exporter's file, written beside the pair with the same stem (metr: name.metr.json); a finding that blocks the exporter refuses the run export.blocked, the replace consent and expected_destination cover all three files, and a failed conversion still writes the pair and ends export.exporter_failed. Needs `export`.
+Start one export of the canonical HBJSON and its report to a destination the user approved (ph_composer.locations.approve_destination). An existing pair is replaced only with replace and the expected_destination export_preflight reported; one task runs per Model at a time. With expected_revision, a Model at another revision refuses revision.stale and starts nothing, and one that changes before the run has read it fails the task revision.stale. A preflight finding with blocks_export refuses the run export.blocked before translation, with nothing written. With exporter, the run also converts its HBJSON to that exporter's file, written beside the pair with the same stem (metr: name.metr.json; wufi, for WUFI-Passive: name.wufi.xml); a finding that blocks the exporter refuses the run export.blocked, the replace consent and expected_destination cover all three files, and a failed conversion still writes the pair and ends export.exporter_failed. Needs `export`.
 
 Keyword arguments besides context:
 
@@ -145208,7 +145209,8 @@ Keyword arguments besides context:
     "exporter": {
       "type": "string",
       "enum": [
-        "metr"
+        "metr",
+        "wufi"
       ],
       "description": "A declared exporter's name, such as metr: its file is converted from the run's HBJSON and written beside the pair with the same stem."
     }
@@ -145450,6 +145452,25 @@ Result value:
                   }
                 },
                 "metr": {
+                  "type": "object",
+                  "required": [
+                    "path",
+                    "sha256",
+                    "bytes"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    },
+                    "bytes": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "wufi": {
                   "type": "object",
                   "required": [
                     "path",
@@ -145850,6 +145871,25 @@ Result value:
                       "type": "integer"
                     }
                   }
+                },
+                "wufi": {
+                  "type": "object",
+                  "required": [
+                    "path",
+                    "sha256",
+                    "bytes"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    },
+                    "bytes": {
+                      "type": "integer"
+                    }
+                  }
                 }
               }
             }
@@ -146179,6 +146219,25 @@ Result value:
                       "type": "integer"
                     }
                   }
+                },
+                "wufi": {
+                  "type": "object",
+                  "required": [
+                    "path",
+                    "sha256",
+                    "bytes"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    },
+                    "bytes": {
+                      "type": "integer"
+                    }
+                  }
                 }
               }
             }
@@ -146489,6 +146548,25 @@ Result value:
                       "type": "integer"
                     }
                   }
+                },
+                "wufi": {
+                  "type": "object",
+                  "required": [
+                    "path",
+                    "sha256",
+                    "bytes"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    },
+                    "bytes": {
+                      "type": "integer"
+                    }
+                  }
                 }
               }
             }
@@ -146584,7 +146662,8 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `certification.floors_not_set` | A Building Segment has no number of floors and its Zones are on more than one Level, so it exports as one floor. |
 | `certification.limits_calculated` | A Building Segment leaves its space conditioning limits to METr to calculate from climate data, which PHX writes without heating and cooling degree days or an electricity price. Check the limits METr shows against the Phius calculator. |
 | `certification.limits_not_entered` | A Building Segment that enters its performance limits has left a space conditioning limit blank, so it exports honeybee-ph's default, which is not the project's. |
-| `certification.none_certified` | No exported Building Segment is included in certification. PHX writes one case per certified Building Segment and refuses a model with none, so this blocks the METr file. |
+| `certification.none_certified` | No exported Building Segment is included in certification. PHX writes one case per certified Building Segment and refuses a model with none, so this blocks the METr and WUFI-Passive files. |
+| `certification.program_not_in_wufi` | A Building Segment is on a Phius 2024 program, which WUFI-Passive does not have, so PHX writes the 2021 program of the same level to the WUFI-Passive file. A warning about that file only. |
 
 ### `ph_composer.climate`
 
@@ -146594,7 +146673,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `climate.folder_overlaps` | The chosen folder is, holds or sits inside a listed climate data folder, so its stations would be listed twice. Nothing was written. |
 | `climate.heating_not_below_cooling` | The heating design temperature is at or above the cooling one; both still save. |
 | `climate.incomplete` | The climate has values missing, so it was left out of the HBJSON; the site location was still written. The message counts what is missing. |
-| `climate.missing` | The Model has no climate. The HBJSON is written without one; the METr exporter is blocked until a complete climate is entered. A METr export finding only. |
+| `climate.missing` | The Model has no climate. The HBJSON is written without one; the METr and WUFI-Passive exporters are blocked until a complete climate is entered. A finding about those files only. |
 | `climate.no_original` | A climate entered by hand has no station values to restore. Nothing was written. |
 | `climate.not_checked` | The climate was entered by hand without station coordinates, so the Phius limit check was not made. |
 | `climate.not_found` | The Model holds no climate to edit, restore or clear. Nothing was written. |
@@ -146634,7 +146713,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 
 | Code | Meaning |
 | --- | --- |
-| `mechanical.fan_quantity_not_in_metr` | A kitchen hood or dryer Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr one range hood and one dryer per Building Segment, each at the average flow of one Fan and with no quantity; its Power keeps the quantity. A user-defined Fan's flow is written times its quantity. A METr export warning only. |
+| `mechanical.fan_quantity_not_in_metr` | A kitchen hood or dryer Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr and WUFI-Passive one range hood and one dryer per Building Segment, each at the average flow of one Fan and with no quantity; its Power keeps the quantity. A user-defined Fan's flow is written times its quantity. A warning about the METr and WUFI-Passive files only. |
 | `mechanical.fixture_route_allowances` | A Hot Water System has preliminary fixture route lengths. The export report gives their count and total, and only connected distribution routes enter HBJSON. |
 | `mechanical.hot_water_factors_differ` | A Hot Water Heater with an EF or UEF serves Building Segments that export different grid electricity factors. It carries one pair of them, so export blocks; give each Building Segment its own Hot Water System or the same factors. |
 | `mechanical.hot_water_fixtures_not_exported` | A Hot Water System's fixture choice does not reach WUFI-Passive and METr, because its calculation method carries none or another System of its Building Segment differs; the finding gives what they get. |
@@ -146752,7 +146831,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `space.volume_unprotected` | A closed Volume is unlocked, so its Faces can be edited from the Space. |
 | `space.zone_left_out` | A Space is in a Zone in no Building Segment, so export leaves it out with its Zone. |
 | `space.zone_missing` | A Space names a Zone that is no longer in the Model. |
-| `space.zone_without_spaces` | An exported Zone of a certified Building Segment has no Spaces, so WUFI-Passive and METr give it no iCFA, net volume or ventilation. Blocks the METr exporter, not the HBJSON. |
+| `space.zone_without_spaces` | An exported Zone of a certified Building Segment has no Spaces, so WUFI-Passive and METr give it no iCFA, net volume or ventilation. Blocks the METr and WUFI-Passive exporters, not the HBJSON. |
 
 ### `ph_composer.thermal_bridges`
 
@@ -147105,3 +147184,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.186 | 2026-12-23 | A started export stops on any preflight finding with blocks_export: export_status reports it refused with export.blocked and those findings, before translation and with nothing written. A Zone on a component (zone.component) or a Model with no Zone (zone.none) no longer writes a file, and a condition the run reported as a failure under its own code, such as face.unclassified, is now a finding with that code. The task keeps the findings that stopped it, or that block its exporter's file, for part findings and the diagnostics counts. |
 | 1.187 | 2026-12-23 | A record stored on an entity whose text is JSON but not an object, such as [] or null, reads as record.unreadable, as text that is not JSON does. A read that met such a Zone or Face record failed with operation.failed, refused validation.failed for a JSON string, or took false or null for no record. export_preflight failed on the first of these and now lists each as a blocking finding beside the others. |
 | 1.188 | 2026-12-24 | An export and its preflight pass by a Group or component that holds no PH-Composer record at any depth and has none on a container above it, such as an imported drawing. Its Faces and Edges are not in the snapshot an export contributor reads, and geometry.invalid no longer refuses the export for one of them. The file is the same. What is inside a Zone, or under a shading mark, is read as before. |
+| 1.189 | 2026-12-24 | start_export and export_preflight take exporter wufi: the run also converts its HBJSON to a WUFI-Passive file, name.wufi.xml, beside the pair, as metr does for METr. Every finding that named metr in blocks or exporters names wufi as well: space.zone_without_spaces, space.empty, space.volume_empty, climate.site_not_set, climate.incomplete, climate.missing, certification.none_certified and mechanical.fan_quantity_not_in_metr. certification.program_not_in_wufi is new, a warning about the WUFI-Passive file alone: a Building Segment on Phius 2024 CORE or ZERO is written there as the 2021 program of the same level. |

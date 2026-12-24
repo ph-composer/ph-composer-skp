@@ -33,8 +33,8 @@ module PhComposer
       NOT_CHECKED = "climate.not_checked"
       MISSING = "climate.missing"
       CODES = {
-        MISSING => "The Model has no climate. The HBJSON is written without one; the METr exporter is blocked " \
-                   "until a complete climate is entered. A METr export finding only.",
+        MISSING => "The Model has no climate. The HBJSON is written without one; the METr and WUFI-Passive " \
+                   "exporters are blocked until a complete climate is entered. A finding about those files only.",
         INCOMPLETE => "The climate has values missing, so it was left out of the HBJSON; the site location " \
                       "was still written. The message counts what is missing.",
         ZONE_NOT_SET => "The site's climate zone is not set. It is exported as Not defined.",
