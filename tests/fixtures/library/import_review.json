@@ -1,0 +1,1111 @@
+{
+  "comparison": {
+    "rows": [
+      {
+        "candidates": [
+          {
+            "differences": [],
+            "display_label": "Wood frame",
+            "id": "frm_000000000001",
+            "removed_user_data": [],
+            "use_count": {
+              "ph_composer.windows.window_type": 2
+            }
+          }
+        ],
+        "choices": [],
+        "default_choice": null,
+        "differences": [],
+        "display_label": "Wood frame",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000001",
+        "kind": "frames",
+        "library_id": "synthetic.project",
+        "needed_by": [
+          {
+            "kind": "window_types",
+            "library_id": "synthetic.project",
+            "record_id": "window-a"
+          },
+          {
+            "kind": "window_types",
+            "library_id": "synthetic.project",
+            "record_id": "window-b"
+          },
+          {
+            "kind": "window_types",
+            "library_id": "synthetic.project",
+            "record_id": "window-c"
+          }
+        ],
+        "record_id": "frame-wood",
+        "removed_user_data": [],
+        "state": "same",
+        "use_count": {
+          "ph_composer.windows.window_type": 2
+        }
+      },
+      {
+        "candidates": [
+          {
+            "differences": [
+              {
+                "field": "g_value",
+                "incoming": 0.5,
+                "local": 0.55
+              },
+              {
+                "field": "ug_w_m2k",
+                "incoming": 1.0,
+                "local": 1.1
+              }
+            ],
+            "display_label": "Double glazing",
+            "id": "glz_000000000002",
+            "removed_user_data": [],
+            "use_count": {
+              "ph_composer.windows.window_type": 2
+            }
+          }
+        ],
+        "choices": [
+          "use_library",
+          "keep_local"
+        ],
+        "default_choice": "use_library",
+        "differences": [
+          {
+            "field": "g_value",
+            "incoming": 0.5,
+            "local": 0.55
+          },
+          {
+            "field": "ug_w_m2k",
+            "incoming": 1.0,
+            "local": 1.1
+          }
+        ],
+        "display_label": "Double glazing",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000002",
+        "kind": "glazings",
+        "library_id": "synthetic.project",
+        "needed_by": [
+          {
+            "kind": "window_types",
+            "library_id": "synthetic.project",
+            "record_id": "window-b"
+          },
+          {
+            "kind": "window_types",
+            "library_id": "synthetic.project",
+            "record_id": "window-c"
+          }
+        ],
+        "record_id": "glass-double",
+        "removed_user_data": [],
+        "state": "library_changed",
+        "use_count": {
+          "ph_composer.windows.window_type": 2
+        }
+      },
+      {
+        "candidates": [],
+        "choices": [
+          "create"
+        ],
+        "default_choice": "create",
+        "differences": [],
+        "display_label": "Triple glazing",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000003",
+        "kind": "glazings",
+        "library_id": "synthetic.project",
+        "needed_by": [
+          {
+            "kind": "window_types",
+            "library_id": "synthetic.project",
+            "record_id": "window-a"
+          }
+        ],
+        "record_id": "glass-triple",
+        "removed_user_data": [],
+        "state": "new",
+        "use_count": {}
+      },
+      {
+        "candidates": [],
+        "choices": [
+          "create"
+        ],
+        "default_choice": "create",
+        "differences": [],
+        "display_label": "Brick",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000004",
+        "kind": "materials",
+        "library_id": "synthetic.project",
+        "needed_by": [
+          {
+            "kind": "assemblies",
+            "library_id": "synthetic.project",
+            "record_id": "facade"
+          }
+        ],
+        "record_id": "brick",
+        "removed_user_data": [],
+        "state": "new",
+        "use_count": {}
+      },
+      {
+        "candidates": [
+          {
+            "differences": [
+              {
+                "field": "conductivity_w_mk",
+                "incoming": 0.039,
+                "local": 0.042
+              }
+            ],
+            "display_label": "Cellulose",
+            "id": "mat_000000000003",
+            "removed_user_data": [],
+            "use_count": {
+              "ph_composer.assemblies.assembly": 1
+            }
+          }
+        ],
+        "choices": [
+          "keep_local",
+          "use_library"
+        ],
+        "default_choice": "keep_local",
+        "differences": [
+          {
+            "field": "conductivity_w_mk",
+            "incoming": 0.039,
+            "local": 0.042
+          }
+        ],
+        "display_label": "Cellulose",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000005",
+        "kind": "materials",
+        "library_id": "synthetic.project",
+        "needed_by": [
+          {
+            "kind": "assemblies",
+            "library_id": "synthetic.project",
+            "record_id": "wall"
+          }
+        ],
+        "record_id": "cellulose",
+        "removed_user_data": [],
+        "state": "local_changed",
+        "use_count": {
+          "ph_composer.assemblies.assembly": 1
+        }
+      },
+      {
+        "candidates": [
+          {
+            "differences": [
+              {
+                "field": "category",
+                "incoming": "insulation",
+                "local": ""
+              },
+              {
+                "field": "conductivity_w_mk",
+                "incoming": 0.04,
+                "local": 0.05
+              }
+            ],
+            "display_label": "Cork board",
+            "id": "mat_000000000004",
+            "removed_user_data": [],
+            "use_count": {}
+          }
+        ],
+        "choices": [
+          "keep_local",
+          "use_library"
+        ],
+        "default_choice": null,
+        "differences": [
+          {
+            "field": "category",
+            "incoming": "insulation",
+            "local": ""
+          },
+          {
+            "field": "conductivity_w_mk",
+            "incoming": 0.04,
+            "local": 0.05
+          }
+        ],
+        "display_label": "Cork board",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000006",
+        "kind": "materials",
+        "library_id": "synthetic.project",
+        "needed_by": [
+          {
+            "kind": "assemblies",
+            "library_id": "synthetic.project",
+            "record_id": "roof"
+          }
+        ],
+        "record_id": "cork",
+        "removed_user_data": [],
+        "state": "same_name",
+        "use_count": {}
+      },
+      {
+        "candidates": [
+          {
+            "differences": [],
+            "display_label": "Gypsum board",
+            "id": "mat_000000000005",
+            "removed_user_data": [],
+            "use_count": {
+              "ph_composer.assemblies.assembly": 1
+            }
+          }
+        ],
+        "choices": [],
+        "default_choice": null,
+        "differences": [],
+        "display_label": "Gypsum board",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000007",
+        "kind": "materials",
+        "library_id": "synthetic.project",
+        "needed_by": [],
+        "record_id": "gypsum",
+        "removed_user_data": [],
+        "state": "same",
+        "use_count": {
+          "ph_composer.assemblies.assembly": 1
+        }
+      },
+      {
+        "candidates": [
+          {
+            "differences": [
+              {
+                "field": "conductivity_w_mk",
+                "incoming": 0.034,
+                "local": 0.036
+              }
+            ],
+            "display_label": "Mineral wool",
+            "id": "mat_000000000006",
+            "removed_user_data": [],
+            "use_count": {}
+          },
+          {
+            "differences": [
+              {
+                "field": "category",
+                "incoming": "insulation",
+                "local": ""
+              },
+              {
+                "field": "conductivity_w_mk",
+                "incoming": 0.034,
+                "local": 0.04
+              },
+              {
+                "field": "name",
+                "incoming": "Mineral wool",
+                "local": "Mineral wool, north wing"
+              }
+            ],
+            "display_label": "Mineral wool, north wing",
+            "id": "mat_000000000007",
+            "removed_user_data": [],
+            "use_count": {}
+          }
+        ],
+        "choices": [
+          "keep_local",
+          "use_library"
+        ],
+        "default_choice": null,
+        "differences": [],
+        "display_label": "Mineral wool",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000008",
+        "kind": "materials",
+        "library_id": "synthetic.project",
+        "needed_by": [
+          {
+            "kind": "assemblies",
+            "library_id": "synthetic.project",
+            "record_id": "wall"
+          }
+        ],
+        "record_id": "mineral-wool",
+        "removed_user_data": [],
+        "state": "ambiguous",
+        "use_count": {}
+      },
+      {
+        "candidates": [
+          {
+            "differences": [
+              {
+                "field": "conductivity_w_mk",
+                "incoming": 0.13,
+                "local": 0.14
+              }
+            ],
+            "display_label": "Plywood",
+            "id": "mat_000000000008",
+            "removed_user_data": [],
+            "use_count": {
+              "ph_composer.assemblies.assembly": 1
+            }
+          }
+        ],
+        "choices": [
+          "keep_local",
+          "use_library"
+        ],
+        "default_choice": null,
+        "differences": [
+          {
+            "field": "conductivity_w_mk",
+            "incoming": 0.13,
+            "local": 0.14
+          }
+        ],
+        "display_label": "Plywood",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000009",
+        "kind": "materials",
+        "library_id": "synthetic.project",
+        "needed_by": [
+          {
+            "kind": "assemblies",
+            "library_id": "synthetic.project",
+            "record_id": "wall"
+          }
+        ],
+        "record_id": "plywood",
+        "removed_user_data": [],
+        "state": "both_changed",
+        "use_count": {
+          "ph_composer.assemblies.assembly": 1
+        }
+      },
+      {
+        "candidates": [
+          {
+            "differences": [],
+            "display_label": "Roofing felt",
+            "id": "mat_000000000009",
+            "removed_user_data": [],
+            "use_count": {}
+          }
+        ],
+        "choices": [
+          "use_library"
+        ],
+        "default_choice": "use_library",
+        "differences": [],
+        "display_label": "Roofing felt",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000010",
+        "kind": "materials",
+        "library_id": "synthetic.project",
+        "needed_by": [
+          {
+            "kind": "assemblies",
+            "library_id": "synthetic.project",
+            "record_id": "roof"
+          }
+        ],
+        "record_id": "felt",
+        "removed_user_data": [],
+        "state": "link",
+        "use_count": {}
+      },
+      {
+        "candidates": [],
+        "choices": [
+          "create"
+        ],
+        "default_choice": "create",
+        "differences": [],
+        "display_label": "Slate",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000011",
+        "kind": "materials",
+        "library_id": "synthetic.project",
+        "needed_by": [],
+        "record_id": "slate",
+        "removed_user_data": [],
+        "state": "new",
+        "use_count": {}
+      },
+      {
+        "candidates": [
+          {
+            "differences": [],
+            "display_label": "Wood fiberboard",
+            "id": "mat_000000000010",
+            "removed_user_data": [],
+            "use_count": {
+              "ph_composer.assemblies.assembly": 1
+            }
+          }
+        ],
+        "choices": [],
+        "default_choice": null,
+        "differences": [],
+        "display_label": "Wood fiberboard",
+        "expected_digest": null,
+        "kind": "materials",
+        "library_id": "synthetic.project",
+        "needed_by": [],
+        "record_id": "fiberboard",
+        "removed_user_data": [],
+        "state": "gone",
+        "use_count": {
+          "ph_composer.assemblies.assembly": 1
+        }
+      },
+      {
+        "candidates": [
+          {
+            "differences": [],
+            "display_label": "Default",
+            "id": "psi_000000000011",
+            "removed_user_data": [],
+            "use_count": {
+              "ph_composer.windows.window_type": 2
+            }
+          }
+        ],
+        "choices": [],
+        "default_choice": null,
+        "differences": [],
+        "display_label": "Default",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000013",
+        "kind": "psi_install_types",
+        "library_id": "synthetic.project",
+        "needed_by": [
+          {
+            "kind": "window_types",
+            "library_id": "synthetic.project",
+            "record_id": "window-a"
+          },
+          {
+            "kind": "window_types",
+            "library_id": "synthetic.project",
+            "record_id": "window-b"
+          },
+          {
+            "kind": "window_types",
+            "library_id": "synthetic.project",
+            "record_id": "window-c"
+          }
+        ],
+        "record_id": "install-default",
+        "removed_user_data": [],
+        "state": "same",
+        "use_count": {
+          "ph_composer.windows.window_type": 2
+        }
+      },
+      {
+        "candidates": [],
+        "choices": [
+          "create"
+        ],
+        "default_choice": "create",
+        "differences": [],
+        "display_label": "Brick facade",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000014",
+        "kind": "assemblies",
+        "library_id": "synthetic.project",
+        "needed_by": [],
+        "record_id": "facade",
+        "removed_user_data": [],
+        "state": "new",
+        "use_count": {}
+      },
+      {
+        "candidates": [
+          {
+            "differences": [
+              {
+                "field": "layers",
+                "incoming": [
+                  {
+                    "id": "lyr_859169b38185",
+                    "segments": [
+                      {
+                        "id": "seg_7b987e48f60a",
+                        "is_continuous_insulation": false,
+                        "material_id": "plywood",
+                        "steel_stud_spacing_mm": null,
+                        "width_mm": 1000.0
+                      }
+                    ],
+                    "thickness_mm": 12.5
+                  },
+                  {
+                    "id": "lyr_560e3e12b1e0",
+                    "segments": [
+                      {
+                        "id": "seg_e7b47d72005b",
+                        "is_continuous_insulation": false,
+                        "material_id": "mineral-wool",
+                        "steel_stud_spacing_mm": null,
+                        "width_mm": 1000.0
+                      }
+                    ],
+                    "thickness_mm": 60.0
+                  },
+                  {
+                    "id": "lyr_31eb5cb46700",
+                    "segments": [
+                      {
+                        "id": "seg_3796579f2d0b",
+                        "is_continuous_insulation": false,
+                        "material_id": "cellulose",
+                        "steel_stud_spacing_mm": null,
+                        "width_mm": 1000.0
+                      },
+                      {
+                        "id": "seg_20331f21e026",
+                        "is_continuous_insulation": false,
+                        "material_id": "plywood",
+                        "steel_stud_spacing_mm": null,
+                        "width_mm": 38.0
+                      }
+                    ],
+                    "thickness_mm": 140.0
+                  }
+                ],
+                "local": [
+                  {
+                    "id": "lyr_859169b38185",
+                    "segments": [
+                      {
+                        "id": "seg_7b987e48f60a",
+                        "is_continuous_insulation": false,
+                        "material_id": "plywood",
+                        "steel_stud_spacing_mm": null,
+                        "width_mm": 1000.0
+                      }
+                    ],
+                    "thickness_mm": 12.5
+                  },
+                  {
+                    "id": "lyr_31eb5cb46700",
+                    "segments": [
+                      {
+                        "id": "seg_3796579f2d0b",
+                        "is_continuous_insulation": false,
+                        "material_id": "cellulose",
+                        "steel_stud_spacing_mm": null,
+                        "width_mm": 1000.0
+                      }
+                    ],
+                    "thickness_mm": 140.0
+                  },
+                  {
+                    "id": "lyr_2eec533c3767",
+                    "segments": [
+                      {
+                        "id": "seg_cb2e6f18a315",
+                        "is_continuous_insulation": false,
+                        "material_id": "gypsum",
+                        "steel_stud_spacing_mm": null,
+                        "width_mm": 1000.0
+                      }
+                    ],
+                    "thickness_mm": 12.5
+                  }
+                ]
+              },
+              {
+                "field": "notes",
+                "incoming": "Service cavity left out.",
+                "local": ""
+              }
+            ],
+            "display_label": "Exterior wall",
+            "id": "asm_000000000012",
+            "removed_user_data": [
+              "lyr_2eec533c3767"
+            ],
+            "use_count": {
+              "ph_composer.zones.faces.face": 1
+            }
+          }
+        ],
+        "choices": [
+          "use_library",
+          "keep_local"
+        ],
+        "default_choice": "use_library",
+        "differences": [
+          {
+            "field": "layers",
+            "incoming": [
+              {
+                "id": "lyr_859169b38185",
+                "segments": [
+                  {
+                    "id": "seg_7b987e48f60a",
+                    "is_continuous_insulation": false,
+                    "material_id": "plywood",
+                    "steel_stud_spacing_mm": null,
+                    "width_mm": 1000.0
+                  }
+                ],
+                "thickness_mm": 12.5
+              },
+              {
+                "id": "lyr_560e3e12b1e0",
+                "segments": [
+                  {
+                    "id": "seg_e7b47d72005b",
+                    "is_continuous_insulation": false,
+                    "material_id": "mineral-wool",
+                    "steel_stud_spacing_mm": null,
+                    "width_mm": 1000.0
+                  }
+                ],
+                "thickness_mm": 60.0
+              },
+              {
+                "id": "lyr_31eb5cb46700",
+                "segments": [
+                  {
+                    "id": "seg_3796579f2d0b",
+                    "is_continuous_insulation": false,
+                    "material_id": "cellulose",
+                    "steel_stud_spacing_mm": null,
+                    "width_mm": 1000.0
+                  },
+                  {
+                    "id": "seg_20331f21e026",
+                    "is_continuous_insulation": false,
+                    "material_id": "plywood",
+                    "steel_stud_spacing_mm": null,
+                    "width_mm": 38.0
+                  }
+                ],
+                "thickness_mm": 140.0
+              }
+            ],
+            "local": [
+              {
+                "id": "lyr_859169b38185",
+                "segments": [
+                  {
+                    "id": "seg_7b987e48f60a",
+                    "is_continuous_insulation": false,
+                    "material_id": "plywood",
+                    "steel_stud_spacing_mm": null,
+                    "width_mm": 1000.0
+                  }
+                ],
+                "thickness_mm": 12.5
+              },
+              {
+                "id": "lyr_31eb5cb46700",
+                "segments": [
+                  {
+                    "id": "seg_3796579f2d0b",
+                    "is_continuous_insulation": false,
+                    "material_id": "cellulose",
+                    "steel_stud_spacing_mm": null,
+                    "width_mm": 1000.0
+                  }
+                ],
+                "thickness_mm": 140.0
+              },
+              {
+                "id": "lyr_2eec533c3767",
+                "segments": [
+                  {
+                    "id": "seg_cb2e6f18a315",
+                    "is_continuous_insulation": false,
+                    "material_id": "gypsum",
+                    "steel_stud_spacing_mm": null,
+                    "width_mm": 1000.0
+                  }
+                ],
+                "thickness_mm": 12.5
+              }
+            ]
+          },
+          {
+            "field": "notes",
+            "incoming": "Service cavity left out.",
+            "local": ""
+          }
+        ],
+        "display_label": "Exterior wall",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000015",
+        "kind": "assemblies",
+        "library_id": "synthetic.project",
+        "needed_by": [],
+        "record_id": "wall",
+        "removed_user_data": [
+          "lyr_2eec533c3767"
+        ],
+        "state": "library_changed",
+        "use_count": {
+          "ph_composer.zones.faces.face": 1
+        }
+      },
+      {
+        "candidates": [],
+        "choices": [],
+        "default_choice": null,
+        "differences": [],
+        "display_label": "Party wall",
+        "expected_digest": null,
+        "kind": "assemblies",
+        "library_id": "synthetic.project",
+        "missing": [
+          {
+            "id": "missing",
+            "kind": "materials"
+          }
+        ],
+        "needed_by": [],
+        "reason": "library.dependency_missing",
+        "record_id": "lost",
+        "removed_user_data": [],
+        "state": "blocked",
+        "use_count": {}
+      },
+      {
+        "candidates": [],
+        "choices": [
+          "create"
+        ],
+        "default_choice": "create",
+        "differences": [],
+        "display_label": "Roof",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000017",
+        "kind": "assemblies",
+        "library_id": "synthetic.project",
+        "needed_by": [],
+        "record_id": "roof",
+        "removed_user_data": [],
+        "state": "new",
+        "use_count": {}
+      },
+      {
+        "candidates": [
+          {
+            "differences": [],
+            "display_label": "Ground floor",
+            "id": "asm_000000000013",
+            "removed_user_data": [],
+            "use_count": {}
+          }
+        ],
+        "choices": [],
+        "default_choice": null,
+        "differences": [],
+        "display_label": "Ground floor",
+        "expected_digest": null,
+        "kind": "assemblies",
+        "library_id": "synthetic.project",
+        "needed_by": [],
+        "record_id": "floor",
+        "removed_user_data": [],
+        "state": "gone",
+        "use_count": {}
+      },
+      {
+        "candidates": [
+          {
+            "differences": [
+              {
+                "field": "elements",
+                "incoming": [
+                  {
+                    "column_span": [
+                      0,
+                      0
+                    ],
+                    "frames": {
+                      "bottom": "frame-wood",
+                      "left": "frame-wood",
+                      "right": "frame-wood",
+                      "top": "frame-wood"
+                    },
+                    "glazing_id": "glass-triple",
+                    "id": "wel_037a4450148d",
+                    "installs": {
+                      "bottom": "install-default",
+                      "left": "install-default",
+                      "right": "install-default",
+                      "top": "install-default"
+                    },
+                    "kind": "glazed",
+                    "name": "Pane",
+                    "operation": {
+                      "directions": [],
+                      "type": "fixed"
+                    },
+                    "row_span": [
+                      0,
+                      0
+                    ]
+                  }
+                ],
+                "local": [
+                  {
+                    "column_span": [
+                      0,
+                      0
+                    ],
+                    "frames": {
+                      "bottom": "frame-wood",
+                      "left": "frame-wood",
+                      "right": "frame-wood",
+                      "top": "frame-wood"
+                    },
+                    "glazing_id": "glass-double",
+                    "id": "wel_037a4450148d",
+                    "installs": {
+                      "bottom": "install-default",
+                      "left": "install-default",
+                      "right": "install-default",
+                      "top": "install-default"
+                    },
+                    "kind": "glazed",
+                    "name": "Pane",
+                    "operation": {
+                      "directions": [],
+                      "type": "fixed"
+                    },
+                    "row_span": [
+                      0,
+                      0
+                    ]
+                  }
+                ]
+              },
+              {
+                "field": "rows_m",
+                "incoming": [
+                  1.8
+                ],
+                "local": [
+                  1.5
+                ]
+              }
+            ],
+            "display_label": "Window A",
+            "id": "wnt_000000000014",
+            "removed_user_data": [],
+            "use_count": {
+              "ph_composer.windows.unit": 2
+            }
+          }
+        ],
+        "choices": [
+          "use_library",
+          "keep_local"
+        ],
+        "default_choice": "use_library",
+        "differences": [
+          {
+            "field": "elements",
+            "incoming": [
+              {
+                "column_span": [
+                  0,
+                  0
+                ],
+                "frames": {
+                  "bottom": "frame-wood",
+                  "left": "frame-wood",
+                  "right": "frame-wood",
+                  "top": "frame-wood"
+                },
+                "glazing_id": "glass-triple",
+                "id": "wel_037a4450148d",
+                "installs": {
+                  "bottom": "install-default",
+                  "left": "install-default",
+                  "right": "install-default",
+                  "top": "install-default"
+                },
+                "kind": "glazed",
+                "name": "Pane",
+                "operation": {
+                  "directions": [],
+                  "type": "fixed"
+                },
+                "row_span": [
+                  0,
+                  0
+                ]
+              }
+            ],
+            "local": [
+              {
+                "column_span": [
+                  0,
+                  0
+                ],
+                "frames": {
+                  "bottom": "frame-wood",
+                  "left": "frame-wood",
+                  "right": "frame-wood",
+                  "top": "frame-wood"
+                },
+                "glazing_id": "glass-double",
+                "id": "wel_037a4450148d",
+                "installs": {
+                  "bottom": "install-default",
+                  "left": "install-default",
+                  "right": "install-default",
+                  "top": "install-default"
+                },
+                "kind": "glazed",
+                "name": "Pane",
+                "operation": {
+                  "directions": [],
+                  "type": "fixed"
+                },
+                "row_span": [
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "field": "rows_m",
+            "incoming": [
+              1.8
+            ],
+            "local": [
+              1.5
+            ]
+          }
+        ],
+        "display_label": "Window A",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000019",
+        "kind": "window_types",
+        "library_id": "synthetic.project",
+        "needed_by": [],
+        "record_id": "window-a",
+        "removed_user_data": [],
+        "state": "library_changed",
+        "use_count": {
+          "ph_composer.windows.unit": 2
+        }
+      },
+      {
+        "candidates": [
+          {
+            "differences": [],
+            "display_label": "Window B",
+            "id": "wnt_000000000015",
+            "removed_user_data": [],
+            "use_count": {}
+          }
+        ],
+        "choices": [],
+        "default_choice": null,
+        "differences": [],
+        "display_label": "Window B",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000020",
+        "kind": "window_types",
+        "library_id": "synthetic.project",
+        "needed_by": [],
+        "record_id": "window-b",
+        "removed_user_data": [],
+        "state": "same",
+        "use_count": {}
+      },
+      {
+        "candidates": [],
+        "choices": [
+          "create"
+        ],
+        "default_choice": "create",
+        "differences": [],
+        "display_label": "Window C",
+        "expected_digest": "0000000000000000000000000000000000000000000000000000000000000021",
+        "kind": "window_types",
+        "library_id": "synthetic.project",
+        "needed_by": [],
+        "record_id": "window-c",
+        "removed_user_data": [],
+        "state": "new",
+        "use_count": {}
+      },
+      {
+        "candidates": [],
+        "choices": [],
+        "default_choice": null,
+        "differences": [],
+        "display_label": null,
+        "expected_digest": null,
+        "kind": "window_types",
+        "library_id": "synthetic.project",
+        "missing": [],
+        "needed_by": [],
+        "reason": "library.row_semantic_invalid",
+        "record_id": "window-bad",
+        "removed_user_data": [],
+        "state": "blocked",
+        "use_count": {}
+      }
+    ],
+    "states": {
+      "ambiguous": 1,
+      "blocked": 2,
+      "both_changed": 1,
+      "gone": 2,
+      "library_changed": 3,
+      "link": 1,
+      "local_changed": 1,
+      "new": 6,
+      "same": 4,
+      "same_name": 1
+    },
+    "total": 22
+  },
+  "installations": [
+    {
+      "display_label": "Default",
+      "library_id": "synthetic.project",
+      "library_name": "Synthetic project",
+      "record_id": "install-default",
+      "snapshot": {
+        "id": "install-default",
+        "is_default": true,
+        "name": "Default",
+        "psi_w_mk": 0.04
+      },
+      "wire_schema_version": 1
+    }
+  ],
+  "provider": {
+    "id": "synthetic.project",
+    "kinds": [
+      "materials",
+      "frames",
+      "glazings",
+      "psi_install_types",
+      "assemblies",
+      "window_types"
+    ],
+    "label": "Synthetic project",
+    "provider_kind": "ph_composer.library.file",
+    "replaceable": true
+  },
+  "settings": {
+    "default_install_depth_m": 0.0,
+    "default_psi_install_id": null,
+    "default_psi_install_w_mk": 0.04
+  }
+}

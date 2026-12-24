@@ -244,6 +244,12 @@ Where the joint fit runs (RI-D28; Ed chose A on 2026-12-17):
 
 ### RI-06: the dialog
 
+State: implemented on `feat/issue-791-ri-06`. The files are `html/library/import.dialog.js`, `import_rows.view.js`,
+`import_session.js` and `import.pure.js`; features register their kinds (RI-D30). The panel has one theme, so the
+preview checks run in light only. The dialog's tests and the preview read a comparison Ruby writes
+(`tests/fixtures/library/import_review.json`), and what the old script wrote is kept in
+`tests/support/ph_navigator_script_records.json`.
+
 - New: `html/library/import.js`, opened from **Import from library** in the Library page header.
 - An adapter in `library/adapters` may supply `compareRows(field, value)` for a table and `importOption(row, state)`
   for an extra line such as the default installation. The dialog names no kind. Assemblies and Windows supply theirs;
@@ -269,7 +275,9 @@ Proposed ids; the stage adds them to `planning/native-acceptance/cases.json`. Al
 | RI05 | RI-06 | A Model made with the old script: equal records are linked, and the next import finds them by source | SketchUp, panel |
 | RI06 | RI-06 | The default installation is set, and the depth warning shows on the Export tab and goes when a depth is typed | SketchUp, panel |
 
-For RI05, make the Model with the script from the commit before RI-06 and keep it as a private fixture.
+For RI05, make the Model with the script at `03dc89ec`, a commit on `main` that still has it, and keep it as a private
+fixture. The steps are under "Host rows owed" in the
+[issue sweep](../github-issue-sweep-2026-12.md#host-rows-owed).
 
 ## Done when
 

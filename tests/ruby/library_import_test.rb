@@ -396,6 +396,22 @@ class LibraryImportTest < PhComposerTestCase
     assert_equal [1.5, 1.5], heights
   end
 
+  # A row whose elements say nothing of Export as is a row of windows, and Use library's takes its elements whole. The
+  # comparison shows it as edited here, so keeping it is the default.
+  def test_a_row_without_export_as_compares_as_a_window
+    import_defaults
+    type = named(W::TYPE_KIND, "Synthetic window")
+    edit = assignment_invoke("ph_composer.windows.types.grid.set_element_export",
+                             "id" => type.fetch("id"), "expected_values" => type.slice("elements"),
+                             "element_id" => type.dig("elements", 0, "id"), "export_as" => "opaque_door")
+    assert_equal "committed", edit["effect"], edit.inspect
+    row = compared.fetch(%w[window_types win-a])
+    fields = row.fetch("differences").map { |each| each.fetch("field") }
+    assert_equal ["local_changed", "keep_local", ["elements"]], [*row.values_at("state", "default_choice"), fields]
+    imported([item(row, "use_library")])
+    refute named(W::TYPE_KIND, "Synthetic window").dig("elements", 0).key?("export_as")
+  end
+
   def settings
     W::Settings.read(@model)
   end
@@ -456,6 +472,54 @@ class LibraryImportTest < PhComposerTestCase
     imported([item(row, "keep_local", :assignment => default.merge("expected_settings" => settings))])
     assert_equal [first, 0.05], [settings.fetch("default_psi_install_id"),
                                  engine.find(W::PSI_INSTALL_KIND, first).fetch("psi_w_mk")]
+  end
+
+  # A second import's default installation is already here and the same, so its row offers no choice; an item that
+  # only assigns it keeps the record as it is, and without an assignment the row still refuses.
+  def test_a_matching_row_takes_an_assignment_and_nothing_else
+    import_defaults
+    row = compared.fetch(%w[psi_install_types install-a])
+    assert_equal ["same", []], row.values_at("state", "choices")
+    before = named(W::PSI_INSTALL_KIND, "Synthetic install")
+    refused = import([item(row, "keep_local")])
+    assert_equal ["params.invalid", "none"], refused.values_at("code", "effect"), refused.inspect
+
+    default = { "mode" => "model_default", "expected_settings" => settings }
+    written = import([item(row, "use_library", :assignment => default)])
+    assert_equal ["params.invalid", "none"], written.values_at("code", "effect"), written.inspect
+    value = imported([item(row, "keep_local", :assignment => default)])
+    assert_equal ["kept", true], value.fetch("items").first.values_at("outcome", "assigned")
+    assert_equal before.fetch("id"), settings.fetch("default_psi_install_id")
+    assert_equal before, named(W::PSI_INSTALL_KIND, "Synthetic install")
+  end
+
+  # A record made here under the library's name and values is only assigned: it is kept, and not linked.
+  def test_a_record_that_would_be_linked_can_be_assigned_without_its_source
+    made = assignment_invoke("ph_composer.windows.psi_install_types.create",
+                             "values" => { "name" => "Synthetic install", "psi_w_mk" => 0.04 })
+    assert_equal "committed", made["effect"], made.inspect
+    row = compared.fetch(%w[psi_install_types install-a])
+    assert_equal "link", row.fetch("state")
+    default = { "mode" => "model_default", "expected_settings" => settings }
+    value = imported([item(row, "keep_local", :assignment => default)])
+    assert_equal ["kept", 0, 1], [value.fetch("items").first.fetch("outcome"), *value.values_at("linked", "kept")]
+    record = named(W::PSI_INSTALL_KIND, "Synthetic install")
+    assert_equal [record.fetch("id"), "manual"],
+                 [settings.fetch("default_psi_install_id"), record.dig("source", "kind")]
+    assert_equal "link", compared.fetch(%w[psi_install_types install-a]).fetch("state")
+  end
+
+  # The Windows a refusal names are references `units.locate` takes, which is how the import dialog shows them.
+  def test_a_type_that_no_longer_fits_names_windows_that_can_be_located
+    two_placed_types
+    change_library { |library| library.fetch("window_types")[0]["rows_m"] = [500.0] }
+    refused = import([item(compared.fetch(%w[window_types win-a]))])
+    assert_equal "none", refused.fetch("effect"), refused.inspect
+    assert_equal "win-a", refused.dig("detail", "item", "record_id")
+    units = refused.fetch("detail").fetch("blocked_units").map { |blocked| blocked.fetch("reference") }
+    located = API.view(:context => @context, :name => "ph_composer.windows.units.locate",
+                       :params => { "units" => units })
+    assert_equal "completed", located.fetch("status"), located.inspect
   end
 
   def test_a_stale_review_or_generation_refuses_and_a_refusal_in_the_last_item_writes_nothing

@@ -2096,7 +2096,8 @@ only the fields the library gives are compared or written. `use_count` says how 
 `expected_digest`, and a `local_id` where it has more than one candidate. Preview it, then invoke it with the
 `proposal_digest`. A row that changed since the compare refuses as `library.comparison_changed`; any refusal writes
 nothing and names its row in `detail.item`. A Psi-Install Type item may take the copy's `assignment` with mode
-`model_default` to make it the Model's default installation.
+`model_default` to make it the Model's default installation; where its row is `same` or `link`, send `keep_local`
+with the `assignment`.
 
 A catalog can be larger than a reply. Pass `compact` true to `ph_composer.library.load`,
 `ph_composer.library.catalog` and `ph_composer.library.in_file`:

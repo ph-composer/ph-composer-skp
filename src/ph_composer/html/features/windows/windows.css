@@ -321,6 +321,10 @@
 .window-default-control:hover:enabled>.window-default-value, .window-default-control:hover:enabled>.phc-glyph {
   border-color:var(--interaction-highlight-outline); }
 .window-default-control>span:first-child,.window-default-control>.phc-glyph { flex:none; }
+/* A new Model's install depth of 0, until one is typed (inventory.js, paintDepthMark). */
+.window-default-mark { display:inline-flex; margin-left:4px; color:var(--amber); vertical-align:-3px; }
+.window-default-mark svg { width:14px; height:14px; }
+.window-default-control.is-unset>.window-default-value { color:var(--amber); }
 .window-default-value { min-width:0; max-width:11em; overflow:hidden; text-overflow:ellipsis; }
 .window-default-control .muted { color:var(--muted); }
 .window-use-row { display:flex; align-items:center; gap:8px; margin:4px 0; }

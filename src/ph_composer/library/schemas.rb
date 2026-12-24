@@ -63,8 +63,11 @@ module PhComposer
         connection = object({ "state" => { "type" => "string", "enum" => Connection::STATES }, "label" => TEXT })
         list(object({ "id" => TEXT, "provider_kind" => TEXT, "label" => TEXT,
                       "kinds" => list(TEXT), "catalogs" => list(catalog),
-                      "connection" => described(connection, "A hosted library's connection; absent for others.") },
-                    :optional => ["connection"]))
+                      "connection" => described(connection, "A hosted library's connection; absent for others."),
+                      "replaceable" => described(BOOLEAN, "true for a library added from one file, which " \
+                                                          "providers.replace_file can point at a newer one; absent " \
+                                                          "for others.") },
+                    :optional => %w[connection replaceable]))
       end
 
       def resolution

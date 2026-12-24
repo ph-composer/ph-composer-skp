@@ -890,6 +890,26 @@ Copy the definition into your model and edit the local record. PH-Composer keeps
 attribution. The model continues to use the local copy when the source changes or is offline.
 The [library file format](LIBRARY_FILE_FORMAT.md) covers the supported wire kinds and limits.
 
+To bring in a whole library, or to bring a model up to date with one, choose **Import from library** at the top
+of the **Library** tab.
+
+1. Pick the library, or choose **Add a file**. PH-Composer reads the library and compares it with your model.
+   For a later version of the same library, choose **Use a newer file**.
+2. Review the records. Assemblies are listed with their Materials, and Window Types with their Frames, Glazings
+   and Psi-Install Types. Each record says how it compares with yours, such as **New**, **Changed in library**
+   or **Edited here**, and where yours is used. Click a name to see what differs here, in the library and after
+   the import.
+3. Choose what to do with each record: **Add** or **Skip** a new one, **Keep mine** or **Use library's** for one
+   you already have. PH-Composer suggests an answer where only one side changed. Where both changed, or another
+   record has the same name, you choose. Clear the tick beside a group to leave all of it as it is.
+4. Choose **Import**. Every chosen record is written in one Undo step. If one cannot be written, nothing is, and
+   the reason shows on its row.
+
+**Use library's** keeps the record's assignments, so Faces and Windows that use it follow the new values. An
+import never deletes a record. One that is no longer in the library is listed so that you can decide.
+
+For a project kept in PH-Navigator, see [Import a PH-Navigator project](PH_NAVIGATOR_IMPORT.md).
+
 ## Mixed-use buildings
 
 A mixed-use building combines separate residential and non-residential parts in one SketchUp Model. Model each part in

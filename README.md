@@ -51,7 +51,7 @@ PH-Composer authors models. Simulation and compliance verification take place ou
 | [Installation and troubleshooting](docs/HELP.md) | Installing, upgrading, and diagnosing SketchUp host issues |
 | [Shading guide](docs/SHADING.md) | Tagging neighbors, fins, and overhangs as shading surfaces |
 | [Rhino geometry handoff](docs/RHINO_HANDOFF.md) | Bringing Rhino Zone shells into SketchUp |
-| [PH-Navigator catalog handoff](docs/PH_NAVIGATOR_CATALOG_HANDOFF.md) | Reusing a PH-Navigator project catalog as editable local definitions |
+| [Import from PH-Navigator](docs/PH_NAVIGATOR_IMPORT.md) | Bringing a PH-Navigator project's Assemblies and windows into a Model, and its later changes |
 | [Privacy and data handling](docs/PRIVACY.md) | Data stored locally and sent by optional services |
 | [Agent access](docs/AGENT_ACCESS.md) | Connecting local scripts and coding agents through explicit grants |
 | [Ruby API quickstart](docs/API_QUICKSTART.md) | Scripting PH-Composer through its public Ruby API |
