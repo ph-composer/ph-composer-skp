@@ -316,6 +316,51 @@ def test_an_install_whose_identifier_a_run_holds_is_refused_and_withholds_the_mo
     assert result[OPAQUE_INSTALL_SECTION_ID]["opaque_install_runs"] == [], "no loss is reported that the model lacks"
 
 
+def two_zone_installs() -> dict[str, Any]:
+    """The two-Zone thermal bridge fixture with one install in each Zone."""
+    value = thermal_bridge_document()
+    install = records(document(), OPAQUE_INSTALL_SECTION_ID)[0]
+    records(value, OPAQUE_INSTALL_SECTION_ID).extend(
+        {**install, "id": f"wit_{zone}", "zone_id": f"zon_{zone}"} for zone in ("AAAAAAAAAAAA", "BBBBBBBBBBBB")
+    )
+    return value
+
+
+def install_findings(result: dict[str, Any]) -> list[tuple[str, str, bool]]:
+    rows = [row for row in result["findings"] if row["section"] == OPAQUE_INSTALL_SECTION_ID]
+    return [(row["code"], row["object_id"], row["blocks_export"]) for row in rows]
+
+
+def test_an_install_of_a_zone_that_did_not_translate_costs_that_install_and_blocks_the_export() -> None:
+    value = two_zone_installs()
+    records(value, OPAQUE_INSTALL_SECTION_ID)[1]["zone_id"] = "zon_Missing00001"
+
+    result = run(value)
+
+    assert result["summary"]["publishable"] is False
+    assert install_findings(result) == [("dependency.unavailable", "wit_BBBBBBBBBBBB", True)]
+    runs = result[OPAQUE_INSTALL_SECTION_ID]["opaque_install_runs"]
+    assert [row["identifier"] for row in runs] == ["wit_AAAAAAAAAAAA"]
+    held = {item.identifier for room in model(result).rooms for item in room.properties.ph.thermal_bridges.values()}
+    assert "wit_AAAAAAAAAAAA" in held and "wit_BBBBBBBBBBBB" not in held, "the diagnostic model"
+
+
+def test_installs_of_a_zone_whose_room_was_refused_are_all_refused_and_no_model_is_written() -> None:
+    value = two_zone_installs()
+    # One Building Segment under two export identifiers: both Zones translate, and the Model refuses their Rooms.
+    records(value, "ph_composer.zones.export.zones")[1]["building_segment_export_identifier"] = "bseg_Another000001"
+
+    result = run(value)
+
+    assert result["summary"]["publishable"] is False and "canonical_model" not in result
+    assert install_findings(result) == [
+        ("object.unavailable", "wit_AAAAAAAAAAAA", True),
+        ("object.unavailable", "wit_BBBBBBBBBBBB", True),
+    ]
+    assert any("has no emitted Room" in row["message"] for row in result["findings"])
+    assert result[OPAQUE_INSTALL_SECTION_ID]["opaque_install_runs"] == []
+
+
 @pytest.mark.parametrize("change", [{}, {"psi_w_mk": 0.1}], ids=["equal", "different"])
 def test_two_installs_whose_identifiers_read_the_same_are_refused_not_merged(change: dict[str, Any]) -> None:
     value = document()
