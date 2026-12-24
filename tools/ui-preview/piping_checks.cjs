@@ -10,7 +10,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { check } = require("./support/browser_evidence.cjs");
-const { PANEL_SIZES, setPanelSize, paneFacts } = require("./support/pane_fit.cjs");
+const { PANEL_SIZES, settle, setPanelSize, paneFacts } = require("./support/pane_fit.cjs");
 const output = process.env.PH_COMPOSER_PREVIEW_EVIDENCE ||
   fs.mkdtempSync(path.join(os.tmpdir(), "ph-composer-piping-"));
 const port = process.env.UI_PREVIEW_PORT || "8765";
@@ -234,7 +234,12 @@ check({ name: "piping", output }, async ({ newPage, step }) => {
   await tapInput.press("Enter");
   await twigRow.getByText("Riser Twig 1").waitFor();
 
-  await schedule.getByRole("button", { name: "1 finding for Riser Branch 3" }).click();
+  // The press scrolls the glyph into view first, and a scroll closes an open bubble (overlay.js): on a slow
+  // machine that scroll's event lands after the bubble opens, so it is let through before the press.
+  const finding = schedule.getByRole("button", { name: "1 finding for Riser Branch 3" });
+  await finding.scrollIntoViewIfNeeded();
+  await settle(page);
+  await finding.click();
   await page.locator(".line-group-findings").getByText(/shares no vertex with a trunk/).waitFor();
   await page.keyboard.press("Escape");
   await piping.locator(".line-group-totals").getByText("By Hot Water System").waitFor();
