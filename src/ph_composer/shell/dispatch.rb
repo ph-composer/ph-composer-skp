@@ -214,6 +214,7 @@ module PhComposer
       check_params!(declaration, params, session)
       approval, params = NativeApproval.admit(declaration, approval, params)
       refuse_if_busy!(session) unless declaration.respond_to?(:while_busy) && declaration.while_busy
+      session.reread_containers if snapshot_reads.nil? && Export.preflight_query?(name, @registry)
       active_scope = snapshot_reads ? snapshot_reads.active_scope(session.model) : Scope.active(session.model)
       check_precondition!(session, params, declaration, :scope => active_scope)
       # A call that does not complete, even one whose result fails its schema after writing, keeps the

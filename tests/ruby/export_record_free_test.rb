@@ -105,6 +105,21 @@ class ExportRecordFreeTest < PhComposerTestCase
     assert_equal before, extraction
   end
 
+  # The same with the Building Group the first Make Zone creates, and every dictionary it leaves there.
+  def test_a_drawing_inside_the_building_group_make_zone_creates_is_passed_by
+    @model.entities.delete(zone)
+    @model.entities << group(700, [loose_face(701)])
+    observe
+    made = API.invoke(:context => @context, :name => "ph_composer.zones.make",
+                      :params => { "parent_path" => [], "entity_ids" => [700] },
+                      :request => { "sequence" => 1, "expected_revision" => @session.revision })
+    assert_equal "committed", made["effect"], made.inspect
+    building = PhComposer::Scope.active(@model).group
+    refute_nil building
+    building.entities << drawing
+    assert_passed_by([building.persistent_id, DRAWING])
+  end
+
   # ------------------------------------------------------------------------------------ what is still read
 
   def test_a_zone_keeps_the_faces_of_a_plain_group_inside_it
@@ -129,7 +144,9 @@ class ExportRecordFreeTest < PhComposerTestCase
     building = version_the_model
     building.entities << drawing
     observe
-    [[MARK.dictionary, JSON.generate("schema_version" => 1)], [UNKNOWN, "1"]].each do |dictionary, text|
+    # The last is named as a catalog kind's dictionary is, and no installed kind has it.
+    [[MARK.dictionary, JSON.generate("schema_version" => 1)], [UNKNOWN, "1"],
+     ["ph_composer.records.external_shape", "{}"]].each do |dictionary, text|
       building.set_attribute(dictionary, "record", text)
       assert_includes paths(snapshot), [90_000, DRAWING, 9001], dictionary
       building.delete_attribute(dictionary)
@@ -246,27 +263,38 @@ class ExportRecordFreeTest < PhComposerTestCase
     refute skipped?(held)
   end
 
-  # The drawing takes a Zone between two slices, before the walk reaches it and after. Before, it is entered. After,
-  # the export generation has moved, which the task checks ahead of every slice.
-  def test_a_record_that_arrives_between_two_slices_is_never_lost
+  # One contributor's preflight, asked for by itself, reports the record on its first answer.
+  def test_a_contributors_own_preflight_reads_a_drawing_again
     held = drawing
     @model.entities << held
     observe
-    [false, true].each do |passed|
+    assert skipped?(held)
+    store = PhComposer::Windows::Units::STORE
+    held.entities.to_a.find { |item| item.persistent_id == 9002 }.set_attribute(store.dictionary, store.key, "{broken")
+    answer = API.query(:context => @context, :name => "ph_composer.windows.export_preflight", :params => {})
+    assert_equal ["record.unreadable"], answer.dig("value", "findings").map { |row| row.fetch("code") }
+  end
+
+  # A Group arrives in the drawing between two slices, before the walk reaches the drawing and then after it has
+  # passed it by. Before, the walk enters. After, only the export generation shows it, which the task checks ahead of
+  # every slice (export_tasks_test).
+  def test_a_record_that_arrives_between_two_slices_is_never_lost
+    held = drawing
+    @model.entities << held
+    300.times { |index| @model.entities << loose_face(30_000 + index) }
+    observe
+    [[1, 9300], [20, 9400]].each do |ticks, id|
       cursor = Snapshot::Cursor.new(@model)
-      cursor.advance(:limit => 1, :budget_seconds => 10)
-      cursor.advance(:limit => 500, :budget_seconds => 10) if passed
+      cursor.advance(:limit => ticks, :budget_seconds => 10)
+      passed = cursor.entries.any? { |entry| entry.path == [30_000] }
+      assert_equal ticks > 1, passed
+      refute cursor.done?
       generation = @session.export_generation
-      arrived = group(passed ? 9400 : 9300, [loose_face(passed ? 9401 : 9301)])
-      @model.start_operation("Paste", true)
-      held.entities << arrived
-      arrived.set_attribute(MARK.dictionary, MARK.key, JSON.generate("schema_version" => 1))
-      @model.commit_operation
+      arrive(held, id)
       assert_operator @session.export_generation, :>, generation
       cursor.advance(:limit => 500, :budget_seconds => 10) until cursor.done?
-      found = cursor.entries.map(&:path)
-      passed ? refute_includes(found, [DRAWING, 9400, 9401]) : assert_includes(found, [DRAWING, 9300, 9301])
-      held.entities.delete(arrived)
+      assert_equal !passed, cursor.entries.map(&:path).include?([DRAWING, id, id + 1])
+      held.entities.delete(held.entities.to_a.last)
       observe
     end
   end
@@ -294,6 +322,15 @@ class ExportRecordFreeTest < PhComposerTestCase
 
   def paths(captured)
     captured.entries.map(&:path)
+  end
+
+  # A marked Group pasted into `holder`.
+  def arrive(holder, id)
+    arrived = group(id, [loose_face(id + 1)])
+    @model.start_operation("Paste", true)
+    holder.entities << arrived
+    arrived.set_attribute(MARK.dictionary, MARK.key, JSON.generate("schema_version" => 1))
+    @model.commit_operation
   end
 
   # What the translation is given, as the bytes it is sent.

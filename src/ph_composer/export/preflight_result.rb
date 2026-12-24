@@ -66,6 +66,12 @@ module PhComposer
                            "never the HBJSON through blocks_export."
     end
 
+    # Whether `name` is one export contributor's preflight. Asked for by itself (Dispatch) it starts from the Model as
+    # it is, as the whole preflight does once for all of them.
+    def self.preflight_query?(name, registry)
+      registry.export_contributors.each_value.any? { |contributor| contributor.preflight == name }
+    end
+
     # Every export contributor's preflight findings for `session` as it is now, each checked by check_finding!.
     # A started export (Task) reads them once, at the revision it exports, so it stops on what blocks it and its
     # report carries the warnings the preflight showed. Starting it was granted, so the read

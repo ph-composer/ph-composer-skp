@@ -179,11 +179,14 @@ machine reading the drawing: an arm's `before` file detaches any other extension
 
    Compare the median `result.exports[].ms` of the arms. `result.documents` must hold one digest, the same one in every
    row. Read `result.opened.drawing_members` (1,000,000, or 0 for `plain`) and `result.opened.marked` first, so that no
-   arm measures another arm's Model.
+   arm measures another arm's Model. These rows do not say whether the drawing was passed by, and `session_settled` does
+   not wait for the container watch that decides it. An `unmarked` row counts only if step 3 confirms it.
 3. Open `unmarked.skp` once more in a fresh process, wait for the session to settle, then time the reading alone and the
    preflight. `passed_by` must be `[true]`: until the container watch has looked at the Model, nothing is passed by and
    the times mean nothing. `first_reading` is also the longest stretch the export cannot pause in. A started export can
    make it twice, as it starts and again for the preflight it checks.
+   Once `passed_by` is `[true]`, time five extractions in the same process with the last call below. Hold their median
+   against the limit. It should agree with step 2's.
 
    ```sh
    uv run tools/hostkit/host_bridge.py wait-for session_settled --param session=<uuid>
@@ -192,6 +195,8 @@ machine reading the drawing: an arm's `before` file detaches any other extension
    uv run tools/hostkit/host_bridge.py eval "c = PhComposer::API.connect(session_id: \"<uuid>\"); 5.times.map { \
      t = Process.clock_gettime(Process::CLOCK_MONOTONIC); s = PhComposer::API.export_preflight(context: c)[\"status\"]; \
      [s, ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - t) * 1000).round(1)] }"
+   uv run tools/hostkit/host_bridge.py eval "load \"$PWD/tools/hostkit/make_zone_timing.rb\"; \
+     5.times.map { PhComposerMakeZoneTiming.extraction(Sketchup.active_model, true).fetch(:row) }"
    ```
 
 4. As the control, run step 2's `unmarked` arm on a build from before the change. It took 24.6 s with 981,640 real Edges.

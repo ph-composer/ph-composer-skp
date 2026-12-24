@@ -2,7 +2,6 @@
 
 require "json"
 require_relative "dictionaries"
-require_relative "records/dictionary_store"
 require_relative "records/entity_store"
 require_relative "records/identity"
 
@@ -18,8 +17,6 @@ module PhComposer
     # Never claim the Group: claiming it would block Make Zone inside the Building Group.
     VERSION_STORE = Records::EntityStore.new(VERSION_DICTIONARY, :key => "record", :claims_entity => false,
                                                                  :stops_version_walk => false)
-    # Starts the name of every dictionary that holds catalog records.
-    CATALOG_PREFIX = Records::DictionaryStore.new("").dictionary
     ID_PREFIX = "bvr"
     ID_PATTERN = Records::Identity.pattern(ID_PREFIX)
     SCHEMA_VERSION = 1
@@ -163,11 +160,13 @@ module PhComposer
     end
 
     # Whether `entity` is a version's container and `names`, the extension's dictionaries on it, are all the version's
-    # own: its record and the catalog records it keeps (`migrate_model_version_records`). A mark a user put on the
-    # container, or any dictionary not known here, is not.
-    def only_version_records?(entity, names)
-      version_entity?(entity) &&
-        names.all? { |name| name == VERSION_DICTIONARY || name.start_with?(CATALOG_PREFIX) }
+    # own: its record and those of the `catalog` kinds it keeps (`migrate_model_version_records`). A mark a user put
+    # on the container is not, nor is any dictionary no installed kind names.
+    def only_version_records?(entity, names, catalog)
+      return false unless version_entity?(entity)
+
+      kept = catalog.kinds.select { |kind| kind.home == :version }.map { |kind| kind.store.dictionary }
+      (names - kept - [VERSION_DICTIONARY]).empty?
     end
 
     def entry_state(entity)

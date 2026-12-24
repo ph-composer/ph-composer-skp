@@ -217,7 +217,9 @@ module PhComposer
       # not, but the ones a Building Version keeps on its own container: they describe the version, and before the
       # Model has a version the same records are on the Model.
       def self.speaks_for_contents?(container, dictionaries)
-        !dictionaries.empty? && !BuildingVersions.only_version_records?(container, dictionaries.keys)
+        return false if dictionaries.empty?
+
+        !BuildingVersions.only_version_records?(container, dictionaries.keys, Registry.current.catalog)
       end
 
       def self.native_facts(entity, definitions, &block)

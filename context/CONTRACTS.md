@@ -2005,7 +2005,7 @@ inside a Building Group and outside its Zones is passed by. What is kept is loca
 Groups and components, and whether a loose entity in it carries a record. The record on each Group and the definition
 it places are read live. A reading is dropped when something is added to the collection, when its length changes,
 when PH-Composer writes or deletes a record on anything in it, and, for the whole Model, on Undo, Redo, an aborted
-operation, opening or showing the Model, and before an export or its preflight. After an Undo, a Redo or an open,
+operation, opening or showing the Model, and before an export or its preflight, one contributor's own preflight query included. After an Undo, a Redo or an open,
 nothing is passed by until the container watch's next pass has found every collection again. A feature writes its records through a
 `Records::EntityStore`, which reports the write. A script that writes a `ph_composer.*` dictionary straight onto
 a loose Face or Edge is not heard, and that record is first read after one of those events.
