@@ -472,6 +472,21 @@ module ArchitectureLint
       super
     end
 
+    def on_blockarg(name)
+      uses << [lineno, "an anonymous block argument"] if name.nil?
+      super
+    end
+
+    def on_args_add_star(_args, value)
+      uses << [lineno, "an anonymous rest argument"] if value.nil?
+      super
+    end
+
+    def on_assoc_splat(value)
+      uses << [lineno, "an anonymous keyword argument"] if value.nil?
+      super
+    end
+
     def on_assoc_new(key, value)
       uses << [key.last[0], "hash shorthand"] if value.nil?
       super
@@ -680,11 +695,14 @@ module ArchitectureLint
 
   def check_error_taxonomy(rel_path, sig)
     sig.each_with_index.filter_map do |tok, idx|
-      next unless tok[1] == :on_ident && tok[2] == "raise" && !(idx.positive? && sig[idx - 1][2] == ".")
+      next unless tok[1] == :on_ident && %w[raise fail].include?(tok[2])
+      next if idx.positive? && [".", "&.", "def", ":"].include?(sig[idx - 1][2])
 
       raised = sig[idx + 1]&.[](1) == :on_lparen ? idx + 2 : idx + 1
+      raised += 1 if sig[raised]&.[](2) == "::"
       raised += 2 if sig[raised]&.[](2) == "PhComposer" && sig[raised + 1]&.[](2) == "::"
-      next unless untyped_error?(rel_path, sig, raised)
+      # A bare re-raise ends its line; what follows is another statement.
+      next unless sig[raised] && sig[raised][0][0] == tok[0][0] && untyped_error?(rel_path, sig, raised)
 
       Finding.new(
         :file => rel_path, :line => tok[0][0], :check => "error-taxonomy",
@@ -696,8 +714,7 @@ module ArchitectureLint
 
   def untyped_error?(rel_path, sig, index)
     tok = sig[index]
-    return false unless tok
-    return true if tok[1] == :on_tstring_beg
+    return true if %i[on_tstring_beg on_heredoc_beg].include?(tok[1])
     return false unless tok[1] == :on_const && sig[index + 1]&.[](2) != "::"
 
     UNTYPED_ERRORS.include?(tok[2]) || (tok[2] == "Error" && !rel_path.start_with?("src/ph_composer/library/"))

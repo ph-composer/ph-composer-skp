@@ -25,11 +25,16 @@ def embedded_image(text: str) -> bool:
 
 def body_errors(body: str) -> list[str]:
     """What the squash commit and a later revert are read by. A placeholder does not count as an answer."""
-    visible = re.sub(r"<!--.*?(?:-->|$)", "", body, flags=re.DOTALL).replace("*", "")
+    visible = re.sub(r"<!--.*?(?:-->|$)", "", body, flags=re.DOTALL)
+    answers = dict.fromkeys(("risk", "rollback"), "")
+    for _, line in prose(visible):
+        match = re.match(r"\W*(risk|rollback)\W*:\s*(.*)", re.sub(r"[*`]", "", line), re.I)
+        if match and not re.search(r"<(?:why|how)\b", match[2]):
+            answers[match[1].lower()] = match[2].strip()
     errors = []
-    if not re.search(r"^\W*Risk:\s*(?:Low|Medium|High)\b(?!\s*\|)", visible, re.I | re.M):
+    if not re.match(r"(?:Low|Medium|High)\b(?!\s*\|)", answers["risk"], re.I):
         errors.append("Add a line to the PR body: `Risk: Low`, `Risk: Medium` or `Risk: High`, then why in brackets")
-    if not re.search(r"^\W*Rollback:\s*[^\s<]", visible, re.I | re.M):
+    if not answers["rollback"]:
         errors.append("Add a line to the PR body: `Rollback:` and how to undo the change")
     return errors
 

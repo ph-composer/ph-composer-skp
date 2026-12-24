@@ -35,3 +35,16 @@ test("a target's capture listeners run first, and stopping in that pass skips it
   dom.dispatch(tree(stopped, "target capture"), { type: "click" });
   assert.deepStrictEqual(stopped, ["parent capture", "target capture", "target capture 2"]);
 });
+
+test("the stub refuses to load outside the memory guard and names the command that has it", function () {
+  var env = Object.assign({}, process.env);
+  var load = function () {
+    return require("child_process").spawnSync(process.execPath, ["-e", "require('./tests/support/dom_stub.js')"],
+      { cwd: require("path").resolve(__dirname, "..", ".."), env: env, encoding: "utf8" });
+  };
+  assert.strictEqual(load().status, 0);
+  delete env.PHC_JS_TEST_GUARD;
+  var refused = load();
+  assert.notStrictEqual(refused.status, 0);
+  assert.match(refused.stderr, /make test-js T=/);
+});

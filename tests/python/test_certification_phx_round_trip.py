@@ -1,4 +1,4 @@
-"""The PHX round trip of each Building Segment's Phius certification settings (context/CONTRACTS.md, "Building
+"""The PHX round trip of each Building Segment's Phius certification settings (context/EXTENSIBILITY.md, "Building
 Segment settings"): the canonical HBJSON of the two-Segment extraction tests/ruby/segment_certification_test.rb writes,
 House residential and ADU non-residential with no default value on either, converted by the pinned PHX of the
 optional `phx` group. WUFI XML and METr JSON each carry two Variants, and each reads back its Segment's category,

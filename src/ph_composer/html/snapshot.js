@@ -93,7 +93,7 @@ PhComposerUI.define("snapshot", ["units"], function (units) {
       if (Object.prototype.hasOwnProperty.call(changed, key)) continue;
       var current = sections[key];
       if (!current || typeof current !== "object" || Array.isArray(current)) return null;
-      if (current.revision !== revision) sections[key] = { ...current, revision: revision };
+      if (current.revision !== revision) sections[key] = Object.assign({}, current, { revision: revision });
     }
     return sections;
   }
@@ -114,7 +114,9 @@ PhComposerUI.define("snapshot", ["units"], function (units) {
       return null;
     }
     var rows = before.slice(0, start).concat(splice.rows, before.slice(start + remove));
-    return { ...outcome, value: { ...outcome.value, [splice.field]: rows } };
+    var value = Object.assign({}, outcome.value);
+    value[splice.field] = rows;
+    return Object.assign({}, outcome, { value: value });
   }
 
   return { section: section, value: value, actionResult: actionResult, message: message, complaint: complaint,

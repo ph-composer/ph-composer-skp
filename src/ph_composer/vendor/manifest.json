@@ -1036,9 +1036,9 @@
       "sha256": "f4652e947abeb7bbb61e5b0ac9acfcf6e9df48d6a9175f82596b93f501d3ab05"
     },
     "html/snapshot.js": {
-      "bytes": 5944,
+      "bytes": 6021,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "5dedd5e5a3a253e711ceca42b50a186d0a5b8aff60c034851332132cbc957abe"
+      "sha256": "8bb34e1b342e2469cffb75663aee2f262dada2e6aa16dce1b636dbffb58074e5"
     },
     "html/source_cards.css": {
       "bytes": 2428,

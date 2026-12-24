@@ -28,10 +28,13 @@ UNREAD = ("planning/", "src/ph_composer/vendor/", "vendor/", "tests/fixtures/", 
 GENERATED = {"docs/API_REFERENCE.md", "src/ph_composer/agent_access/guide.md"}
 
 CITATION = re.compile(r'((?:context|docs)/[A-Z_]+\.md),?\s+\(?\\?["“]([^"”\n\\]{3,120})\\?["”]')
-COMMENT_BREAK = re.compile(r"[ \t]*\n[ \t]*(?:#|//|\*)[ \t]?")
+COMMENT_BREAK = re.compile(r"\s*\n[ \t]*(?:#(?![\w:])|//|\*(?!/))?[ \t]*")
 FENCE = re.compile(r" {0,3}(?:```|~~~)")
 MAKE_TARGET = re.compile(r"`make ([a-z][a-z0-9-]*(?: [a-z][a-z0-9-]*)*)(?=[ `])")
-ROOTED_PATH = re.compile(r"`((?:src|tests|tools|context|docs|sig|types|\.agents|\.githooks|\.github)/[\w./-]*\.\w+)`")
+ROOTED_PATH = re.compile(
+    r"`((?:src|tests|tools|context|docs|sig|types|\.agents|\.githooks|\.github)/[\w./-]*\.\w+|\.githooks/[\w-]+)`"
+)
+FENCED_MAKE = re.compile(r"\s*make ([a-z][a-z0-9-]*(?: [a-z][a-z0-9-]*)*)(?=\s|$)")
 # Where a name in code marks is the panel's. Elsewhere `--name` is a command line option.
 KIT_DOCUMENTS = re.compile(r"\.agents/skills/ph-composer-ui-polish/.+|context/(?:EXTENSIBILITY|TECH_STACK)\.md")
 KIT_NAME = re.compile(r"`(?:ui|panel)\.(?!js`)(\w+)|`(--[a-z][a-z-]*[a-z])`")
@@ -96,7 +99,7 @@ def citation_errors(files: list[str]) -> list[str]:
         source = Path(name).read_text(encoding="utf-8", errors="replace")
         if ".md" not in source:
             continue
-        # A citation may wrap across comment lines. Joining with a space keeps offsets near enough for a line number.
+        # A citation may wrap across the lines of a comment or a docstring.
         for match in CITATION.finditer(COMMENT_BREAK.sub(" ", source)):
             document, section = match[1], plain(match[2])
             if document not in sections:
@@ -113,23 +116,36 @@ def make_targets() -> set[str]:
     return {target for rule in rules for target in rule.split()}
 
 
-def panel_words(files: list[str]) -> set[str]:
-    """Every identifier and style token the shipped panel and the Ruby that messages it use."""
-    sources = [name for name in files if name.startswith("src/ph_composer/") and name.endswith((".js", ".css", ".rb"))]
-    text = "\n".join(Path(name).read_text(encoding="utf-8", errors="replace") for name in sources)
-    return set(re.findall(r"--[a-z][a-z-]*[a-z]|\w+", text))
+def panel_names(files: list[str]) -> set[str]:
+    """What the panel offers under `ui.` and `panel.`, message names included, and the style tokens it declares."""
+    names: set[str] = set()
+    for name in files:
+        if not name.startswith("src/ph_composer/") or not name.endswith((".js", ".css", ".rb")):
+            continue
+        text = Path(name).read_text(encoding="utf-8", errors="replace")
+        if name.endswith(".css"):
+            names.update(re.findall(r"(--[a-z][a-z-]*)\s*:", text))
+            continue
+        names.update(re.findall(r"\b(?:ui|panel)\.(\w+)", text))
+        names.update(re.findall(r"""["'](--[a-z][a-z-]*)["']""", text))
+        if name.endswith(("html/workspace.js", "html/panel.js")):
+            names.update(re.findall(r"(\w+): ", text))
+    return names
 
 
 def instruction_errors(files: list[str]) -> list[str]:
     errors = []
-    panel = panel_words(files)
+    panel = panel_names(files)
     targets = make_targets()
     known = set(files) | {str(parent) for name in files for parent in Path(name).parents}
     for name in files:
         if name in GENERATED or not INSTRUCTIONS.fullmatch(name):
             continue
+        fenced = False
         for number, line in enumerate(Path(name).read_text(encoding="utf-8").splitlines(), 1):
-            for words in MAKE_TARGET.findall(line):
+            fenced ^= bool(FENCE.match(line))
+            command = FENCED_MAKE.match(line) if fenced else None
+            for words in [command[1]] if command else MAKE_TARGET.findall(line):
                 errors.extend(
                     f"{name}:{number}: the Makefile has no target `{word}`"
                     for word in words.split()
@@ -158,7 +174,9 @@ def skill_errors(files: list[str]) -> list[str]:
         if not match:
             continue
         link, target = Path(".claude/skills") / match[1], f"../../.agents/skills/{match[1]}"
-        if not link.is_symlink() or os.readlink(link) != target:
+        # `git ls-files` rather than the folder alone, so a link nobody staged does not pass.
+        staged = subprocess.run(["git", "ls-files", "--error-unmatch", str(link)], capture_output=True).returncode == 0
+        if not staged or not link.is_symlink() or os.readlink(link) != target:
             errors.append(f"{name}: Claude Code cannot load this skill; run `ln -s {target} {link}` and stage the link")
     return errors
 
@@ -172,12 +190,18 @@ def planning_errors(files: list[str]) -> list[str]:
     }
     for pattern, index in indexes.items():
         text = Path(index).read_text(encoding="utf-8") if Path(index).is_file() else ""
-        matches = [re.fullmatch(pattern, name) for name in files]
-        packets = {match[1].removesuffix(".md") if match else "" for match in matches}
+        packets = set()
+        for name in files:
+            match = re.fullmatch(pattern, name)
+            # A phase folder also holds its coordinating packet, whose files stand directly in it.
+            if match and not re.fullmatch(
+                r"planning/features/phase-[^/]+/(?:[A-Z_]+\.md|(?:phases|evidence)/.+)", name
+            ):
+                packets.add(match[1].removesuffix(".md"))
         errors.extend(
-            f"{index}: add a row for the packet `{packet}`"
-            for packet in sorted(packets - {"", "README"} - {"phases"})
-            if packet not in text
+            f"{index}: add a row that links the packet `{packet}`"
+            for packet in sorted(packets - {"README"})
+            if not re.search(rf"[(/]{re.escape(packet)}(?:/|\.md|\))", text)
         )
     return errors
 

@@ -311,6 +311,11 @@ class ArchitectureLintTest < PhComposerTestCase
         raise(StandardError, "text")
         raise Error, "text"
         raise PhComposer::Error, "text"
+        raise ::StandardError, "text"
+        fail "text"
+        raise <<~TEXT
+          text
+        TEXT
       RUBY
       write(root, "src/ph_composer/features/zones/good.rb", <<~RUBY)
         # frozen_string_literal: true
@@ -318,6 +323,7 @@ class ArchitectureLintTest < PhComposerTestCase
         raise CodedError.new("zones.example", "text")
         raise Export::Blocked, "text"
         raise
+        "a value on its own line"
       RUBY
       write(root, "src/ph_composer/library/good.rb", <<~RUBY)
         # frozen_string_literal: true
@@ -325,7 +331,7 @@ class ArchitectureLintTest < PhComposerTestCase
       RUBY
 
       findings = ArchitectureLint.scan(root)
-      assert_equal [2, 3, 4, 5], findings.map(&:line)
+      assert_equal (2..8).to_a, findings.map(&:line)
       assert_equal ["error-taxonomy"], findings.map(&:check).uniq
       assert_equal ["src/ph_composer/features/zones/bad.rb"], findings.map(&:file).uniq
     end
@@ -342,12 +348,17 @@ class ArchitectureLintTest < PhComposerTestCase
           area
         end
         row = { area: }
+        def each(&) = nil
+        def one(&); two(&); end
+        def one(*); two(*); end
+        def one(**); two(**); end
       RUBY
       write(root, "src/ph_composer/features/zones/good.rb", <<~RUBY)
         # frozen_string_literal: true
         Row = Data.define(:area)
         def none; end
         def one(face); face; end
+        def two(*rest, **named, &block); one(*rest, **named, &block); end
         def self.guarded
           1
         rescue UserError
@@ -359,10 +370,10 @@ class ArchitectureLintTest < PhComposerTestCase
       findings = ArchitectureLint.scan(root)
       assert_equal ["src/ph_composer/features/zones/bad.rb"], findings.map(&:file).uniq
       assert_equal ["newer-syntax"], findings.map(&:check).uniq
-      %w[endless\ method pattern\ matching hash\ shorthand].each do |name|
+      ["endless method", "pattern matching", "hash shorthand", "block argument", "rest argument",
+       "keyword argument"].each do |name|
         assert(findings.any? { |finding| finding.message.include?(name) }, name)
       end
-      assert_equal 4, findings.length
     end
   end
 

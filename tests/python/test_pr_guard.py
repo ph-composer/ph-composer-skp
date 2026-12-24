@@ -127,13 +127,28 @@ def test_the_nonvisual_override_passes_a_panel_change_through_the_entry_point(
     assert pr_guard.main() == code
 
 
-@pytest.mark.parametrize("body", [BODY, "- **Risk:** Medium (host)\n- **Rollback:** revert\n"])
+@pytest.mark.parametrize(
+    "body",
+    [
+        BODY,
+        "- **Risk:** Medium (host)\n- **Rollback:** revert\n",
+        "**Risk:** `Low` (docs)\nRollback: <https://example.test/r>",
+    ],
+)
 def test_a_body_that_states_risk_and_rollback_passes(body: str) -> None:
     assert body_errors(body) == []
 
 
 @pytest.mark.parametrize(
-    "body", ["", "Risk: Low | Medium | High (<why>)\nRollback: <how to undo>", f"<!--\n{BODY}\n-->", "Risk: none"]
+    "body",
+    [
+        "",
+        "Risk: Low | Medium | High (<why>)\nRollback: <how to undo>",
+        f"<!--\n{BODY}\n-->",
+        "Risk: none",
+        f"```\n{BODY}```",
+        "Risk: Low (<why>)\nRollback:\n\nPart of #1",
+    ],
 )
 def test_a_missing_or_unfilled_risk_and_rollback_are_both_named(body: str) -> None:
     assert ["Risk" in error or "Rollback" in error for error in body_errors(body)] == [True, True]

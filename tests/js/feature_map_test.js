@@ -82,6 +82,9 @@ test("panel lint refuses mixed syntax styles and native titles", function (t) {
   assert.deepStrictEqual(lint(frame("const a = () => `x`; return a;")), []);
   assert.deepStrictEqual(lint(frame("var a = 1; const b = () => `x${a}`; return b;")),
     ["panel/one-style", "panel/one-style", "panel/one-style"]);
+  assert.deepStrictEqual(lint(frame("var a = ui?.b ?? 1; return a;")), ["panel/one-style", "panel/one-style"]);
+  assert.deepStrictEqual(lint(frame("this.title = ui.node;")), []);
+  assert.deepStrictEqual(lint(frame("ui.node.title = \"Area \" + ui.area;")), ["panel/no-native-title"]);
   assert.deepStrictEqual(lint(frame("ui.tooltip(ui.node, \"Area\");")), []);
   assert.deepStrictEqual(lint(frame("ui.node.setAttribute(\"title\", \"Area\");")), ["panel/no-native-title"]);
 });

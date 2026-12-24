@@ -1,4 +1,4 @@
-"""The PHX round trip of each Building Segment's mechanical settings (context/CONTRACTS.md, "Building Segment
+"""The PHX round trip of each Building Segment's mechanical settings (context/EXTENSIBILITY.md, "Building Segment
 settings"): the canonical HBJSON of the two-Segment extraction tests/ruby/segment_mechanical_test.rb writes, Main with
 every value entered and Annex with none, converted by the pinned PHX of the optional `phx` group. Each Segment is its
 own Variant, whose building data carries mechanical cooling, the mechanical room temperature and summer ventilation as
