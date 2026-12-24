@@ -36,6 +36,10 @@ PhComposerUI.define("features/windows/export_rows.view", ["features/windows/edit
       if (self.view.ratedAsked) self.hold(); else self.field.commitOnBlur = true;
       if (!self.base) self.base = self.baseline();
     });
+    // A held value typed back to what the Model holds is not sent on leaving, so it is let go here.
+    this.field.input.addEventListener("blur", function () {
+      if (self.field.editing && !self.editing()) self.field.cancel();
+    });
     // The shared field's own limits are worded in the stored unit, so this one is checked and worded here.
     this.field.parse = function () {
       var parsed = unitFields.UnitField.prototype.parse.call(this);

@@ -317,6 +317,21 @@ test("a value the screen has asked about waits for an answer, so the notice's Ca
   assert.strictEqual(api.sent.length, 1, "with the notice gone, leaving the field applies as before");
 });
 
+test("a value typed back after a notice asked about it ends the edit on leaving the field", function () {
+  var api = mount("103"), field = api.card().exporting.field;
+  typing(field.input, "1.6");
+  api.view.notice.show(api.view.guard());
+  typing(field.input, "1.2");
+  field.input.listeners.blur({});
+  api.data.types = plain(api.data.types);
+  api.type().values.elements[0].opaque.rated_u_w_m2k = 1.9;
+  api.render();
+  assert.strictEqual(field.input.value, "1.9");
+  typing(field.input, "1.8");
+  field.input.listeners.blur({});
+  assert.deepStrictEqual(plain(api.params().expected_values), api.type().values);
+});
+
 test("the notice says how many values its Cancel drops", function () {
   var api = twoRated();
   type(api.card(0).exporting.field.input, "9");

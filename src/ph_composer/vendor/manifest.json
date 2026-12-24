@@ -636,9 +636,9 @@
       "sha256": "0130cd94f147e82363606cccd6f35e4dcaf76f28ebf0f2efd9e582e2fdf25463"
     },
     "html/features/windows/export_rows.view.js": {
-      "bytes": 10243,
+      "bytes": 10482,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "6c81728bf0bb497bb66e372835d673d703baf274c2ff04b7dc56be4bf7775cde"
+      "sha256": "a812108f63e1a59e31cb8ce0087b8b6dc10869338744ee47dc8934e146d785eb"
     },
     "html/features/windows/form.js": {
       "bytes": 8783,
