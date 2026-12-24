@@ -651,9 +651,9 @@
       "sha256": "f85c3dea6f84f4788b5c55c4838a726ba54d818f7397d41d184c95c6cda95efe"
     },
     "html/features/windows/library_import.js": {
-      "bytes": 5910,
+      "bytes": 7599,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "4a4da076548bc03a96e11d36eef044e7c372bf833fda4fb543882a9863edf546"
+      "sha256": "e020ed0186096b8002a8ec8a079c94be43f505106913d811e94856984dd06770"
     },
     "html/features/windows/library_stage.js": {
       "bytes": 1475,
@@ -816,9 +816,9 @@
       "sha256": "d942d6d89516b7240efe9765627063743998d7455de9778c886d971d90ea718b"
     },
     "html/library/adapters.js": {
-      "bytes": 4248,
+      "bytes": 4304,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "f5684cdb38e073059dc2430b36bcb7bf32cd27c45878349be6b50076e4883be4"
+      "sha256": "e48d0b8cb0147756cf632acd5d13e93cdb8565e0587f8ceaec49cf08c228ebeb"
     },
     "html/library/copy.js": {
       "bytes": 8125,
@@ -851,9 +851,9 @@
       "sha256": "b78ac5887943379f4df57c3485326e77f194c1ffb92f6593364c9d51e9a573af"
     },
     "html/library/import_rows.view.js": {
-      "bytes": 17207,
+      "bytes": 17326,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "c919f9789066477886742c5bac68bbf07969acbf8790d6bc5d949d5a5cf8c321"
+      "sha256": "da121ca3448ebe6031065505ee46b07454744f7cd1e8352d0166b348b66919af"
     },
     "html/library/import_session.js": {
       "bytes": 13299,

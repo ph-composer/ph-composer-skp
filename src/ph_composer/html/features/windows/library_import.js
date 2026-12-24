@@ -5,6 +5,9 @@ PhComposerUI.define("features/windows/library_import", ["library/adapters", "fea
   "features/windows/library", "fields", "snapshot", "workspace"],
   function (adapters, shared, library, fields, snapshot, ui) {
   "use strict";
+  // An element with no Export as exports as a window (context/UBIQUITOUS_LANGUAGE.md, "Export as").
+  var EXPORTS = { window: "Window", opaque_door: "Opaque door", through_wall_equipment: "Through-wall equipment",
+    opaque_panel: "Opaque panel" };
   var OPERATIONS = { fixed: "Fixed", swing: "Swing", slide: "Slide" };
   // The most Windows one Locate takes (ph_composer.windows.units.locate).
   var LOCATED = 500;
@@ -38,6 +41,31 @@ PhComposerUI.define("features/windows/library_import", ["library/adapters", "fea
     return names.map(function (name) { return name + " (" + bySide[name].join(", ") + ")"; }).join("; ");
   }
 
+  function exportAs(element) { return element.export_as || "window"; }
+
+  /* An opaque element's U-value: worked out from its products, or one number for the whole of it, which equipment
+     always has. Values an element keeps but does not use are not shown. */
+  function opaqueUValue(element) {
+    var opaque = element.opaque || {};
+    var equipment = exportAs(element) === "through_wall_equipment";
+    if (!equipment && opaque.u_source !== "rated") return "From frame and panel";
+    if (equipment && !element.opaque) return "Rated, the default for equipment";
+    var rated = equipment ? opaque.equipment_u_w_m2k : opaque.rated_u_w_m2k;
+    return "Rated, " + (ui.blank(rated) ? "no value" : shared.format(rated, fields.U_VALUE));
+  }
+
+  /* What an element leaves as. Shown on both sides once an element on either has it, so a change back to a window
+     reads as one. */
+  function exportLines(element, elements) {
+    var used = elements.some(function (side) {
+      return (side || []).some(function (other) { return other.export_as || other.opaque; });
+    });
+    if (!used) return [];
+    var lines = [{ cells: ["Export as", EXPORTS[exportAs(element)] || ui.titleCase(element.export_as)] }];
+    if (exportAs(element) !== "window") lines.push({ cells: ["Opaque U-value", opaqueUValue(element)] });
+    return lines;
+  }
+
   /* A span of rows or columns, counted from 1: "Row 1", "Columns 1 to 2". */
   function span(word, bounds) {
     return bounds[0] === bounds[1] ? word + " " + (bounds[0] + 1) :
@@ -54,6 +82,7 @@ PhComposerUI.define("features/windows/library_import", ["library/adapters", "fea
       lines.push({ cells: ["Position", span("Row", element.row_span) + ", " +
         span("column", element.column_span)] });
       if (empty) return;
+      exportLines(element, context.compared.elements).forEach(function (line) { lines.push(line); });
       [["Glazing", context.name("glazings", element.glazing_id)],
         ["Frames", sides(element.frames, "frames", context)],
         ["Installs", sides(element.installs, "psi_install_types", context)]].forEach(function (product) {

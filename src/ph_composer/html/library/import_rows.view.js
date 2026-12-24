@@ -283,7 +283,9 @@ PhComposerUI.define("library/import_rows.view", ["library/adapters", "library/im
     var libraryId = this.entry.row.library_id;
     var record = owner.localRecord(this.entry.row.kind, candidate.id);
     var values = {};
+    var compared = {};
     candidate.differences.forEach(function (difference) {
+      compared[difference.field] = [difference.local, difference.incoming];
       values[difference.field] = difference[side === "local" || side === "kept" ? "local" : "incoming"];
     });
     function name(kind, id) {
@@ -291,7 +293,7 @@ PhComposerUI.define("library/import_rows.view", ["library/adapters", "library/im
       if (side === "result") return owner.importedName(libraryId, kind, id);
       return owner.hereName(libraryId, kind, id, record, side === "kept");
     }
-    return { name: name, values: values, record: record };
+    return { name: name, values: values, compared: compared, record: record };
   };
 
   ImportRow.prototype.property = function (field) {

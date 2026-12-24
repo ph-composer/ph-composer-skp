@@ -402,6 +402,29 @@ test("a change inside a Layer or an element shows, and one no words cover says s
   assert.match(words(openRow(other, "assemblies", "wall")), /Layers\s*Differs in a detail not shown here/);
 });
 
+test("an element that exports as something else says so in words, on both sides", function () {
+  function elements(here, library) {
+    var rows = plain(REVIEW.comparison.rows);
+    var candidate = rows.filter(function (row) { return row.record_id === "window-a"; })[0].candidates[0];
+    var difference = candidate.differences.filter(function (each) { return each.field === "elements"; })[0];
+    difference.incoming = plain(difference.local);
+    Object.assign(difference.local[0], here);
+    Object.assign(difference.incoming[0], library);
+    candidate.differences = [difference];
+    var row = openRow(harness({ rows: rows }).open(), "window_types", "window-a");
+    return [0, 1].map(function (index) { return / (Export as .*) Glazing/.exec(column(row, index)[0])[1]; });
+  }
+  var rated = { u_source: "rated", rated_u_w_m2k: 1.2, equipment_u_w_m2k: 2.839 };
+  assert.deepStrictEqual(elements({}, { export_as: "opaque_door", opaque: rated }),
+    ["Export as Window", "Export as Opaque door Opaque U-value Rated, 1.2 W/(m² K)"]);
+  var equipment = { export_as: "through_wall_equipment", opaque: rated };
+  assert.deepStrictEqual(elements({ export_as: "opaque_panel" }, equipment),
+    ["Export as Opaque panel Opaque U-value From frame and panel",
+      "Export as Through-wall equipment Opaque U-value Rated, 2.839 W/(m² K)"]);
+  assert.deepStrictEqual(elements({ export_as: "through_wall_equipment" }, {}),
+    ["Export as Through-wall equipment Opaque U-value Rated, the default for equipment", "Export as Window"]);
+});
+
 test("differences read in the user's units", function () {
   var api = harness({ units: "IP" }).open();
   var window = openRow(api, "window_types", "window-a");

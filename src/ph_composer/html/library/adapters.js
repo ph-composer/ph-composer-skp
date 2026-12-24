@@ -17,8 +17,8 @@
                            a value as lines, `[{ cells, ids, name }]`, or as text; undefined shows it by
                            `properties`. `ids` are the parts a line stands for and `name` says which, both
                            optional. `context.name(kind, id)` names a record by the id the comparison gives,
-                           `context.values` holds the same side's other differing fields and `context.record` this
-                           file's own values
+                           `context.values` holds the same side's differing fields, `context.compared` each one's
+                           value here and in the library, and `context.record` this file's own values
      importOption(row, state)
                            an extra tick box a catalog row offers beneath the groups, `{ id, label, note, ticked,
                            assignment }`, or null. `row` is the comparison row with its catalog `snapshot`
