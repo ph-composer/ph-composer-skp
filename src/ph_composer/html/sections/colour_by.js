@@ -159,7 +159,8 @@ function (panel, ui, requests, snapshot) {
       onDone: function () { owner.appliedFilter = signature; },
       onFail: function (outcome) {
         owner.appliedFilter = signature;
-        panel.notify(outcome.message || "The viewport filter could not be applied.", "warning");
+        var complaint = snapshot.complaint(outcome, "The viewport filter could not be applied.");
+        if (complaint) panel.notify(complaint, "warning");
       }
     });
   }

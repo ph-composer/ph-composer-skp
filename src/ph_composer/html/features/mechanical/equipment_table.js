@@ -370,9 +370,8 @@ function (panel, snapshot, ui, request, RecordForm, inventories, forms, choiceCe
     this.state = state;
     this.forms.forEach(function (form) { form.refresh(state); });
     var outcome = this.cells.consume(state);
-    if (outcome && outcome.status !== "completed") {
-      panel.notify(snapshot.message(outcome, "The " + this.spec.label + " was not changed."), "warning");
-    }
+    var complaint = outcome && snapshot.complaint(outcome, "The " + this.spec.label + " was not changed.");
+    if (complaint) panel.notify(complaint, "warning");
     this.parts.forEach(function (part) { part.refresh(state, self.records); });
     this.inventory.externalBusy = this.cells.busy() || this.parts.some(function (part) { return part.busy(); }) ||
       this.forms.some(function (form) { return form.busy(); });

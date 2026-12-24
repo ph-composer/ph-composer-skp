@@ -29,9 +29,8 @@ PhComposerUI.define("features/thermal_bridges/edge_tool", ["request", "snapshot"
     this.enabled = Boolean(value);
     this.state = value || { active: false };
     var outcome = this.channel.consume(state);
-    if (outcome && outcome.status !== "completed") {
-      this.refused(outcome.message || "The edge tool did not start.");
-    }
+    var complaint = outcome && snapshot.complaint(outcome, "The edge tool did not start.");
+    if (complaint) this.refused(complaint);
   };
   /* Arms the tool, or re-arms a running one for its next gesture. */
   EdgeToolControls.prototype.choose = function (typeId, quantity) {

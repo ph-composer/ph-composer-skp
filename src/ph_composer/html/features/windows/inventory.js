@@ -247,9 +247,9 @@ function (panel, inventories, forms, Form, shared, fields, request, snapshot, un
             (!focus || focus === document.body || panelNode.contains(focus)));
         });
     }
-    if (kept) {
-      kept.refuse(snapshot.message(outcome, "The default was not applied."));
-    } else if (refused) panel.notify(snapshot.message(outcome, "The default was not applied."), "warning");
+    var complaint = refused && snapshot.complaint(outcome, "The default was not applied.");
+    if (kept) kept.refuse(snapshot.message(outcome, "The default was not applied."));
+    else if (complaint) panel.notify(complaint, "warning");
     if (visible !== false) this.paintDefaults();
     renderInventory();
     if (kept) kept.field.input.focus();

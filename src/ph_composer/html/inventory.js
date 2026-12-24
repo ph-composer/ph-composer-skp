@@ -42,7 +42,8 @@ function (request, snapshot, ui, tables, viewControls, RecordEdits, Grid, units,
     if (!outcome) return;
     if (outcome.status !== "completed") {
       this.queue = [];
-      this.notice(outcome.message || "The remaining range edits were not applied.");
+      var complaint = snapshot.complaint(outcome, "The remaining range edits were not applied.");
+      if (complaint) this.notice(complaint);
     } else this.next();
   };
   RangeEdits.prototype.withdraw = function () {
@@ -203,8 +204,8 @@ function (request, snapshot, ui, tables, viewControls, RecordEdits, Grid, units,
     }
     this.ranges.refresh(state);
     var outcome = this.requests.consume(state);
-    if (outcome && outcome.status !== "completed") config.notice(snapshot.message(outcome,
-      "The action was not applied."));
+    var complaint = outcome && snapshot.complaint(outcome, "The action was not applied.");
+    if (complaint) config.notice(complaint);
     // Results still settle off screen. Only a pending edit needs its current record there.
     if (shown === false) {
       if (this.edits.pending || this.edits.queue.length) {

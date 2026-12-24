@@ -1482,6 +1482,10 @@
       "purpose": "Verifies shared UI kit control fixtures on the preview panel."
     },
     {
+      "path": "tools/ui-preview/failure_notice_checks.cjs",
+      "purpose": "Verifies that a failed command keeps the panel's incident notice in every view that raises its own."
+    },
+    {
       "path": "tools/ui-preview/header_checks.cjs",
       "purpose": "Verifies column-header layout, action baselines, and unit switching."
     },
