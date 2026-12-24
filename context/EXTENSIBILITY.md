@@ -1562,7 +1562,9 @@ A `records:` provider, or any walk that reads only records, calls `scope.record_
 Group or component and passes by one that answers true: a drawing of 100,000 Edges is then read once, not on every
 commit ([CONTRACTS.md](CONTRACTS.md#geometry-records-and-occurrence-references), "Groups that hold no record"). A walk
 that reads geometry without a record, as Shading does below a marked Group, does not ask. Write records through
-`Records::EntityStore`, never with `set_attribute`: SketchUp reports no dictionary write, and the store does.
+`Records::EntityStore`, never with `set_attribute`: SketchUp reports no dictionary write, and the store does. Its
+`read` answers a Hash, or nil for an entity with no record, and refuses `record.unreadable` for anything else stored
+there, JSON that is not an object (`null` included) among it.
 
 A feature whose Group no other walk may enter, whatever it holds, builds its store with `skips_walks: true`, as
 Underlays does. `record_free?` then answers true for it, with or without a session, and a walk that reads geometry

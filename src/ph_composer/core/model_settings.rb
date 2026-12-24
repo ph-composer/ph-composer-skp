@@ -38,7 +38,12 @@ module PhComposer
 
     # Stored settings that fail validation are unreadable: a read refuses rather than repairs them.
     def read(model)
-      read_values(store.read(model))
+      read_values(stored(model))
+    end
+
+    # The stored settings, or nil when there are none. A JSON `null` is none too, where the store refuses it.
+    def stored(model)
+      parse_stored(model.get_attribute(store.dictionary, store.key))
     end
 
     # The same read over a detached export snapshot's Model dictionaries, so every export section applies
@@ -123,7 +128,7 @@ module PhComposer
       end
 
       def capture(model)
-        CanonicalJson.digest(@settings.store.read(model))
+        CanonicalJson.digest(@settings.stored(model))
       end
 
       def unchanged?(model, before)

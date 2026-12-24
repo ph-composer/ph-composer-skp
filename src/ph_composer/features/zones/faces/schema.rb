@@ -130,8 +130,8 @@ module PhComposer
           found = problems(record)
           return record if found.empty?
 
-          raise CodedError.new("validation.failed", "Face #{record['id']} is not valid: #{found.first}.",
-                               "findings" => found)
+          name = record.is_a?(Hash) ? "Face #{record['id']}" : "A Face"
+          raise CodedError.new("validation.failed", "#{name} is not valid: #{found.first}.", "findings" => found)
         end
 
         # A Face leaving its Surface pair loses what only the pair explains: the adjacency envelope and

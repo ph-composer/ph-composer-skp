@@ -13,7 +13,7 @@ module PhComposer
       # the write's own read and the step's recheck alike, so nothing replaces it unseen.
       class Settings < ModelSettings
         def read(model)
-          if store.marks?(model) && store.read(model).nil?
+          if store.marks?(model) && stored(model).nil?
             raise CodedError.new("record.unreadable", "#{label} settings cannot be used: the stored grid is null.")
           end
 

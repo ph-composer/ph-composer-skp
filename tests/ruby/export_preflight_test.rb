@@ -159,8 +159,9 @@ class ExportPreflightTest < PhComposerTestCase
     assert_equal api_outcome.dig("value", "findings").map { |row| row.except("owner") }, task_findings
   end
 
-  # A Zone record that is not valid JSON, and one that parses and fails its schema.
-  BAD_ZONES = { "record.unreadable" => "{", "validation.failed" => '{"id":1}' }.freeze
+  # Zone records that are not valid JSON or not a JSON object, and one that is an object and fails its schema.
+  BAD_ZONES = { "{" => "record.unreadable", "[]" => "record.unreadable", "null" => "record.unreadable",
+                '{"id":1}' => "validation.failed" }.freeze
   # The sections whose preflight reads the Zones, each of which the export would stop in or leave wrong.
   ZONE_READERS = %w[ph_composer.certification.export.segments ph_composer.foundation_interface.export.interfaces
                     ph_composer.mechanical.export.ventilation ph_composer.programs.export.rooms
@@ -170,10 +171,10 @@ class ExportPreflightTest < PhComposerTestCase
 
   def test_a_zone_that_cannot_be_read_blocks_in_every_section_that_reads_it_and_hides_no_other_finding
     zone = seed_zone
-    BAD_ZONES.each do |code, text|
+    BAD_ZONES.each do |text, code|
       zone.set_attribute("ph_composer.zone", "record", text)
       outcome = API.export_preflight(:context => @context)
-      assert_equal "completed", outcome.fetch("status"), code
+      assert_equal "completed", outcome.fetch("status"), text
       blocking, others = outcome.dig("value", "findings").partition { |row| row.fetch("blocks_export") }
       assert_equal ZONE_READERS, blocking.map { |row| row.fetch("section") }.sort
       assert_equal [code], blocking.map { |row| row.fetch("code") }.uniq
@@ -191,7 +192,7 @@ class ExportPreflightTest < PhComposerTestCase
   # helper fails this test on any other.
   def test_each_contributor_alone_answers_a_bad_zone_as_a_finding_or_a_declared_refusal
     zone = seed_zone
-    BAD_ZONES.each do |code, text|
+    BAD_ZONES.each do |text, code|
       zone.set_attribute("ph_composer.zone", "record", text)
       contributors.each do |name|
         outcome = API.query(:context => @context, :name => name)

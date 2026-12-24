@@ -57,6 +57,18 @@ class ModelSettingsTest < PhComposerTestCase
     assert_empty @model.operations
   end
 
+  # The store refuses a `null` record; settings read one as absent, live and in an export snapshot, so a write
+  # replaces it.
+  def test_a_stored_null_reads_as_absent_live_and_from_a_snapshot
+    store = @settings.store
+    @model.set_attribute(store.dictionary, store.key, "null")
+    snapshot = Struct.new(:model_dictionaries).new({ store.dictionary => { store.key => "null" } })
+    assert_equal [DEFAULTS, DEFAULTS], [@settings.read(@model), @settings.read_snapshot(snapshot)]
+    changed = DEFAULTS.merge("lower" => 12.0)
+    assert_equal "completed", update(changed).fetch("status")
+    assert_equal changed, @settings.read(@model)
+  end
+
   def test_unscoped_settings_keep_full_invalidation_even_beside_a_scoped_step
     before = @session.panel_generations.model_generation
     assert_equal "committed", update(DEFAULTS.merge("enabled" => false)).fetch("effect")
@@ -93,9 +105,8 @@ class ModelSettingsTest < PhComposerTestCase
   end
 
   def test_stored_settings_that_are_not_an_object_refuse_a_read_as_unreadable
-    @settings.store.stub(:read, [1, 2]) do
-      assert_equal "record.unreadable", assert_raises(PhComposer::CodedError) { @settings.read(@model) }.code
-    end
+    @model.set_attribute(@settings.store.dictionary, @settings.store.key, "[1,2]")
+    assert_equal "record.unreadable", assert_raises(PhComposer::CodedError) { @settings.read(@model) }.code
   end
 
   def test_invalid_stored_settings_refuse_a_read_as_unreadable_without_the_mutation_sentence
