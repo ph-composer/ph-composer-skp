@@ -1,0 +1,262 @@
+{
+  "source": {
+    "project_bt_number": "SYN-4417",
+    "schema_version": 11,
+    "document_sha256": "420f0e2acde2dd7bb32ca1587ab2a9bee0e2d19da9cb37a411bf22304755f1bf"
+  },
+  "records": {
+    "materials": {
+      "pmat_timber": {
+        "name": "Timber",
+        "category": "woods",
+        "conductivity_w_mk": 0.12,
+        "color": "#ffffff",
+        "notes": "",
+        "datasheet_links": [],
+        "density_kg_m3": null,
+        "specific_heat_j_kgk": null,
+        "emissivity": null
+      },
+      "pmat_wool": {
+        "name": "Wool",
+        "category": "insulation",
+        "conductivity_w_mk": 0.037,
+        "color": "#ffffff",
+        "notes": "",
+        "datasheet_links": [],
+        "density_kg_m3": null,
+        "specific_heat_j_kgk": null,
+        "emissivity": null
+      }
+    },
+    "frames": {
+      "pfrm_edge": {
+        "name": "Edge",
+        "notes": "",
+        "datasheet_links": [],
+        "manufacturer": "",
+        "brand": "",
+        "product_code": "",
+        "position": "",
+        "operation": "",
+        "width_m": 0.065,
+        "uf_w_m2k": 0.9,
+        "psi_g_w_mk": 0.03,
+        "color": "#ffffff"
+      },
+      "pfrm_mull": {
+        "name": "Mull",
+        "notes": "",
+        "datasheet_links": [],
+        "manufacturer": "",
+        "brand": "",
+        "product_code": "",
+        "position": "",
+        "operation": "",
+        "width_m": 0.072,
+        "uf_w_m2k": 0.95,
+        "psi_g_w_mk": 0.031,
+        "color": "#ffffff"
+      }
+    },
+    "glazings": {
+      "pglz_clear": {
+        "name": "Clear",
+        "notes": "",
+        "datasheet_links": [],
+        "manufacturer": "",
+        "product_code": "",
+        "description": "",
+        "ug_w_m2k": 0.6,
+        "g_value": 0.52,
+        "color": "#ffffff"
+      }
+    },
+    "psi_install_types": {
+      "apit_default": {
+        "name": "Default",
+        "notes": "",
+        "datasheet_links": [],
+        "psi_w_mk": 0.031
+      },
+      "apit_sill": {
+        "name": "Sill",
+        "notes": "",
+        "datasheet_links": [],
+        "psi_w_mk": 0.056
+      }
+    },
+    "assemblies": {
+      "asm_wall": {
+        "name": "Wall",
+        "orientation": "last_layer_outside",
+        "exterior_condition": "Outdoors",
+        "ventilated_cladding": true,
+        "air_barrier": {
+          "layer_id": "lyr_558a8731c03d",
+          "face": "interior"
+        },
+        "layers": [
+          {
+            "id": "lyr_558a8731c03d",
+            "thickness_mm": 144,
+            "user_data": {
+              "ph_navigator": {
+                "source_id": "lyr_Ab12Cd34Ef56"
+              }
+            },
+            "segments": [
+              {
+                "id": "seg_4e4c0c8cd94e",
+                "width_mm": 40,
+                "material_id": "pmat_timber",
+                "is_continuous_insulation": false,
+                "steel_stud_spacing_mm": null,
+                "user_data": {
+                  "ph_navigator": {
+                    "source_id": "seg_a"
+                  }
+                }
+              },
+              {
+                "id": "seg_e3a5b8174728",
+                "width_mm": 360,
+                "material_id": "pmat_wool",
+                "is_continuous_insulation": false,
+                "steel_stud_spacing_mm": null,
+                "user_data": {
+                  "ph_navigator": {
+                    "source_id": "seg_b"
+                  }
+                }
+              },
+              {
+                "id": "seg_318b7a1a7bb3",
+                "width_mm": 40,
+                "material_id": "pmat_timber",
+                "is_continuous_insulation": false,
+                "steel_stud_spacing_mm": null,
+                "user_data": {
+                  "ph_navigator": {
+                    "source_id": "seg_c"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "lyr_296d83ab25e5",
+            "thickness_mm": 64,
+            "user_data": {
+              "ph_navigator": {
+                "source_id": "lyr_continuous"
+              }
+            },
+            "segments": [
+              {
+                "id": "seg_aaebcdfcc3a1",
+                "width_mm": 440,
+                "material_id": "pmat_wool",
+                "is_continuous_insulation": true,
+                "steel_stud_spacing_mm": null,
+                "user_data": {
+                  "ph_navigator": {
+                    "source_id": "seg_insulation"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "type": "Wall"
+      }
+    },
+    "window_types": {
+      "apt_window": {
+        "name": "Window",
+        "rows_m": [
+          1.4
+        ],
+        "columns_m": [
+          0.62,
+          0.78
+        ],
+        "elements": [
+          {
+            "id": "wel_bc73a5f3a4bf",
+            "name": "Left",
+            "kind": "glazed",
+            "row_span": [
+              0,
+              0
+            ],
+            "column_span": [
+              0,
+              0
+            ],
+            "frames": {
+              "top": "pfrm_edge",
+              "right": "pfrm_mull",
+              "bottom": "pfrm_edge",
+              "left": "pfrm_edge"
+            },
+            "installs": {
+              "top": "apit_default",
+              "right": null,
+              "bottom": "apit_sill",
+              "left": "apit_default"
+            },
+            "operation": {
+              "type": "swing",
+              "directions": [
+                "left",
+                "down"
+              ]
+            },
+            "glazing_id": "pglz_clear",
+            "user_data": {
+              "ph_navigator": {
+                "source_id": "aptel_left"
+              }
+            }
+          },
+          {
+            "id": "wel_6f9598d1ba13",
+            "name": "Right",
+            "kind": "glazed",
+            "row_span": [
+              0,
+              0
+            ],
+            "column_span": [
+              1,
+              1
+            ],
+            "frames": {
+              "top": "pfrm_edge",
+              "right": "pfrm_edge",
+              "bottom": "pfrm_edge",
+              "left": "pfrm_mull"
+            },
+            "installs": {
+              "top": "apit_default",
+              "right": "apit_default",
+              "bottom": "apit_sill",
+              "left": null
+            },
+            "operation": {
+              "type": "fixed",
+              "directions": []
+            },
+            "glazing_id": "pglz_clear",
+            "user_data": {
+              "ph_navigator": {
+                "source_id": "aptel_right"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

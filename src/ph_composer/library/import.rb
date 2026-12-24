@@ -14,6 +14,8 @@ module PhComposer
       IMPORT = "ph_composer.library.import"
       UNDO_NAME = "Import from Library"
       MAX_ITEMS = 500
+      # The states whose local record already holds the library's values.
+      MATCHING = %w[same link].freeze
       OUTCOMES = { "create" => "created", "use_library" => "updated", "keep_local" => "kept" }.freeze
 
       extend SchemaShapes
@@ -39,7 +41,8 @@ module PhComposer
       def item_schema
         object({ "kind" => Library::TEXT, "library_id" => Library::TEXT, "record_id" => Library::TEXT,
                  "choice" => described({ "type" => "string", "enum" => %w[create keep_local use_library] },
-                                       "One of the row's choices. use_library on a link row only links it."),
+                                       "One of the row's choices. use_library on a link row only links it. A same or " \
+                                       "link row also takes keep_local with an assignment."),
                  "local_id" => described(Library::TEXT, "The local candidate for keep_local or use_library; may be " \
                                                         "omitted when the row has one."),
                  "expected_digest" => described(Library::TEXT, "The row's expected_digest from compare."),
@@ -222,15 +225,25 @@ module PhComposer
                                                               "the library since it was compared. Compare again."),
                       item)
         end
-        unless row.fetch("choices").include?(item.fetch("choice"))
+        choices = choices_for(row, item)
+        unless choices.include?(item.fetch("choice"))
           raise named(Error.new("params.invalid", "#{row.fetch('display_label')} (#{row.fetch('state')}) offers " \
-                                                  "#{row.fetch('choices').join(', ').then { |text|
+                                                  "#{choices.join(', ').then { |text|
                                                     text.empty? ? 'no choice' : text
                                                   }}."),
                       item)
         end
 
         row
+      end
+
+      # The choices the row offers this item: its own, and, on a row whose record already matches, keep_local for an
+      # item that assigns the record.
+      def choices_for(row, item)
+        choices = row.fetch("choices")
+        return choices unless item["assignment"] && MATCHING.include?(row.fetch("state"))
+
+        choices | ["keep_local"]
       end
 
       def local_id(item, row)
@@ -254,7 +267,8 @@ module PhComposer
                                   :expected_values => id && expected_values(review, id), :call => call,
                                   :link => row.fetch("state") == "link")
         copying[item.fetch("library_id")][[item.fetch("kind"), item.fetch("record_id")]] = value.fetch("local_id")
-        outcome = row.fetch("state") == "link" ? "linked" : OUTCOMES.fetch(choice)
+        linked = row.fetch("state") == "link" && choice == "use_library"
+        outcome = linked ? "linked" : OUTCOMES.fetch(choice)
         item.slice("kind", "library_id", "record_id", "choice")
             .merge("local_id" => value.fetch("local_id"), "outcome" => outcome, "assigned" => value.fetch("assigned"),
                    "dependencies" => value.fetch("dependencies"))
@@ -290,7 +304,7 @@ module PhComposer
         counts.merge("items" => results)
       end
       private_class_method :catalogs, :plan, :ordered, :use_counts, :record_kinds, :with_uses, :compact, :reviewed_row,
-                           :local_id, :imported, :expected_values, :named, :summary
+                           :choices_for, :local_id, :imported, :expected_values, :named, :summary
     end
   end
 end

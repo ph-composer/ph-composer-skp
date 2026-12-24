@@ -137,6 +137,10 @@ class FloorOutlinesTest < PhComposerTestCase
       refused = agent.query("#{FLOORS}.detail", detail.merge("face" => detail.fetch("face").merge(change)))
       assert_equal code, refused.fetch("code")
     end
+    started = agent.query("#{FLOORS}.detail", detail).fetch("value")
+    invoke("ph_composer.zones.faces.clear_classification", "faces" => [detail.fetch("face")])
+    resumed = agent.query("#{FLOORS}.detail", detail.merge("cursor" => started.fetch("next_cursor")))
+    assert_equal "query.cursor_expired", resumed.fetch("code"), "the Face is no longer a Floor"
   end
 
   # The AgentReads helpers over a real executor, apart from this test's own API reads.

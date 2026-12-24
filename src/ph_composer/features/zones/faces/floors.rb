@@ -44,6 +44,8 @@ module PhComposer
         def detail(request)
           path = request.params.fetch("path")
           Fragments.check_start!(path, DETAIL_PARTS)
+          # Before the Face is resolved, so a Floor reclassified between fragments says the cursor expired.
+          Pages.position(request, DETAIL)
           Fragments.detail(request, DETAIL, row(located(request)), path, :parts => DETAIL_PARTS)
         end
 

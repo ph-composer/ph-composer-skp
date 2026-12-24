@@ -50,6 +50,8 @@
     this.windows = JSON.parse(JSON.stringify(settings.windows || {}));
     this.session = "preview-session";
     this.revision = 1;
+    // Import from library answers from its own stand-in (library_import_host.js), on its fixture.
+    this.libraryImport = settings.libraryImport ? global.PhComposerPreviewLibraryImport.create(this) : null;
     // CAD underlays answer from their own stand-in (underlays_host.js), when the page loads it.
     this.underlays = global.PhComposerPreviewUnderlays ? global.PhComposerPreviewUnderlays.create(this) : null;
     this.sequence = 0;
@@ -394,6 +396,7 @@
   Host.prototype.receive = function (message) {
     this.sent.push(message);
     if (this.underlays && this.underlays.receive(message)) return;
+    if (this.libraryImport && this.libraryImport.receive(message)) return;
     if (message.type === "panel.ready") this.snapshot();
     if (message.type === "feedback.context") this.feedbackContext(message.payload);
     if (message.type === "feedback.submit") this.feedbackSubmit(message.payload);
@@ -2731,6 +2734,9 @@
 
   Host.prototype.libraryMetadata = function () {
     return this.libraryProviders.map(function (provider) {
+      if (this.libraryImport && provider.id === this.libraryImport.provider.id) {
+        return Object.assign({}, provider, { catalogs: this.libraryImport.catalogs() });
+      }
       var generation = this.libraryGenerations[provider.id] || null;
       return Object.assign({}, provider, { catalogs: provider.kinds.map(function (kind) {
         return { kind: kind, generation: generation, state: this.libraryFailures[provider.id] ? "failed" :

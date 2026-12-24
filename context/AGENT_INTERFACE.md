@@ -205,7 +205,7 @@ result reads exactly through `Fragments.detail`, a path into the row the list bu
 Unit reference), `units.convert_review.detail` (a group's sources, whose SHA-256 is the compact `sources_digest`),
 `zones.restorable.detail`, `zones.options.adoption_sources.detail` and `spaces.detail` (a Space, Volume or Floor Segment row, loops included). Every one
 reads the owner's own whole result, so a page never computes a rule of its own.
-Implemented (API 1.193): the world outlines a check of the whole Model measures. `windows.units.lites.list` and `.all`
+Implemented (API 1.194): the world outlines a check of the whole Model measures. `windows.units.lites.list` and `.all`
 give one row per lite, a glazed element of one placed Unit, with the Type's thermal values
 (`features/windows/units/lites.rb`); `zones.faces.floors.list` and `.all` each Face classified as Floor
 (`features/zones/faces/floors.rb`); and `spaces.floor_segments.all` every Space's Floor Segments with their loops, Space
@@ -524,6 +524,9 @@ on, with its `state` against the local records (`new`, `same`, `link`, `library_
 one Undo step, all or nothing, naming a refused row in `detail.item`; a stale row refuses as
 `library.comparison_changed`. Resolution, `in_file` and copy included, compares only the fields a row gives, and every
 shipped kind's replacement writes only those ([CONTRACTS.md](CONTRACTS.md), "Library providers and catalogs").
+Since API 1.193 an import item may `keep_local` a `same` or `link` row when it carries an `assignment`, such as the
+Model's default installation, and `ph_composer.library.providers` marks as `replaceable` each library
+`providers.replace_file` takes: one added from a single file.
 Since API 1.170 `ph_composer.programs.segment` removes `average_occupants` and `average_occupants_source`,
 `programs.average_occupants_missing` is retired, and `programs.export.set_points` (version 4) drops
 `average_occupants`; PHX 1.61.27 derives a non-residential Segment's occupant quantity from its Rooms' occupancy

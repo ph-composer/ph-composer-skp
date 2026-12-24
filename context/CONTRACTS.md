@@ -3213,7 +3213,8 @@ the generations and the Model revision; `compact` gives `difference_fields` for 
 
 An import item names its row by `kind`, `library_id` and `record_id`, its `choice` (one the row offers),
 `expected_digest` (refused as `library.comparison_changed` when the row, its state or a candidate's authored values
-changed since) and, where needed, `local_id` and `assignment`, as for copy. Items run `keep_local` first, then kind
+changed since) and, where needed, `local_id` and `assignment`, as for copy. A `same` or `link` row also takes
+`keep_local` with an `assignment`, so a record already here can be assigned in the import's Undo step. Items run `keep_local` first, then kind
 by kind in dependency order, through `Coordinator.apply`, the copy's own review, use check and owner callbacks, so
 each hosted row has its own use check. One map of what the import has copied or kept serves every item: a dependency
 with its own item takes that item's record, and one named by several rows is copied once. A refusal is the whole

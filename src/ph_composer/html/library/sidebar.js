@@ -1,21 +1,12 @@
 /* One persistent kind browser beside a work surface. The selected source is local or one provider. */
 PhComposerUI.define("library/sidebar", ["library/adapters", "library/drag", "library/rows", "library/store",
-  "library/copy", "library/setup", "workspace"],
-  function (adapters, Drag, rows, Store, Copy, Setup, ui) {
+  "library/copy", "library/setup", "library/notes.pure", "workspace"],
+  function (adapters, Drag, rows, Store, Copy, Setup, notes, ui) {
     "use strict";
     var el = ui.element;
-    // Catalog notes for rows admission left out (context/CONTRACTS.md, "Catalog notes"), worded here:
-    // a note carries only codes and identities, never a provider's text. A row kept with an optional
-    // field absent or an unknown field dropped is normalized; any other note (a skipped file, a
-    // provider's own code, a skip that names no record) is reported without a list.
-    var SKIPPED = {
-      "library.row_required_invalid": "a required value, such as its name, is missing or not valid",
-      "library.row_optional_invalid": "a value is outside what PH-Composer accepts",
-      "library.unit_invalid": "a value has no unit PH-Composer reads",
-      "library.row_semantic_invalid": "its values are not valid",
-      "library.row_label_invalid": "its name is blank"
-    };
-    var KEPT = { "library.row_optional_absent": true, "library.row_fields_omitted": true };
+    // Rows admission left out and rows it normalized are worded in library/notes.pure. Any other note (a skipped
+    // file, a provider's own code, a skip that names no record) is reported without a list.
+    var SKIPPED = notes.SKIPPED, KEPT = notes.KEPT;
     var SKIPPED_SHOWN = 20;
     function Sidebar(options) {
       var self = this;
@@ -263,9 +254,9 @@ PhComposerUI.define("library/sidebar", ["library/adapters", "library/drag", "lib
       // A hosted library's load runs after the request returns: `loading` until its answer arrives.
       if (this.announcesLoading()) status = "Loading library…";
       if (page && (page.unavailable || []).length) status += " Some record kinds or libraries are unavailable.";
-      var notes = page && page.warnings || [];
-      var skipped = notes.filter(function (note) { return SKIPPED[note.code] && note.record_id; });
-      var other = notes.filter(function (note) { return skipped.indexOf(note) < 0; });
+      var warnings = page && page.warnings || [];
+      var skipped = warnings.filter(function (note) { return SKIPPED[note.code] && note.record_id; });
+      var other = warnings.filter(function (note) { return skipped.indexOf(note) < 0; });
       if (other.some(function (note) { return KEPT[note.code]; })) status += " Some library records were normalized.";
       if (other.some(function (note) { return !KEPT[note.code]; })) {
         status += " Some library records or files were skipped.";

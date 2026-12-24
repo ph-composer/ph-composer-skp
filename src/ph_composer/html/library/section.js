@@ -1,5 +1,5 @@
 /* The Library pane: model-owned definitions, one registered surface per record inventory. It owns the
- * heading, the sub-tabs, each surface's "+ New" button and the library export; every inventory comes
+ * heading, the sub-tabs, each surface's "+ New" button, the library import and the export; every inventory comes
  * from a feature through `registerSurface`, built-in or not.
  *
  *   registerSurface({ id, label, order, recordKind, createLabel, build(root, state, send) })
@@ -11,8 +11,8 @@
  * one of these throws when the pane builds it. Surfaces appear in `order` (built-ins use 10 to 32;
  * omitted is 0), then by id; `id` is also the sub-tab key the pane remembers per Model session.
  * Register when the module loads: the pane builds its surfaces once per Model session. */
-PhComposerUI.define("library/section", ["panel", "workspace", "subtabs", "library/export"],
-  function (panel, ui, Subtabs, ExportForm) {
+PhComposerUI.define("library/section", ["panel", "workspace", "subtabs", "library/export",
+  "library/import.dialog"], function (panel, ui, Subtabs, ExportForm, ImportDialog) {
   "use strict";
   var pages = Object.create(null), current, registered = [];
   var VIEW = ["guard", "render", "dispose"];
@@ -28,6 +28,7 @@ PhComposerUI.define("library/section", ["panel", "workspace", "subtabs", "librar
   function guard(view) {
     if (!view) return null;
     if (!view.exportForm.root.hidden) return "Finish or cancel the open form.";
+    if (view.importDialog.active()) return "Finish or cancel the library import.";
     return view.surfaces.map(function (entry) { return entry.view.guard(); }).filter(Boolean)[0] || null;
   }
   function checked(spec, view) {
@@ -80,8 +81,13 @@ PhComposerUI.define("library/section", ["panel", "workspace", "subtabs", "librar
         return { record_kind: selection.record_kind, id: id };
       }) : []);
     });
-    view.header.setActions([view.exportLibrary]);
+    view.importDialog = new ImportDialog(state.session, send, panel, changed);
+    view.importLibrary = ui.button("Import from library", function () {
+      if (allowed()) view.importDialog.open();
+    });
+    view.header.setActions([view.importLibrary, view.exportLibrary]);
     root.appendChild(view.exportForm.root);
+    root.appendChild(view.importDialog.root);
     view.selection = function () {
       var entry = active(view);
       if (!entry || !entry.spec.recordKind) return null;
@@ -97,6 +103,7 @@ PhComposerUI.define("library/section", ["panel", "workspace", "subtabs", "librar
     view.dispose = function () {
       view.tabs.dispose();
       view.exportForm.dispose();
+      view.importDialog.dispose();
       view.surfaces.forEach(function (entry) { entry.view.dispose(); });
     };
     return view;
@@ -109,6 +116,8 @@ PhComposerUI.define("library/section", ["panel", "workspace", "subtabs", "librar
     }
     current = view;
     view.exportForm.refresh(state);
+    view.importDialog.refresh(state);
+    view.importLibrary.disabled = !view.importDialog.available();
     var shown = active(view);
     view.surfaces.forEach(function (entry) {
       entry.view.render(state, state.ui.activeTab === "library" && entry === shown);

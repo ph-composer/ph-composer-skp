@@ -5,8 +5,8 @@ copies definitions into the SKP as editable records. The built-in wire kinds are
 `frames`, `glazings`, `psi_install_types`, `assemblies`, `window_types`, `programs`, `schedules` and
 `equipment_sets`.
 
-For complete Assembly and Window Type definitions from a saved PH-Navigator project, use the
-[PH-Navigator catalog handoff](PH_NAVIGATOR_CATALOG_HANDOFF.md).
+A saved PH-Navigator project is a library file too. See
+[Import a PH-Navigator project](PH_NAVIGATOR_IMPORT.md).
 
 ## Envelope
 
@@ -160,7 +160,16 @@ the Window Type takes the Model's default install depth, and a replacement keeps
 has `id`, `name`, `kind` (`glazed` or `empty`), `row_span` and `column_span` (inclusive band
 indexes from 0), `glazing_id`, `frames` and `installs` (each with `top`, `right`, `bottom` and
 `left`), and `operation`, all required; a product id or the operation may be null, and a product
-id that is not null is nonblank. The elements
+id that is not null is nonblank. An element that is not empty may also say what it exports as:
+
+| Element field | Type | Missing value |
+| --- | --- | --- |
+| `export_as` | `window`, `opaque_door`, `through_wall_equipment` or `opaque_panel` | `window` |
+| `opaque` | `u_source` (`frame_and_panel` or `rated`), `rated_u_w_m2k` and `equipment_u_w_m2k`, all three required; each U-value is a number in W/m²K above 0 and up to 5.5, air films included, or null | `frame_and_panel`, null and 2.839 (R-2) |
+
+`through_wall_equipment` is always rated, at `equipment_u_w_m2k`. An opaque door or panel with a `u_source` of
+`rated` uses `rated_u_w_m2k`. A replacement takes the row's elements whole, so an element without these fields
+becomes a window. The elements
 must cover every cell of the grid exactly once, or the row is skipped with
 `library.row_semantic_invalid`. A product id names a Glazing, Frame or Psi-Install Type by its `id`
 in its kind of the same library. A Window Type's product photos are not in the row.

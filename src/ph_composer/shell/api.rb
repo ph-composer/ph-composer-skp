@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 193
+    MINOR = 194
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1145,6 +1145,11 @@ module PhComposer
                     "window_types library row may carry both fields. A Model with no opaque element exports the " \
                     "same file." },
       { "minor" => 193, "date" => "2026-12-24",
+        "change" => "ph_composer.library.import takes keep_local with an assignment on a same or link row, so a " \
+                    "record already here can be made the Model's default installation in the import's Undo step. " \
+                    "ph_composer.library.providers says which libraries providers.replace_file takes, as " \
+                    "replaceable." },
+      { "minor" => 194, "date" => "2026-12-24",
         "change" => "ph_composer.windows.units.lites.list and .all are new: each glazed element of each placed " \
                     "Window with its world outline, area, Uw without installation losses, Ug and Frame values. " \
                     "ph_composer.zones.faces.floors.list, .all and .detail are new: each Face classified as Floor " \

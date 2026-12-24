@@ -24327,6 +24327,10 @@ Result:
           }
         },
         "description": "A hosted library's connection; absent for others."
+      },
+      "replaceable": {
+        "type": "boolean",
+        "description": "true for a library added from one file, which providers.replace_file can point at a newer one; absent for others."
       }
     }
   }
@@ -90831,7 +90835,7 @@ Params:
               "keep_local",
               "use_library"
             ],
-            "description": "One of the row's choices. use_library on a link row only links it."
+            "description": "One of the row's choices. use_library on a link row only links it. A same or link row also takes keep_local with an assignment."
           },
           "local_id": {
             "type": "string",
@@ -151427,4 +151431,5 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.190 | 2026-12-24 | start_export and export_preflight take exporter wufi: the run also converts its HBJSON to a WUFI-Passive file, name.wufi.xml, beside the pair, as metr does for METr. Every finding that named metr in blocks or exporters names wufi as well: space.zone_without_spaces, space.empty, space.volume_empty, climate.site_not_set, climate.incomplete, climate.missing, certification.none_certified and mechanical.fan_quantity_not_in_metr. certification.program_not_in_wufi is new, a warning about the WUFI-Passive file alone: a Building Segment on Phius 2024 CORE or ZERO is written there as the 2021 program of the same level. |
 | 1.191 | 2026-12-24 | The export sections ph_composer.windows.export.doors and ph_composer.windows.export.opaque_installs are new, for Window Type elements that export as opaque Doors with their installation thermal bridges. No element can be opaque yet, so both are empty and the file is the same. |
 | 1.192 | 2026-12-24 | A Window Type element may hold export_as (window, opaque_door, through_wall_equipment or opaque_panel; absent is window) and opaque (u_source, rated_u_w_m2k, equipment_u_w_m2k), which ph_composer.windows.types.grid.set_element_export sets. An opaque element exports as an opaque honeybee Door, taken out of its host Face's area, with its installation psi-values as thermal bridges. A Type's thermal read totals its windows and its opaque elements apart (opaque_area_m2, h_opaque_w_k, h_opaque_install_w_k, u_opaque_w_m2k, u_opaque_effective_w_m2k), and an element's gives its export_as and u_source. The Face area reads give opaque_element_area_m2. The findings window_type.opaque_u_missing and window_type.opaque_panel_transmits block export, and window_type.equipment_u_low warns. A window_types library row may carry both fields. A Model with no opaque element exports the same file. |
-| 1.193 | 2026-12-24 | ph_composer.windows.units.lites.list and .all are new: each glazed element of each placed Window with its world outline, area, Uw without installation losses, Ug and Frame values. ph_composer.zones.faces.floors.list, .all and .detail are new: each Face classified as Floor with its world outline, the detail in fragments. ph_composer.spaces.floor_segments.all is new: every Space's Floor Segments with their outlines, Space and Zone. A Frame, and a frames library row, may hold frsi, its temperature factor from 0 to 1. A Frame without one keeps its library fingerprint and may replace one that has it. |
+| 1.193 | 2026-12-24 | ph_composer.library.import takes keep_local with an assignment on a same or link row, so a record already here can be made the Model's default installation in the import's Undo step. ph_composer.library.providers says which libraries providers.replace_file takes, as replaceable. |
+| 1.194 | 2026-12-24 | ph_composer.windows.units.lites.list and .all are new: each glazed element of each placed Window with its world outline, area, Uw without installation losses, Ug and Frame values. ph_composer.zones.faces.floors.list, .all and .detail are new: each Face classified as Floor with its world outline, the detail in fragments. ph_composer.spaces.floor_segments.all is new: every Space's Floor Segments with their outlines, Space and Zone. A Frame, and a frames library row, may hold frsi, its temperature factor from 0 to 1. A Frame without one keeps its library fingerprint and may replace one that has it. |

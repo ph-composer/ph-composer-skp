@@ -3,11 +3,10 @@
 require "minitest/mock"
 require_relative "../test_helper"
 require_relative "../support/ph_navigator_project"
-require_relative "../../tools/examples/authoring/ph_navigator_catalog_handoff"
 
-# A saved PH-Navigator project read as a library file: the same values the handoff script wrote, one library id for
-# every download of one project, each row it cannot translate left out, drafts and older schemas refused, and a
-# newer file of the same project taking the place of the old one. No public answer carries the project number.
+# A saved PH-Navigator project read as a library file: the same values the former one-time script wrote, one library
+# id for every download of one project, each row it cannot translate left out, drafts and older schemas refused, and
+# a newer file of the same project taking the place of the old one. No public answer carries the project number.
 class PhNavigatorProjectFileTest < PhComposerTestCase
   include PhNavigatorProject
 
@@ -84,9 +83,8 @@ class PhNavigatorProjectFileTest < PhComposerTestCase
 
   # A project id already in a local id's form is worked out like any other, as the script did.
   def test_reads_the_scripts_project_as_the_values_the_script_wrote
-    document = JSON.parse(JSON.generate(project).gsub("lyr_stud", "lyr_Ab12Cd34Ef56"))
-    path = write("project.json", document)
-    script = PhComposerPhNavigatorCatalogHandoff::Plan.new(JSON.parse(File.read(path)), "project.json").records
+    document = scripted_project
+    script = script_records.fetch("records")
     parsed = read(document)
     assert_equal ["library.row_optional_absent"], parsed.fetch("warnings").map { |note| note.fetch("code") }.uniq
     KINDS.each do |kind|

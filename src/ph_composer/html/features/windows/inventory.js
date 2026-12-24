@@ -131,6 +131,7 @@ function (panel, inventories, forms, Form, shared, fields, request, snapshot, un
      default, and for the install depth, each applied on Enter or leaving. */
   var DEPTH = fields.with(fields.LENGTH_M, { label: "Default install depth", min: 0, allowBlank: false });
   var PSI_VALUE = fields.with(fields.LINEAR_PSI, { label: "Default ψ-install", allowBlank: false });
+  var DEPTH_UNSET = "Window Types with no install depth of their own export with 0. Enter a depth.";
   function settingControl(label) {
     var trigger = ui.button(""), value = ui.element("span", "window-default-value");
     trigger.className = "window-default-control";
@@ -187,7 +188,20 @@ function (panel, inventories, forms, Form, shared, fields, request, snapshot, un
     }
     paintValue(this.psiValueEditor, "Default ψ-install", PSI_VALUE, this.settings.default_psi_install_w_mk);
     paintValue(this.depthEditor, "Default install depth", DEPTH, this.settings.default_install_depth_m);
+    this.paintDepthMark();
     this.syncPsiValue();
+  };
+  /* A new Model's install depth is 0, which every Window Type without its own then exports, so the control carries
+     an amber mark until a depth is typed. A Window set flush with the wall may keep it: nothing is blocked. */
+  Inventory.prototype.paintDepthMark = function () {
+    var trigger = this.depthBubble.trigger, unset = this.settings.default_install_depth_m === 0;
+    if (unset && !this.depthMark) {
+      this.depthMark = ui.glyph("alert"); this.depthMark.classList.add("window-default-mark");
+      trigger.children[0].appendChild(this.depthMark);
+    } else if (!unset && this.depthMark) { this.depthMark.remove(); this.depthMark = null; }
+    trigger.classList.toggle("is-unset", unset);
+    ui.tooltip(trigger, unset ? DEPTH_UNSET : "");
+    if (unset) trigger.setAttribute("aria-label", trigger.getAttribute("aria-label") + ". " + DEPTH_UNSET);
   };
   /* The Model's value applies only while no Type is the default. An unfinished draft keeps its editor on screen,
      unwritten, until the user corrects or cancels it, because guard() holds the panel for it. */

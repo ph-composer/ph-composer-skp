@@ -258,7 +258,7 @@ layer supplies its description while shown. SVG hints follow the same contract i
 adding a `title` child. The panel attaches one shared layer across features and modal dialogs;
 a standalone surface can call `ui.attachTooltip(root)`, which reuses an ancestor's layer.
 
-The other two seams add to a screen another module owns:
+The other three seams add to a screen another module owns:
 
 - `ui.contributeTable(tableId, contribution)`, below, adds columns and row actions to another
   module's named table. Zones' Face usage column in the Assemblies inventory
@@ -283,6 +283,16 @@ The other two seams add to a screen another module owns:
   definition table in a few lines. Shared inventory mechanics are in the kit:
   `html/inventory.js` (the table, view controls, cell and range edits) and `html/inventory_forms.js`
   (the color picker and Delete with a replacement).
+
+- `adapters.registerImportKind(spec)`, exported by `html/library/adapters.js`, gives Import from library
+  (`html/library/import.dialog.js`) the words for one library kind. The dialog names no kind: Ruby says how each row
+  compares and what it may choose, and the spec supplies the label, the kind whose group it joins (`lead`), the
+  fields with their units (`properties`), the names of the records that use it (`uses`) and, where a value needs a
+  short table, `compareRows(field, value, context)`. `importOption(row, state)` offers an extra tick box whose
+  `assignment` travels with the row's import item, `importNote(state)` shows a caution about the Model, and
+  `locate(detail)` names the view command that shows what a refusal was for. A kind nobody registers still imports,
+  under its wire name. Register when the module loads. `html/features/assemblies/library_import.js` and
+  `html/features/windows/library_import.js` are the built-in examples; the file's header lists every member.
 
   A sidebar adapter may set `localSection` when one complete inventory supplies every local
   input to `library.in_file`, as for Materials and Window products. The store can reuse a

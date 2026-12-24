@@ -174,8 +174,8 @@ that pages or fragments what was left out. Fragments join and check exactly as a
 - **Lites.** `ph_composer.windows.units.lites.list` pages one row per glazed element of each placed Window: its
   `outline_m` in world metres, `area_m2`, `uw_w_m2k` at its real size without installation losses, `ug_w_m2k` and each
   side's Frame `uf_w_m2k` and `frsi`. Empty and opaque elements are left out. A null `outline_m` or `uw_w_m2k` has its
-  reason in `findings`; `ph_composer.windows.units.lites.all` is the same rows in one read, for a check of the whole
-  Model.
+  reason in `findings`. A Type name over 256 characters is cut and named in `truncated`.
+  `ph_composer.windows.units.lites.all` is the same rows, names whole, in one read, for a check of the whole Model.
 - **Floors.** `ph_composer.zones.faces.floors.list` pages the outline of each Face classified as Floor. For one
   with too many corners for a reply, pass `geometry` `"summary"` and read its `["loops_m"]` with
   `ph_composer.zones.faces.floors.detail`.
@@ -2106,7 +2106,8 @@ only the fields the library gives are compared or written. `use_count` says how 
 `expected_digest`, and a `local_id` where it has more than one candidate. Preview it, then invoke it with the
 `proposal_digest`. A row that changed since the compare refuses as `library.comparison_changed`; any refusal writes
 nothing and names its row in `detail.item`. A Psi-Install Type item may take the copy's `assignment` with mode
-`model_default` to make it the Model's default installation.
+`model_default` to make it the Model's default installation; where its row is `same` or `link`, send `keep_local`
+with the `assignment`.
 
 A catalog can be larger than a reply. Pass `compact` true to `ph_composer.library.load`,
 `ph_composer.library.catalog` and `ph_composer.library.in_file`:

@@ -239,6 +239,28 @@ ships the published formulas and typed limits, and takes location values from th
 
 ## Host rows owed
 
+- #791, `RI03` to `RI06`, the panel and the native file picker (API 1.193), on synthetic projects only. `RI03`, `RI04` and
+  `RI06` can use one saved project and a later version of it, written from `tests/support/ph_navigator_project.rb`.
+  1. `RI03`: in a Model with two Assemblies, **Library > Import from library > Add a file**, pick the project, clear the
+     tick beside **Assemblies** and choose **Import**. The notice gives the count, the Assemblies and Materials are as they
+     were, and one Undo removes every Window Type, Frame, Glazing and Psi-Install Type it added.
+  2. `RI04`: place a Window of an imported Type and assign an imported Assembly to a Face. Change a Material here, then
+     **Use a newer file** with a version that changes that Material, an Assembly's Layers and the Type's size. The Material
+     reads **Changed in both** and **Import** waits for it. Import, check the Face and the Window follow, then one Undo.
+     A file of another project is refused with nothing changed.
+  3. `RI05` needs a Model made with the one-time script, which this repository no longer holds. Check out `03dc89ec`, a
+     commit on `main` that still has it, in a separate worktree, and write the synthetic project
+     (`tests/support/ph_navigator_project.rb`, `project`) to a JSON file. In SketchUp with a build that has the Library,
+     open a new file, load `tools/examples/authoring/ph_navigator_catalog_handoff.rb` from that worktree in the Ruby
+     Console, run `handoff = PhComposerPhNavigatorCatalogHandoff`, `review = handoff.plan(path)` and
+     `handoff.import(path, expected_digest: review.fetch("digest"))`, and save the SKP under `_private/`. The script's page
+     at that commit, `docs/PH_NAVIGATOR_CATALOG_HANDOFF.md`, gives the same steps. Then reopen it on the current build and
+     import the same JSON file: the review says 9 records already match and will be linked. After the import, rename one
+     Material and compare again: it is found by its source and reads **Edited here**.
+  4. `RI06`: in a new Model, import the project with **Set as the Model's default installation** ticked. The Psi-Install
+     Types tab shows it as the default and **Depth** with an amber mark; with a Window placed, the Export tab warns about the
+     install depth of 0. Type a depth: the mark and the warning go. One Undo of the import takes back the default as well.
+
 - #949, `CT01`, bridge only (API 1.188): extraction and preflight beside 1,000,000 Edges in a Group nobody marked, at most
   1 s over the same Model without them and with the same document. The recipe is
   [Export beside unmarked drawings](../../../tools/hostkit/INTERACTION_PERFORMANCE.md#export-beside-unmarked-drawings).

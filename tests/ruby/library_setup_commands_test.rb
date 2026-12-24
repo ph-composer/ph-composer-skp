@@ -86,6 +86,25 @@ class LibrarySetupCommandsTest < PhComposerTestCase
     end
   end
 
+  # What the panel reads to offer Use a newer file: a library added from one file, never a folder.
+  def test_providers_say_which_library_a_newer_file_can_replace
+    Dir.mktmpdir do |folder|
+      path = write_library(File.join(folder, "one.json"))
+      [path, folder].each do |place|
+        Commands.add_path(place, :adapters => adapters.method(:[]), :kinds => adapters.keys)
+      end
+      context = PhComposer::API.connect(:session_id => PhComposer::Sessions.for(Sketchup.active_model).id,
+                                        :capabilities => %w[read])
+      rows = PhComposer::API.query(:context => context, :name => "ph_composer.library.providers").fetch("value")
+      assert_equal [true, nil], rows.map { |row| row["replaceable"] }
+      asked = 0
+      File.stub(:directory?, ->(_path) { asked += 1 }) do
+        3.times { PhComposer::API.query(:context => context, :name => "ph_composer.library.providers") }
+      end
+      assert_equal 0, asked, "the disk is not asked again with every snapshot"
+    end
+  end
+
   def test_invalid_file_leaves_configuration_unchanged_without_private_error
     Dir.mktmpdir do |folder|
       path = File.join(folder, "private-name.json")
