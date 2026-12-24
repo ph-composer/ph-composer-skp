@@ -419,12 +419,13 @@ A door, a louver for a packaged unit or an opaque panel is an element of a Windo
 Changing **Export as** keeps the products, the operation and the rated values, so changing back loses nothing. Beside the
 name of the Type, U<sub>w</sub> covers the elements that export as windows and U<sub>opaque</sub> the others.
 
-An opaque element comes out of its Wall's area. Its installation losses export as thermal bridges on the Building
-Segment, and the export report lists them under **Opaque elements**. The Thermal Bridges tab does not.
+An opaque element comes out of its Wall's area. Its installation losses export as thermal bridges of its Zone, in the
+group Ambient, and the export report lists them under **Opaque elements**. The Thermal Bridges tab does not.
 
-The Export tab stops the export for a rated element with no value, for an opaque element whose glazing has a g-value
-above 0, and for one worked out from its products to more than 5.5 W/m²K. It warns, without stopping the export, when
-through-wall equipment is better than R-2, the most Phius allows (2024 Certification Guidebook, 1.4.4.6).
+The Export tab stops the export for a rated element with no value. It stops it for a U-value from frame and panel when
+the glazing has a g-value above 0 or the result is more than 5.5 W/m²K. A rated element keeps its products but does not
+use them, so they never stop it. The tab warns, without stopping the export, when through-wall equipment is better than
+R-2, the most Phius allows (2024 Certification Guidebook, 1.4.4.6).
 
 ## Assign thermal bridges
 

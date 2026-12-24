@@ -38,7 +38,8 @@ function mount(name, options) {
     number_format: { decimal: ".", locale: "en-US" } });
   var root = context.document.body.appendChild(dom.element("section"));
   var sent = [];
-  var api = { sent: sent, notices: notices, data: plain(OPAQUE), revision: 1, document: context.document };
+  var api = { sent: sent, notices: notices, data: plain(OPAQUE), revision: 1, document: context.document,
+    preferences: modules.unit_preferences };
   api.view = new modules["features/windows/editor"].View(root, SESSION, function (type, payload) {
     sent.push({ type: type, payload: payload });
   });
@@ -217,6 +218,98 @@ test("an open or refused draft holds the screen until it is corrected or cancell
   assert.strictEqual(field.input.value, "1.2");
 });
 
+function typing(input, text) {
+  input.value = text;
+  input.listeners.input({});
+}
+
+test("a rated value is sent against the Type it was typed over, so a change in between is refused", function () {
+  var api = mount("103"), field = api.card().exporting.field, before = plain(api.type().values);
+  typing(field.input, "1.6");
+  api.type().values = plain(before);
+  api.type().values.elements[0].opaque.rated_u_w_m2k = 1.1;
+  api.data.types = plain(api.data.types);
+  api.render();
+  type(field.input, "1.6");
+  assert.deepStrictEqual(plain(api.params().expected_values), before);
+  api.answer({ status: "refused", code: "target.changed", message: "The Window Type changed." });
+  type(field.input, "1.6");
+  assert.deepStrictEqual(plain(api.params().expected_values), api.type().values, "sent again over what is there now");
+});
+
+test("an edit typed back leaves nothing for the next one", function () {
+  var api = mount("103"), field = api.card().exporting.field;
+  type(field.input, "1.2");
+  api.type().values.elements[0].name = "Service";
+  api.data.types = plain(api.data.types);
+  api.render();
+  type(field.input, "1.3");
+  assert.deepStrictEqual(plain(api.params().expected_values), api.type().values);
+});
+
+test("a draft goes, with a notice, when its element stops taking it, and lets the screen go", function () {
+  [function (cell) { cell.export_as = "through_wall_equipment"; }, function (cell) { delete cell.export_as; },
+    function (cell) { cell.opaque.u_source = "frame_and_panel"; }].forEach(function (change) {
+    var api = mount("103"), field = api.card().exporting.field;
+    type(field.input, "9");
+    change(api.type().values.elements[0]);
+    api.data.types = plain(api.data.types);
+    api.render();
+    assert.strictEqual(api.view.guard(), null);
+    assert.deepStrictEqual(api.notices.slice(-1), ["The element changed, so its unfinished U-value was not applied."]);
+    assert.strictEqual(api.sent.length, 0);
+  });
+});
+
+test("a value refused after its element stopped taking it is not given back", function () {
+  var api = mount("103"), field = api.card().exporting.field;
+  type(field.input, "1.4");
+  api.type().values.elements[0].export_as = "through_wall_equipment";
+  api.data.types = plain(api.data.types);
+  api.answer({ status: "refused", code: "target.changed", message: "The Window Type changed." });
+  assert.strictEqual(field.input.value, "2.839");
+  assert.strictEqual(api.view.guard(), null);
+});
+
+test("removing every Window Type lets go of an unfinished value", function () {
+  var api = mount("103");
+  type(api.card().exporting.field.input, "9");
+  api.data.types = { records: [], unreadable: [] };
+  api.render();
+  assert.strictEqual(api.view.guard(), null);
+});
+
+test("a draft kept over a unit switch is refused in the units it is read in", function () {
+  var api = mount("103"), field = api.card().exporting.field;
+  type(field.input, "9");
+  api.preferences.replace({ unit_system: "IP", number_format: { decimal: ".", locale: "en-US" } });
+  type(field.input, "8");
+  assert.strictEqual(field.error.textContent, "Enter a U-value above 0 and up to 5.5 W/(m² K).");
+});
+
+test("a very small g-value is not shown as the 0 it is not", function () {
+  var api = mount("106");
+  api.data.glazings.records.forEach(function (row) { row.values.g_value = 0.0001; });
+  api.data.glazings = plain(api.data.glazings);
+  api.render();
+  assert.match(api.card().exporting.uRow.flag.getAttribute("aria-label"), /\(g-value 0\.0001\)/);
+});
+
+test("painting an edge reads the Glazing inventory once", function () {
+  var api = mount("101"), reads = 0;
+  api.data.glazings.records.forEach(function (row) {
+    var id = row.id;
+    Object.defineProperty(row, "id", { get: function () { reads += 1; return id; } });
+  });
+  api.data.glazings.records = api.data.glazings.records.slice();
+  api.render();
+  api.view.installEditor.open(api.view.rawRecord());
+  var opened = reads;
+  ["top", "right", "bottom"].forEach(function (side) { api.view.installEditor.paintEdge(api.cell().id, side); });
+  assert.ok(opened > 0);
+  assert.strictEqual(reads, opened);
+});
+
 test("nothing can be changed while a request is out, and a refused choice returns to the stored one", function () {
   function disabled(api) {
     var rows = api.card().exporting;
@@ -225,6 +318,7 @@ test("nothing can be changed while a request is out, and a refused choice return
   var api = mount("103");
   assert.deepStrictEqual(disabled(api), [false, false, false]);
   choose(api.card().exporting.choice, "opaque_panel");
+  assert.deepStrictEqual(disabled(api), [true, true, true], "at once, before any repaint");
   api.render();
   assert.deepStrictEqual(disabled(api), [true, true, true]);
   assert.strictEqual(api.card().exporting.choice.value, "opaque_panel", "the choice made stays while it is out");

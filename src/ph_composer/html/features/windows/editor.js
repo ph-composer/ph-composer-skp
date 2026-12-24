@@ -351,6 +351,18 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     [this.addType, this.firstType, this.installButton, this.merge, this.flip].forEach(function (button) {
       button.disabled = disabled; });
     if (this.dimensionField) this.dimensionField.setDisabled(this.requests.busy());
+    // At once, not at the next repaint: a second value typed before the answer would take the first one's place.
+    if (disabled) Object.keys(this.cards).forEach(function (id) { this.cards[id].exporting.setDisabled(true); }, this);
+  };
+  /* Removes the card of every element not in `ids`, and with it any draft it held. */
+  View.prototype.dropCards = function (ids) {
+    Object.keys(this.cards).forEach(function (id) {
+      if (ids.indexOf(id) >= 0) return;
+      var card = this.cards[id];
+      if (card.root.parentNode) card.root.parentNode.removeChild(card.root);
+      card.exporting.dispose();
+      delete this.cards[id];
+    }, this);
   };
   View.prototype.paint = function () {
     var self = this; if (this.disposed) return;
@@ -371,6 +383,7 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     Object.assign(this.page, { active: this.active, order: this.order, groups: this.groups,
       groupNames: this.groupNames, manual: this.manual, interior: this.interior, zoom: this.zoom,
         collapsed: this.collapsed });
+    this.dropCards(record ? record.elements.map(function (cell) { return cell.id; }) : []);
     // With no Window Type there is nothing to give a product to, so the product libraries stay out of the way.
     if (!record) { Object.keys(this.sidebars).forEach(function (kind) {
       self.sidebars[kind].root.hidden = true;
@@ -420,11 +433,6 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
       this.drawingSignature = signature;
       this.canvas.render(record);
     }
-    Object.keys(this.cards).forEach(function (id) { if (ids.indexOf(id) < 0) {
-      var node = self.cards[id].root; if (node.parentNode) node.parentNode.removeChild(node);
-      self.cards[id].exporting.dispose();
-      delete self.cards[id];
-    } });
     record.elements.forEach(function (cell, index) {
       var node = self.card(cell); node.hidden = self.selected.length > 0 && self.selected.indexOf(cell.id) < 0;
       if (self.cardStack.children[index] !== node) self.cardStack.insertBefore(node,
@@ -519,7 +527,7 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     this.installEditor.dispose(); if (this.valueEditor) this.valueEditor.dispose();
     this.placement.dispose(); this.schedule.dispose(); this.convertReview.dispose();
     if (this.bubble) this.bubble.close(false);
-    Object.keys(this.cards).forEach(function (id) { this.cards[id].exporting.dispose(); }, this);
+    this.dropCards([]);
     Object.keys(this.sidebars).forEach(function (kind) { this.sidebars[kind].dispose(); }, this);
     this.root.removeEventListener("keydown", this.onKeydown); document.removeEventListener("keydown", this.documentKey);
     if (this.resize) this.resize.disconnect();

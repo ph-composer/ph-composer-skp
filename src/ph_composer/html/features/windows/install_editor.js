@@ -259,6 +259,15 @@ PhComposerUI.define("features/windows/install_editor", ["features/windows/editor
       button.disabled = self.requests.busy();
     });
   };
+  /* A Glazing's values, from an index kept while the inventory is the same: painting an edge repaints the drawing. */
+  Editor.prototype.glazing = function (id) {
+    var rows = shared.records(this.state, "glazings");
+    if (rows !== this.glazingRows) {
+      this.glazingRows = rows;
+      this.glazingById = new Map(rows.map(function (row) { return [row.id, row.values]; }));
+    }
+    return this.glazingById.get(id);
+  };
   // Layers, back to front: element fills and names, edge strokes, value labels, then each edge's transparent target
   // and the hover line CSS lights from it, so the highlight lies over everything else.
   Editor.prototype.paintDrawing = function (record) {
@@ -267,11 +276,9 @@ PhComposerUI.define("features/windows/install_editor", ["features/windows/editor
     var width = sum(record.columns_m), height = sum(record.rows_m);
     var drawing = svg("svg", { viewBox: "0 0 " + VIEW_WIDTH + " " + VIEW_HEIGHT, role: "group",
       "aria-label": "Window installation edges" });
-    var glazings = shared.windowsState(this.state).constituents.glazings;
     function fill(cell) {
       if (cell.kind === "empty") return "window-empty";
-      var glazing = glazings.filter(function (row) { return row.id === cell.glazing_id; })[0];
-      return exporting.solid(cell, glazing) ? "window-solid" : "window-glass";
+      return exporting.solid(cell, self.glazing(cell.glazing_id)) ? "window-solid" : "window-glass";
     }
     var scale = Math.min(480 / width, 340 / height);
     var x0 = (VIEW_WIDTH - width * scale) / 2, y0 = (VIEW_HEIGHT - height * scale) / 2;

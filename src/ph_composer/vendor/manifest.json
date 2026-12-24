@@ -621,9 +621,9 @@
       "sha256": "c66ffe3696fd5f72d78ef9bdefdaa2a0beb1a7cd05d193291b62bb77bd82856a"
     },
     "html/features/windows/editor.js": {
-      "bytes": 35357,
+      "bytes": 35770,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "2ce82c48e5778047ca522856b672f93c6aea15b613c1949c72102bb29393ef78"
+      "sha256": "b3cdefcdf685b5cd9f0fa48ff02b184ee7993d7bdad24ae78eb8f984bdbf920c"
     },
     "html/features/windows/editor_shared.pure.js": {
       "bytes": 2543,
@@ -631,14 +631,14 @@
       "sha256": "4525d6cc12e80cbcc966832edf5551a482afdcfb3971f63496520dbe54168df9"
     },
     "html/features/windows/element_export.pure.js": {
-      "bytes": 5021,
+      "bytes": 5185,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "b4f01d11f67aa09590167365c7bdafd04a11fb14df759887d89a88875c452a1a"
+      "sha256": "0130cd94f147e82363606cccd6f35e4dcaf76f28ebf0f2efd9e582e2fdf25463"
     },
     "html/features/windows/export_rows.view.js": {
-      "bytes": 6177,
+      "bytes": 8308,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "43b46e48f978d3158a478a34a561040ea5616ee86470e8143e9daba3ffbd3dad"
+      "sha256": "a0a2514598fe5a10b5190d23b05192c350260f42333a7c61338a6550e72ad130"
     },
     "html/features/windows/form.js": {
       "bytes": 8783,
@@ -646,9 +646,9 @@
       "sha256": "1a116aa85d4ca86526c681ffbad5d087c599ac0f22058a933dd0e7bc55859e3f"
     },
     "html/features/windows/install_editor.js": {
-      "bytes": 27730,
+      "bytes": 28011,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "6e1d2f0b3f02e1517c38f92c9d27996c82e737a1346fa803b0f40ac0d699ca50"
+      "sha256": "0d2a1b1a031eee0cc5ebe4a892c5596988de06806a4858d290d7732b23a46580"
     },
     "html/features/windows/inventory.js": {
       "bytes": 18459,

@@ -41,22 +41,24 @@ PhComposerUI.define("features/windows/element_export.pure", ["fields", "units"],
     return opaque(cell) && !rated(cell) && Boolean(glazing) && glazing.g_value > 0;
   }
 
-  function limit(value) { return units.format(value, fields.U_VALUE, units.profile(fields.U_VALUE)); }
-  /* The limit as the user would type it. Where the display's rounding passes the limit, as in IP, it is the value one
-     step lower, so typing what the message says is accepted. */
-  function maximum() {
-    var field = fields.U_VALUE, profile = units.profile(field);
+  /* The limit as the user would type it in `settings`, the current display units unless a draft was started in others.
+     Where the display's rounding passes the limit, as in IP, it is the value one step lower, so typing what the message
+     says is accepted. */
+  function maximum(settings) {
+    var field = fields.U_VALUE, profile = settings || units.profile(field);
     var read = units.parse(units.format(MAX_U_W_M2K, field, profile, { showUnit: false }), field,
       units.parseContext(field, profile));
     var over = read.ok ? Math.max(0, read.value - MAX_U_W_M2K) : 0;
-    return limit(MAX_U_W_M2K - over);
+    return units.format(MAX_U_W_M2K - over, field, profile);
   }
-  function ratedProblem(value) {
-    return value === null || value <= MAX_U_W_M2K ? null : "Enter a U-value above 0 and up to " + maximum() + ".";
+  function ratedProblem(value, settings) {
+    return value === null || value <= MAX_U_W_M2K ? null : "Enter a U-value above 0 and up to " + maximum(settings) +
+      ".";
   }
   function transmitsText(gValue) {
-    return "The glazing lets sun in (g-value " + units.format(gValue, fields.FRACTION, units.profile(fields.FRACTION),
-      { showUnit: false }) + "). Choose a panel with a g-value of 0, or enter the rated U-value.";
+    // Every digit it has: rounded, a very small g-value would read as the 0 it is not.
+    return "The glazing lets sun in (g-value " + units.formatExact(gValue, fields.FRACTION) +
+      "). Choose a panel with a g-value of 0, or enter the rated U-value.";
   }
   /* Whether a worked-out U-value is outside what the exported construction can carry. */
   function outOfRange(value) { return value != null && !(value > 0 && value <= MAX_U_W_M2K); }
@@ -66,7 +68,8 @@ PhComposerUI.define("features/windows/element_export.pure", ["fields", "units"],
       ". Choose other products, or enter the rated U-value.";
   }
   function equipmentWarning() {
-    return "Better than R-2 (" + limit(R2_U_W_M2K) + "). Phius takes a louver at R-2 at most. " +
+    var limit = units.format(R2_U_W_M2K, fields.U_VALUE, units.profile(fields.U_VALUE));
+    return "Better than R-2 (" + limit + "). Phius takes a louver at R-2 at most. " +
       "This does not block Export.";
   }
 
