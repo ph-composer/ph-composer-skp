@@ -1999,7 +1999,8 @@
     var entry = this.outsideSpaces.filter(function (item) {
       return JSON.stringify(item.row.reference) === JSON.stringify(reference);
     })[0];
-    if (!entry) return refused("target.not_found", "That Space occurrence no longer exists.", this.revision);
+    if (!entry) return refused("target.not_found", "That Space occurrence no longer exists. " + NOTHING_WRITTEN,
+      this.revision);
     if (entry.locked) {
       return refused("target.locked", "That Space or a Group above it is locked. " + NOTHING_WRITTEN, this.revision);
     }

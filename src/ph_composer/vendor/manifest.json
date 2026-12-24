@@ -506,9 +506,9 @@
       "sha256": "2cc1d826be20472e89379addbb605b89d32778b4cbcf1a658b81c55512c2568d"
     },
     "html/features/spaces/view.js": {
-      "bytes": 27953,
+      "bytes": 28437,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "d511bddeb4766a87caaaa3816a97c78a43e27ccbe4336ef2cca7b6d7a58a7ce4"
+      "sha256": "694f234ea95692c32be0d417dd38a6d6d7780e5e55ca481e70e10f8f26548eab"
     },
     "html/features/thermal_bridges/assign_bar.js": {
       "bytes": 12058,
@@ -756,9 +756,9 @@
       "sha256": "260284f4f31732e0639dda8579367b93bd13eaf7caa32dc984215663542b9f83"
     },
     "html/features/zones/zones.css": {
-      "bytes": 16635,
+      "bytes": 16660,
       "mime": "text/css; charset=utf-8",
-      "sha256": "e082a563827236a333ce4c24d2851e11329ce4574255e0bc2eb368519f3dc424"
+      "sha256": "f7a027e14928a22af2e10905389ab05b9ad724943663358efb75da411a7ccc1a"
     },
     "html/feedback.css": {
       "bytes": 2829,

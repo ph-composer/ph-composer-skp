@@ -59,7 +59,7 @@ function (panel, ui, snapshot, units, preferences, fields, tableViews, SpaceCell
   function create(host) {
     var cells = new SpaceCells(host);
     var vs = { host: host, spaces: [], byZone: Object.create(null), sums: Object.create(null), outside: [],
-      outsideBuilding: [], outsideList: null,
+      outsideBuilding: [], outsideList: null, outsidePressed: null,
       cells: cells, actions: new SpaceActions(host), selection: new SpaceSelection(cells), paint: new MarkPaint(host) };
     vs.labelOptions = requests.channel(host.session, host.send, "spaces-label-options", "view.invoke");
     // Create Space's review waits for a held edit, the Zones screen's or this view's, and is shown over this
@@ -127,23 +127,34 @@ function (panel, ui, snapshot, units, preferences, fields, tableViews, SpaceCell
     if (state.ui && state.ui.activeTab !== "overview" || vs.host.activeView() !== VIEW.id) vs.paint.stop();
   }
 
-  /* One line per Space outside every Building Version, under the table that cannot list it. Painted again only
-     when a line or its buttons change, so a focused button keeps its focus through a snapshot. */
+  /* One line per Space outside every Building Version, under the table that cannot list it. Its buttons wait
+     while a command runs; disabling the pressed one drops its focus, so it takes it back afterwards. */
   function paintOutside(vs) {
-    var busy = vs.actions.busy();
-    ui.memoPaint(vs.outsideList, "outside", [vs.outsideBuilding, busy], function () {
-      vs.outsideList.replaceChildren.apply(vs.outsideList, vs.outsideBuilding.map(function (finding) {
-        var line = ui.element("div", "phc-zone-finding phc-space-outside"), commands = ui.element("div");
-        line.appendChild(ui.element("span", "", finding.message));
-        line.appendChild(commands);
-        commands.appendChild(ui.button("Locate", function () { vs.actions.locate(finding.reference); }, busy));
-        commands.appendChild(ui.button("Move into the building", function () {
-          vs.actions.moveIntoBuilding(finding.reference);
-        }, busy));
-        return line;
-      }));
-      vs.outsideList.hidden = !vs.outsideBuilding.length;
+    var list = vs.outsideList, busy = vs.actions.busy();
+    ui.memoPaint(list, "outside", [vs.outsideBuilding], function () {
+      list.replaceChildren.apply(list, vs.outsideBuilding.map(function (finding) { return outsideLine(vs, finding); }));
+      list.hidden = !vs.outsideBuilding.length;
     });
+    var buttons = Array.from(list.querySelectorAll("button"));
+    if (busy && buttons.indexOf(document.activeElement) >= 0) vs.outsidePressed = document.activeElement;
+    buttons.forEach(function (button) { button.disabled = busy; });
+    if (busy || !vs.outsidePressed) return;
+    if (vs.outsidePressed.isConnected && document.activeElement === document.body) vs.outsidePressed.focus();
+    vs.outsidePressed = null;
+  }
+
+  function outsideLine(vs, finding) {
+    var line = ui.element("div", "phc-zone-finding phc-space-outside"), commands = ui.element("div");
+    line.appendChild(ui.element("span", "", finding.message));
+    line.appendChild(commands);
+    commands.appendChild(ui.button("Locate", function () {
+      vs.actions.locate(finding.reference);
+      paintOutside(vs);
+    }));
+    commands.appendChild(ui.button("Move into the building", function () {
+      vs.actions.moveIntoBuilding(finding.reference);
+    }));
+    return line;
   }
 
   /* A Zone this view's own write took from By Program to detailed: the notice says what that does to its other

@@ -10,7 +10,7 @@
 /* A Space outside the building: its words, then Locate and the move, which wrap under them together. */
 .phc-spaces-outside { display: grid; gap: 4px; margin-top: 12px; }
 .phc-space-outside { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-.phc-space-outside > span { flex: 1 1 240px; min-width: 0; }
+.phc-space-outside > span { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
 .phc-space-outside > div { display: flex; gap: 8px; }
 /* The shown view's tools in the controls row: its help, then what it binds there (Spaces' range-edit tools). */
 .phc-overview .phc-view-tools { display: flex; align-items: center; gap: 8px; }

@@ -298,10 +298,32 @@ check({ name: "spaces", output }, async ({ newPage, step }) => {
         `Locate and the move stay side by side at ${width} x ${height}`);
       await page.screenshot({ path: path.join(output, `spaces-outside-${width}x${height}.png`) });
     }
+    // At the narrowest size an unbroken name wraps inside its line.
+    assert(await study.evaluate(node => {
+      const words = node.querySelector("span"), message = words.textContent;
+      words.textContent = `Space ${"W".repeat(64)} is outside the Building Group`;
+      const fits = node.parentNode.scrollWidth <= node.parentNode.clientWidth;
+      words.textContent = message;
+      return fits;
+    }), "a long unbroken name wraps");
     await page.setViewportSize({ width: 1280, height: 900 });
     const sent = name => page.evaluate(wanted => previewHost.sent.filter(message => message.payload &&
       message.payload.name === wanted).map(message => message.payload), name);
+    // Both commands wait while Locate runs, and the pressed button then has its focus back.
+    await page.evaluate(() => {
+      const answer = previewHost.viewCommand;
+      previewHost.viewCommand = function (payload) {
+        window.releaseLocate = () => { previewHost.viewCommand = answer; previewHost.viewCommand(payload); };
+      };
+    });
+    const commands = outside.locator("button");
+    const stopped = () => commands.evaluateAll(nodes => nodes.map(node => node.disabled));
     await kitchen.getByRole("button", { name: "Locate" }).click();
+    assert.deepEqual(await stopped(), [true, true, true, true], "every command waits while one runs");
+    await page.evaluate(() => window.releaseLocate());
+    await page.waitForFunction(() => !document.querySelector(".phc-space-outside button").disabled);
+    assert.deepEqual(await stopped(), [false, false, false, false]);
+    assert(await commands.first().evaluate(node => node === document.activeElement), "Locate keeps the focus");
     assert.deepEqual((await sent("ph_composer.spaces.locate")).map(payload => payload.params),
       [{ reference: { space_id: "spc_104", entity_path: [1300] } }]);
     // A held edit stops the move, as it stops a row's own actions.
@@ -324,6 +346,7 @@ check({ name: "spaces", output }, async ({ newPage, step }) => {
     assert.deepEqual([move.params, move.expected_revision],
       [{ space: { space_id: "spc_104", entity_path: [1300] } }, revision]);
     assert.equal(await page.locator(".phc-overview .phc-view-count").textContent(), "2 Zones · 5 Spaces");
+    await page.getByRole("checkbox", { name: "Check Kitchen" }).waitFor();
     await page.screenshot({ path: path.join(output, "spaces-outside-moved.png") });
     step("empty Model");
     // An empty Model: no rows, and the empty table says what to do first.
