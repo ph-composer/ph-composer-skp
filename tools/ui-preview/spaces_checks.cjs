@@ -1,7 +1,7 @@
 /* The Spaces view on the real panel with the synthetic Spaces fixtures: the reference model's rows, sums,
    airflow states and selection bar at representative widths; the Weighting factor column's paint; the
    Spaces modes' header toggles; the control row's Collapse all / Expand all toggle and its Columns, Colour by,
-   Labels and Spaces view settings menus at every panel size; an empty
+   Labels and Spaces view settings menus at every panel size; Spaces outside the building; an empty
    Model; and the unit-switch cost on 300 Spaces (units U1-F1), whose median it prints. SketchUp pixels and
    HtmlDialog remain host checks. */
 const assert = require("node:assert/strict");
@@ -276,6 +276,52 @@ check({ name: "spaces", output }, async ({ newPage, step }) => {
     assert.notEqual(backgrounds[2], "rgba(0, 0, 0, 0)", "the amber shows");
     assert.deepEqual(backgrounds, [backgrounds[2], backgrounds[2], backgrounds[2]], "the amber spans the row");
     await page.screenshot({ path: path.join(output, "spaces-no-spaces.png") });
+    step("Spaces outside the building");
+    // Spaces outside the Building Group are in no row (#804): each is named under the table with Locate and a
+    // command that moves it in, whatever the export's findings are.
+    await open(page, "spaces");
+    const outside = page.locator(".phc-zone-view:not([hidden]) .phc-space-outside");
+    assert.equal(await outside.count(), 0, "a Model with none shows nothing");
+    await open(page, "spacesoutside");
+    await outside.first().waitFor();
+    assert.equal(await outside.count(), 2);
+    const kitchen = outside.filter({ hasText: "Space 104 Kitchen is outside the Building Group" });
+    const study = outside.filter({ hasText: "Space 202 Study is outside the Building Group" });
+    for (const [width, height] of PANEL_SIZES) {
+      await setPanelSize(page, width, height);
+      assert.equal((await paneFacts(page, { floating: [] })).sideways, false,
+        `the pane does not scroll sideways at ${width} x ${height}`);
+      assert(await outside.evaluateAll(nodes => nodes.every(node => node.scrollWidth <= node.clientWidth)),
+        `each line keeps its buttons inside it at ${width} x ${height}`);
+      await page.screenshot({ path: path.join(output, `spaces-outside-${width}x${height}.png`) });
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const sent = name => page.evaluate(wanted => previewHost.sent.filter(message => message.payload &&
+      message.payload.name === wanted).map(message => message.payload), name);
+    await kitchen.getByRole("button", { name: "Locate" }).click();
+    assert.deepEqual((await sent("ph_composer.spaces.locate")).map(payload => payload.params),
+      [{ reference: { space_id: "spc_104", entity_path: [1300] } }]);
+    // A held edit stops the move, as it stops a row's own actions.
+    const factor = page.getByRole("textbox", { name: "Loft supply" });
+    await factor.click();
+    await page.keyboard.type("x");
+    await page.keyboard.press("Enter");
+    await study.getByRole("button", { name: "Move into the building" }).click();
+    assert.equal((await sent("ph_composer.spaces.adopt_outside")).length, 0, "nothing is sent over a held edit");
+    await factor.press("Escape");
+    // A refusal says why and leaves the Space listed.
+    await study.getByRole("button", { name: "Move into the building" }).click();
+    await page.locator("[data-notice-layer] .phc-floating-notice").filter({ hasText: "Group above it is locked" }).waitFor();
+    assert.equal(await outside.count(), 2);
+    const revision = await page.evaluate(() => previewHost.revision);
+    await kitchen.getByRole("button", { name: "Move into the building" }).click();
+    await page.waitForFunction(() => document.querySelectorAll(
+      ".phc-zone-view:not([hidden]) .phc-space-outside").length === 1);
+    const move = (await sent("ph_composer.spaces.adopt_outside")).pop();
+    assert.deepEqual([move.params, move.expected_revision],
+      [{ space: { space_id: "spc_104", entity_path: [1300] } }, revision]);
+    assert.equal(await page.locator(".phc-overview .phc-view-count").textContent(), "2 Zones · 5 Spaces");
+    await page.screenshot({ path: path.join(output, "spaces-outside-moved.png") });
     step("empty Model");
     // An empty Model: no rows, and the empty table says what to do first.
     await open(page, "spacesempty");

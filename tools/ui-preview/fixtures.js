@@ -972,6 +972,19 @@
   FIXTURES.spacesnone = Object.assign(JSON.parse(JSON.stringify(FIXTURES.authoring)), { spaces: spacesSection([]) });
   FIXTURES.spacesempty = { parts: [], zones: [], faces: [], spaces: { spaces: [], zones: [], findings: [],
     units: { area: "m2", height: "m", volume: "m3", airflow: "m3/h" } } };
+  // Two Spaces outside the Building Group, which no row shows: the read names each one in `findings`. The host
+  // moves the first in; the second stands in a locked Group, so its move is refused.
+  FIXTURES.spacesoutside = Object.assign(JSON.parse(JSON.stringify(FIXTURES.spaces)), { outsideSpaces: [
+    { row: spaceRow([1300], LIVING, "104", "Kitchen", {},
+      [spaceVolume([1300, 1], 1, 2.5, [spaceSegment([1300, 1, 1], 9, 1)])]) },
+    { row: spaceRow([1400], ATTIC, "202", "Study", {},
+      [spaceVolume([1400, 1], 1, 2.5, [spaceSegment([1400, 1, 1], 7, 1)])]), locked: true }] });
+  FIXTURES.spacesoutside.spaces.findings = FIXTURES.spacesoutside.outsideSpaces.map(function (entry) {
+    var values = entry.row.values;
+    return { code: "space.outside_version", blocks_export: false, repair: "adopt_outside",
+      message: "Space " + values.number + " " + values.name + " is outside the Building Group, so it is not listed " +
+        "or exported. Move it into \"Building\".", reference: entry.row.reference };
+  });
   // Create Space's review as SketchUp's context menu hands it over: two Faces accepted, three left out.
   FIXTURES.spacescreate = Object.assign(JSON.parse(JSON.stringify(FIXTURES.spaces)), { createReview: {
     token: "preview-review", revision: 1, zone: { zone_id: "zon_Aa11Bb22Cc33", zone_path: [100] },
