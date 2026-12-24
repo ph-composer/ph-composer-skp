@@ -657,9 +657,9 @@ issue's plan comment is the brief for its stage. This table is the state of reco
 
 | # | Stage | Issue | State |
 | --- | --- | --- | --- |
-| 1 | Message after a rollback that cannot be verified | [#904](https://github.com/ph-composer/ph-composer-skp/issues/904) | Not started |
-| 2 | CT-1, export passes by Groups with no record | [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) | Not started |
-| 3 | Byte-stable HBJSON | [#318](https://github.com/ph-composer/ph-composer-skp/issues/318) | Not started |
+| 1 | Message after a rollback that cannot be verified | [#904](https://github.com/ph-composer/ph-composer-skp/issues/904) | Merged 2026-12-24, [PR #969](https://github.com/ph-composer/ph-composer-skp/pull/969) |
+| 2 | CT-1, export passes by Groups with no record | [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) | In progress |
+| 3 | Byte-stable HBJSON | [#318](https://github.com/ph-composer/ph-composer-skp/issues/318) | In progress |
 | 4 | WUFI-Passive export | [#764](https://github.com/ph-composer/ph-composer-skp/issues/764) | Not started |
 | 5 | OE-01, OE-02, OE-03 | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) | Not started |
 | 6 | RI-06, then RI-05 up to its host row | [#791](https://github.com/ph-composer/ph-composer-skp/issues/791) | Not started |
