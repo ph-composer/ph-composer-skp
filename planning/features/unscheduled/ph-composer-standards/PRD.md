@@ -1,7 +1,7 @@
 # ph-composer-standards: library content for PH-Composer
 
 DATE: 2026-11-15
-STATUS: Scoped. Plan and stages in [README](README.md); creating the repository needs Ed's go.
+STATUS: Scoped. Plan and stages in [README](README.md); Ed gave the go for S1 and S2 on 2026-12-24.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft; open one when Ed authorizes stage S1)
 

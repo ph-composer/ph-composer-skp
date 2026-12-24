@@ -1,7 +1,7 @@
 # Deciduous shading: the marker and the export choice
 
 DATE: 2026-12-16
-STATUS: Scoped. First half of the issue only. Two stages; none started. Ed's go of 2026-12-16 named #796 and #798, so the build waits for his go. Every choice is below for him to veto.
+STATUS: Scoped. First half of the issue only. Two stages; none started. On hold: Ed decided on 2026-12-24 to wait for Phius and then design both halves together. Every choice is below for him to veto.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#797](https://github.com/ph-composer/ph-composer-skp/issues/797)
 

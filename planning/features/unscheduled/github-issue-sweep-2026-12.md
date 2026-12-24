@@ -1,7 +1,7 @@
 # GitHub issue sweep, December 2026
 
 DATE: 2026-12-16
-STATUS: In progress 2026-12-16. Ed authorized Groups A, B and C the same day; order is A, B, C, then what Group D allows.
+STATUS: In progress. The first run stopped on 2026-12-17. The second run started on 2026-12-24; its order is at the end of this file.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: one per row below
 
@@ -627,5 +627,61 @@ Ed asked the run to finish the phase in hand and stop at the next good break poi
 
 ## Resume
 
-Read "Stopped 2026-12-17" first: RI-05 or RI-06 (independent), then the rows it lists as not started.
-Then `gh pr list` and `git log origin/main`.
+Read "Second run, from 2026-12-24" below. It replaces the order given in "Stopped 2026-12-17".
+
+## Second run, from 2026-12-24
+
+Ed asked for as many of the open issues as possible, from one conductor session, after the decisions they needed. Each
+issue's plan comment is the brief for its stage. This table is the state of record for the order. A row changes when its pull request merges.
+
+### Ed's answers (2026-12-24)
+
+| Issue | Answer |
+| --- | --- |
+| [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) | The CAD tag setting lives in the Model, with no office default. The export fix comes first. A mockup is approved before the panel |
+| [#740](https://github.com/ph-composer/ph-composer-skp/issues/740) | BV-S4, BV-S5 and BV-S6 authorized together. BV-S7 moves to [#967](https://github.com/ph-composer/ph-composer-skp/issues/967) |
+| [#797](https://github.com/ph-composer/ph-composer-skp/issues/797) | Wait for Phius. Nothing is built until it answers |
+| [#318](https://github.com/ph-composer/ph-composer-skp/issues/318) | The same Model gives the same file, byte for byte |
+| [#914](https://github.com/ph-composer/ph-composer-skp/issues/914) | S1 and S2 authorized, the public repository included. STD-1 and STD-2 confirmed. S3 and S4 move to [#968](https://github.com/ph-composer/ph-composer-skp/issues/968) |
+
+### Decided by the conductor, open to Ed's veto
+
+| Issue | Choice |
+| --- | --- |
+| [#764](https://github.com/ph-composer/ph-composer-skp/issues/764) | Exporter `wufi`, suffix `.wufi.xml`, after METr on the Export tab, with a line saying it is for projects already in certification. A warning says 2024 programs are written as 2021 |
+| [#750](https://github.com/ph-composer/ph-composer-skp/issues/750) | Measure again before choosing a fix. The issue's timings predate nine merged performance pull requests |
+| [#950](https://github.com/ph-composer/ph-composer-skp/issues/950) | Accept the cost if no user action spends more than 150 ms on the fingerprint at 200 Zones. Otherwise make the full read cheaper. Never rely on observers for it |
+| [#791](https://github.com/ph-composer/ph-composer-skp/issues/791) | RI-06 before RI-05 |
+
+### Order
+
+| # | Stage | Issue | State |
+| --- | --- | --- | --- |
+| 1 | Message after a rollback that cannot be verified | [#904](https://github.com/ph-composer/ph-composer-skp/issues/904) | Not started |
+| 2 | CT-1, export passes by Groups with no record | [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) | Not started |
+| 3 | Byte-stable HBJSON | [#318](https://github.com/ph-composer/ph-composer-skp/issues/318) | Not started |
+| 4 | WUFI-Passive export | [#764](https://github.com/ph-composer/ph-composer-skp/issues/764) | Not started |
+| 5 | OE-01, OE-02, OE-03 | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) | Not started |
+| 6 | RI-06, then RI-05 up to its host row | [#791](https://github.com/ph-composer/ph-composer-skp/issues/791) | Not started |
+| 7 | WC-01 to WC-04 | [#796](https://github.com/ph-composer/ph-composer-skp/issues/796) | Not started |
+| 8 | BV-S4, BV-S5, BV-S6 | [#740](https://github.com/ph-composer/ph-composer-skp/issues/740) | Not started |
+| 9 | Schemas, the standards repository, then S2 | [#914](https://github.com/ph-composer/ph-composer-skp/issues/914) | Not started |
+| 10 | CT-3, CT-4, after Ed approves the CT-2 mockup | [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) | Waits on CT-2 |
+
+Beside that order, when the seat or Ed is free:
+
+- CT-2, the mockup for [#949](https://github.com/ph-composer/ph-composer-skp/issues/949), early, so Ed's approval does not hold up CT-3.
+- Stage 0 of [#750](https://github.com/ph-composer/ph-composer-skp/issues/750), with the [#950](https://github.com/ph-composer/ph-composer-skp/issues/950) measurement, once SketchUp is free.
+- The fixture for [#678](https://github.com/ph-composer/ph-composer-skp/issues/678), offline.
+- One SketchUp sitting near the end for every owed row: [#785](https://github.com/ph-composer/ph-composer-skp/issues/785), [#792](https://github.com/ph-composer/ph-composer-skp/issues/792), [#791](https://github.com/ph-composer/ph-composer-skp/issues/791), [#786](https://github.com/ph-composer/ph-composer-skp/issues/786), [#796](https://github.com/ph-composer/ph-composer-skp/issues/796), [#740](https://github.com/ph-composer/ph-composer-skp/issues/740), [#764](https://github.com/ph-composer/ph-composer-skp/issues/764), [#318](https://github.com/ph-composer/ph-composer-skp/issues/318), [#949](https://github.com/ph-composer/ph-composer-skp/issues/949).
+- One METr run for [#785](https://github.com/ph-composer/ph-composer-skp/issues/785), [#678](https://github.com/ph-composer/ph-composer-skp/issues/678), [#674](https://github.com/ph-composer/ph-composer-skp/issues/674) and [#786](https://github.com/ph-composer/ph-composer-skp/issues/786), then the closing test of [#780](https://github.com/ph-composer/ph-composer-skp/issues/780).
+
+Not in this run: [#776](https://github.com/ph-composer/ph-composer-skp/issues/776) has its own session, [#735](https://github.com/ph-composer/ph-composer-skp/issues/735) waits for the SketchUp 2027 purchase, [#797](https://github.com/ph-composer/ph-composer-skp/issues/797) waits for Phius, and [#967](https://github.com/ph-composer/ph-composer-skp/issues/967) and [#968](https://github.com/ph-composer/ph-composer-skp/issues/968) are deferred.
+
+### Rules for this run
+
+- One background subagent per stage through `pr-loop`, in its own worktree, one code stage at a time. Nearly every stage bumps
+  `shell/api.rb` and regenerates the guides.
+- Stages merge on offline and browser checks. Their SketchUp and METr rows are recorded as owed. RI-05's last commit is the exception.
+- No `make ci` in the main checkout while another session holds SketchUp.
+- No release until BV-S5 has merged.

@@ -1,7 +1,7 @@
 # ph-composer-standards: one home for library content
 
 DATE: 2026-11-14
-STATUS: Scoped (2026-11-15). Spec in [PRD.md](PRD.md); stages below. Creating the repository needs Ed's go; S3 waits on Phase 4a P4a-07.
+STATUS: Scoped (2026-11-15). Spec in [PRD.md](PRD.md); stages below. Ed authorized S1 and S2 on 2026-12-24, the public repository included, and confirmed STD-1 and STD-2. S3 and S4 moved to [#968](https://github.com/ph-composer/ph-composer-skp/issues/968).
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#914](https://github.com/ph-composer/ph-composer-skp/issues/914)
 
@@ -43,7 +43,7 @@ its files have consumers today and Phase 4a adds more.
 
 ## Gates
 
-- Ed's go to create a public repository.
+- Ed's go to create a public repository: given 2026-12-24.
 - Q4a-28, answered 2026-11-15: the Phius values may be published (PRD rule 2).
 - Before S3 and S4: confirm the licences of honeybee-ph (GPL-3.0-or-later) and honeybee-energy-standards and
   what they mean for data generated from them. Not checked for this plan.

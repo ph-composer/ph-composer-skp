@@ -142,3 +142,9 @@ tabs with a version bar.
 | BV-Q15 | **Answered by BV-38: refused, with the reason.** What does Make Zone do when the file has versions and none is active (BV-36)? BV-17 places a Zone made at the root in the active version, and there is none. The same goes for a pipe or duct linked at the root, and for any write to a record a version owns | Refused, with the reason beside the button: take Undo or Rebuild, or pick a version. A Zone made then would be loose at the root, or would start a version from nothing (BV-32) |
 | BV-Q16 | **Answered by BV-55: the floor moves to SketchUp 2026.** Where does check 11 run, Undo after an explode of the Building Group on SketchUp 2023? BV-S1 has no 2023 host: this Mac has 2022 and 2026, the 2023 floor packet is blocked on one, and Ed tests on 2026 only (E3, 2026-11-17). See [HOST-CHECKS](HOST-CHECKS.md#open-question) | Move it into the 2023 floor packet's acceptance and close BV-S1 without it. PLAN's risk row stays |
 | BV-Q17 | **Answered by BV-56: approved as drafted.** Approve the limits drafted from the reads on main (BV-31)? Depth: within 10% or 50 ms of the root-level control. Versions: within 10% or 50 ms of the one-version file, reads, preflight, panel and Solve, from BV-S2. File size under 1.1 times per added version. Switch under 2 s and Duplicate under 30 s on large. See [MEASUREMENT](MEASUREMENT.md#limits) | Approve as drafted. Today's preflight and panel refresh (8.0 s and 7.8 s at 200 Zones) and Solve (31 s) are named as already too slow and handled outside these limits |
+
+## Decided by Ed, 2026-12-24
+
+| Id | Decision |
+| --- | --- |
+| BV-59 | BV-S4, BV-S5 and BV-S6 are authorized together. BV-S7 moves to [#967](https://github.com/ph-composer/ph-composer-skp/issues/967). No release is published until BV-S5 has merged |
