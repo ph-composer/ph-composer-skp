@@ -337,7 +337,7 @@ def test_conformance_refuses_a_bridge_without_its_reported_psi_install_type(mark
         check({**result["canonical_model"], "hbjson": json.dumps(hbjson)}, result, SECTIONS)
 
 
-def test_an_install_whose_identifier_another_rooms_run_holds_withholds_the_model() -> None:
+def test_an_install_whose_identifier_another_rooms_run_holds_is_refused() -> None:
     value = thermal_bridge_document()
     run_on_b = next(row for row in records(value, THERMAL_BRIDGE_SECTION_ID) if row["zone_id"] == "zon_BBBBBBBBBBBB")
     install = records(document(), OPAQUE_INSTALL_SECTION_ID)[0]
@@ -345,8 +345,21 @@ def test_an_install_whose_identifier_another_rooms_run_holds_withholds_the_model
 
     result = run(value)
 
-    assert result["summary"]["publishable"] is False and "canonical_model" not in result
-    assert result["failure"]["code"] == "payload.contract" and run_on_b["id"] in result["failure"]["detail"]
+    assert refusals(result) == [run_on_b["id"]] and "canonical_model" not in result
+
+
+def test_equal_installs_of_two_rooms_under_one_identifier_are_refused_not_shared() -> None:
+    """honeybee-ph would write the one bridge for both Rooms, and PHX would count it once."""
+    value = thermal_bridge_document()
+    install = records(document(), OPAQUE_INSTALL_SECTION_ID)[0]
+    zones = ("zon_AAAAAAAAAAAA", "zon_BBBBBBBBBBBB")
+    installs = [{**install, "id": install["id"] + " " * place, "zone_id": zone} for place, zone in enumerate(zones)]
+    records(value, OPAQUE_INSTALL_SECTION_ID).extend(installs)
+
+    assert set(refusals(run(value))) == {row["id"] for row in installs}
+
+    installs[1]["id"] = "wit_Another000001"
+    assert run(value)["summary"]["publishable"] is True
 
 
 @pytest.mark.parametrize(

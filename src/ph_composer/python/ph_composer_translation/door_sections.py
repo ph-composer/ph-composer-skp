@@ -21,9 +21,9 @@ from . import stack
 from .conformance import result_rows
 from .contract import RESERVED_USER_DATA_KEY, JSONValue, RecordError
 from .contract.door_records import DoorRecord, OpaqueInstallRecord
-from .model_sections import FACES
+from .model_sections import FACES, ZONE_SECTION_ID, TranslatedZone
 from .room_bridges import check_runs, geometry
-from .sections import FACE, ROOM, Attachment, Inputs, Section
+from .sections import FACE, MODEL, Attachment, Inputs, Requirement, Section
 from .sub_faces import (
     FIT_TOLERANCE_M,
     HOST_ANGLE_TOLERANCE_DEGREES,
@@ -36,6 +36,7 @@ from .window_sections import APERTURES, TranslatedAperture
 
 DOOR_SECTION_ID = "ph_composer.windows.export.doors"
 OPAQUE_INSTALL_SECTION_ID = "ph_composer.windows.export.opaque_installs"
+ZONES = Requirement(ZONE_SECTION_ID, TranslatedZone)
 #: The air films in a U-value in m2K/W, by the host Face's type: 0.04 outside, and 0.13 or 0.10 inside.
 FILMS_M2K_W = {"Wall": 0.17, "RoofCeiling": 0.14}
 #: What PHX writes for every window, so an element takes the same sun by either route. honeybee's default is 0.7.
@@ -202,12 +203,15 @@ class OpaqueInstallSection(Section[OpaqueInstallRecord, TranslatedOpaqueInstall]
     id = OPAQUE_INSTALL_SECTION_ID
     versions = frozenset({1})
     object_type = TranslatedOpaqueInstall
-    attaches = Attachment(ROOM, lambda item: item.source.zone_id)
+    requires = (ZONES,)
+    # At the Model, once its Rooms are there: honeybee-ph keeps one bridge per identifier in the whole Model.
+    attaches = Attachment(MODEL)
 
     def read(self, raw: Mapping[str, object]) -> OpaqueInstallRecord:
         return OpaqueInstallRecord.read(raw)
 
     def translate(self, record: OpaqueInstallRecord, inputs: Inputs) -> TranslatedOpaqueInstall:
+        inputs.get(ZONES, record.zone_id)
         thermal_bridge = stack.load("honeybee_energy_ph.construction.thermal_bridge")
         try:
             bridge = thermal_bridge.PhThermalBridge(record.id, geometry(record.points_m))
@@ -221,17 +225,24 @@ class OpaqueInstallSection(Section[OpaqueInstallRecord, TranslatedOpaqueInstall]
         return TranslatedOpaqueInstall(record, bridge)
 
     def attach(self, host: Any, objects: Sequence[TranslatedOpaqueInstall]) -> None:
-        """Adds a Room's bridges beside the Thermal Bridges section's, which are there already. An identifier
-        another Room holds is found when the Model is written, and withholds it."""
-        ph = host.properties.ph
+        """Adds every bridge beside what the Rooms hold, or none. An identifier that any Room holds, or that two
+        records share, is refused: honeybee-ph would keep one of two equal bridges and lose the other's heat loss."""
+        rooms = {room.identifier: room.properties.ph for room in host.rooms}
+        added: dict[str, list[Any]] = {}
+        for item in objects:
+            if item.source.zone_id not in rooms:
+                raise RecordError(f"opaque install {item.source.id} has no emitted Room {item.source.zone_id}")
+            added.setdefault(item.source.zone_id, []).append(item.bridge)
+        held = {zone_id: ph.thermal_bridges for zone_id, ph in rooms.items()}
         try:
-            held = ph.thermal_bridges.with_added([item.bridge for item in objects])
+            wanted = {**held, **{zone_id: held[zone_id].with_added(bridges) for zone_id, bridges in added.items()}}
         except ValueError as error:
-            raise RecordError(f"Room {host.identifier} cannot take its opaque installs: {error}") from error
-        # honeybee-ph keeps one of two equal bridges with one identifier, which would lose a side's heat loss.
-        if len(held) != len(ph.thermal_bridges) + len(objects):
-            raise RecordError(f"two thermal bridges of Room {host.identifier} share an identifier")
-        ph.thermal_bridges = held
+            raise RecordError(f"the Model cannot take its opaque installs: {error}") from error
+        before, after = ({key for bridges in runs.values() for key in bridges} for runs in (held, wanted))
+        if len(after) != len(before) + len(objects):
+            raise RecordError("two thermal bridges of the Model share an identifier")
+        for zone_id in added:
+            rooms[zone_id].thermal_bridges = wanted[zone_id]
         for item in objects:
             item.attached = True
 

@@ -1,5 +1,5 @@
-"""A Window Type's opaque elements through the pinned PHX to METr JSON: each takes its area out of its
-host, with its own U-value and the exterior door flag, and its installation psi-values are thermal bridges.
+"""A Window Type's opaque elements through the pinned PHX to METr JSON and WUFI-Passive XML: each takes its area out
+of its host, with its own U-value and the exterior door flag, and its installation psi-values are thermal bridges.
 Skipped without the optional `phx` group:
 `uv run --frozen --group phx pytest tests/python/test_door_phx_round_trip.py`."""
 
@@ -8,13 +8,16 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 from typing import Any
+from xml.etree import ElementTree
 
 import pytest
 
 from ph_composer_translation.door_sections import DOOR_SECTION_ID, OPAQUE_INSTALL_SECTION_ID
 from ph_composer_translation.metr_exporter import convert
 from ph_composer_translation.window_sections import APERTURE_SECTION_ID
+from ph_composer_translation.wufi_exporter import convert as convert_wufi
 from test_door_sections import document, run
+from test_wufi_exporter_phx_round_trip import number, wufi_areas
 
 pytest.importorskip("PHX.to_METr_JSON.metr_builder")
 
@@ -87,3 +90,35 @@ def test_the_installs_reach_metr_beside_the_parapet_with_their_heat_loss() -> No
     }
     assert len(rows) == len(installs) + 1
     assert loss == pytest.approx({"Parapet 1": 0.5, **installs})
+
+
+def test_the_wufi_passive_file_holds_the_same_doors_and_bridges() -> None:
+    """A door is its own component there too, and its polygon is inside the Wall's, which takes its area out."""
+    result = run(document())
+    output = convert_wufi(result["canonical_model"]["hbjson"], {})
+    [variant] = ElementTree.fromstring(output.content).iterfind("Variants/Variant")
+
+    areas: dict[str, float] = defaultdict(float)
+    for (name, _, _), area in wufi_areas(variant).items():
+        areas[name] += area
+    assembly = "Two wool thicknesses"
+    assert areas == pytest.approx(
+        {
+            "WALL [Opaque element, U 1.2 W/m2K, Wall]": 2,
+            "WALL [Opaque element, U 2.839 W/m2K, Wall]": 1,
+            "ROOF_CEILING [Opaque element, U 1.2 W/m2K, RoofCeiling]": 1,
+            "Window": 1,
+            f"WALL [{assembly}]": WALLS_M2 - 4,
+            f"ROOF_CEILING [{assembly}]": ROOF_M2 - 1,
+            f"FLOOR [{assembly}]": ROOF_M2,
+        },
+        abs=1e-5,
+    )
+    marked = [row.findtext("Name") for row in variant.iter("Component") if row.findtext("ExteriorDoor") == "true"]
+    assert marked == ["WALL [Opaque element, U 1.2 W/m2K, Wall]"], "the door, not the sleeves or the panel"
+
+    loss = {
+        row.findtext("Name"): number(row, "Length") * number(row, "PsiValue") for row in variant.iter("ThermalBridge")
+    }
+    installs = result[OPAQUE_INSTALL_SECTION_ID]["opaque_install_runs"]
+    assert loss == pytest.approx({"Parapet 1": 0.5, **{row["display_name"]: row["heat_loss_w_k"] for row in installs}})

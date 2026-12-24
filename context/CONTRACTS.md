@@ -3530,10 +3530,11 @@ until the element gains **Export as**
   (`sub_faces.py`). The section requires the Apertures, so it attaches after them, and refuses its Doors on a Face where
   one leaves the Face or overlaps another opening; the Face keeps its Apertures. `window_face_areas` leaves Doors out of
   the net area.
-- `ph_composer.windows.export.opaque_installs` adds one `PhThermalBridge` per record to its Zone's Room, group
-  `15-Ambient`: `{id, display_name, zone_id, type_id, type_name, install_id, install_name, psi_w_mk, quantity,
-  points_m}`. `points_m` is the two ends of one side, and `quantity` counts the equal sides. Its only `user_data` is
-  the declared `ph_composer.psi_install_type_id`.
+- `ph_composer.windows.export.opaque_installs` attaches at `MODEL` too, and adds one `PhThermalBridge` per record to its
+  Zone's Room, group `15-Ambient`: `{id, display_name, zone_id, type_id, type_name, install_id, install_name, psi_w_mk,
+  quantity, points_m}`. `points_m` is the two ends of one side, and `quantity` counts the equal sides. An identifier that
+  any Room holds, or that two records share, refuses them all. Its only `user_data` is the declared
+  `ph_composer.psi_install_type_id`.
 
 The Site section is the first to attach at `MODEL` after another section: `ph_composer.climate.export.site`
 (Ruby `features/climate/export.rb`, Python `site_sections.py`) `requires:` the Zones section, so in both
