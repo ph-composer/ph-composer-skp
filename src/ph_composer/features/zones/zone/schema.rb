@@ -81,8 +81,8 @@ module PhComposer
         found = problems(record)
         return record if found.empty?
 
-        raise CodedError.new("validation.failed", "Zone #{record['id']} is not valid: #{found.first}.",
-                             "findings" => found)
+        name = record.is_a?(Hash) ? "Zone #{record['id']}" : "A Zone"
+        raise CodedError.new("validation.failed", "#{name} is not valid: #{found.first}.", "findings" => found)
       end
 
       def view(record)

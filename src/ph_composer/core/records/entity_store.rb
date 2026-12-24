@@ -285,6 +285,9 @@ module PhComposer
         !(dictionaries[dictionary] || empty)[key].nil?
       end
 
+      # The stored record, or nil when the entity holds none. Any other stored value refuses record.unreadable:
+      # one that is not text, text that is not JSON, and JSON that is not an object, `null` included.
+      #
       # @rbs (Sketchup::Entity entity) -> Hash[String, untyped]?
       def read(entity)
         text = entity.get_attribute(dictionary, key)
@@ -293,7 +296,10 @@ module PhComposer
           raise CodedError.new("record.unreadable", "The #{dictionary} record is not valid JSON.")
         end
 
-        JSON.parse(text)
+        record = JSON.parse(text)
+        return record if record.is_a?(Hash)
+
+        raise CodedError.new("record.unreadable", "The #{dictionary} record is not a JSON object.")
       rescue JSON::ParserError
         raise CodedError.new("record.unreadable", "The #{dictionary} record is not valid JSON.")
       end

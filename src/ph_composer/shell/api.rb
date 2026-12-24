@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 186
+    MINOR = 187
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1100,7 +1100,13 @@ module PhComposer
                     "A Zone on a component (zone.component) or a Model with no Zone (zone.none) no longer writes a " \
                     "file, and a condition the run reported as a failure under its own code, such as " \
                     "face.unclassified, is now a finding with that code. The task keeps the findings that stopped " \
-                    "it, or that block its exporter's file, for part findings and the diagnostics counts." }
+                    "it, or that block its exporter's file, for part findings and the diagnostics counts." },
+      { "minor" => 187, "date" => "2026-12-23",
+        "change" => "A record stored on an entity whose text is JSON but not an object, such as [] or null, reads " \
+                    "as record.unreadable, as text that is not JSON does. A read that met such a Zone or Face " \
+                    "record failed with operation.failed, refused validation.failed for a JSON string, or took " \
+                    "false or null for no record. export_preflight failed on the first of these and now lists " \
+                    "each as a blocking finding beside the others." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

@@ -1966,7 +1966,8 @@ in Climate's integrated host run.
 
 Records are canonical JSON under registered `ph_composer.*` dictionaries. A read never creates a
 dictionary. Unknown keys outside `user_data` and `extension_data` make a record unreadable at its
-declared version. Entity stores resolve an explicit occurrence reference to an entity before any
+declared version. An entity store refuses `record.unreadable` for a stored value that is not a JSON object, `null`
+included (API 1.187); only Model settings read a stored `null` as absent. Entity stores resolve an explicit occurrence reference to an entity before any
 access and never fall back to selection, display name, proximity or the active Model.
 
 | Owner | Dictionary | Entity | Durable identity |

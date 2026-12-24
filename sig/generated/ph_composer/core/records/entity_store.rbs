@@ -157,6 +157,9 @@ module PhComposer
       # @rbs (Hash[String, Hash[String, untyped]] dictionaries) -> bool
       def carried_by?: (Hash[String, Hash[String, untyped]] dictionaries) -> bool
 
+      # The stored record, or nil when the entity holds none. Any other stored value refuses record.unreadable:
+      # one that is not text, text that is not JSON, and JSON that is not an object, `null` included.
+      #
       # @rbs (Sketchup::Entity entity) -> Hash[String, untyped]?
       def read: (Sketchup::Entity entity) -> Hash[String, untyped]?
 
