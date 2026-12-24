@@ -112,10 +112,10 @@ module PhComposer
 
       # The entities extraction reads (GeometrySnapshot.walk) that carry any PH-Composer record, through Groups
       # and component contents, each once however many placements show it: a Face or Edge inside a cutting
-      # component is not captured, so it is left out. Nothing inside the containers `skip` names, or any container
-      # every walk passes by (Records::EntityStore.skips_walk?), is read, so a contributor that leaves out what a
-      # container holds checks none of it. One walk serves every contributor of a preflight that skips the same
-      # containers, and every store each of them reads.
+      # component is not captured, so it is left out. Nothing inside the containers `skip` names, any container every
+      # walk passes by (Records::EntityStore.skips_walk?) or one that holds no record (Scope#record_free?) is read,
+      # so a contributor that leaves out what a container holds checks none of it. One walk serves every contributor
+      # of a preflight that skips the same containers, and every store each of them reads.
       def record_carriers(request, skip: [])
         key = ["ph_composer.export.record_carriers", skip.map(&:persistent_id).sort]
         request.shared_walk(key) { |_kept| walk_carriers(request.scope, skip).freeze }
@@ -132,6 +132,7 @@ module PhComposer
             next if seen[[entity.object_id, captured]] || (geometry && !captured)
             next if !scope.file? && BuildingVersions.version_entity?(entity)
             next if skip.any? { |container| container == entity } || Records::EntityStore.skips_walk?(entity)
+            next if Records::RecordFree.container?(entity) && scope.record_free?(entity)
 
             seen[[entity.object_id, captured]] = true
             found << entity if Records::RecordFree.recorded?(entity)

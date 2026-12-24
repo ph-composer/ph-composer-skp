@@ -753,7 +753,8 @@ and the start compares the same state, so replacing any of them, the METr file a
 `replace` and that state; with `compact`, `ready` is false while a finding names the exporter in `blocks`.
 The task reads the preflight once at the revision it exports: any row with `blocks_export` (API 1.186), or with an
 exporter one naming it in `blocks`, refuses the run `export.blocked` before translation, and rows naming it in `exporters` go to the report's section for
-that file. After `checking` the task enters `converting` while the runtime runs the exporter (cancellable,
+that file. Neither the preflight nor the task reads inside a Group or component that holds no PH-Composer record and has
+none above it (API 1.188), so nothing in an imported drawing is a finding. After `checking` the task enters `converting` while the runtime runs the exporter (cancellable,
 under the same silence deadline as translation); then it stages the exporter's file beside the destination,
 writes the pair, and renames the staged file into place. A failed conversion still writes the pair and
 ends `completed` with `export.exporter_failed`; a staged file that cannot be put in place ends

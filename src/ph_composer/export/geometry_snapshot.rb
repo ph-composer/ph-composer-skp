@@ -60,8 +60,9 @@ module PhComposer
 
       attr_reader :entries, :revision, :model_dictionaries, :version_dictionaries
 
-      # A traversal resumed by UI timers. One slice bounds both entity count and elapsed host work;
-      # a single native Face capture cannot be interrupted, so it remains the smallest work unit.
+      # A traversal resumed by UI timers. One slice bounds both entity count and elapsed host work. Two units of
+      # work cannot be interrupted: a single native Face capture, and the first reading of what a Group or component
+      # with no record holds (Records::RecordFree), which an earlier walk of the same pass has usually made.
       # `keep`, when given, narrows it to the containers it keeps (see `walk`).
       class Cursor
         attr_reader :entries, :count, :model_dictionaries, :version_dictionaries
@@ -139,20 +140,25 @@ module PhComposer
       # a cutting component are walked but not captured (`capture_geometry` false): the component's own
       # definition facts describe them.
       #
+      # A Group or component that holds no record at any depth, with none on any container above it, is one tick and
+      # is not entered: no record says what its Faces and Edges are, so no section can read them (`passed_by?`).
+      #
       # `keep`, when given, takes a Group's or ComponentInstance's detached dictionaries and says whether the
-      # snapshot holds it. The walk then still descends every container, but captures only each container
-      # `keep` holds and everything inside it, exactly as a whole walk would; it reads no Face or Edge outside
-      # them, and no other container's definition facts. Entry paths and transforms are the whole walk's.
+      # snapshot holds it. The walk then still descends every container it does not pass by, but captures only
+      # each container `keep` holds and everything inside it, exactly as a whole walk would; it reads no Face or
+      # Edge outside them, and no other container's definition facts. Entry paths and transforms are the whole
+      # walk's.
       def self.walk(entities, path, transform, definitions = {}, capture_geometry: true, scope: nil,
-                    in_version: true, keep: nil, &block)
+                    in_version: true, keep: nil, record_above: false, &block)
         entities.each do |entity|
           container = entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
           next if container && outside_scope?(entity, scope, in_version)
 
+          entered = container && !passed_by?(entity, scope, record_above)
           face = !container && capture_geometry && !keep && entity.is_a?(Sketchup::Face)
-          # Anything else the walk does not capture is a tick, read no further: a Face or Edge inside a cutting
-          # component or outside what `keep` holds, and any other entity.
-          unless container || face || (capture_geometry && !keep && entity.is_a?(Sketchup::Edge))
+          # Anything else the walk does not capture is a tick, read no further: a container it passes by, a Face or
+          # Edge inside a cutting component or outside what `keep` holds, and any other entity.
+          unless entered || face || (capture_geometry && !keep && entity.is_a?(Sketchup::Edge))
             block.call(nil)
             next
           end
@@ -183,7 +189,8 @@ module PhComposer
             child_entities = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
             walk(child_entities, child_path, child_transform, definitions,
                  :capture_geometry => capture_geometry && !cuts, :scope => scope,
-                 :in_version => inside_version, :keep => kept ? nil : keep, &block)
+                 :in_version => inside_version, :keep => kept ? nil : keep,
+                 :record_above => record_above || speaks_for_contents?(entity, dictionaries), &block)
           end
         end
       end
@@ -197,6 +204,20 @@ module PhComposer
         return scope.skip_outside_version?(entity) unless in_version
 
         scope.versioned? && !scope.file? && BuildingVersions.version_entity?(entity)
+      end
+
+      # Whether the walk passes `container` by as holding nothing an export reads. Its geometry counts only through a
+      # record: one on it or inside it, or one above it, as a Zone's own Faces in a plain Group inside the Zone and
+      # the Faces of a plain Group inside a marked shading Group do. `record_above` says a container above has one.
+      def self.passed_by?(container, scope, record_above)
+        !record_above && !scope.nil? && scope.record_free?(container)
+      end
+
+      # Whether a record on `container` can say what the geometry inside it is. Any dictionary counts, registered or
+      # not, but the ones a Building Version keeps on its own container: they describe the version, and before the
+      # Model has a version the same records are on the Model.
+      def self.speaks_for_contents?(container, dictionaries)
+        !dictionaries.empty? && !BuildingVersions.only_version_records?(container, dictionaries.keys)
       end
 
       def self.native_facts(entity, definitions, &block)
@@ -236,7 +257,8 @@ module PhComposer
           result.merge("kind" => "other")
         end.freeze
       end
-      private_class_method :kept_whole, :outside_scope?, :native_facts, :definition_entity
+      private_class_method :kept_whole, :outside_scope?, :passed_by?, :speaks_for_contents?, :native_facts,
+                           :definition_entity
 
       # Every PH-Composer dictionary on one entity or Model, detached. Public for Cursor, which reads
       # the Model's own dictionaries before it walks.

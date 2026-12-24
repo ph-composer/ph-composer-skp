@@ -111,10 +111,11 @@ module PhComposer
       # Reads the Model; never writes. Raises Export::Blocked when data that export cannot leave out
       # would be lost.
       def build(scope_or_model, run_id:, registry: Registry.current, contributors: nil)
-        scope = Scope.coerce(scope_or_model)
-        model = scope.model
-        catalog = registry.catalog
+        model = scope_or_model.is_a?(Scope) ? scope_or_model.model : scope_or_model
         session = Sessions.for(model)
+        session.reread_containers
+        scope = Scope.coerce(scope_or_model)
+        catalog = registry.catalog
         revision = session.revision
         record_reader = RecordReader.new(Records::Engine.new(scope, catalog), catalog, :claims => claims(registry),
                                                                                        :reserved => reserved(registry))

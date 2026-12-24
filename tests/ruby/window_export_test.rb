@@ -470,7 +470,10 @@ class WindowExportTest < PhComposerTestCase
         .map { |point| Geom::Point3d.new(*point) })
     end
     @model.entities.clear!
-    2.times { @model.entities.add_instance(foreign, Geom::Transformation.new) }
+    2.times do
+      # A record on each, or the walk would pass them by.
+      @model.entities.add_instance(foreign, Geom::Transformation.new).set_attribute("ph_composer.test", "record", "{}")
+    end
     captures = 0
     capture = PhComposer::FaceCapture.method(:call)
     counter = lambda do |*args|
