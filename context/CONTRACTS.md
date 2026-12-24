@@ -2486,6 +2486,87 @@ painted. Closing the dialog and a dispose send `grid.clear_locate` after a Locat
 underlay cleanup: a Locate stays until the next selection or Model change, and a running pick until Escape or
 another tool.
 
+## Window comfort
+
+The `ph_composer.window_comfort` feature checks each lite of each placed Window against Phius's window comfort and
+condensation criteria (#796). It requires Windows, Zones, Spaces and Climate, and none of them names it. It works
+out results on request, stores two kinds of local value and adds nothing to a file. The Phius tool remains the
+document that is submitted.
+
+**What may enter the code.** Only what the Phius 2024 Certification Guidebook v25.1.0 prints: N-3 for the comfort
+limit, the interior film (0.74 h·ft²·°F/Btu) and the indoor 68 °F, N-2 for the definition of fRsi, and 1.3.3.3 and
+1.4.2.6 for what is compared. Nothing read from Phius's tool enters the repository, its method included. What the
+Guidebook leaves to the tool is typed by the user or reads `check`. `tests/ruby/window_comfort_private_test.rb`
+compares the limits with cases a person makes from their own copy of the tool, kept under the gitignored
+`_private/window_comfort/`; a case that disagrees is reported and the code is not changed to match.
+
+**Settings.** Model settings `ph_composer.window_comfort_settings`: `required_frsi` (above 0 and below 1, or null) and
+`required_frsi_note` (text, at most 1,000 characters, so an agent can always read it back). `ph_composer.window_comfort.settings.get` and `.update`, which takes both values and is
+guarded by both. The 99% heating temperature is Climate's `heating_99_c`; no station value stands in for it.
+
+**Values for one lite.** Extension `ph_composer.window_comfort.unit` on a Window Unit, version 1, by element id:
+
+```json
+{ "window_type_id": "wnt_Ab12Cd34Ef56", "lites": { "wel_Ab12Cd34Ef56": {
+  "comfort_exemption": "ada_door", "condensation_by": "whole_door", "head_height_m": 2.4, "rated_u_w_m2k": 1.2 } } }
+```
+
+`window_type_id` is the Window's Type when the values were entered. An element id is unique within its Type alone, so
+the check ignores the payload once the Window has another Type. Every key of a lite is optional and none may be null. `comfort_exemption` is `not_regularly_occupied`, `ada_door` or
+`perimeter_heat`; `condensation_by` is `whole_door` or `test`; both numbers are above 0. The payload is written with
+`ph_composer.windows.units.update_metadata`, which replaces it whole. The check ignores a key for an element the Window's
+Type no longer has, and the extension cannot see the Type, so a writer leaves such keys out of what it sends. Its export
+relevance is `local_only`: export lists each Window that carries it under `export.metadata_omitted` and writes the same
+file.
+
+**The reads.** `ph_composer.window_comfort.lites.list` (bounded pages) and `.all` answer one row per lite, the whole
+Model's `counts` and the two `inputs`. Each calls each read it depends on once: `windows.units.lites.all`, whose `units`
+give each Window's name, Zone and extension data, `zones.occurrences`, `zones.faces.floors.all`,
+`spaces.floor_segments.all` (which reads `zones.occurrences` for itself) and `climate.design_temperatures.get`. A page
+makes the whole check, so a caller that wants every lite and has no reply budget asks for `.all`. Neither is in a
+snapshot section, so a panel refresh never runs it. A Window inside a Zone with no Building Segment is left out, as export leaves it out, and counted in
+`windows_left_out`. A Window whose Type is missing has no lites and is counted in `windows_without_type`.
+
+**Head height** (`features/window_comfort/head_height.rb`), the first that answers, named in `head_source`:
+
+1. `typed`: the lite's `head_height_m`.
+2. `space_floor`: of the Zone's Floor Segments below the lite's head and within 1.0 m in plan of the middle of its bottom
+   edge, the highest at most 0.3 m above its bottom, otherwise the lowest.
+3. `zone_floor`: the same rule over the Zone's own Floor Faces. They lie at or below the finished floor, so the height
+   may read taller than it is.
+
+The sill, the head and the bottom edge are read from z, never from corner order. A floor is level, at its outer loop's
+mean height. `crosses_floor` says another near floor lies more than 0.3 m above the lite's bottom and below its head.
+Heights are rounded to a micrometre, so a head drawn at 10 ft is judged at 10 ft. A Space names its Zone by id, so while
+a copied Zone still shares the original's id its Floor Segments go to the occurrence whose path they share furthest, and
+to the first on a tie; the other occurrence then falls back to its own Zone floor.
+
+**Comfort** (`check.rb`). The first row that applies decides, so the order is part of the contract:
+
+| Condition | `comfort` | Reason code, under `window_comfort.` |
+| --- | --- | --- |
+| The stored values cannot be read by this version | `not_checked` | `values_unreadable` |
+| Not regularly occupied, or an ADA door | `exempt` | `not_regularly_occupied`, `ada_door` |
+| Perimeter heat, a head height over 6 ft that is not from the Zone's floor | `exempt` | `perimeter_heat` |
+| No 99% heating temperature; no outline; no height; no U-value; a calculated U-value for another size | `not_checked` | `heating_temperature_missing`, `geometry_unknown`, `no_floor`, `u_value_missing`, `u_value_other_size` |
+| A U-value of 0 or less | `check` | `u_value_not_positive` |
+| A 99% heating temperature of 68 °F or above | `pass` | none |
+| More than 30° from upright | `check` | `sloped` |
+| At or below the limit | `pass` | none, or `perimeter_heat_low` |
+| Above it, measured from the Zone's floor | `check` | `zone_floor` |
+| Above it | `fail` | `u_value_above_limit`, or `perimeter_heat_low` |
+| A head between 10 and 16 ft and a U-value between the two published limits | `check` | `between_heights` |
+
+The U-value compared is the lite's own Uw without installation losses, or its `rated_u_w_m2k` (`u_source`). A scaled or
+sheared Window's Uw is its Type's, for another size, so only a rated one is compared. `u_allowed_w_m2k` is the highest
+U-value that passes.
+
+**Condensation.** `test` answers `shown_by_test`. Without a required fRsi, or with a Glazing or Frame value missing, the
+lite is `not_checked`, and what can be calculated still shows. The glass is `1 - 0.74 × Ug`, always an estimate. A
+Frame's own `frsi` wins over the estimate from its Uf, and `frame_frsi` is the lowest of the four. Every surface is
+judged: one below the required value fails the lite, then an estimate within 0.02 of it on either side reads `check`
+(`frsi_too_close`), a band that is PH-Composer's own. `whole_door` puts the U-value compared in place of both.
+
 ## Managed Zone field options
 
 Zones owns Building Segment (`ph_composer.zones.building_segment`, `bsg_`) and Level

@@ -19,8 +19,8 @@ Phius tool remains the document that is submitted.
 
 | Stage | Scope | Needs SketchUp to merge | State |
 | --- | --- | --- | --- |
-| WC-01 | Reads: lites, Space floors and Zone floors; a temperature factor on the Frame | No | In review |
-| WC-02 | The criteria, the height rule, settings, exemptions, queries and the private comparison test | No | Not started; needs WC-01 |
+| WC-01 | Reads: lites, Space floors and Zone floors; a temperature factor on the Frame | No | Merged ([#976](https://github.com/ph-composer/ph-composer-skp/pull/976)) |
+| WC-02 | The criteria, the height rule, settings, exemptions, queries and the private comparison test | No | In review |
 | WC-03 | Two Colour-by modes | Yes: WC01 | Not started; needs WC-02 |
 | WC-04 | The Phius checks tab, the CSV export and the user guide | Yes: WC02 to WC04 | Not started; needs WC-02 |
 

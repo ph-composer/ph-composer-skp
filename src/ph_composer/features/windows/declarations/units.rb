@@ -487,11 +487,28 @@ module PhComposer
                       :examples => [{}, { "limit" => 20 }]) { |request| Units::Lites.list(request) }
         feature.query(Units::Lites::ALL,
                       :response => { "bounded" => false, "prefer" => Units::Lites::LIST },
-                      :description => "Every lite of every placed Window in one read, for a check of the whole " \
-                                      "Model. Scripts page #{Units::Lites::LIST} instead.",
+                      :description => "Every lite of every placed Window in one read, with what is stored on each " \
+                                      "Window, for a check of the whole Model. Scripts page " \
+                                      "#{Units::Lites::LIST} instead.",
                       :refuses => Refuses::UNIT_READ, :params => Shapes::NONE,
-                      :result => Shapes.object({ "lites" => Shapes.list(row) }),
+                      :result => Shapes.object({ "lites" => Shapes.list(row),
+                                                 "units" => Shapes.list(lite_unit(reference),
+                                                                        :description => "Every placed Window in " \
+                                                                                        "path order, with lites or " \
+                                                                                        "without.") }),
                       :examples => [{}]) { |request| Units::Lites.all(request) }
+      end
+
+      def lite_unit(reference)
+        Shapes.object({
+          "reference" => reference, "name" => Shapes.described(Shapes::TEXT, "The native instance name; may be empty."),
+          "window_type_id" => Shapes::TEXT,
+          "type_found" => { "type" => "boolean", "description" => "False when the Model has no such Window Type." },
+          "zone_path" => { "type" => %w[array null], "items" => { "type" => "integer" },
+                           "description" => "The Zone whose Face the Window is glued to; null when it is on none. A " \
+                                            "copied Zone not yet made independent shares its id but not its path." },
+          "extension_data" => Shapes::OBJECT, "extension_status" => STATUS_MAP
+        })
       end
 
       def lite_row(reference)

@@ -18,7 +18,7 @@ class HostHelpersTest < PhComposerTestCase
                     PhComposer::Windows PhComposer::Spaces PhComposer::ThermalBridges PhComposer::Shading
                     PhComposer::Climate PhComposer::Project PhComposer::FoundationInterface
                     PhComposer::Programs PhComposer::Mechanical PhComposer::Piping PhComposer::NavigatorProject
-                    PhComposer::Underlays PhComposer::Ducting],
+                    PhComposer::Underlays PhComposer::WindowComfort PhComposer::Ducting],
                  extension.fetch("features")
     assert_equal "synthetic.skp", state.fetch("model").fetch("file_name")
     assert_equal 0, state.fetch("model").fetch("active_path_depth")

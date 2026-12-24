@@ -40,14 +40,17 @@ module PhComposer
           { "lites" => page, "next_cursor" => next_cursor, "total" => lites.length }
         end
 
+        # The lites, and every placed Unit beside them, so a check that needs what is stored on the Window or its Zone
+        # makes no second walk. A Unit is there whether it has lites or not.
         def all(request)
           reader = Reader.new(request)
-          { "lites" => reader.lites.map { |lite| reader.row(lite) } }
+          { "lites" => reader.lites.map { |lite| reader.row(lite) }, "units" => reader.units }
         end
 
         # One read's walk, products and per-Type results, so repeated Units of one Type measure it once.
         class Reader
           def initialize(request)
+            @catalog = request.registry.catalog
             @reads = ReadContext.new(request)
             @products = Snapshot.products_by_collection(request)
             @thermal = {}
@@ -65,6 +68,18 @@ module PhComposer
 
                 Lite.new(:item => item, :type => type, :element => element, :index => index)
               end
+            end
+          end
+
+          # Every Unit in path order, as stored: nothing here depends on its Type being whole or its geometry current.
+          def units
+            @reads.occurrences.sort_by(&:path).map do |item|
+              host = @reads.glued_reference(item)
+              { "reference" => item.reference, "name" => item.entity.name,
+                "window_type_id" => item.record.fetch("window_type_id"), "type_found" => !@reads.type(item).nil?,
+                "zone_path" => host && host.fetch("zone_path"),
+                "extension_data" => item.record.fetch("extension_data", {}),
+                "extension_status" => Records::Metadata.status_map(item.record, @catalog) }
             end
           end
 
