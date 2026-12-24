@@ -1398,6 +1398,14 @@
       "records": [],
       "version": 1
     },
+    "ph_composer.windows.export.doors": {
+      "records": [],
+      "version": 1
+    },
+    "ph_composer.windows.export.opaque_installs": {
+      "records": [],
+      "version": 1
+    },
     "ph_composer.windows.export.window_constructions": {
       "records": [],
       "version": 1

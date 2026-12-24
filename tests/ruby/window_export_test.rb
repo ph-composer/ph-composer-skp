@@ -7,7 +7,11 @@ require_relative "../../src/ph_composer/features/windows/export"
 class WindowExportTest < PhComposerTestCase
   include WindowRecordFixtures
 
+  include FixtureFiles
+
   X = PhComposer::Windows::ExportProjection
+  # The result fields the two opaque element contributors declare, for the Python sections' test to hold their rows to.
+  OPAQUE_FIELDS = File.join(TESTS_ROOT, "fixtures", "windows", "opaque_result_fields.json")
   U = PhComposer::Windows::Units
 
   def setup
@@ -346,6 +350,23 @@ class WindowExportTest < PhComposerTestCase
                                                              :contributors => [X::APERTURES, X::CONSTRUCTIONS])
     assert extracted.document["sections"].values.all? { |section| section["records"].empty? }
     assert_empty extracted.findings
+  end
+
+  # A placed Window adds nothing to them: no element can export as opaque yet.
+  def test_the_opaque_element_sections_are_registered_and_empty
+    seed_export_records
+    sections = [X::DOORS, X::OPAQUE_INSTALLS]
+    extracted = PhComposer::Export::Collection.build(@model, :run_id => "opaque",
+                                                             :contributors => [X::APERTURES, *sections])
+    assert_equal 1, extracted.document.dig("sections", X::APERTURES, "records").length
+    sections.each do |section|
+      assert_equal({ "version" => 1, "records" => [] }, extracted.document.fetch("sections").fetch(section))
+    end
+    contributors = PhComposer::Registry.current.export_contributors
+    assert_equal ["ph_composer.psi_install_type_id"], contributors.fetch(X::OPAQUE_INSTALLS).user_data_keys
+    write_or_compare(OPAQUE_FIELDS, sections.to_h { |section|
+      [section, contributors.fetch(section).result.transform_values { |rows| rows.first.keys.sort }]
+    })
   end
 
   def test_malformed_unit_records_and_definition_index_are_reported_not_silently_skipped

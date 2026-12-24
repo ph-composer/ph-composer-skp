@@ -1,0 +1,667 @@
+{
+  "run_id": "run-opaque-elements",
+  "schema_version": 1,
+  "sections": {
+    "ph_composer.assemblies.export.constructions": {
+      "records": [
+        {
+          "id": "asm_Single000001",
+          "layers": [
+            {
+              "id": "lyr_000000000001",
+              "segments": [
+                {
+                  "id": "seg_000000000010",
+                  "material_id": "mat_Wool00000001",
+                  "steel_stud_spacing_mm": null,
+                  "width_mm": 1000
+                }
+              ],
+              "thickness_mm": 100
+            },
+            {
+              "id": "lyr_000000000002",
+              "segments": [
+                {
+                  "id": "seg_000000000020",
+                  "material_id": "mat_Wool00000001",
+                  "steel_stud_spacing_mm": null,
+                  "width_mm": 1000
+                }
+              ],
+              "thickness_mm": 50
+            }
+          ],
+          "materials": [
+            {
+              "category": "insulation",
+              "color": "#88aa44",
+              "conductivity_w_mk": 0.04,
+              "density_kg_m3": 40,
+              "emissivity": 0.9,
+              "id": "mat_Wool00000001",
+              "name": "Synthetic wool",
+              "specific_heat_j_kgk": 1400
+            }
+          ],
+          "name": "Two wool thicknesses",
+          "orientation": "first_layer_outside"
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.thermal_bridges.export.thermal_bridges": {
+      "records": [
+        {
+          "closed": false,
+          "display_name": "Parapet 1",
+          "group": "15-Ambient",
+          "id": "tb_0000000000000001",
+          "points_m": [
+            [
+              0,
+              0,
+              3
+            ],
+            [
+              10,
+              0,
+              3
+            ]
+          ],
+          "psi_w_mk": 0.05,
+          "quantity": 1,
+          "type_id": "tbt_Parapet00001",
+          "type_name": "Parapet",
+          "zone_id": "zon_Opaque000001"
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.windows.export.apertures": {
+      "records": [
+        {
+          "construction_id": "con_small",
+          "element_id": "wel_Window000001",
+          "host_face_id": "fac_South0000001",
+          "id": "wap_Window000001",
+          "install_depth_m": 0.1,
+          "is_operable": false,
+          "name": "Window",
+          "polygon_m": [
+            [
+              4,
+              0,
+              1
+            ],
+            [
+              5,
+              0,
+              1
+            ],
+            [
+              5,
+              0,
+              2
+            ],
+            [
+              4,
+              0,
+              2
+            ]
+          ],
+          "type_id": "wty_Window000001",
+          "unit_id": "wun_Window000001",
+          "variant_type": "Window",
+          "zone_id": "zon_Opaque000001"
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.windows.export.doors": {
+      "records": [
+        {
+          "element_id": "wel_Opaque000001",
+          "host_face_id": "fac_South0000001",
+          "id": "wdr_Door00000001",
+          "is_exterior_door": true,
+          "name": "Front door",
+          "polygon_m": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              2
+            ],
+            [
+              1,
+              0,
+              2
+            ]
+          ],
+          "type_id": "wty_Door00000001",
+          "type_name": "Front door",
+          "u_w_m2k": 1.2,
+          "unit_id": "wun_Door00000001",
+          "user_data": {
+            "firm": {
+              "tag": "north"
+            }
+          },
+          "zone_id": "zon_Opaque000001"
+        },
+        {
+          "element_id": "wel_Opaque000001",
+          "host_face_id": "fac_East00000001",
+          "id": "wdr_Sleeve000001",
+          "is_exterior_door": false,
+          "name": "Packaged unit",
+          "polygon_m": [
+            [
+              10,
+              1,
+              0.5
+            ],
+            [
+              10,
+              2,
+              0.5
+            ],
+            [
+              10,
+              2,
+              1
+            ],
+            [
+              10,
+              1,
+              1
+            ]
+          ],
+          "type_id": "wty_Sleeve000001",
+          "type_name": "Packaged unit",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000001",
+          "zone_id": "zon_Opaque000001"
+        },
+        {
+          "element_id": "wel_Opaque000001",
+          "host_face_id": "fac_East00000001",
+          "id": "wdr_Sleeve000002",
+          "is_exterior_door": false,
+          "name": "Packaged unit",
+          "polygon_m": [
+            [
+              10,
+              4,
+              0.5
+            ],
+            [
+              10,
+              5,
+              0.5
+            ],
+            [
+              10,
+              5,
+              1
+            ],
+            [
+              10,
+              4,
+              1
+            ]
+          ],
+          "type_id": "wty_Sleeve000001",
+          "type_name": "Packaged unit",
+          "u_w_m2k": 2.839,
+          "unit_id": "wun_Sleeve000002",
+          "zone_id": "zon_Opaque000001"
+        },
+        {
+          "element_id": "wel_Opaque000001",
+          "host_face_id": "fac_Roof00000001",
+          "id": "wdr_Panel0000001",
+          "is_exterior_door": false,
+          "name": "Roof hatch panel",
+          "polygon_m": [
+            [
+              4,
+              3,
+              3
+            ],
+            [
+              5,
+              3,
+              3
+            ],
+            [
+              5,
+              4,
+              3
+            ],
+            [
+              4,
+              4,
+              3
+            ]
+          ],
+          "type_id": "wty_Panel0000001",
+          "type_name": "Roof hatch panel",
+          "u_w_m2k": 1.2,
+          "unit_id": "wun_Panel0000001",
+          "zone_id": "zon_Opaque000001"
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.windows.export.opaque_installs": {
+      "records": [
+        {
+          "display_name": "Front door: Standard, 1.000 m",
+          "id": "wit_Door00000001",
+          "install_id": "psi_Standard0001",
+          "install_name": "Standard",
+          "points_m": [
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              0
+            ]
+          ],
+          "psi_w_mk": 0.04,
+          "quantity": 2,
+          "type_id": "wty_Door00000001",
+          "type_name": "Front door",
+          "zone_id": "zon_Opaque000001"
+        },
+        {
+          "display_name": "Front door: Standard, 2.000 m",
+          "id": "wit_Door00000002",
+          "install_id": "psi_Standard0001",
+          "install_name": "Standard",
+          "points_m": [
+            [
+              2,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              2
+            ]
+          ],
+          "psi_w_mk": 0.04,
+          "quantity": 2,
+          "type_id": "wty_Door00000001",
+          "type_name": "Front door",
+          "zone_id": "zon_Opaque000001"
+        },
+        {
+          "display_name": "Packaged unit: Standard, 1.000 m",
+          "id": "wit_Sleeve000001",
+          "install_id": "psi_Standard0001",
+          "install_name": "Standard",
+          "points_m": [
+            [
+              10,
+              1,
+              0.5
+            ],
+            [
+              10,
+              2,
+              0.5
+            ]
+          ],
+          "psi_w_mk": 0.04,
+          "quantity": 4,
+          "type_id": "wty_Sleeve000001",
+          "type_name": "Packaged unit",
+          "zone_id": "zon_Opaque000001"
+        },
+        {
+          "display_name": "Packaged unit: Standard, 0.500 m",
+          "id": "wit_Sleeve000002",
+          "install_id": "psi_Standard0001",
+          "install_name": "Standard",
+          "points_m": [
+            [
+              10,
+              2,
+              0.5
+            ],
+            [
+              10,
+              2,
+              1
+            ]
+          ],
+          "psi_w_mk": 0.04,
+          "quantity": 4,
+          "type_id": "wty_Sleeve000001",
+          "type_name": "Packaged unit",
+          "zone_id": "zon_Opaque000001"
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.windows.export.window_constructions": {
+      "records": [
+        {
+          "glazing": {
+            "g_value": 0.5,
+            "id": "glz_A",
+            "name": "Synthetic glazing",
+            "ug_w_m2k": 0.6
+          },
+          "id": "con_small",
+          "name": "Synthetic window",
+          "sides": {
+            "bottom": {
+              "frame": {
+                "id": "frm_A",
+                "name": "Synthetic frame",
+                "psi_g_w_mk": 0.035,
+                "uf_w_m2k": 1.1,
+                "width_m": 0.08
+              },
+              "install_id": "psi_A",
+              "install_name": "Synthetic install",
+              "psi_install_w_mk": 0.04
+            },
+            "left": {
+              "frame": {
+                "id": "frm_A",
+                "name": "Synthetic frame",
+                "psi_g_w_mk": 0.035,
+                "uf_w_m2k": 1.1,
+                "width_m": 0.08
+              },
+              "install_id": "psi_A",
+              "install_name": "Synthetic install",
+              "psi_install_w_mk": 0.04
+            },
+            "right": {
+              "frame": {
+                "id": "frm_A",
+                "name": "Synthetic frame",
+                "psi_g_w_mk": 0.035,
+                "uf_w_m2k": 1.1,
+                "width_m": 0.08
+              },
+              "install_id": "psi_A",
+              "install_name": "Synthetic install",
+              "psi_install_w_mk": 0.04
+            },
+            "top": {
+              "frame": {
+                "id": "frm_A",
+                "name": "Synthetic frame",
+                "psi_g_w_mk": 0.035,
+                "uf_w_m2k": 1.1,
+                "width_m": 0.08
+              },
+              "install_id": "psi_A",
+              "install_name": "Synthetic install",
+              "psi_install_w_mk": 0.04
+            }
+          },
+          "uw_w_m2k": 0.9796000000000001
+        }
+      ],
+      "version": 1
+    },
+    "ph_composer.zones.export.zones": {
+      "records": [
+        {
+          "building_segment": "Synthetic Building",
+          "building_segment_export_identifier": "bseg_Opaque000001",
+          "building_segment_id": "bsg_Opaque000001",
+          "face_ids": [
+            "fac_Floor0000001",
+            "fac_Roof00000001",
+            "fac_South0000001",
+            "fac_North0000001",
+            "fac_East00000001",
+            "fac_West00000001"
+          ],
+          "id": "zon_Opaque000001",
+          "level": null,
+          "name": "Synthetic Zone"
+        }
+      ],
+      "version": 2
+    },
+    "ph_composer.zones.faces.export.faces": {
+      "records": [
+        {
+          "adjacency": null,
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Ground",
+          "face_type": "Floor",
+          "geometry": {
+            "area_m2": 80,
+            "loops_m": [
+              [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  8,
+                  0
+                ],
+                [
+                  10,
+                  8,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ]
+            ]
+          },
+          "id": "fac_Floor0000001",
+          "zone_id": "zon_Opaque000001"
+        },
+        {
+          "adjacency": null,
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Outdoors",
+          "face_type": "RoofCeiling",
+          "geometry": {
+            "area_m2": 80,
+            "loops_m": [
+              [
+                [
+                  0,
+                  0,
+                  3
+                ],
+                [
+                  10,
+                  0,
+                  3
+                ],
+                [
+                  10,
+                  8,
+                  3
+                ],
+                [
+                  0,
+                  8,
+                  3
+                ]
+              ]
+            ]
+          },
+          "id": "fac_Roof00000001",
+          "zone_id": "zon_Opaque000001"
+        },
+        {
+          "adjacency": null,
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 30,
+            "loops_m": [
+              [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  3
+                ],
+                [
+                  0,
+                  0,
+                  3
+                ]
+              ]
+            ]
+          },
+          "id": "fac_South0000001",
+          "zone_id": "zon_Opaque000001"
+        },
+        {
+          "adjacency": null,
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 30,
+            "loops_m": [
+              [
+                [
+                  10,
+                  8,
+                  0
+                ],
+                [
+                  0,
+                  8,
+                  0
+                ],
+                [
+                  0,
+                  8,
+                  3
+                ],
+                [
+                  10,
+                  8,
+                  3
+                ]
+              ]
+            ]
+          },
+          "id": "fac_North0000001",
+          "zone_id": "zon_Opaque000001"
+        },
+        {
+          "adjacency": null,
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 24,
+            "loops_m": [
+              [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  8,
+                  0
+                ],
+                [
+                  10,
+                  8,
+                  3
+                ],
+                [
+                  10,
+                  0,
+                  3
+                ]
+              ]
+            ]
+          },
+          "id": "fac_East00000001",
+          "zone_id": "zon_Opaque000001"
+        },
+        {
+          "adjacency": null,
+          "assembly_id": "asm_Single000001",
+          "boundary_condition": "Outdoors",
+          "face_type": "Wall",
+          "geometry": {
+            "area_m2": 24,
+            "loops_m": [
+              [
+                [
+                  0,
+                  8,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  3
+                ],
+                [
+                  0,
+                  8,
+                  3
+                ]
+              ]
+            ]
+          },
+          "id": "fac_West00000001",
+          "zone_id": "zon_Opaque000001"
+        }
+      ],
+      "version": 2
+    }
+  }
+}

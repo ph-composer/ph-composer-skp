@@ -19,6 +19,7 @@ from ph_composer_translation.coordinator import translate
 from ph_composer_translation.model_sections import TranslatedZone, ZoneSection
 from ph_composer_translation.sections import ROOM, Attachment, Inputs, Requirement, Section
 from ph_composer_translation.space_sections import SPACE_SECTION_ID
+from program_free import without_windows
 from test_space_sections import segment, space, square, volume
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "phase_one" / "two_zones_extraction.json"
@@ -96,11 +97,9 @@ def pair(zone: str) -> dict[str, Any]:
 
 
 def extraction(*records: dict[str, Any], spaces: Sequence[dict[str, Any]] = ()) -> dict[str, Any]:
-    value: dict[str, Any] = json.loads(FIXTURE.read_text())
+    value = without_windows(json.loads(FIXTURE.read_text()))
     value["sections"].update(
         {
-            "ph_composer.windows.export.window_constructions": {"version": 1, "records": []},
-            "ph_composer.windows.export.apertures": {"version": 1, "records": []},
             SPACE_SECTION_ID: {"version": 2, "records": list(spaces)},
             ID: {"version": 1, "records": list(records)},
         }

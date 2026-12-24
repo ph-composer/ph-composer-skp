@@ -48,7 +48,7 @@ Windows owns all of it, through its existing record kind, operations and section
 | U-value, rated or worked out | `OpaqueConstruction` with one `EnergyMaterialNoMass`, R = 1/U − 0.17, named by a digest of U-value and host Face type so equal sleeves share one | `PhxConstructionOpaque` | `idAssC`, `Uph` | `IdentNrAssembly` |
 | Export as is Opaque door | `properties.ph.is_exterior_door` (OE-U1) | `is_exterior_door` (OE-U2) | `eDoorC` | `ExteriorDoor` |
 | Host Wall area | Face less its sub-faces | Net area less the Door | `areaC` | From the inside polygons |
-| Psi per side | `PhThermalBridge` on the `BldgSegment` | `PhxComponentThermalBridge` | `lTbZ` | Thermal bridges |
+| Psi per side | `PhThermalBridge` on the Zone's Room (on the `BldgSegment` before honeybee-ph 2) | `PhxComponentThermalBridge` | `lTbZ` | Thermal bridges |
 
 The material's solar absorptance is set to 0.4 (OE-D16). 0.17 is the wall's films, 0.13 inside and 0.04 outside. A RoofCeiling host uses 0.14.
 
@@ -98,6 +98,8 @@ The material's solar absorptance is set to 0.4 (OE-D16). 0.17 is the wall's film
   section then answers for its own.
 - `window_sections.py`: the net area in `window_face_areas` leaves out Doors.
 - `composition.py` lists both. The Windows feature registers both contributors with no rows yet.
+- As built: the Face rules both sections share are in `sub_faces.py`, both sections are required for export, and
+  `context/CONTRACTS.md` ("Translation sections and artifacts") holds the record shapes OE-02's rows must have.
 - Tests: fixture records through to METr: areas, U-value, flag and bridges; a door on the floor line; a door that
   overlaps a window; a construction that cannot be built; both bridge sections on one Segment.
 

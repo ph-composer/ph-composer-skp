@@ -227,7 +227,7 @@ def check_translation(client: CDP) -> dict[str, Any]:
     document = json.loads((ROOT / "tests/fixtures/phase_one/two_zones_extraction.json").read_text())
     # The retained Phase 1 fixture predates Window contributors. The current composition declares
     # their empty sections even when a Model has no Units; retain the historical authored records.
-    for name in ("window_constructions", "apertures"):
+    for name in ("window_constructions", "apertures", "doors", "opaque_installs"):
         document["sections"][f"ph_composer.windows.export.{name}"] = {"version": 1, "records": []}
     # One synthetic Space on Zone A, with a supply rate, so honeybee-ph's Space objects and the airflow rule
     # take the same path through both runtimes.

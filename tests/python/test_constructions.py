@@ -148,14 +148,9 @@ def test_nested_ids_are_scoped_by_assembly_in_actual_honeybee_definitions() -> N
 def model_document() -> dict[str, Any]:
     payload = cast(dict[str, Any], json.loads((ROOT.parent / "phase_one" / "two_zones_extraction.json").read_text()))
     payload["sections"].update(document()["sections"])
-    from ph_composer_translation.window_sections import ApertureSection, WindowConstructionSection
+    from program_free import without_programs, without_windows
 
-    payload["sections"].update(
-        {section.id: {"version": 1, "records": []} for section in (WindowConstructionSection(), ApertureSection())}
-    )
-    from program_free import without_programs
-
-    return without_programs(payload)
+    return without_programs(without_windows(payload))
 
 
 def test_actual_model_references_share_authored_construction_and_exclude_unused_assemblies() -> None:

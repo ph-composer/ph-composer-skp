@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 190
+    MINOR = 191
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1126,7 +1126,12 @@ module PhComposer
                     "certification.none_certified and mechanical.fan_quantity_not_in_metr. " \
                     "certification.program_not_in_wufi is new, a warning about the WUFI-Passive file alone: a " \
                     "Building Segment on Phius 2024 CORE or ZERO is written there as the 2021 program of the same " \
-                    "level." }
+                    "level." },
+      { "minor" => 191, "date" => "2026-12-24",
+        "change" => "The export sections ph_composer.windows.export.doors and " \
+                    "ph_composer.windows.export.opaque_installs are new, for Window Type elements that export as " \
+                    "opaque Doors with their installation thermal bridges. No element can be opaque yet, so both " \
+                    "are empty and the file is the same." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

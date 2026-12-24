@@ -11,6 +11,7 @@ from typing import Any
 from .airtightness_sections import AirtightnessSection
 from .certification_sections import CertificationSection
 from .constructions import ConstructionSection
+from .door_sections import DoorSection, OpaqueInstallSection
 from .ducting_sections import DuctingSection
 from .exporters import Exporter
 from .foundation_sections import FoundationSection
@@ -45,6 +46,8 @@ SECTIONS: tuple[Section[Any, Any], ...] = (
     FaceSection(),
     WindowConstructionSection(),
     ApertureSection(),
+    DoorSection(),
+    OpaqueInstallSection(),
     ZoneSection(),
     SiteSection(),
     CertificationSection(),

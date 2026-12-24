@@ -13,8 +13,7 @@ from ph_composer_translation.composition import SECTIONS
 from ph_composer_translation.contract import RecordError
 from ph_composer_translation.coordinator import translate
 from ph_composer_translation.model_sections import FaceSection, ZoneSection
-from ph_composer_translation.window_sections import ApertureSection, WindowConstructionSection
-from program_free import without_segments
+from program_free import without_segments, without_windows
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures/phase_one/two_zones_extraction.json"
 ADOPTED_KEY = "bseg_adopted000001"
@@ -22,10 +21,7 @@ ADOPTED_KEY = "bseg_adopted000001"
 
 def document() -> dict[str, Any]:
     payload: dict[str, Any] = without_segments(json.loads(FIXTURE.read_text()))
-    payload["sections"].update(
-        {section.id: {"version": 1, "records": []} for section in (WindowConstructionSection(), ApertureSection())}
-    )
-    return payload
+    return without_windows(payload)
 
 
 def rows(payload: dict[str, Any]) -> list[dict[str, Any]]:

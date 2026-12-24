@@ -12,6 +12,7 @@ from typing import Any
 
 from example_translation import SECTIONS, Part
 from ph_composer_translation.coordinator import translate
+from program_free import without_windows
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "foundation"
 
@@ -60,9 +61,7 @@ def reviewed(records: list[dict[str, Any]]) -> dict[str, Any]:
     document["sections"][REVIEWS] = {"version": 1, "records": records}
     document["sections"]["example.foundation.export.definitions"] = {"version": 1, "records": []}
     document["sections"]["example.foundation.export.parts"] = {"version": 1, "records": []}
-    for section in ("ph_composer.windows.export.window_constructions", "ph_composer.windows.export.apertures"):
-        document["sections"][section] = {"version": 1, "records": []}
-    return document
+    return without_windows(document)
 
 
 def exported(document: dict[str, Any]) -> dict[str, Any]:

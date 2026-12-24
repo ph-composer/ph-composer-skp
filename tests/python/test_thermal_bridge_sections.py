@@ -24,7 +24,7 @@ from ph_composer_translation.thermal_bridge_sections import (
     ThermalBridgeSection,
     TranslatedThermalBridge,
 )
-from program_free import without_segments
+from program_free import without_segments, without_windows
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "thermal_bridges" / "extraction.json"
 #: The result fields the Ruby contributor declares, written by tests/ruby/thermal_bridge_export_test.rb.
@@ -40,14 +40,7 @@ EXPECTED = {
 
 
 def document() -> dict[str, Any]:
-    value: dict[str, Any] = json.loads(FIXTURE.read_text())
-    value["sections"].update(
-        {
-            "ph_composer.windows.export.window_constructions": {"version": 1, "records": []},
-            "ph_composer.windows.export.apertures": {"version": 1, "records": []},
-        }
-    )
-    return value
+    return without_windows(json.loads(FIXTURE.read_text()))
 
 
 def records(value: dict[str, Any]) -> list[dict[str, Any]]:

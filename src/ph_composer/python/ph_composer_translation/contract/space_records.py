@@ -31,6 +31,14 @@ def rows(value: object, label: str) -> Sequence[object]:
     return value
 
 
+def point(value: object, label: str) -> Point:
+    coordinates = rows(value, f"{label} point")
+    if len(coordinates) != 3:
+        raise RecordError(f"{label} points must have three coordinates")
+    x, y, z = (as_number(item, f"{label} coordinate") for item in coordinates)
+    return (x, y, z)
+
+
 def polygon(value: object, label: str) -> Polygon:
     points = rows(value, label)
     if len(points) < 3:

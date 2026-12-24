@@ -15,6 +15,7 @@ from ph_composer_translation.composition import SECTIONS
 from ph_composer_translation.constructions import ConstructionSection, TranslatedConstruction
 from ph_composer_translation.contract import RecordError
 from ph_composer_translation.coordinator import translate
+from ph_composer_translation.door_sections import DoorSection, OpaqueInstallSection
 from ph_composer_translation.ducting_sections import DuctingSection
 from ph_composer_translation.foundation_sections import FoundationSection
 from ph_composer_translation.material_sources import MaterialSourcesSection
@@ -38,7 +39,7 @@ from ph_composer_translation.site_sections import SiteSection
 from ph_composer_translation.space_sections import SpaceSection
 from ph_composer_translation.thermal_bridge_sections import ThermalBridgeSection
 from ph_composer_translation.window_sections import ApertureSection, WindowConstructionSection
-from program_free import program_sections, without_programs, without_segments
+from program_free import program_sections, without_programs, without_segments, without_windows
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests" / "fixtures" / "phase_one" / "two_zones_extraction.json"
@@ -50,10 +51,7 @@ def load_fixture() -> dict[str, Any]:
 
 def load_full_fixture() -> dict[str, Any]:
     value = json.loads(FIXTURE.read_text())
-    value["sections"].update(
-        {section.id: {"version": 1, "records": []} for section in (WindowConstructionSection(), ApertureSection())}
-    )
-    return without_programs(value)
+    return without_programs(without_windows(value))
 
 
 def test_normal_composition_uses_only_authored_constructions() -> None:
@@ -164,6 +162,8 @@ def test_model_sections_build_rooms_then_resolve_surface_pairs(monkeypatch: pyte
             FaceSection(),
             WindowConstructionSection(),
             ApertureSection(),
+            DoorSection(),
+            OpaqueInstallSection(),
             ZoneSection(),
             SiteSection(),
             CertificationSection(),
@@ -211,6 +211,8 @@ def test_invalid_face_vocabulary_becomes_a_record_error(monkeypatch: pytest.Monk
             FaceSection(),
             WindowConstructionSection(),
             ApertureSection(),
+            DoorSection(),
+            OpaqueInstallSection(),
             ZoneSection(),
             SiteSection(),
             CertificationSection(),
@@ -263,6 +265,8 @@ def test_surface_requires_an_available_reciprocal_counterpart(monkeypatch: pytes
             FaceSection(),
             WindowConstructionSection(),
             ApertureSection(),
+            DoorSection(),
+            OpaqueInstallSection(),
             ZoneSection(),
             SiteSection(),
             CertificationSection(),
@@ -343,6 +347,8 @@ def test_explicit_and_reciprocal_omissions_preserve_inputs_and_publish_remaining
             FaceSection(),
             WindowConstructionSection(),
             ApertureSection(),
+            DoorSection(),
+            OpaqueInstallSection(),
             ZoneSection(),
             SiteSection(),
             CertificationSection(),
@@ -406,6 +412,8 @@ def test_retired_face_with_no_boundary_is_a_nonblocking_reported_omission(monkey
                 FaceSection(),
                 WindowConstructionSection(),
                 ApertureSection(),
+                DoorSection(),
+                OpaqueInstallSection(),
                 ZoneSection(),
                 SiteSection(),
                 CertificationSection(),
@@ -476,6 +484,8 @@ def test_malformed_omission_metadata_remains_a_blocker(
                 FaceSection(),
                 WindowConstructionSection(),
                 ApertureSection(),
+                DoorSection(),
+                OpaqueInstallSection(),
                 ZoneSection(),
                 SiteSection(),
                 CertificationSection(),
@@ -520,6 +530,8 @@ def test_missing_boundary_without_explicit_omission_remains_a_blocker(monkeypatc
                 FaceSection(),
                 WindowConstructionSection(),
                 ApertureSection(),
+                DoorSection(),
+                OpaqueInstallSection(),
                 ZoneSection(),
                 SiteSection(),
                 CertificationSection(),
@@ -566,6 +578,8 @@ def test_omitted_face_invalid_classification_still_blocks(monkeypatch: pytest.Mo
                 FaceSection(),
                 WindowConstructionSection(),
                 ApertureSection(),
+                DoorSection(),
+                OpaqueInstallSection(),
                 ZoneSection(),
                 SiteSection(),
                 CertificationSection(),

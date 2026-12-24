@@ -26,7 +26,7 @@ from ph_composer_translation.window_sections import (
     ApertureSection,
     WindowConstructionSection,
 )
-from program_free import without_programs, without_segments
+from program_free import without_programs, without_segments, without_windows
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests/fixtures/windows/aperture_export_section.json"
@@ -40,7 +40,7 @@ def windows() -> dict[str, Any]:
 
 
 def document() -> dict[str, Any]:
-    value = without_segments(json.loads(LEGACY.read_text()))
+    value = without_segments(without_windows(json.loads(LEGACY.read_text())))
     value["sections"].update(windows()["sections"])
     assembly = value["sections"]["ph_composer.assemblies.export.constructions"]["records"][0]["id"]
     value["sections"][FaceSection.id]["records"] = [
@@ -349,10 +349,7 @@ def test_inputs_all_requires_declared_typed_requirement_and_sorts_ids() -> None:
 
 
 def test_empty_registered_window_sections_write_the_two_zone_golden(request: pytest.FixtureRequest) -> None:
-    payload = without_programs(json.loads(LEGACY.read_text()))
-    payload["sections"].update(
-        {section.id: {"version": 1, "records": []} for section in (WindowConstructionSection(), ApertureSection())}
-    )
+    payload = without_programs(without_windows(json.loads(LEGACY.read_text())))
     current = result(payload)
 
     write_or_compare(LEGACY.parent / "two_zones.hbjson", current["canonical_model"]["hbjson"], request.node.nodeid)
