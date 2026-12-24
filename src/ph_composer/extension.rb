@@ -77,10 +77,11 @@ module PhComposer
     require_relative "features/ducting/install"
     require_relative "features/navigator_project/install"
     require_relative "features/underlays/install"
+    require_relative "features/window_comfort/install"
     unless const_defined?(:FEATURES)
       FEATURES = [Assemblies, BuildingVersions, Zones, Certification, Windows, Spaces, ThermalBridges, Shading, Climate,
                   Project, FoundationInterface, Programs, Mechanical, Piping, NavigatorProject,
-                  Underlays, Ducting].freeze
+                  Underlays, WindowComfort, Ducting].freeze
     end
 
     # Capabilities the foundation itself provides, registered through the same interface as a feature.

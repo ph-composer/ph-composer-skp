@@ -1049,6 +1049,46 @@ A Window Type with no install depth of its own takes the Model's default, which 
 exported Window Types whose depth in use is 0. It blocks no export, and the depth exports as it is. Set
 the Model's default install depth, or one on each Type, to clear it.
 
+### Window comfort and condensation
+
+`ph_composer.window_comfort.lites.list` checks every lite, one glazed element of one placed Window, against
+Phius's window comfort and condensation criteria. It needs two inputs that no file supplies:
+
+1. The 99% heating temperature: `ph_composer.climate.design_temperatures.update`, field `heating_99_c`.
+2. The required fRsi for the project's location: `ph_composer.window_comfort.settings.update`. The user looks it up
+   in Phius's Window Comfort & Condensation Risk Assessment Tool. Ask them for it, and never estimate it.
+
+Each row gives `comfort` and `condensation`, and a reason with a `code` and a `message`:
+
+- `pass` and `fail` follow the rules the Phius Guidebook prints.
+- `check` means those rules do not settle the lite. Do what the reason says, or run that lite in Phius's tool. Never
+  report it as a pass.
+- `not_checked` means an input is missing, and the reason names it.
+- `exempt` and `shown_by_test` repeat what the user entered for the lite.
+
+`counts` covers the whole Model on every page. `windows_without_type` are Windows whose Window Type is missing, so
+nothing here judges them, and `windows_left_out` are in a Zone with no Building Segment. Report both when they are not 0.
+
+`head_height_m` is measured from the Space's floor, or from the Zone's floor where no Space is near, and `head_source`
+says which. A failure measured from the Zone's floor reads `check`: add a Space or type the height.
+
+What the user enters for one lite is an extension payload on its Window, by element id. Write it with
+`ph_composer.windows.units.update_metadata`, passing the `user_data` and `extension_data` last read as
+`expected_metadata`:
+
+```json
+{ "extension_payloads": { "ph_composer.window_comfort.unit": { "lites": {
+  "wel_Ab12Cd34Ef56": { "comfort_exemption": "ada_door", "condensation_by": "whole_door" },
+  "wel_Gh78Jk90Lm12": { "head_height_m": 2.4, "rated_u_w_m2k": 1.2 } } } } }
+```
+
+`comfort_exemption` is `not_regularly_occupied`, `ada_door` or `perimeter_heat`, which counts only for a head height
+over 6 ft. `condensation_by` is `whole_door` or `test`. Set an exemption only when the user says it applies. The payload
+replaces the one stored, so send every lite's values together and leave out an element the Type no longer has. Export
+does not carry these values. It lists the Window under `export.metadata_omitted` and writes the same file.
+
+These results help the user find the lites to change. Phius's own tool remains the document to submit.
+
 ### Shading
 
 Shading marks Faces, Groups and components as surfaces that shade the building: neighbouring

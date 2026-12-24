@@ -42,7 +42,7 @@ class LoaderTest < PhComposerTestCase
                   PhComposer::Climate, PhComposer::Project,
                   PhComposer::FoundationInterface, PhComposer::Programs,
                   PhComposer::Mechanical, PhComposer::Piping, PhComposer::NavigatorProject,
-                  PhComposer::Underlays, PhComposer::Ducting],
+                  PhComposer::Underlays, PhComposer::WindowComfort, PhComposer::Ducting],
                  PhComposer::FEATURES
     assert PhComposer::Registry.installed?("ph_composer.assemblies")
     assert PhComposer::Registry.installed?("ph_composer.zones")

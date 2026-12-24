@@ -213,6 +213,11 @@ and Zone, where the paged read takes one Space or Volume. A Floor too detailed f
 `floors.list` with `geometry` `"summary"` and read by `floors.detail` in fragments. Each `.all` declares
 `response.bounded: false`, makes one walk per feature it reads (a Space's Zone comes from Zones' own read) and is in no
 snapshot section, so a panel refresh never runs it.
+Implemented (API 1.195): the first such check. `window_comfort.lites.list` and `.all` judge each lite against Phius's
+window comfort and condensation criteria (`features/window_comfort/`), each result with a reason of a code and a
+message, and the whole Model's counts and inputs on every page. `window_comfort.settings.get` and `.update` hold the
+required temperature factor; what is entered for one lite is an extension payload written with
+`windows.units.update_metadata` ([CONTRACTS.md](CONTRACTS.md), "Window comfort").
 Implemented (API 1.39): the same for library catalogs and exports (`library/catalog_reads.rb`,
 `library/export_registration.rb`). `library.load`, `catalog`, `in_file`, `export_preview` and `export_file` take
 `compact`, the whole reply the default: the catalog summary counts its notes (`warning_total`, `unavailable_total`),

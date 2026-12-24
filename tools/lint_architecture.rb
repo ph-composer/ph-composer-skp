@@ -24,7 +24,7 @@ module ArchitectureLint
   HOST_CONSTANTS = Set.new(%w[Sketchup UI Geom]).freeze
   ALWAYS_PURE_BASENAMES = Set.new(%w[reads.rb eligibility.rb codes.rb thermal.rb schema.rb]).freeze
   HOST_FILE_PATTERN = /(?:_host|_tool|_menu)\.rb\z|\Amenu\.rb\z/
-  DEFAULT_PURE_FEATURES = Set.new(%w[shading underlays]).freeze
+  DEFAULT_PURE_FEATURES = Set.new(%w[shading underlays window_comfort]).freeze
   TRANSACTION_METHODS = %w[start_operation commit_operation abort_operation].freeze
   TRANSACTION_OWNER = "src/ph_composer/core/model_operation.rb"
   # Observer adapters that open transparent operations themselves. They may start and commit, never abort:

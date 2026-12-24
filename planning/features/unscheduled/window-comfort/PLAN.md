@@ -114,14 +114,15 @@ Each is one PR through `pr-loop`. Every stage bumps the API minor version in `sh
 - Tests, results: each exemption; perimeter heat at 6 ft and just over; whole door; test rating; a Frame value over an estimate; four Frames with one blank; the
   0.02 band; each missing input; a Zone in no Building Segment.
 - A Model with these values still exports, with the metadata note.
-- **Private comparison**: `tests/window_comfort_private_test.rb`, on the pattern of
-  `tests/heat_pump_estimator_private_test.rb`. It reads `_private/window_comfort/cases.json` and skips when that is absent.
+- **Private comparison**: `tests/ruby/window_comfort_private_test.rb`, on the pattern of
+  `tests/ruby/heat_pump_estimator_private_test.rb`. It reads `_private/window_comfort/cases.json` and skips when that is absent.
   A case is the tool's version, the 99% temperature, a head height, the U-value the tool allows and the one it accepts or
   refuses. Outside the bracket, cases in imperial units agree to the tool's displayed digits. N-3
   prints its rule in imperial units only, so cases in SI agree within 1%, and the test prints how far off the worst is. Inside
   the bracket the tool's value lies between the two limits, with the same 1% in SI. `criteria.rb` follows what N-3 prints. A
   case that disagrees is reported; the code is never changed to match the tool. Failure messages name the case number only, never a value.
-  `_private/window_comfort/MANIFEST.md` says how a person makes the cases from a saved copy of the tool: at least
+  The test's own header says how a person makes the cases from a saved copy of the tool, since `_private/` is in no
+  commit: at least
   three locations, five heights each, in both unit systems. No case value goes in a PR.
 - Docs: `context/CONTRACTS.md` ("Window comfort"), `UBIQUITOUS_LANGUAGE.md` (Lite, Head height, Required fRsi),
   `AGENT_INTERFACE.md`, `docs/AGENT_GUIDE.md`.

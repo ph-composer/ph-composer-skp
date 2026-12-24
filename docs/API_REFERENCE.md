@@ -58016,6 +58016,853 @@ Example params:
 {}
 ```
 
+### `ph_composer.window_comfort.lites.all`
+
+Every lite's results in one read, for a page or a view of the whole Model. Scripts page ph_composer.window_comfort.lites.list instead. Owner: `ph_composer.window_comfort`.
+
+Unbounded: answers the whole Model in one result. A client with a reply budget reads `ph_composer.window_comfort.lites.list` instead.
+
+Refuses: `geometry.invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "lites",
+    "counts",
+    "inputs"
+  ],
+  "properties": {
+    "lites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unit",
+          "element_id",
+          "name",
+          "type_name",
+          "zone_name",
+          "space_name",
+          "head_height_m",
+          "head_source",
+          "crosses_floor",
+          "u_w_m2k",
+          "u_source",
+          "u_allowed_w_m2k",
+          "comfort",
+          "comfort_reason",
+          "frame_frsi",
+          "frame_source",
+          "glass_frsi",
+          "condensation",
+          "condensation_reason"
+        ],
+        "properties": {
+          "unit": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "unit_id",
+              "entity_path"
+            ],
+            "properties": {
+              "unit_id": {
+                "type": "string"
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "The placed Window, as ph_composer.windows.units.list gives it."
+          },
+          "element_id": {
+            "type": "string",
+            "description": "The glazed element of its Window Type."
+          },
+          "name": {
+            "type": "string",
+            "description": "The Window's own native name; may be empty."
+          },
+          "type_name": {
+            "type": "string"
+          },
+          "zone_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null when the Window is on no Zone Face."
+          },
+          "space_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The Space whose floor is under the lite; null when none is."
+          },
+          "head_height_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m",
+            "description": "From the finished floor to the lite's head; null when no floor was found and none was typed."
+          },
+          "head_source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "typed",
+              "space_floor",
+              "zone_floor",
+              null
+            ],
+            "description": "Where the height comes from. A zone_floor height may read taller than the lite stands."
+          },
+          "crosses_floor": {
+            "type": "boolean",
+            "description": "Another floor lies between the lite's sill and its head."
+          },
+          "u_w_m2k": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "W/m2K",
+            "description": "The U-value compared."
+          },
+          "u_source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "calculated",
+              "rated",
+              null
+            ],
+            "description": "calculated: the lite's own Uw without installation losses. rated: typed for the lite."
+          },
+          "u_allowed_w_m2k": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "W/m2K",
+            "description": "The highest U-value that passes at this head height; null when it cannot be worked out or nothing limits it."
+          },
+          "comfort": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "check",
+              "not_checked",
+              "exempt"
+            ],
+            "description": "check: the published rule does not settle it, so use Phius's tool or do what the reason says. not_checked: an input is missing."
+          },
+          "comfort_reason": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "description": "Why; null when the result needs no reason."
+          },
+          "frame_frsi": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "fraction",
+            "description": "The lowest temperature factor of the lite's Frames; null while any has none."
+          },
+          "frame_source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "entered",
+              "estimated",
+              null
+            ],
+            "description": "entered on the Frame, or estimated from its U-value."
+          },
+          "glass_frsi": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "fraction",
+            "description": "Estimated from the Glazing's Ug, or from the whole door's U-value."
+          },
+          "condensation": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "check",
+              "not_checked",
+              "shown_by_test"
+            ]
+          },
+          "condensation_reason": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "description": "Why; null when the result needs no reason."
+          }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lites",
+        "comfort",
+        "condensation",
+        "windows_without_type",
+        "windows_left_out"
+      ],
+      "properties": {
+        "lites": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "comfort": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pass",
+            "fail",
+            "check",
+            "not_checked",
+            "exempt"
+          ],
+          "properties": {
+            "pass": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "fail": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "check": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "not_checked": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "exempt": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "condensation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pass",
+            "fail",
+            "check",
+            "not_checked",
+            "shown_by_test"
+          ],
+          "properties": {
+            "pass": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "fail": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "check": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "not_checked": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "shown_by_test": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "windows_without_type": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Windows whose Window Type is missing: they have no lites, so nothing here judges them."
+        },
+        "windows_left_out": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Windows in a Zone with no Building Segment."
+        }
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "heating_99_c",
+        "required_frsi"
+      ],
+      "properties": {
+        "heating_99_c": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "degC",
+          "description": "The 99% heating temperature typed under Climate."
+        },
+        "required_frsi": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1,
+          "x-unit": "fraction",
+          "description": "The temperature factor the glass and the frame must reach at the project's location, looked up in Phius's tool; null until entered."
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+### `ph_composer.window_comfort.lites.list`
+
+One bounded page of the lites of placed Windows checked against Phius's window comfort and condensation criteria, each with its result and reason. The counts and inputs are the whole Model's on every page. A Window in a Zone with no Building Segment is left out, as export leaves it out. Owner: `ph_composer.window_comfort`.
+
+Refuses: `geometry.invalid`, `query.cursor_expired`, `query.limit_invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "limit": {
+      "type": "number",
+      "description": "Page size, 1 to 500; 100 when absent."
+    },
+    "cursor": {
+      "type": "string",
+      "description": "next_cursor from the previous page of the same query and filter."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "lites",
+    "counts",
+    "inputs",
+    "next_cursor",
+    "total"
+  ],
+  "properties": {
+    "lites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unit",
+          "element_id",
+          "name",
+          "type_name",
+          "zone_name",
+          "space_name",
+          "head_height_m",
+          "head_source",
+          "crosses_floor",
+          "u_w_m2k",
+          "u_source",
+          "u_allowed_w_m2k",
+          "comfort",
+          "comfort_reason",
+          "frame_frsi",
+          "frame_source",
+          "glass_frsi",
+          "condensation",
+          "condensation_reason"
+        ],
+        "properties": {
+          "unit": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "unit_id",
+              "entity_path"
+            ],
+            "properties": {
+              "unit_id": {
+                "type": "string"
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "The placed Window, as ph_composer.windows.units.list gives it."
+          },
+          "element_id": {
+            "type": "string",
+            "description": "The glazed element of its Window Type."
+          },
+          "name": {
+            "type": "string",
+            "description": "The Window's own native name; may be empty."
+          },
+          "type_name": {
+            "type": "string"
+          },
+          "zone_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null when the Window is on no Zone Face."
+          },
+          "space_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The Space whose floor is under the lite; null when none is."
+          },
+          "head_height_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m",
+            "description": "From the finished floor to the lite's head; null when no floor was found and none was typed."
+          },
+          "head_source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "typed",
+              "space_floor",
+              "zone_floor",
+              null
+            ],
+            "description": "Where the height comes from. A zone_floor height may read taller than the lite stands."
+          },
+          "crosses_floor": {
+            "type": "boolean",
+            "description": "Another floor lies between the lite's sill and its head."
+          },
+          "u_w_m2k": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "W/m2K",
+            "description": "The U-value compared."
+          },
+          "u_source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "calculated",
+              "rated",
+              null
+            ],
+            "description": "calculated: the lite's own Uw without installation losses. rated: typed for the lite."
+          },
+          "u_allowed_w_m2k": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "W/m2K",
+            "description": "The highest U-value that passes at this head height; null when it cannot be worked out or nothing limits it."
+          },
+          "comfort": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "check",
+              "not_checked",
+              "exempt"
+            ],
+            "description": "check: the published rule does not settle it, so use Phius's tool or do what the reason says. not_checked: an input is missing."
+          },
+          "comfort_reason": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "description": "Why; null when the result needs no reason."
+          },
+          "frame_frsi": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "fraction",
+            "description": "The lowest temperature factor of the lite's Frames; null while any has none."
+          },
+          "frame_source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "entered",
+              "estimated",
+              null
+            ],
+            "description": "entered on the Frame, or estimated from its U-value."
+          },
+          "glass_frsi": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "fraction",
+            "description": "Estimated from the Glazing's Ug, or from the whole door's U-value."
+          },
+          "condensation": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "check",
+              "not_checked",
+              "shown_by_test"
+            ]
+          },
+          "condensation_reason": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "description": "Why; null when the result needs no reason."
+          },
+          "truncated": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The names cut to 256 characters; absent when none was."
+          }
+        }
+      },
+      "description": "In Window path order, then the Type's element order."
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lites",
+        "comfort",
+        "condensation",
+        "windows_without_type",
+        "windows_left_out"
+      ],
+      "properties": {
+        "lites": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "comfort": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pass",
+            "fail",
+            "check",
+            "not_checked",
+            "exempt"
+          ],
+          "properties": {
+            "pass": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "fail": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "check": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "not_checked": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "exempt": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "condensation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pass",
+            "fail",
+            "check",
+            "not_checked",
+            "shown_by_test"
+          ],
+          "properties": {
+            "pass": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "fail": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "check": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "not_checked": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "shown_by_test": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "windows_without_type": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Windows whose Window Type is missing: they have no lites, so nothing here judges them."
+        },
+        "windows_left_out": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Windows in a Zone with no Building Segment."
+        }
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "heating_99_c",
+        "required_frsi"
+      ],
+      "properties": {
+        "heating_99_c": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "degC",
+          "description": "The 99% heating temperature typed under Climate."
+        },
+        "required_frsi": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1,
+          "x-unit": "fraction",
+          "description": "The temperature factor the glass and the frame must reach at the project's location, looked up in Phius's tool; null until entered."
+        }
+      }
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Pass back as cursor for the next page; null on the last page."
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Rows matching the filter, on every page."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+Example params:
+
+```json
+{
+  "limit": 20
+}
+```
+
+### `ph_composer.window_comfort.settings.get`
+
+The required temperature factor for the project's location and a note of where it came from. Owner: `ph_composer.window_comfort`.
+
+Refuses: `record.unreadable`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "required_frsi",
+    "required_frsi_note"
+  ],
+  "properties": {
+    "required_frsi": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 1,
+      "x-unit": "fraction",
+      "description": "The temperature factor the glass and the frame must reach at the project's location, looked up in Phius's tool; null until entered."
+    },
+    "required_frsi_note": {
+      "type": "string",
+      "description": "Where the value came from, as free text; may be empty."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.windows.convert_dialog.state`
 
 The open Convert to Window Type review, if any. Owner: `ph_composer.windows`.
@@ -119262,6 +120109,123 @@ Example params:
 }
 ```
 
+### `ph_composer.window_comfort.settings.update`
+
+Set the required temperature factor and its note, guarded by the values last read. Null unsets the factor. Owner: `ph_composer.window_comfort`.
+
+Undo step: Change Required fRsi. Stores the two values in this SKP. Export does not carry them.
+
+Refuses: `record.unreadable`, `target.changed`, `validation.failed`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "values",
+    "expected_values"
+  ],
+  "properties": {
+    "values": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required_frsi",
+        "required_frsi_note"
+      ],
+      "properties": {
+        "required_frsi": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1,
+          "x-unit": "fraction",
+          "description": "The temperature factor the glass and the frame must reach at the project's location, looked up in Phius's tool; null until entered."
+        },
+        "required_frsi_note": {
+          "type": "string",
+          "description": "Where the value came from, as free text; may be empty."
+        }
+      },
+      "description": "The complete new values."
+    },
+    "expected_values": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required_frsi",
+        "required_frsi_note"
+      ],
+      "properties": {
+        "required_frsi": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1,
+          "x-unit": "fraction",
+          "description": "The temperature factor the glass and the frame must reach at the project's location, looked up in Phius's tool; null until entered."
+        },
+        "required_frsi_note": {
+          "type": "string",
+          "description": "Where the value came from, as free text; may be empty."
+        }
+      },
+      "description": "The values last read; a change refuses."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "required_frsi",
+    "required_frsi_note"
+  ],
+  "properties": {
+    "required_frsi": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 1,
+      "x-unit": "fraction",
+      "description": "The temperature factor the glass and the frame must reach at the project's location, looked up in Phius's tool; null until entered."
+    },
+    "required_frsi_note": {
+      "type": "string",
+      "description": "Where the value came from, as free text; may be empty."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "values": {
+    "required_frsi": 0.7,
+    "required_frsi_note": "Example"
+  },
+  "expected_values": {
+    "required_frsi": null,
+    "required_frsi_note": ""
+  }
+}
+```
+
 ### `ph_composer.windows.frames.create`
 
 Create one Frame with local defaults. Owner: `ph_composer.windows`.
@@ -151111,6 +152075,32 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `capture.too_large` | The image is larger than a capture may be; ask for fewer pixels. |
 | `capture.view_changed` | The view changed while the image was written; capture again. |
 
+### `ph_composer.window_comfort`
+
+| Code | Meaning |
+| --- | --- |
+| `window_comfort.ada_door` | Exempt: an ADA door. |
+| `window_comfort.between_heights` | The head height is between 10 and 16 ft, where the Guidebook gives no rule, and the U-value is between the limits at each. Check it in the Phius tool. |
+| `window_comfort.frame_value_missing` | A Frame has neither a Uf nor a temperature factor. |
+| `window_comfort.frsi_below_required` | The fRsi is below the required one. |
+| `window_comfort.frsi_too_close` | An estimated fRsi is within 0.02 of the required one. Check it in the Phius tool. |
+| `window_comfort.geometry_unknown` | The lite cannot be placed. Reset the Window to its Type, or complete the Type's dimensions. |
+| `window_comfort.glass_value_missing` | The Glazing has no Ug. |
+| `window_comfort.heating_temperature_missing` | Enter the 99% heating temperature under Climate, Design temperatures. |
+| `window_comfort.no_floor` | No floor found for this Window. |
+| `window_comfort.not_regularly_occupied` | Exempt: the place is not regularly occupied. |
+| `window_comfort.perimeter_heat` | Exempt: heat at the perimeter, within 3 ft of a window over 6 ft high. |
+| `window_comfort.perimeter_heat_low` | Perimeter heat counts only for a head height over 6 ft, so the U-value is judged. |
+| `window_comfort.required_frsi_missing` | Enter the required fRsi for the project's location. |
+| `window_comfort.shown_by_test` | Shown by a test rating compared by hand. Not judged here. |
+| `window_comfort.sloped` | The lite is more than 30° from upright, and the Guidebook gives heights only. Check it in the Phius tool. |
+| `window_comfort.u_value_above_limit` | The U-value is above the one allowed at this head height. |
+| `window_comfort.u_value_missing` | The lite has no U-value. Complete its Glazing and Frames, or type a rated U-value. |
+| `window_comfort.u_value_not_positive` | The U-value is 0 or less. Check the Frames' psi-g. |
+| `window_comfort.u_value_other_size` | The Window is not its Type's size, so the calculated U-value does not apply. Reset it to its Type, or type a rated U-value. |
+| `window_comfort.values_unreadable` | The values entered for this Window were stored by another version of PH-Composer and cannot be read. |
+| `window_comfort.zone_floor` | Measured from the Zone's floor. Add a Space or type the height. |
+
 ### `ph_composer.windows`
 
 | Code | Meaning |
@@ -151433,3 +152423,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.192 | 2026-12-24 | A Window Type element may hold export_as (window, opaque_door, through_wall_equipment or opaque_panel; absent is window) and opaque (u_source, rated_u_w_m2k, equipment_u_w_m2k), which ph_composer.windows.types.grid.set_element_export sets. An opaque element exports as an opaque honeybee Door, taken out of its host Face's area, with its installation psi-values as thermal bridges. A Type's thermal read totals its windows and its opaque elements apart (opaque_area_m2, h_opaque_w_k, h_opaque_install_w_k, u_opaque_w_m2k, u_opaque_effective_w_m2k), and an element's gives its export_as and u_source. The Face area reads give opaque_element_area_m2. The findings window_type.opaque_u_missing and window_type.opaque_panel_transmits block export, and window_type.equipment_u_low warns. A window_types library row may carry both fields. A Model with no opaque element exports the same file. |
 | 1.193 | 2026-12-24 | ph_composer.library.import takes keep_local with an assignment on a same or link row, so a record already here can be made the Model's default installation in the import's Undo step. ph_composer.library.providers says which libraries providers.replace_file takes, as replaceable. |
 | 1.194 | 2026-12-24 | ph_composer.windows.units.lites.list and .all are new: each glazed element of each placed Window with its world outline, area, Uw without installation losses, Ug and Frame values. ph_composer.zones.faces.floors.list, .all and .detail are new: each Face classified as Floor with its world outline, the detail in fragments. ph_composer.spaces.floor_segments.all is new: every Space's Floor Segments with their outlines, Space and Zone. A Frame, and a frames library row, may hold frsi, its temperature factor from 0 to 1. A Frame without one keeps its library fingerprint and may replace one that has it. |
+| 1.195 | 2026-12-24 | ph_composer.window_comfort.lites.list and .all are new: each lite of each placed Window checked against Phius's window comfort and condensation criteria, with its head height, the U-value allowed there, its temperature factors, a result and a reason for each, and the Model's counts and inputs. ph_composer.window_comfort.settings.get and .update hold the required temperature factor. The extension ph_composer.window_comfort.unit on a Window holds what is entered for each lite, written with ph_composer.windows.units.update_metadata; export leaves it out with export.metadata_omitted. |
