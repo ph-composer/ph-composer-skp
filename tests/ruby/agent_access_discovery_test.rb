@@ -83,7 +83,7 @@ class AgentAccessDiscoveryTest < PhComposerTestCase
                   "ph_composer.programs.multifamily_loads", "ph_composer.programs.common_area",
                   "ph_composer.mechanical.zone_serves", "ph_composer.mechanical.segment",
                   "ph_composer.mechanical.segment_heat_pump", "ph_composer.mechanical.segment_photovoltaics",
-                  "test.fixture.review"],
+                  "ph_composer.window_comfort.unit", "test.fixture.review"],
                  all_rows("extensions").map { |row| row.fetch("namespace") }
   end
 

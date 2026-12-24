@@ -1,7 +1,7 @@
 # Agent instructions: checks first, then the text that earns its place
 
 DATE: 2026-12-24
-STATUS: AT-01 implemented; AT-02 in progress.
+STATUS: AT-01 and AT-02 implemented.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#977](https://github.com/ph-composer/ph-composer-skp/issues/977)
 
@@ -10,10 +10,11 @@ Follows [#900](https://github.com/ph-composer/ph-composer-skp/issues/900) and
 
 | Stage | Scope | State |
 | --- | --- | --- |
-| AT-01 | Checks for rules that were only written down; `make verify` | Implemented |
-| AT-02 | Measure the instruction text with `tools/agent_eval/`, then trim what changes nothing | In progress |
+| AT-01 | Checks for rules that were only written down; `make verify` | Implemented ([#978](https://github.com/ph-composer/ph-composer-skp/pull/978)) |
+| AT-02 | Measure the instruction text with `tools/agent_eval.py`, then trim what changes nothing | Implemented |
 
-[LEDGER.md](LEDGER.md) lists each rule and what holds it.
+[LEDGER.md](LEDGER.md) lists each rule and what holds it. [RESULTS.md](RESULTS.md) says which text changed what an
+agent did.
 
 ## Scope
 

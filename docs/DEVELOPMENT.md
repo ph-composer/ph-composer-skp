@@ -71,26 +71,9 @@ their source. Run `uv run --group phx pytest tests/python` for the PHX round tri
 Shades and a Zone left out of every Building Segment as an Attached zone. Keep the location of any licensed files in a gitignored
 `_private/` manifest, never in a tracked file.
 
-The lint tools are RuboCop, ESLint, TypeScript (`tsc`), Steep (`rbs-inline` + `steep`), and Ruff. Install the project's dependencies with `bundle install` and `pnpm install --frozen-lockfile` if lint or type-checking reports a skip. `make lint-ruby` and the pre-commit hook enforce `.rubocop.yml` (`Layout/*`, high-signal
-correctness `Lint/*` cops, `Lint/RedundantCopDisableDirective`, and `Security/*` cops across `src/`,
-`tests/` and `tools/`). `make typecheck-ruby` verifies generated inline RBS freshness (`make rbs-generate`, `tools/rbs_generate.rb --check`) and runs `steep check` over `Steepfile`'s pilot boundary scope (`core/records/`, `core/operations/`, `core/errors.rb`, `core/occurrence_path.rb`, `core/units.rb`, `shell/registry.rb`, `shell/outcome.rb`, `export/task_contract.rb`); `make test` stays Bundler-free. `make lint-architecture` (`tools/lint_architecture.rb`, also run by
-`staged_checks.py` on staged `src/ph_composer/**/*.rb` files and whole-tree on `install.rb` or
-`extension.rb` changes) enforces foundation isolation, feature `:requires` honesty, pure-vs-host
-path classifiers (`reads.rb`, `eligibility.rb`, `codes.rb`, `thermal.rb`, `schema.rb`, `*_pure.rb`,
-`pure/`, and `DEFAULT_PURE_FEATURES`), the `ModelOperation` transaction boundary, and comment
-hygiene in `src/`. `make lint-python` enforces Ruff including `TID251` lazy `stack.load` imports.
-`make lint-js` enforces ESLint (bug-catching rules, `*.pure.js` global stripping, `NodeList.forEach`
-ban, `alert`/`confirm`/`prompt` ban, `sketchup` bridge isolation, `.innerHTML` and feature-timer
-guards, and unused `eslint-disable` refusal). `make lint-css` (`tools/lint_css.js`, also run by
-`staged_checks.py` on panel CSS changes) enforces the rounded-border invariant and raw hex color
-budgets. `make panel-manifest-check` verifies page script lists, regenerates/checks
-`types/panel-modules.d.ts`, and enforces JS module-graph layer, cross-feature, and `*.pure.js`
-DOM/UI-dependency boundaries. `make typecheck-js` runs dev-only `tsc --noEmit` over `tsconfig.json`, `types/*.d.ts`,
-and panel JS files opted in with `// @ts-check`. `make lint-citations` checks that shipped code and
-tests cite durable engineering
-contracts. `make lint-docs` checks that
-cited sections, Make targets, files and panel names in the documents exist. `make lint-paths` checks tracked files for personal home paths, with exceptions for synthetic
-test accounts listed in `tools/lint_paths.py`. It also rejects tracked `_private/` components.
+The lint tools are RuboCop, ESLint, TypeScript (`tsc`), Steep (`rbs-inline` + `steep`), and Ruff. Install the project's dependencies with `bundle install` and `pnpm install --frozen-lockfile` if lint or type-checking reports a skip. Each failure names the rule and the fix. The rules are in the linter's own configuration: `.rubocop.yml`,
+`eslint.config.mjs`, `pyproject.toml`, `Steepfile`, `tsconfig.json`, and the `lint_*` scripts and
+`panel_manifest.js` in [tools](../tools/.index.md). `make test` stays Bundler-free.
 Use `~` or `<repo>` in public instructions. CI flags possible model and workbook files for human review.
 
 ## Before an automated merge

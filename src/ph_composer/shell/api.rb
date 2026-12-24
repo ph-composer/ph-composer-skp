@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 194
+    MINOR = 195
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1156,7 +1156,16 @@ module PhComposer
                     "with its world outline, the detail in fragments. ph_composer.spaces.floor_segments.all is new: " \
                     "every Space's Floor Segments with their outlines, Space and Zone. A Frame, and a frames " \
                     "library row, may hold frsi, its temperature factor from 0 to 1. A Frame without one keeps its " \
-                    "library fingerprint and may replace one that has it." }
+                    "library fingerprint and may replace one that has it." },
+      { "minor" => 195, "date" => "2026-12-24",
+        "change" => "ph_composer.window_comfort.lites.list and .all are new: each lite of each placed Window checked " \
+                    "against Phius's window comfort and condensation criteria, with its head height, the U-value " \
+                    "allowed there, its temperature factors, a result and a reason for each, and the Model's counts " \
+                    "and inputs. ph_composer.windows.units.lites.all also answers units: each placed Window with its " \
+                    "Type, its Zone and its extension data. ph_composer.window_comfort.settings.get and .update hold " \
+                    "the required temperature factor. The extension ph_composer.window_comfort.unit on a Window " \
+                    "holds what is entered for each lite, written with ph_composer.windows.units.update_metadata; " \
+                    "export leaves it out with export.metadata_omitted." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

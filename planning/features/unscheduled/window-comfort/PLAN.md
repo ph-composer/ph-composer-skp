@@ -30,13 +30,15 @@ Read in the Guidebook and in the code. Nothing was run in SketchUp.
 **Extension** `ph_composer.window_comfort.unit` on a Window Unit, schema 1, export relevance `local_only`:
 
 ```json
-{ "lites": { "wel_Ab12Cd34Ef56": {
+{ "window_type_id": "wnt_Ab12Cd34Ef56", "lites": { "wel_Ab12Cd34Ef56": {
   "comfort_exemption": "ada_door", "condensation_by": "whole_door", "head_height_m": 2.4, "rated_u_w_m2k": 1.2 } } }
 ```
 
 - `comfort_exemption`: `not_regularly_occupied`, `ada_door`, `perimeter_heat`. `condensation_by`: `whole_door`, `test`.
   `head_height_m` and `rated_u_w_m2k` are above 0. Every key is optional.
 - A key for an Element the Window's Type no longer has is ignored, and is dropped at the next write.
+- `window_type_id` is the Type the values were entered against. Two Types may use one Element id, so the payload is
+  ignored once the Window has another Type.
 - It is written with the existing `ph_composer.windows.units.update_metadata`, in one batch and one Undo step.
 - Export lists each Unit that carries it under `export.metadata_omitted`, as for any local data. The Export tab shows
   that as one line.
@@ -114,14 +116,15 @@ Each is one PR through `pr-loop`. Every stage bumps the API minor version in `sh
 - Tests, results: each exemption; perimeter heat at 6 ft and just over; whole door; test rating; a Frame value over an estimate; four Frames with one blank; the
   0.02 band; each missing input; a Zone in no Building Segment.
 - A Model with these values still exports, with the metadata note.
-- **Private comparison**: `tests/window_comfort_private_test.rb`, on the pattern of
-  `tests/heat_pump_estimator_private_test.rb`. It reads `_private/window_comfort/cases.json` and skips when that is absent.
+- **Private comparison**: `tests/ruby/window_comfort_private_test.rb`, on the pattern of
+  `tests/ruby/heat_pump_estimator_private_test.rb`. It reads `_private/window_comfort/cases.json` and skips when that is absent.
   A case is the tool's version, the 99% temperature, a head height, the U-value the tool allows and the one it accepts or
   refuses. Outside the bracket, cases in imperial units agree to the tool's displayed digits. N-3
   prints its rule in imperial units only, so cases in SI agree within 1%, and the test prints how far off the worst is. Inside
   the bracket the tool's value lies between the two limits, with the same 1% in SI. `criteria.rb` follows what N-3 prints. A
   case that disagrees is reported; the code is never changed to match the tool. Failure messages name the case number only, never a value.
-  `_private/window_comfort/MANIFEST.md` says how a person makes the cases from a saved copy of the tool: at least
+  The test's own header says how a person makes the cases from a saved copy of the tool, since `_private/` is in no
+  commit: at least
   three locations, five heights each, in both unit systems. No case value goes in a PR.
 - Docs: `context/CONTRACTS.md` ("Window comfort"), `UBIQUITOUS_LANGUAGE.md` (Lite, Head height, Required fRsi),
   `AGENT_INTERFACE.md`, `docs/AGENT_GUIDE.md`.
