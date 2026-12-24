@@ -369,6 +369,14 @@ check({ name: "spaces", output }, async ({ newPage, step }) => {
     const REFUSED = { status: "refused", code: "target.locked", message: "That Space is locked." };
     const P = "ph_composer.spaces.";
     const checkedFactor = page.getByRole("textbox", { name: "Weighting factor for checked Floor Segments" });
+    const markFloor = async target => {
+      await target.getByRole("button", { name: "Weighting factor column menu" }).click();
+      await target.locator(".phc-column-menu:visible button[aria-label^='Mark floor at weighting factor 1.']").click();
+    };
+    const heightFromSolid = async target => {
+      await expandAll(target);
+      await target.getByRole("button", { name: "Height of Volume 1 from a solid" }).first().click();
+    };
     const senders = [
       ["a list command", `${P}adopt_outside`,
         () => kitchen.getByRole("button", { name: "Move into the building" }).click()],
@@ -387,15 +395,8 @@ check({ name: "spaces", output }, async ({ newPage, step }) => {
         await checkedFactor.fill("0.5");
         await checkedFactor.press("Enter");
       }],
-      ["Mark floor", `${P}mark_tool.start`, async () => {
-        await page.getByRole("button", { name: "Weighting factor column menu" }).click();
-        await page.locator(".phc-column-menu:visible button[aria-label^='Mark floor at weighting factor 1.']").click();
-      }],
-      ["Height from solid", `${P}selected_solid`,
-        async () => {
-          await expandAll(page);
-          await page.getByRole("button", { name: "Height of Volume 1 from a solid" }).first().click();
-        }]
+      ["Mark floor", `${P}mark_tool.start`, () => markFloor(page)],
+      ["Height from solid", `${P}selected_solid`, () => heightFromSolid(page)]
     ];
     const said = page.locator("[data-notice-layer] .phc-floating-notice:not(.phc-recovery)");
     for (const [label, name, press] of senders) {
@@ -423,11 +424,22 @@ check({ name: "spaces", output }, async ({ newPage, step }) => {
     const patient = await newPage({ viewport: { width: 1280, height: 900 } });
     await patient.clock.install();
     await open(patient, "spacesoutside");
-    await answer(`${P}locate`, null, patient);
-    await patient.locator(".phc-space-outside").first().getByRole("button", { name: "Locate" }).click();
-    await patient.clock.runFor(21000);
-    await patient.getByRole("button", { name: "Stop waiting" }).click();
-    await patient.locator("[data-notice-layer]").getByText("PH-Composer stopped waiting for this").waitFor();
+    const outsideLocate = patient.locator(".phc-space-outside").first().getByRole("button", { name: "Locate" });
+    const unknown = patient.locator("[data-notice-layer] .phc-floating-notice:not(.phc-recovery)")
+      .filter({ hasText: "PH-Composer stopped waiting for this" });
+    for (const [label, name, press] of [["Locate", `${P}locate`, () => outsideLocate.click()],
+      ["Mark floor", `${P}mark_tool.start`, () => markFloor(patient)],
+      ["Height from solid", `${P}selected_solid`, () => heightFromSolid(patient)]]) {
+      await answer(name, null, patient);
+      await press();
+      await patient.clock.runFor(21000);
+      await patient.getByRole("button", { name: "Stop waiting" }).click();
+      await unknown.waitFor();
+      assert.equal(await unknown.getAttribute("data-tone"), "warning", `${label}: the abandoned request's notice`);
+      assert.equal(await outsideLocate.isEnabled(), true, `${label}: the view's commands are ready again`);
+      await unknown.getByRole("button", { name: "Dismiss message" }).click();
+      await unknown.waitFor({ state: "hidden" });
+    }
     await patient.close();
 
     step("empty Model");

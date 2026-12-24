@@ -794,6 +794,7 @@ interface PhComposerUITypedModules {
     value(state: PanelState | null | undefined, name: string): any;
     actionResult(state: PanelState | null | undefined): PanelRequestResultPayload | null | undefined;
     message(item: { message_parts?: PanelMessagePart[]; message?: string }, fallback?: string): string;
+    complaint(outcome: PanelOutcome, fallback: string): string | null;
     applySectionChanges(
       previous: Record<string, PanelOutcome>,
       changed: Record<string, PanelOutcome>,
