@@ -568,6 +568,7 @@
       "fixtures": [
         "windows",
         "windowsconvert",
+        "windowsopaque",
         "rich",
         "empty"
       ],
@@ -575,10 +576,12 @@
         "features/windows/section.js",
         "features/windows/editor.js",
         "features/windows/editor_shared.pure.js",
+        "features/windows/element_export.pure.js",
         "features/windows/type_list.js",
         "features/windows/form.js",
         "features/windows/canvas.js",
         "features/windows/cards.js",
+        "features/windows/export_rows.view.js",
         "features/windows/install_editor.js",
         "features/windows/audit.js",
         "features/windows/schedule.js",
@@ -599,6 +602,7 @@
         "ph_composer.windows.types.grid.dimension",
         "ph_composer.windows.types.grid.split",
         "ph_composer.windows.types.grid.merge",
+        "ph_composer.windows.types.grid.set_element_export",
         "ph_composer.windows.types.installs.save",
         "ph_composer.windows.units.all",
         "ph_composer.windows.units.place",
@@ -607,6 +611,7 @@
         "ph_composer.windows.units.convert"
       ],
       "ui_checks": [
+        "tools/ui-preview/window_opaque_checks.cjs",
         "tools/ui-preview/windows_checks.cjs"
       ],
       "subtabs": [
@@ -616,10 +621,12 @@
           "js_modules": [
             "features/windows/editor.js",
             "features/windows/editor_shared.pure.js",
+            "features/windows/element_export.pure.js",
             "features/windows/type_list.js",
             "features/windows/form.js",
             "features/windows/canvas.js",
             "features/windows/cards.js",
+            "features/windows/export_rows.view.js",
             "features/windows/install_editor.js"
           ],
           "ruby_features": [
@@ -632,9 +639,11 @@
             "ph_composer.windows.types.grid.dimension",
             "ph_composer.windows.types.grid.split",
             "ph_composer.windows.types.grid.merge",
+            "ph_composer.windows.types.grid.set_element_export",
             "ph_composer.windows.types.installs.save"
           ],
           "ui_checks": [
+            "tools/ui-preview/window_opaque_checks.cjs",
             "tools/ui-preview/windows_checks.cjs"
           ]
         },
@@ -643,7 +652,8 @@
           "label": "U-Values",
           "js_modules": [
             "features/windows/audit.js",
-            "features/windows/editor_shared.pure.js"
+            "features/windows/editor_shared.pure.js",
+            "features/windows/element_export.pure.js"
           ],
           "ruby_features": [
             "ph_composer.windows"
@@ -652,6 +662,7 @@
             "ph_composer.windows.types.all"
           ],
           "ui_checks": [
+            "tools/ui-preview/window_opaque_checks.cjs",
             "tools/ui-preview/windows_checks.cjs"
           ]
         },
@@ -674,6 +685,7 @@
             "ph_composer.windows.units.convert"
           ],
           "ui_checks": [
+            "tools/ui-preview/window_opaque_checks.cjs",
             "tools/ui-preview/windows_checks.cjs"
           ]
         }

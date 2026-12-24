@@ -34,7 +34,7 @@ PhComposerUI.define("features/windows/editor_shared.pure", ["fields", "snapshot"
     clone: function (value) { return JSON.parse(JSON.stringify(value)); }, format: format, bare: bare,
     windowsState: windowsState, framePositionFits: framePositionFits,
     unitless: function (value) { return bare(value); },
-    INSTALL_SOURCES: { "default": "Model default", shared: "Shared edge", partial: "Partly shared edge" },
+    INSTALL_SOURCES: { "default": "Model default", shared: "Shared edge", unsupported_partial: "Partly shared edge" },
     CARD_COLUMNS: [["U-Value", fields.U_VALUE], ["Width", DIMENSION], ["g-Value", null],
       ["ψ-install", fields.LINEAR_PSI]] };
 });

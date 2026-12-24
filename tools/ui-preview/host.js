@@ -31,6 +31,13 @@
     18: "8" };
   var NOTHING_WRITTEN = "Nothing was written.";
 
+  function readJson(address) {
+    var request = new global.XMLHttpRequest();
+    request.open("GET", address, false);
+    request.send();
+    return JSON.parse(request.responseText);
+  }
+
   function Host(window, options) {
     var settings = options || {};
     this.window = window;
@@ -48,6 +55,8 @@
       { id: "location_PreviewFold01", kind: "open_folder", label: "Office library folder", use: "single",
         approved_at: "2026-10-02T10:00:00Z", last_used_at: null, available: false }]));
     this.windows = JSON.parse(JSON.stringify(settings.windows || {}));
+    // Window Types with opaque elements as Ruby answers them (tests/ruby/window_opaque_panel_test.rb).
+    if (settings.opaqueWindows) Object.assign(this.windows, readJson("../../tests/fixtures/windows/opaque_panel.json"));
     this.session = "preview-session";
     this.revision = 1;
     // Import from library answers from its own stand-in (library_import_host.js), on its fixture.
@@ -1725,17 +1734,28 @@
       else if (operation === "set_element_glazing") cell.glazing_id = params.glazing_id;
       else if (operation === "set_element_frame") cell.frames[params.side] = params.frame_id;
       else if (operation === "set_element_operation") cell.operation = clone(params.operation);
+      else if (operation === "set_element_export") {
+        // As features/windows/types/element_export.rb stores a change; the numbers under it need Ruby.
+        var opaque = Object.assign({ u_source: "frame_and_panel", rated_u_w_m2k: null, equipment_u_w_m2k: 2.839 },
+          cell.opaque), equipment = params.export_as === "through_wall_equipment";
+        if (params.u_source && !equipment) opaque.u_source = params.u_source;
+        if (params.rated_u_w_m2k !== undefined) {
+          opaque[equipment ? "equipment_u_w_m2k" : "rated_u_w_m2k"] = params.rated_u_w_m2k;
+        }
+        cell.export_as = params.export_as;
+        cell.opaque = opaque;
+      }
       else if (operation === "kind") values.elements.forEach(function (element) {
         if (params.ids.indexOf(element.id) < 0) return;
         element.kind = params.kind;
         if (params.kind === "empty") { element.frames = emptySides(); element.installs = emptySides();
-          element.glazing_id = null; element.operation = null; }
+          element.glazing_id = null; element.operation = null; delete element.export_as; delete element.opaque; }
       });
       else if (operation === "paste") {
         var source = values.elements.filter(function (entry) { return entry.id === params.source_id; })[0];
         values.elements.forEach(function (entry) { if (params.ids.indexOf(entry.id) >= 0) {
-          ["frames", "installs", "operation", "glazing_id"].forEach(function (field) {
-            entry[field] = clone(source[field]); });
+          ["frames", "installs", "operation", "glazing_id", "export_as", "opaque"].forEach(function (field) {
+            if (source[field] === undefined) delete entry[field]; else entry[field] = clone(source[field]); });
         } });
       } else if (operation === "flip") {
         values.columns_m.reverse(); values.elements.forEach(function (entry) {

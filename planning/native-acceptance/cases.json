@@ -6956,7 +6956,7 @@
     },
     {
       "id": "OE04",
-      "label": "In the panel switch a placed Type from Window to Opaque door: every Unit redraws solid where it stands, the totals change to Uopaque, and one Undo returns the windows.",
+      "label": "In the panel switch a placed Type from Window to Opaque door: every Unit redraws solid where it stands, Uopaque joins the totals, and one Undo returns the windows.",
       "mode": "native",
       "authority": "planning/features/unscheduled/opaque-wall-elements/PLAN.md",
       "native_control_required": true,

@@ -33,7 +33,7 @@ async function checkScheduleScroll(page, width) {
   const facts = await paneFacts(page, { floating: [], header: ".window-schedule thead" });
   assert(!facts.sideways, `Schedule stays inside the pane at ${width}`);
   await mount.hover();
-  for (const field of ["zone", "host", "sill_m", "offset_m", "net_area", "level", "state", "actions"]) {
+  for (const field of ["zone", "host", "sill_m", "offset_m", "opaque_area", "net_area", "level", "state", "actions"]) {
     const heading = mount.locator("th.col-" + field);
     const delta = await heading.evaluate(th => {
       const frame = th.closest(".phc-table-mount");

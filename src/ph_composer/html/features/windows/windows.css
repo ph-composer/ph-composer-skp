@@ -59,8 +59,8 @@
 .phc-workspace .window-title { flex:1; min-width:0; max-width:100%; min-height:28px; padding:0; border-color:transparent!important; background:transparent!important; font-size:var(--text-xl); font-weight:600; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; }
 .window-header-metrics { display:flex; align-items:stretch; flex-shrink:0; }
 .window-header-metric { display:flex; min-width:126px; flex-direction:column; gap:4px; padding:0 18px; }
-.window-header-metric + .window-header-metric { border-left:1px solid var(--line); }
-.window-header-metric:first-child { padding-left:0; }
+.window-header-metric:not([hidden]) ~ .window-header-metric { border-left:1px solid var(--line); }
+.window-header-metric:nth-child(1 of :not([hidden])) { padding-left:0; }
 .window-header-metric small { color:var(--muted); font-size:var(--text-md); line-height:1.35; }
 .window-title-editor { display:flex; flex:1; min-width:0; align-items:center; gap:4px; }
 .phc-workspace .window-title-input { flex:1; min-width:0; height:32px; min-height:32px; padding:0 6px; font-size:var(--text-xl); font-weight:600; }
@@ -74,7 +74,7 @@
 .window-placement-chosen { font-weight:600; }
 .window-anchor-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
 .phc-workspace .window-anchor-grid button { min-height:28px; padding:2px 6px; font-size:12px; white-space:nowrap; }
-.window-empty-mark { fill:var(--muted-strong); font-size:calc(12px * var(--window-type, 1)); letter-spacing:.06em; text-transform:uppercase; pointer-events:none; }
+.window-state-mark { fill:var(--muted-strong); font-size:calc(12px * var(--window-type, 1)); letter-spacing:.06em; text-transform:uppercase; pointer-events:none; }
 /* The measurements an active Place tool takes: a callout, because the tool's other guidance is in SketchUp. */
 .window-placement-hint { flex:1 1 100%; display:flex; flex-wrap:wrap; gap:4px 16px; padding:6px 10px; border:1px solid var(--interaction-highlight-outline); border-radius:var(--radius-sm); background:var(--interaction-highlight-soft); font-size:var(--text-sm); }
 .window-placement-hint-label { font-weight:600; color:var(--interaction-highlight); }
@@ -127,6 +127,8 @@
 .window-drawing.is-picking svg,.window-drawing.is-picking svg * { cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><g stroke='white' stroke-width='4'><path d='m12 9-8.414 8.414A2 2 0 0 0 3 18.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 3.828 21h1.344a2 2 0 0 0 1.414-.586L15 12'/><path d='m18 9 .4.4a1 1 0 1 1-3 3l-3.8-3.8a1 1 0 1 1 3-3l.4.4 3.4-3.4a1 1 0 1 1 3 3z'/><path d='m2 22 .414-.414'/></g><g stroke='rgb(42,33,27)' stroke-width='1.75'><path d='m12 9-8.414 8.414A2 2 0 0 0 3 18.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 3.828 21h1.344a2 2 0 0 0 1.414-.586L15 12'/><path d='m18 9 .4.4a1 1 0 1 1-3 3l-3.8-3.8a1 1 0 1 1 3-3l.4.4 3.4-3.4a1 1 0 1 1 3 3z'/><path d='m2 22 .414-.414'/></g></svg>") 2 22, crosshair; }
 .window-drawing.is-pasting svg,.window-drawing.is-pasting svg * { cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><g stroke='white' stroke-width='4'><path d='M11 7 6 2'/><path d='M18.992 12H2.041'/><path d='M21.145 18.38A3.34 3.34 0 0 1 20 16.5a3.3 3.3 0 0 1-1.145 1.88c-.575.46-.855 1.02-.855 1.595A2 2 0 0 0 20 22a2 2 0 0 0 2-2.025c0-.58-.285-1.13-.855-1.595'/><path d='m8.5 4.5 2.148-2.148a1.205 1.205 0 0 1 1.704 0l7.296 7.296a1.205 1.205 0 0 1 0 1.704l-7.592 7.592a3.615 3.615 0 0 1-5.112 0l-3.888-3.888a3.615 3.615 0 0 1 0-5.112L5.67 7.33'/></g><g stroke='rgb(42,33,27)' stroke-width='1.75'><path d='M11 7 6 2'/><path d='M18.992 12H2.041'/><path d='M21.145 18.38A3.34 3.34 0 0 1 20 16.5a3.3 3.3 0 0 1-1.145 1.88c-.575.46-.855 1.02-.855 1.595A2 2 0 0 0 20 22a2 2 0 0 0 2-2.025c0-.58-.285-1.13-.855-1.595'/><path d='m8.5 4.5 2.148-2.148a1.205 1.205 0 0 1 1.704 0l7.296 7.296a1.205 1.205 0 0 1 0 1.704l-7.592 7.592a3.615 3.615 0 0 1-5.112 0l-3.888-3.888a3.615 3.615 0 0 1 0-5.112L5.67 7.33'/></g></svg>") 20 21, copy; }
 .window-glass { fill:#e6f0f3; stroke:none; }
+/* An opaque element, or a window whose glazing is a panel: a warm solid, told from the cool glass and Frames. */
+.window-solid { fill:color-mix(in srgb, var(--interaction-highlight) 24%, var(--surface)); stroke:none; }
 .window-empty { fill:none; stroke:#6c7e82; stroke-width:1; stroke-dasharray:5 5; vector-effect:non-scaling-stroke; pointer-events:all; }
 .window-frame { fill:#dfe4e6; stroke:#9aa8ac; stroke-width:.75; vector-effect:non-scaling-stroke; }
 .window-element-outline { fill:none; stroke:#50656a; stroke-width:1; vector-effect:non-scaling-stroke; pointer-events:none; }
@@ -166,7 +168,8 @@
 .window-card-uw strong { margin-left:5px; color:var(--ink); font-weight:600; }
 .window-element-table { min-width:600px; padding:0 6px 6px; font-size:12px; }
 .window-element-row { display:grid; grid-template-columns:108px minmax(170px,1fr) 88px 60px 50px 84px; column-gap:8px; align-items:center; min-height:28px; padding:0 6px; border-radius: var(--radius-sm); }
-.window-element-row:nth-child(odd):not(.window-element-head) { background:#33261d08; }
+/* Striped over the rows an element shows: what it exports as decides which are hidden. */
+.window-element-row:nth-child(odd of :not([hidden])):not(.window-element-head) { background:#33261d08; }
 .window-element-head { min-height:0; padding-bottom:4px; border-bottom:1px solid var(--line); border-radius:0; line-height:1.25; font-size:11px; }
 .window-element-head>span { display:flex; flex-direction:column; align-items:flex-end; white-space:nowrap; }
 .window-element-unit { color:var(--muted); font-size:var(--text-xs); }
@@ -174,7 +177,7 @@
 .window-workspace .window-element-label .phc-glyph { display:inline-flex; color:#9a6b00; cursor:help; }
 .window-workspace .window-element-label .phc-glyph svg { width:14px; height:14px; }
 .window-element-row.window-element-row.is-incomplete { margin:1px 0; background:var(--warning-surface); }
-.window-element-row.window-element-row.is-incomplete:nth-child(odd) { background:var(--warning-surface-alt); }
+.window-element-row.window-element-row.is-incomplete:nth-child(odd of :not([hidden])) { background:var(--warning-surface-alt); }
 .window-element-row.is-incomplete .window-element-label { color:var(--warning-ink); font-weight:600; }
 .window-element-metric { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .window-element-metric.is-muted { color:var(--muted); }
@@ -186,6 +189,17 @@
 .phc-workspace .window-operation-controls select { height:24px; min-height:24px; padding:0 28px 0 7px; font-size:12px; }
 .phc-workspace .window-operation-controls button { height:24px; min-height:24px; padding:0 8px; font-size:12px; }
 .phc-workspace .window-operation-controls button[aria-pressed=true] { border-color:var(--interaction-highlight); background:var(--interaction-highlight-tint); color:var(--interaction-highlight); }
+/* The U-value row of an opaque element: where the value comes from, then the value and what it covers. */
+.window-derived-value { padding-left:4px; font-weight:600; font-variant-numeric:tabular-nums; }
+.window-value-note,.window-edge-install { color:var(--muted); }
+.window-value-note { white-space:nowrap; }
+/* The note runs on from the field's own unit. */
+.window-rated-value:not([hidden]) ~ .window-value-note { margin-left:-4px; }
+.window-rated-value { position:relative; grid-template-columns:auto auto; }
+.phc-workspace .window-rated-value input { width:70px; height:24px; min-height:24px; padding:0 6px; font-size:12px; text-align:right; }
+/* The message lies over the rows beneath, so an invalid value never moves them. */
+.window-rated-value .phc-unit-error { position:absolute; top:calc(100% + 3px); left:0; z-index:8; width:max-content;
+  max-width:260px; padding:3px 6px; background:var(--surface); box-shadow:var(--shadow-float); }
 .window-card-empty { margin:0; padding:0 10px 8px; color:var(--muted); font-size:12px; }
 .window-findings { display:flex; align-items:center; gap:6px; margin:4px 6px 6px; padding:4px 8px; border-radius: var(--radius-sm); background:var(--warning-surface); color:var(--warning-ink); font-size:12px; }
 .window-workspace .window-findings .phc-glyph { flex:none; align-self:center; display:inline-flex; }
@@ -249,7 +263,10 @@
   transform:translateY(-60%) rotate(-45deg); transition:transform .12s; }
 .window-audit-type[open] > summary::before { transform:translateY(-75%) rotate(45deg); }
 .window-audit-type > summary:hover { background:var(--row-hover-wash); }
+/* A Type with opaque elements takes a second line for them. */
+.window-audit-type > summary:has(.window-audit-second) { row-gap:2px; padding-top:6px; padding-bottom:6px; }
 .window-audit-name { font-weight:400; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.window-audit-second { color:var(--muted-strong); overflow:visible; }
 .window-audit-type p { margin:0; padding:3px 12px 3px 32px; color:var(--muted-strong); font-size:var(--text-sm);
   line-height:1.5; font-variant-numeric:tabular-nums; }
 .window-audit-type p:empty { display:none; }
@@ -385,9 +402,13 @@
   .window-workspace .window-heading { display:grid; grid-template-columns:minmax(0,1fr) auto; padding:8px 12px; gap:8px 12px; }
   .window-workspace .window-identity { min-width:0; }
   .window-workspace .window-header-metric { min-width:0; width:84px; padding:0 8px; }
-  .window-workspace .window-header-metric:first-child { width:72px; padding-left:0; }
+  .window-workspace .window-header-metric:nth-child(1 of :not([hidden])) { width:72px; padding-left:0; }
   .window-workspace .window-header-metric small { font-size:var(--text-sm); }
   .window-workspace .window-type-actions { grid-column:1 / -1; justify-content:flex-start; }
+  /* Uopaque's names and a third result need the width, so the results take a row of their own under the name. */
+  .window-workspace .window-heading:has(.window-opaque-metric:not([hidden])) { grid-template-columns:minmax(0,1fr); }
+  .window-workspace .window-heading:has(.window-opaque-metric:not([hidden])) .window-header-metric:nth-child(n) {
+    flex:1; width:auto; }
   /* Lightly frame each job so a narrow run of glyphs still reads as distinct tool groups. */
   .window-toolbar { column-gap:8px; }
   .window-tool-group { gap:0; padding:1px; border:1px solid var(--line);

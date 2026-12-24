@@ -1,8 +1,8 @@
 /* Detached Installs session: products, perimeter assignments and compatible copies commit together. */
 PhComposerUI.define("features/windows/install_editor", ["features/windows/editor_shared.pure", "request", "snapshot",
   "unit_field", "units", "fields", "library/sidebar", "features/windows/library", "features/windows/library_stage",
-  "workspace"],
-  function (shared, request, snapshot, unitFields, units, fields, Sidebar, library, StagedCopy, ui) {
+  "features/windows/element_export.pure", "workspace"],
+  function (shared, request, snapshot, unitFields, units, fields, Sidebar, library, StagedCopy, exporting, ui) {
   "use strict";
   var el = ui.element, clone = shared.clone, sides = shared.sides;
   // Drawing units an edge needs before its value is written beside it: along the edge, and across a line of text.
@@ -267,6 +267,12 @@ PhComposerUI.define("features/windows/install_editor", ["features/windows/editor
     var width = sum(record.columns_m), height = sum(record.rows_m);
     var drawing = svg("svg", { viewBox: "0 0 " + VIEW_WIDTH + " " + VIEW_HEIGHT, role: "group",
       "aria-label": "Window installation edges" });
+    var glazings = shared.windowsState(this.state).constituents.glazings;
+    function fill(cell) {
+      if (cell.kind === "empty") return "window-empty";
+      var glazing = glazings.filter(function (row) { return row.id === cell.glazing_id; })[0];
+      return exporting.solid(cell, glazing) ? "window-solid" : "window-glass";
+    }
     var scale = Math.min(480 / width, 340 / height);
     var x0 = (VIEW_WIDTH - width * scale) / 2, y0 = (VIEW_HEIGHT - height * scale) / 2;
     function value(x, y, anchor, text) {
@@ -278,13 +284,12 @@ PhComposerUI.define("features/windows/install_editor", ["features/windows/editor
       var w = sum(record.columns_m.slice(cell.column_span[0], cell.column_span[1] + 1)) * scale;
       var h = sum(record.rows_m.slice(cell.row_span[0], cell.row_span[1] + 1)) * scale;
       drawing.appendChild(svg("rect", { x: x, y: y, width: w, height: h,
-        "class": cell.kind === "empty" ? "window-empty" : "window-glass" }));
+        "class": fill(cell) }));
       drawing.appendChild(svg("text", { x: x + w / 2, y: y + h / 2 + 4, "text-anchor": "middle" }, cell.name));
-      if (cell.kind === "empty") {
-        if (h > 60 && w > 44) drawing.appendChild(svg("text", { x: x + w / 2, y: y + h / 2 + 22,
-          "text-anchor": "middle", "class": "window-empty-mark" }, "Empty"));
-        return;
-      }
+      var mark = cell.kind === "empty" ? "Empty" : exporting.opaque(cell) ? "Opaque" : null;
+      if (mark && h > 60 && w > 44) drawing.appendChild(svg("text", { x: x + w / 2, y: y + h / 2 + 22,
+        "text-anchor": "middle", "class": "window-state-mark" }, mark));
+      if (cell.kind === "empty") return;
       sides.forEach(function (side) {
         var edge = self.edge(cell, side), classification = edge ? edge.classification : "unavailable";
         var eligible = self.eligible(cell, side);

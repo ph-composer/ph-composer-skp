@@ -389,9 +389,42 @@ Types and placements before applying.
 
 The Schedule lists each Unit by Type and identifies its host Face, Zone, Level, Sill and Offset. Edit
 a placed Window's sill or offset in display units to move it on its host Face while keeping its
-identity. Use the Schedule to find unhosted Units and resolve differences from the Type. The Schedule
-reports net opaque area from the openings. The Geometry view and Assembly usage report gross area. Export puts each glazed
-element on its gross parent Face as an Aperture.
+identity. Use the Schedule to find unhosted Units and resolve differences from the Type. **Opaque elements** is the
+area of the doors, sleeves and panels on the host Face, and **Net opaque host area** is what is left of the Face after
+them and the windows. The Geometry view and Assembly usage report gross area. Export puts each element that exports as a
+window on its gross parent Face as an Aperture, and each opaque one as an opaque door.
+
+### Doors and through-wall equipment
+
+A door, a louver for a packaged unit or an opaque panel is an element of a Window Type. Each element's card opens with
+**Export as**:
+
+| Export as | Use it for | U-value |
+| --- | --- | --- |
+| Window | Glazing, or a door entered as a frame and a panel with a g-value of 0 | Frame and glazing |
+| Opaque door | A door modeled as an opaque assembly. It exports marked as an exterior door | From frame and panel, or rated |
+| Through-wall equipment | A louver or sleeve through an opaque wall | Rated, starting at R-2 (2.839 W/m²K) |
+| Opaque panel | Any other opaque infill | From frame and panel, or rated |
+
+1. Make a Window Type, set its size, and choose **Export as** for each element. One Type can mix them, so a door with a
+   sidelight is one Type.
+2. For a door or a panel, choose the **U-value**. **Rated** is one number for the whole element with air films, such as
+   the value on a door's datasheet, above 0 and up to 5.5 W/m²K. **From frame and panel** works it out from the products
+   and the size, and needs a panel with a g-value of 0. A door with a small lite takes its rated value.
+3. Choose **Edit Window Type installs** and give each side its Psi-Install Type, as for a window. Phius asks for a
+   louver's installation in section and in plan: top and bottom are the section, left and right the plan.
+4. **Place** it. A door's bottom edge can sit on the bottom edge of its Wall. For many equal sleeves, place one and copy
+   it with SketchUp's Move tool. A change to the Type reaches every copy.
+
+Changing **Export as** keeps the products, the operation and the rated values, so changing back loses nothing. Beside the
+name of the Type, U<sub>w</sub> covers the elements that export as windows and U<sub>opaque</sub> the others.
+
+An opaque element comes out of its Wall's area. Its installation losses export as thermal bridges on the Building
+Segment, and the export report lists them under **Opaque elements**. The Thermal Bridges tab does not.
+
+The Export tab stops the export for a rated element with no value, for an opaque element whose glazing has a g-value
+above 0, and for one worked out from its products to more than 5.5 W/m²K. It warns, without stopping the export, when
+through-wall equipment is better than R-2, the most Phius allows (2024 Certification Guidebook, 1.4.4.6).
 
 ## Assign thermal bridges
 
