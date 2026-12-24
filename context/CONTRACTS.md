@@ -2216,6 +2216,7 @@ taking a different set; a caller binds a reviewed set the same way. No strict al
 A Space already outside every Building Version, such as one drawn before the file had a version, is in no list and no
 export. `spaces.all`, `spaces.findings.list` and the preflight name each one as `space.outside_version`, which does not
 block export, and `ph_composer.spaces.adopt_outside` moves it into the active version with its record unchanged.
+The panel's Spaces view names each one under its table, with Locate and that action.
 
 Erasing or exploding Spaces structure (`delete`, `remove`, `volumes.delete`, `volumes.remove`) first checks whether
 another store's record sits on the Group or below it (`Records::EntityStore.check_subtree_removal!`) and refuses

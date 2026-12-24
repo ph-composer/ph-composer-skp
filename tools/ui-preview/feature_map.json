@@ -176,6 +176,7 @@
         "authoring",
         "spaces",
         "spaceslarge",
+        "spacesoutside",
         "zoneoptions",
         "programs",
         "multifamily",
@@ -336,6 +337,7 @@
             "ph_composer.spaces.create",
             "ph_composer.spaces.update",
             "ph_composer.spaces.batch_update",
+            "ph_composer.spaces.adopt_outside",
             "ph_composer.spaces.volumes.create",
             "ph_composer.spaces.labels.set_options"
           ],

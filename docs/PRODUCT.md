@@ -452,8 +452,9 @@ settings. None of the warnings blocks the export.
    ventilation. The Export tab warns about a Space drawn outside its Zone by more than a wall's
    thickness: that of the thickest Wall Assembly in the Zone, or 0.5 m (20 in) where none is assigned.
 
-A Space outside the building's Group is not listed or exported. The Export tab names it. Check **Move the
-Space into the building** there to move it when you export; the export must have no blocking finding.
+A Space outside the building's Group has no row in the table and is not exported. **Zones > Spaces** names it
+under the table: **Locate** finds it in the Model, and **Move into the building** moves it in where it stands,
+in one Undo step. The Export tab names it too, and can move it as part of an export with no blocking finding.
 
 Use the table to review iCFA, net volume and airflows. Locate an item from its row. **Move to Zone**
 changes a Space's Zone assignment and keeps its position. **Remove** returns its Floor Segments

@@ -1,6 +1,8 @@
 /* The Spaces view of the Zones table (context/EXTENSIBILITY.md, "Zone views"): beneath each Zone its Spaces,
  * each Space's Volumes and each Volume's Floor Segments, with their areas, heights, volumes and airflows, and
  * the Zone's sums on its row. A Space outside every Zone is listed under one "No Zone" row after the Zones.
+ * A Space outside every Building Version is in no row: it is named under the table, with a command that moves
+ * it into the building.
  * Every figure comes from the `spaces` snapshot section; the panel sums and computes nothing.
  *
  * Airflows follow the Zone's mode, which the snapshot names (context/CONTRACTS.md, "Translation sections and
@@ -57,6 +59,7 @@ function (panel, ui, snapshot, units, preferences, fields, tableViews, SpaceCell
   function create(host) {
     var cells = new SpaceCells(host);
     var vs = { host: host, spaces: [], byZone: Object.create(null), sums: Object.create(null), outside: [],
+      outsideBuilding: [], outsideList: null, outsidePressed: null,
       cells: cells, actions: new SpaceActions(host), selection: new SpaceSelection(cells), paint: new MarkPaint(host) };
     vs.labelOptions = requests.channel(host.session, host.send, "spaces-label-options", "view.invoke");
     // Create Space's review waits for a held edit, the Zones screen's or this view's, and is shown over this
@@ -102,6 +105,9 @@ function (panel, ui, snapshot, units, preferences, fields, tableViews, SpaceCell
     vs.spaces = contextualVolumes(value.spaces || [], context).slice().sort(function (a, b) {
       return ui.compareText(a.values.number, b.values.number);
     });
+    vs.outsideBuilding = (value.findings || []).filter(function (finding) {
+      return finding.repair === "adopt_outside";
+    });
     vs.byZone = Object.create(null);
     vs.outside = [];
     vs.spaces.forEach(function (space) {
@@ -119,6 +125,36 @@ function (panel, ui, snapshot, units, preferences, fields, tableViews, SpaceCell
     // Mark floor runs only while this view is shown on the Zones tab: a start that lands after a switch away
     // is stopped.
     if (state.ui && state.ui.activeTab !== "overview" || vs.host.activeView() !== VIEW.id) vs.paint.stop();
+  }
+
+  /* One line per Space outside every Building Version, under the table that cannot list it. Its buttons wait
+     while a command runs; disabling the pressed one drops its focus, so it takes it back afterwards. */
+  function paintOutside(vs) {
+    var list = vs.outsideList, busy = vs.actions.busy();
+    ui.memoPaint(list, "outside", [vs.outsideBuilding], function () {
+      list.replaceChildren.apply(list, vs.outsideBuilding.map(function (finding) { return outsideLine(vs, finding); }));
+      list.hidden = !vs.outsideBuilding.length;
+    });
+    var buttons = Array.from(list.querySelectorAll("button"));
+    if (busy && buttons.indexOf(document.activeElement) >= 0) vs.outsidePressed = document.activeElement;
+    buttons.forEach(function (button) { button.disabled = busy; });
+    if (busy || !vs.outsidePressed) return;
+    if (vs.outsidePressed.isConnected && document.activeElement === document.body) vs.outsidePressed.focus();
+    vs.outsidePressed = null;
+  }
+
+  function outsideLine(vs, finding) {
+    var line = ui.element("div", "phc-zone-finding phc-space-outside"), commands = ui.element("div");
+    line.appendChild(ui.element("span", "", finding.message));
+    line.appendChild(commands);
+    commands.appendChild(ui.button("Locate", function () {
+      vs.actions.locate(finding.reference);
+      paintOutside(vs);
+    }));
+    commands.appendChild(ui.button("Move into the building", function () {
+      vs.actions.moveIntoBuilding(finding.reference);
+    }));
+    return line;
   }
 
   /* A Zone this view's own write took from By Program to detailed: the notice says what that does to its other
@@ -451,8 +487,14 @@ function (panel, ui, snapshot, units, preferences, fields, tableViews, SpaceCell
       height_m: 84,
       net_volume_m3: 112, v_sup_m3h: 104, v_eta_m3h: 104, v_tran_m3h: 112, net_area_factor: 112 },
     create: create, consume: consume,
-    attach: function (vs, place) { vs.cells.attach(place); },
-    prepare: function (vs, rows, state) { vs.cells.prepare(rows, state); vs.selection.prepare(rows); },
+    attach: function (vs, place) {
+      vs.cells.attach(place);
+      vs.outsideList = ui.element("div", "phc-spaces-outside");
+      place.surface.appendChild(vs.outsideList);
+    },
+    prepare: function (vs, rows, state) {
+      vs.cells.prepare(rows, state); vs.selection.prepare(rows); paintOutside(vs);
+    },
     check: function (vs, context) { return vs.selection.check(context); },
     selectionBar: function (vs, overview) { return vs.selection.bar(overview); },
     checkedZones: function (vs) { return vs.selection.checkedZones(); },

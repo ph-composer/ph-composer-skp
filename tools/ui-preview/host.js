@@ -73,6 +73,8 @@
     this.multifamilyLoads = settings.multifamilyLoads ? JSON.parse(JSON.stringify(settings.multifamilyLoads)) : null;
     // The Spaces read: the fixture's, or empty (the section is always published, as the host does).
     this.spaces = settings.spaces ? JSON.parse(JSON.stringify(settings.spaces)) : null;
+    // The Spaces its `findings` name outside the building, each with the row it takes once moved in.
+    this.outsideSpaces = JSON.parse(JSON.stringify(settings.outsideSpaces || []));
     this.markTool = { active: false, weighting_factor: 1, gesture_limit: 250 };
     this.readoutsOn = ["ph_composer.spaces.show"];
     this.labelOptions = { weighted_area: true, net_volume: true, airflows: false };
@@ -1862,6 +1864,7 @@
     if (segmentOutcome) return segmentOutcome;
     var airflowOutcome = this.spacesAirflowAction(payload);
     if (airflowOutcome) return airflowOutcome;
+    if (payload.name === "ph_composer.spaces.adopt_outside") return this.adoptOutsideSpace(payload.params.space);
     // Create Space answers that it ran; the synthetic Spaces section is not regrouped.
     if (payload.name === "ph_composer.spaces.create") {
       this.revision++;
@@ -1979,10 +1982,34 @@
         });
       });
     } else return null;
-    this.spaces = this.window.PhComposerPreviewFixtures.spacesSection(section.spaces, this.zones);
-    this.revision += 1;
+    this.setSpaces(section.spaces, section.findings);
     return { status: "completed", code: "ok", message: "Done.", effect: "committed", revision: this.revision,
       value: {}, affected: [], findings: [], detail: null };
+  };
+
+  /* The Spaces read after a write: its sums again, and the findings that name no row. */
+  Host.prototype.setSpaces = function (spaces, findings) {
+    this.spaces = Object.assign(this.window.PhComposerPreviewFixtures.spacesSection(spaces, this.zones),
+      { findings: findings });
+    this.revision += 1;
+  };
+
+  /* Moves one Space outside the building into it: its finding goes and its row joins its Zone. */
+  Host.prototype.adoptOutsideSpace = function (reference) {
+    var entry = this.outsideSpaces.filter(function (item) {
+      return JSON.stringify(item.row.reference) === JSON.stringify(reference);
+    })[0];
+    if (!entry) return refused("target.not_found", "That Space occurrence no longer exists. " + NOTHING_WRITTEN,
+      this.revision);
+    if (entry.locked) {
+      return refused("target.locked", "That Space or a Group above it is locked. " + NOTHING_WRITTEN, this.revision);
+    }
+    this.outsideSpaces.splice(this.outsideSpaces.indexOf(entry), 1);
+    this.setSpaces(this.spaces.spaces.concat(entry.row), this.spaces.findings.filter(function (finding) {
+      return JSON.stringify(finding.reference) !== JSON.stringify(reference);
+    }));
+    return { status: "completed", code: "ok", message: "Done.", effect: "committed", revision: this.revision,
+      value: { space_id: reference.space_id, adopted_into_version: true }, affected: [], findings: [], detail: null };
   };
 
   /* The Programs the occupancy read offers, as library resolution reads local records: a copied one carries its

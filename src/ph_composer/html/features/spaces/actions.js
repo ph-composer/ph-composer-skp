@@ -2,7 +2,8 @@
  * row with detailed airflows, clearing every Space's rates in it after a confirmation naming what goes;
  * Delete a Space, Remove a Space keeping its floors and Delete a Volume with its floor Faces, each after a
  * confirmation naming what goes (a Space's only Volume offers Delete Space instead); Move a Space to Zone; and the
- * repair a row's finding names (Restore position, Make independent).
+ * repair a row's finding names (Restore position, Make independent). A Space outside the building has no row:
+ * the line that names it locates it and moves it in.
  *
  * Every Model change carries the revision the row was painted from, so a row from a stale snapshot refuses
  * rather than acting on what has changed. Context commands are view commands (they move the edit context and
@@ -160,6 +161,19 @@ function (panel, requests, ui, units, preferences, fields) {
     "spaces.remove": true, "spaces.delete_volume": true, "spaces.move": true, "spaces.unhost": true,
     "spaces.height_from_solid": true };
 
+  SpaceActions.prototype.locate = function (reference) {
+    this.context.run(PREFIX + ".locate", { reference: copy(reference) });
+  };
+
+  /* Moves a Space outside every Building Version into the active one, where it stands. */
+  SpaceActions.prototype.moveIntoBuilding = function (reference) {
+    if (this.busy()) return;
+    var held = this.host.draftReason();
+    if (held) { this.host.refuse(held); return; }
+    this.edits.run(PREFIX + ".adopt_outside", { space: copy(reference) });
+    panel.repaint();
+  };
+
   /* Runs one of this view's actions; false for an action it does not own. */
   SpaceActions.prototype.run = function (row, item) {
     if (item.id === "spaces.from_program") { this.fromProgram(row); return true; }
@@ -170,7 +184,7 @@ function (panel, requests, ui, units, preferences, fields) {
     if (held) { this.host.refuse(held); return true; }
     var reference = copy(target.reference), self = this;
     switch (item.id) {
-      case "spaces.locate": this.context.run(PREFIX + ".locate", { reference: reference }); break;
+      case "spaces.locate": this.locate(reference); break;
       case "spaces.unhost": this.edits.run(PREFIX + ".unhost", { space: reference }); break;
       case "spaces.open": this.context.run(PREFIX + ".context.open", { reference: reference }); break;
       case "spaces.close":
