@@ -100,6 +100,12 @@ check({ name: "window_opaque", output: directory }, async ({ newPage, step }) =>
   await page.getByRole("button", { name: "Cancel the U-value edit" }).filter({ hasText: "Cancel" }).click();
   assert.strictEqual(await value.inputValue(), "1.2");
   await page.getByText("Finish or cancel the rated U-value.").waitFor({ state: "hidden" });
+  const before = (await sent(page)).length;
+  await value.fill("1.6");
+  await pane.getByRole("tab", { name: "Schedule", exact: true }).click();
+  await page.getByRole("button", { name: "Cancel the U-value edit" }).filter({ hasText: "Cancel" }).click();
+  assert.strictEqual(await value.inputValue(), "1.2");
+  assert.strictEqual((await sent(page)).length, before, "the notice's Cancel does not send a valid value");
   await value.fill("9");
   await value.press("Enter");
   await page.getByRole("button", { name: "Assemblies", exact: true }).click();

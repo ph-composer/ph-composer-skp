@@ -30,10 +30,16 @@ function mount(name, options) {
     innerHeight: 800, setTimeout: function () { return 0; }, clearTimeout: function () {} };
   context.window = context;
   dom.attachEvents(context);
-  var notices = [];
+  var notices = [], shown = null;
+  // The panel paints its sections again, at once, for each notice it shows or takes down.
+  function repaint() { if (shown) api.view.render(shown); }
   var modules = panelSource.start(context, ["features/windows/editor", "unit_preferences"], { panel: {
-    notify: function (text, tone, action) { notices.push(text); notices.action = action; },
-    withdraw: function (text) { if (notices[notices.length - 1] === text) notices.withdrawn = text; },
+    notify: function (text, tone, action) { notices.push(text); notices.action = action; repaint(); },
+    withdraw: function (text) {
+      if (notices[notices.length - 1] !== text) return;
+      notices.withdrawn = text;
+      repaint();
+    },
     repaint: function () {}, navigate: function () {}, setPreference: function () {} } });
   modules.unit_preferences.replace({ unit_system: settings.units || "SI",
     number_format: { decimal: ".", locale: "en-US" } });
@@ -51,8 +57,9 @@ function mount(name, options) {
       sections[PREFIX + kind] = { status: "completed", value: api.data[kind] };
     });
     sections[PREFIX + "units"] = { status: "completed", value: { units: [] } };
-    api.view.render({ session: SESSION, revision: api.revision, sections: sections, ui: { activeTab: "windows",
-      actionResult: result || null, viewResults: {}, queryResults: {}, setupResults: {} } });
+    shown = { session: SESSION, revision: api.revision, sections: sections, ui: { activeTab: "windows",
+      actionResult: result || null, viewResults: {}, queryResults: {}, setupResults: {} } };
+    api.view.render(shown);
   };
   api.type = function () {
     return api.data.types.records.filter(function (row) { return row.values.name.indexOf(name) === 0; })[0];
@@ -254,13 +261,7 @@ test("leaving a refused value does not send it again; Enter or more typing does"
 });
 
 test("a value this screen held back is still sent over what it was typed over", function () {
-  var api = mount("105");
-  api.type().values.elements.forEach(function (cell) {
-    cell.export_as = "opaque_door";
-    cell.opaque = { u_source: "rated", rated_u_w_m2k: 1.2, equipment_u_w_m2k: 2.839 };
-  });
-  api.data.types = plain(api.data.types);
-  api.render();
+  var api = twoRated();
   var first = api.card(0).exporting.field, second = api.card(1).exporting.field, before = plain(api.type().values);
   typing(second.input, "1.6");
   type(first.input, "9");
@@ -287,6 +288,69 @@ test("a held value shows Cancel, on its row and on the notice it raises", functi
   api.notices.action.run();
   assert.strictEqual(api.view.guard(), null);
   assert.strictEqual(api.notices.withdrawn, "Finish or cancel the rated U-value.");
+});
+
+// Both elements of the door and sidelight rated at 1.2.
+function twoRated() {
+  var api = mount("105");
+  api.data.types = plain(api.data.types);
+  api.type().values.elements.forEach(function (cell) {
+    cell.export_as = "opaque_door";
+    cell.opaque = { u_source: "rated", rated_u_w_m2k: 1.2, equipment_u_w_m2k: 2.839 };
+  });
+  api.render();
+  return api;
+}
+
+test("a value the screen has asked about waits for an answer, so the notice's Cancel cannot send it", function () {
+  var api = mount("103"), field = api.card().exporting.field;
+  typing(field.input, "1.6");
+  api.view.notice.show(api.view.guard());
+  typing(field.input, "1.7");
+  // Pressing the notice's button takes the focus from the field first.
+  field.input.listeners.blur({});
+  api.notices.action.run();
+  assert.strictEqual(api.sent.length, 0);
+  assert.strictEqual(field.input.value, "1.2");
+  typing(field.input, "1.8");
+  field.input.listeners.blur({});
+  assert.strictEqual(api.sent.length, 1, "with the notice gone, leaving the field applies as before");
+});
+
+test("the notice says how many values its Cancel drops", function () {
+  var api = twoRated();
+  type(api.card(0).exporting.field.input, "9");
+  typing(api.card(1).exporting.field.input, "1.4");
+  api.view.notice.show(api.view.guard());
+  assert.strictEqual(api.notices.action.label, "Cancel all 2 U-value edits");
+  api.notices.action.run();
+  assert.strictEqual(api.view.guard(), null);
+});
+
+test("a Type removed with several elements says once that an unfinished value was not applied", function () {
+  var api = twoRated();
+  type(api.card(0).exporting.field.input, "9");
+  api.data.types = { records: [], unreadable: [] };
+  api.render();
+  assert.deepStrictEqual(Object.keys(api.view.cards), []);
+  assert.deepStrictEqual(plain(api.notices), ["The element was removed, so its unfinished U-value was not applied."]);
+});
+
+test("a refused value is compared with the Model's as a number, not as the text shown", function () {
+  function refusedOver(typed, held) {
+    var api = mount("103"), field = api.card().exporting.field;
+    type(field.input, typed);
+    api.data.types = plain(api.data.types);
+    api.type().values.elements[0].opaque.rated_u_w_m2k = held;
+    api.answer({ status: "refused", code: "target.changed", message: "The Window Type changed." });
+    return api;
+  }
+  assert.strictEqual(refusedOver("1.60", 1.6).view.guard(), null);
+  var close = refusedOver("1.6", 1.6004), input = close.card().exporting.field.input;
+  assert.strictEqual(close.view.guard(), "Finish or cancel the rated U-value.");
+  input.listeners.keydown({ key: "Enter", preventDefault: function () {} });
+  assert.strictEqual(close.sent.length, 2, "Enter sends it over 1.6004");
+  assert.strictEqual(close.params().rated_u_w_m2k, 1.6);
 });
 
 test("a value typed back in place follows a change of Export as, with nothing said", function () {

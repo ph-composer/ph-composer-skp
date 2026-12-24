@@ -33,9 +33,7 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     root.replaceChildren(); root.classList.add("window-workspace");
     // The panel owns the one floating notice; a refused or failed request is already shown there by the panel.
     this.notice = { show: function (text, options) {
-      // What an unfinished U-value holds back can be let go from the notice itself.
-      panel.notify(text, options && options.tone, text === RATED_DRAFT ? { label: "Cancel the U-value edit",
-        run: function () { self.cancelRated(); } } : undefined); },
+      panel.notify(text, options && options.tone, text === RATED_DRAFT ? self.askRated() : undefined); },
       clear: function () { panel.notify(""); } };
     this.layout = el("div", "window-layout"); this.audit = el("div", "window-audit");
     this.scheduleSurface = el("div", "window-schedule-surface");
@@ -105,12 +103,21 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
   View.prototype.ratedDraft = function () {
     return Object.keys(this.cards).some(function (id) { return this.cards[id].exporting.editing(); }, this);
   };
-  View.prototype.cancelRated = function () {
-    Object.keys(this.cards).forEach(function (id) {
-      if (this.cards[id].exporting.editing()) this.cards[id].exporting.field.cancel();
-    }, this);
+  /* The way out a notice offers from the unfinished U-values it is about. Until none is left, every one waits for Enter
+     or Cancel: pressing the notice's button leaves the field first, which would otherwise send the value. */
+  View.prototype.askRated = function () {
+    this.ratedAsked = true;
+    var drafts = Object.keys(this.cards).map(function (id) { return this.cards[id].exporting; }, this)
+      .filter(function (rows) { return rows.editing(); });
+    drafts.forEach(function (rows) { rows.hold(); });
+    return { label: drafts.length > 1 ? "Cancel all " + drafts.length + " U-value edits" : "Cancel the U-value edit",
+      run: function () { drafts.forEach(function (rows) { if (rows.editing()) rows.field.cancel(); }); } };
   };
-  View.prototype.releaseRated = function () { if (!this.ratedDraft()) panel.withdraw(RATED_DRAFT); };
+  View.prototype.releaseRated = function () {
+    if (this.ratedDraft()) return;
+    this.ratedAsked = false;
+    panel.withdraw(RATED_DRAFT);
+  };
   // A subtab chosen over an open Installs session ends it the way Cancel does, asking first when changes are staged.
   View.prototype.leaveInstalls = function (id) {
     var self = this, installs = this.installEditor;
@@ -366,17 +373,20 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
   };
   /* Removes the card of every element not in `ids`, and with it any draft it held. */
   View.prototype.dropCards = function (ids) {
+    var unfinished = false;
     Object.keys(this.cards).forEach(function (id) {
       if (ids.indexOf(id) >= 0) return;
-      var card = this.cards[id], unfinished = card.exporting.editing();
+      var card = this.cards[id];
+      unfinished = unfinished || card.exporting.editing();
       if (card.root.parentNode) card.root.parentNode.removeChild(card.root);
       card.exporting.dispose();
       delete this.cards[id];
-      // Last, since a notice paints this view again. Closing the view says nothing.
-      if (unfinished && !this.disposed) {
-        this.notice.show("The element was removed, so its unfinished U-value was not applied.", { tone: "warning" });
-      }
     }, this);
+    // Once every card is gone, since a notice paints this view again. Closing the view says nothing.
+    if (unfinished && !this.disposed) {
+      this.releaseRated();
+      this.notice.show("The element was removed, so its unfinished U-value was not applied.", { tone: "warning" });
+    }
   };
   View.prototype.paint = function () {
     var self = this; if (this.disposed) return;

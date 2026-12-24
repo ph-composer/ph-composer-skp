@@ -33,7 +33,7 @@ PhComposerUI.define("features/windows/export_rows.view", ["features/windows/edit
       onCommit: function (value, draft) { self.apply(value, draft); },
       onCancel: function () { self.ended(); } });
     this.field.input.addEventListener("input", function () {
-      self.field.commitOnBlur = true;
+      if (self.view.ratedAsked) self.hold(); else self.field.commitOnBlur = true;
       if (!self.base) self.base = self.baseline();
     });
     // The shared field's own limits are worded in the stored unit, so this one is checked and worded here.
@@ -92,7 +92,7 @@ PhComposerUI.define("features/windows/export_rows.view", ["features/windows/edit
     return sent;
   };
   ExportRows.prototype.apply = function (value, draft) {
-    var self = this, sent = { draft: draft, base: this.base || this.baseline() };
+    var self = this, sent = { value: value, draft: draft, base: this.base || this.baseline() };
     this.base = null;
     if (this.view.requests.busy()) { this.redraft(sent, this.view.guard()); return; }
     this.sent = sent;
@@ -125,16 +125,24 @@ PhComposerUI.define("features/windows/export_rows.view", ["features/windows/edit
      An element that no longer takes it shows its own value instead. */
   ExportRows.prototype.redraft = function (sent, message) {
     if (!this.takes(sent.base)) { this.drop(); return; }
+    var stored = exporting.ratedU(this.cell());
+    this.field.setValue(stored);
+    // The Model has come to hold what was typed.
+    if (stored === sent.value) { this.ended(); return; }
     this.base = sent.base;
-    this.field.setValue(exporting.ratedU(this.cell()));
     this.field.restore(sent.draft);
-    // What was typed is what the Model has come to hold.
-    if (!this.editing()) { this.field.cancel(); return; }
-    this.field.commitOnBlur = false;
-    this.cancel.hidden = false;
+    // Different values can show the same rounded text, so this draft is never taken for one typed back.
+    this.field.seed = null;
+    this.hold();
     this.field.error.textContent = message || "Review and retry.";
     this.field.error.hidden = false;
     this.field.input.setAttribute("aria-invalid", "true");
+  };
+  /* The draft waits for Enter or Cancel, or for more typing unless a notice is asking about it; leaving the field does
+     not send it. */
+  ExportRows.prototype.hold = function () {
+    this.field.commitOnBlur = false;
+    this.cancel.hidden = false;
   };
   ExportRows.prototype.drop = function () {
     this.field.cancel();
