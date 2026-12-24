@@ -32,8 +32,8 @@ SOUTH = "fac_South0000001"
 RESULT_FIELDS = FIXTURE.with_name("opaque_result_fields.json")
 
 
-def document() -> dict[str, Any]:
-    value: dict[str, Any] = json.loads(FIXTURE.read_text())
+def document(fixture: Path = FIXTURE) -> dict[str, Any]:
+    value: dict[str, Any] = json.loads(fixture.read_text())
     for section in SECTIONS:
         value["sections"].setdefault(section.id, {"version": max(section.versions), "records": []})
     return value
@@ -135,6 +135,18 @@ def test_the_result_lists_each_element_and_the_wall_area_leaves_it_out() -> None
     [face] = result[APERTURE_SECTION_ID]["window_face_areas"]
     assert (face["face_id"], face["gross_area_m2"], face["glazed_area_m2"]) == (SOUTH, 30, 1)
     assert face["net_area_m2"] == pytest.approx(27, abs=1e-5), "30 less the window's 1 and the door's 2"
+    # The Faces that hold a Door, those with no window included.
+    faces = {row["face_id"]: row for row in result[DOOR_SECTION_ID]["opaque_face_areas"]}
+    assert list(faces) == ["fac_East00000001", "fac_Roof00000001", SOUTH]
+    assert faces[SOUTH]["net_area_m2"] == face["net_area_m2"]
+    assert faces["fac_East00000001"] == {
+        "face_id": "fac_East00000001",
+        "zone_id": "zon_Opaque000001",
+        "gross_area_m2": 24,
+        "glazed_area_m2": 0,
+        "opaque_element_area_m2": 1,
+        "net_area_m2": 23,
+    }
 
 
 def test_the_results_rows_are_the_fields_the_contributors_declare() -> None:
@@ -442,5 +454,5 @@ def test_with_no_rows_the_model_is_the_one_without_the_sections() -> None:
 
     with_sections = run(empty)
     assert with_sections["canonical_model"] == translate(without, before).to_document()["canonical_model"]
-    assert with_sections[DOOR_SECTION_ID] == {"opaque_elements": []}
+    assert with_sections[DOOR_SECTION_ID] == {"opaque_elements": [], "opaque_face_areas": []}
     assert with_sections[OPAQUE_INSTALL_SECTION_ID] == {"opaque_install_runs": []}

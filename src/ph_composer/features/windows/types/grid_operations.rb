@@ -70,6 +70,26 @@ module PhComposer
         record
       end
 
+      # What one element exports as, with the U-value source and the rated value of that choice when given. The
+      # products, the operation and the value of every other choice stay, so changing back loses nothing.
+      def set_element_export(record, values)
+        record, values = detached(record, values)
+        cell = cells(record, [values.fetch("element_id")]).first
+        refuse("Empty is wall area, which exports with its host Face.") if cell["kind"] == "empty"
+        choice = values.fetch("export_as")
+        if choice == ElementExport::WINDOW && (values.keys & %w[u_source rated_u_w_m2k]).any?
+          refuse("A window's U-value comes from its Frames and Glazing. Leave out u_source and rated_u_w_m2k.")
+        end
+        if choice == ElementExport::EQUIPMENT && values["u_source"] == ElementExport::FRAME_AND_PANEL
+          refuse("Through-wall equipment takes a rated U-value.")
+        end
+        # Equipment is always rated, so its u_source is not stored over the one a door or a panel keeps.
+        given = choice == ElementExport::EQUIPMENT ? {} : values.slice("u_source")
+        given[ElementExport.rated_field(choice)] = values["rated_u_w_m2k"] if values.key?("rated_u_w_m2k")
+        cell.replace(ElementExport.set(cell, choice, given))
+        record
+      end
+
       def flip(record)
         record = DeepCopy.call(record)
         last_column = record.fetch("columns_m").length - 1
@@ -97,6 +117,7 @@ module PhComposer
           cell["frames"] = Types::SIDES.to_h { |side| [side, nil] }
           cell["installs"] = Types::SIDES.to_h { |side| [side, nil] }
           cell["glazing_id"] = cell["operation"] = nil
+          ElementExport::FIELDS.each { |key| cell.delete(key) }
         end
         record
       end
@@ -247,6 +268,9 @@ module PhComposer
         layout = Grid.new(record)
         targets.each do |target|
           %w[glazing_id frames operation].each { |key| target[key] = DeepCopy.call(source[key]) }
+          ElementExport::FIELDS.each do |key|
+            source.key?(key) ? target[key] = DeepCopy.call(source[key]) : target.delete(key)
+          end
           paste_installs(source, target, layout)
         end
         record

@@ -28,12 +28,21 @@ class WindowAreasTest < PhComposerTestCase
     assert_nil @type.fetch("elements").first["glazing_id"]
   end
 
+  def test_an_opaque_elements_area_is_neither_glazed_nor_the_faces
+    glazed = measure([unit([10, 30])]).fetch("faces").first
+    assert_equal [1.0, 0], glazed.values_at("glazed_area_m2", "opaque_element_area_m2")
+    @type.fetch("elements").last.merge!("kind" => "glazed", "export_as" => "opaque_door")
+    face = measure([unit([10, 30]), unit([10, 31])]).fetch("faces").first
+    assert_equal [2.0, 4.0, 6.0], face.values_at("glazed_area_m2", "opaque_element_area_m2", "net_opaque_area_m2")
+  end
+
   def test_native_uncertainty_withholds_area_instead_of_using_type_dimensions
     %w[detached_definition geometry_differs scaled sheared mirrored off_host overlapping unknown_type].each do |code|
       item = unit([10, 30])
       item["findings"] = [{ "code" => code }]
       face = measure([item]).fetch("faces").first
       assert_nil face.fetch("glazed_area_m2"), code
+      assert_nil face.fetch("opaque_element_area_m2"), code
       assert_nil face.fetch("net_opaque_area_m2"), code
       assert_includes face.fetch("findings"), code
     end

@@ -15,7 +15,7 @@ module PhComposer
       # writes the new Types and hands one ConvertStep the rest. Each group becomes one Unit; groups of one
       # size that all want a new Type share it (W7-6).
       module Convert
-        COPIED_PROPERTIES = %w[glazing_id frames installs operation].freeze
+        COPIED_PROPERTIES = (%w[glazing_id frames installs operation] + ElementExport::FIELDS).freeze
 
         module_function
 

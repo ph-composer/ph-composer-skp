@@ -1,7 +1,7 @@
 # Opaque wall elements: build plan
 
 DATE: 2026-12-16
-STATUS: Revised 2026-12-22. OE-U2 merged as PHX#345. OE-01 is next and follows PR #942
+STATUS: Revised 2026-12-24. OE-01 merged as PR #973. OE-02 is built as written, but for the notes under it
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#786](https://github.com/ph-composer/ph-composer-skp/issues/786)
 
@@ -122,6 +122,12 @@ The material's solar absorptance is set to 0.4 (OE-D16). 0.17 is the wall's film
   a g 0 window with no finding; 60 equal sleeves giving one bridge row per side length and Psi-Install Type; export to METr.
 - Docs: `context/CONTRACTS.md`, `UBIQUITOUS_LANGUAGE.md` (Element, Export as, Opaque element), `AGENT_INTERFACE.md`,
   `docs/AGENT_GUIDE.md`, API version.
+- As built: `types/element_export.rb` is the one reader of the two keys. A key that says only what its absence says is not
+  stored, so a Type that never had an opaque element keeps its library fingerprint. A worked-out U-value above 5.5 blocks
+  export as `window_type.construction_unavailable`, since the opaque material could not carry it. The Doors section also
+  reports each host Face's areas, because the Apertures section lists only Faces with an Aperture. Restore and Convert's
+  Copy from take opaque elements. A library import takes one Type whose Export as changes at a time, as for a resize.
+  `docs/LIBRARY_FILE_FORMAT.md` is not changed yet: RI-06 (#791) was editing it. `context/CONTRACTS.md` has the row.
 
 ### OE-03: the panel
 

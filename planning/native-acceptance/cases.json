@@ -6894,6 +6894,102 @@
         "src/ph_composer/vendor/wheels/*",
         "tools/hostkit/mixed_use_fixture.rb"
       ]
+    },
+    {
+      "id": "OE01",
+      "label": "Place a Type with an opaque door and a sidelight on the floor line and three equal sleeves: one Face per element, the opaque ones solid; the Wall is cut; the area reads give the opaque elements apart and leave them out of the net area; the export check blocks on nothing. Setting the door to equipment and back redraws it, and one Undo returns the last change.",
+      "mode": "bridge",
+      "authority": "planning/features/unscheduled/opaque-wall-elements/PLAN.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/features/windows/types/element_export.rb",
+        "src/ph_composer/features/windows/types/grid_operations.rb",
+        "src/ph_composer/features/windows/declarations/grid.rb",
+        "src/ph_composer/features/windows/units/definition_plan.rb",
+        "src/ph_composer/features/windows/units/definition_writer.rb",
+        "src/ph_composer/features/windows/units/type_change_step.rb",
+        "src/ph_composer/features/windows/units/areas.rb",
+        "src/ph_composer/features/windows/export.rb",
+        "src/ph_composer/features/windows/export_assessment.rb",
+        "src/ph_composer/features/windows/export_rows.rb",
+        "src/ph_composer/features/windows/export_opaque_installs.rb",
+        "src/ph_composer/features/windows/export_opaque_report.rb",
+        "tools/hostkit/opaque_elements_check.rb",
+        "tools/hostkit/mixed_use_fixture.rb"
+      ]
+    },
+    {
+      "id": "OE02",
+      "label": "In the panel make a door Type with a rated U-value and place it on the floor line; one Undo removes it and Redo brings it back.",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/opaque-wall-elements/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/html/features/windows/*",
+        "src/ph_composer/features/windows/types/element_export.rb",
+        "src/ph_composer/features/windows/types/grid_operations.rb",
+        "src/ph_composer/features/windows/declarations/grid.rb",
+        "src/ph_composer/features/windows/units/definition_plan.rb",
+        "src/ph_composer/features/windows/units/definition_writer.rb",
+        "src/ph_composer/features/windows/units/type_change_step.rb",
+        "src/ph_composer/features/windows/units/place_step.rb",
+        "src/ph_composer/features/windows/place_tool.rb"
+      ]
+    },
+    {
+      "id": "OE03",
+      "label": "Place a sleeve, then Move and Copy it into an array with SketchUp's own tools: each copy gets its own id at the next Windows action, and a change of the Type's U-value reaches every one.",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/opaque-wall-elements/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/html/features/windows/*",
+        "src/ph_composer/features/windows/types/element_export.rb",
+        "src/ph_composer/features/windows/types/grid_operations.rb",
+        "src/ph_composer/features/windows/declarations/grid.rb",
+        "src/ph_composer/features/windows/units/definition_plan.rb",
+        "src/ph_composer/features/windows/units/definition_writer.rb",
+        "src/ph_composer/features/windows/units/type_change_step.rb",
+        "src/ph_composer/features/windows/units/identity_step.rb",
+        "src/ph_composer/features/windows/units/host_watch.rb"
+      ]
+    },
+    {
+      "id": "OE04",
+      "label": "In the panel switch a placed Type from Window to Opaque door: every Unit redraws solid where it stands, the totals change to Uopaque, and one Undo returns the windows.",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/opaque-wall-elements/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/html/features/windows/*",
+        "src/ph_composer/features/windows/types/element_export.rb",
+        "src/ph_composer/features/windows/types/grid_operations.rb",
+        "src/ph_composer/features/windows/declarations/grid.rb",
+        "src/ph_composer/features/windows/units/definition_plan.rb",
+        "src/ph_composer/features/windows/units/definition_writer.rb",
+        "src/ph_composer/features/windows/units/type_change_step.rb",
+        "tools/hostkit/opaque_elements_check.rb",
+        "tools/hostkit/mixed_use_fixture.rb"
+      ]
+    },
+    {
+      "id": "OE05",
+      "label": "Import the METr file of the OE01 Model: the door has Exterior door ticked and the sleeves do not, the Wall areas are less by both, the installation thermal bridges are listed, and it calculates. Import it again with the door entered as a frame and a g-value 0 panel of the same U-value and record the difference in demand.",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/opaque-wall-elements/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/features/windows/export.rb",
+        "src/ph_composer/features/windows/export_assessment.rb",
+        "src/ph_composer/features/windows/export_rows.rb",
+        "src/ph_composer/features/windows/export_opaque_installs.rb",
+        "src/ph_composer/features/windows/export_opaque_report.rb",
+        "src/ph_composer/python/ph_composer_translation/door_sections.py",
+        "src/ph_composer/python/ph_composer_translation/phx_exporter.py",
+        "src/ph_composer/vendor/wheels/*",
+        "tools/hostkit/opaque_elements_check.rb",
+        "tools/hostkit/mixed_use_fixture.rb"
+      ]
     }
   ]
 }

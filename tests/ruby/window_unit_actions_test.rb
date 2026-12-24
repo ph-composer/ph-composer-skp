@@ -175,6 +175,44 @@ class WindowUnitActionsTest < PhComposerTestCase
     assert_equal after, scope.capture(@model)
   end
 
+  def pane_materials
+    primary = @model.definitions.find { |definition| U::DEFINITION_STORE.read(definition) }
+    primary.entities.grep(Sketchup::Face).map { |face| face.material.name }
+  end
+
+  # A placed Type changed from Window to Opaque door redraws every Unit where it stands, moves its area out of the
+  # glazed column, and one Undo brings the window back; Reset to Type draws an edited one opaque again.
+  def test_a_placed_type_set_to_opaque_door_redraws_every_unit_and_undoes_in_one_step
+    [2.0, 5.0].each { |x| place(x) }
+    edit = { "id" => @type_id, "element_id" => type["elements"].first["id"], "export_as" => "opaque_door",
+             "u_source" => "rated", "rated_u_w_m2k" => 1.2, "expected_values" => {} }
+    areas = -> { assignment_query("#{PREFIX}.units.glazed_area_by_face").fetch("faces").first }
+    before = [areas.call, U::Occurrences.all(@model).map { |item| [item.record, item.transform.to_a] }]
+    assert_equal ["PhComposer_Window_Glass"], pane_materials
+    operations = @model.operations.length
+
+    result = assignment_invoke("#{PREFIX}.types.grid.set_element_export", edit)
+
+    assert_equal ["completed", 2], [result["status"], result.dig("value", "unit_count")], result.inspect
+    assert_equal operations + 1, @model.operations.length
+    assert_equal ["PhComposer_Window_Opaque"], pane_materials
+    assert_equal before.last, U::Occurrences.all(@model).map { |item| [item.record, item.transform.to_a] }
+    after = areas.call
+    assert_equal [0, 3.0], after.values_at("glazed_area_m2", "opaque_element_area_m2")
+    assert_equal before.first["net_opaque_area_m2"], after["net_opaque_area_m2"]
+    assert(units.all? { |row| row.fetch("findings").empty? })
+
+    primary = @model.definitions.find { |definition| U::DEFINITION_STORE.read(definition) }
+    primary.entities.clear!
+    reset = assignment_invoke("#{PREFIX}.units.reset_to_type",
+                              "units" => [U::Occurrences.all(@model).first.reference])
+    assert_equal "completed", reset["status"], reset.inspect
+    assert_equal ["PhComposer_Window_Opaque"], pane_materials
+    2.times { @model.undo }
+    assert_equal before.first, areas.call
+    assert_equal ["PhComposer_Window_Glass"], pane_materials
+  end
+
   def test_copied_identity_read_is_pure_and_next_name_change_repairs_inside_the_same_undo
     place
     original = U::Occurrences.all(@model).first

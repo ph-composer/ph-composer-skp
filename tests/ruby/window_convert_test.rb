@@ -364,7 +364,8 @@ class WindowConvertTest < PhComposerTestCase
     properties = { "glazing_id" => product("glazings", "Triple"),
                    "frames" => sides.to_h { |side| [side, product("frames", "Frame #{side}")] },
                    "installs" => sides.to_h { |side| [side, product("psi_install_types", "Install #{side}")] },
-                   "operation" => { "type" => "swing", "directions" => ["left"] } }
+                   "operation" => { "type" => "swing", "directions" => ["left"] }, "export_as" => "opaque_door",
+                   "opaque" => { "u_source" => "rated", "rated_u_w_m2k" => 1.2, "equipment_u_w_m2k" => nil } }
     source = template_type(properties)
     before = type(source)
     faces = zone_with([ring(1, 1, 0.6, 1.5), ring(1.6, 1, 0.6, 1.5)], :holes => [ring(1, 1, 1.2, 1.5)])

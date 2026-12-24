@@ -34,7 +34,8 @@ module PhComposer
           next element unless element.is_a?(Hash)
 
           id = element["id"]
-          element.except("user_data").merge("id" => id.is_a?(String) && !id.empty? ? local_element_id(id) : id)
+          exported_as(element.except("user_data"))
+            .merge("id" => id.is_a?(String) && !id.empty? ? local_element_id(id) : id)
         end
         problems = JsonSchema.validate(values, schema)
         problems = semantic_problems(values) if problems.empty?
@@ -44,6 +45,15 @@ module PhComposer
         end
 
         values
+      end
+
+      # An element's Export as and opaque U-values, its numbers as floats and its defaults left out
+      # (ElementExport.canonical), so a row written before elements had them, or one that spells the defaults out,
+      # compares and fingerprints as it always did.
+      def exported_as(element)
+        opaque = element["opaque"]
+        element = element.merge("opaque" => opaque.transform_values { |value| float(value) }) if opaque.is_a?(Hash)
+        ElementExport.canonical(element)
       end
 
       def float(value)
@@ -83,7 +93,7 @@ module PhComposer
       end
 
       # Elements as a row writes them: every field of a stored element but its user_data, each product id null or
-      # nonblank, as a dependency needs it.
+      # nonblank, as a dependency needs it. `export_as` and `opaque` are optional.
       def elements
         element = DeepCopy.call(Types::ELEMENT)
         properties = element.fetch("properties")
@@ -161,18 +171,19 @@ module PhComposer
           value = Authoring.update_type(request, proposal, :id => request.params.fetch("id"),
                                                            :values => supplied(request.params.fetch("values")),
                                                            :expected_values => request.params.fetch("expected_values"))
-          one_resized_type!(proposal)
+          one_redrawn_type!(proposal)
           value
         end
       end
 
-      # One proposal cannot yet redraw the placed Windows of two Types when either is resized: each change guards
-      # every placed Window, so the first trips the second. An import with two such changes is refused here.
-      def one_resized_type!(proposal)
+      # One proposal cannot yet redraw the placed Windows of two Types when either is resized or exports an element
+      # as something else: each change guards every placed Window, so the first trips the second. An import with two
+      # such changes is refused here.
+      def one_redrawn_type!(proposal)
         changes = proposal.steps.grep(Units::TypeChangeStep).select(&:needed?)
-        return unless changes.length > 1 && changes.any?(&:resizes?)
+        return unless changes.length > 1 && changes.any?(&:redraws?)
 
-        raise CodedError.new("validation.failed", "Import one resized Window Type at a time.")
+        raise CodedError.new("validation.failed", "Import one Window Type with a new size or Export as at a time.")
       end
 
       # The mapped `values` the library row itself gave, as its copied snapshot holds them, with that `source`: a

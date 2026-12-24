@@ -74,8 +74,8 @@ module PhComposer
           @definition_id && (@geometry_changed || @name_changed)
         end
 
-        # Whether the change redraws the Type's placed Windows at a new outline.
-        def resizes?
+        # Whether the change redraws the Type's placed Windows, for a new size, layout or Export as.
+        def redraws?
           needed? && @geometry_changed
         end
 

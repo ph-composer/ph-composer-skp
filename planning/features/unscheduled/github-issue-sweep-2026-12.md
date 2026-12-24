@@ -253,6 +253,30 @@ ships the published formulas and typed limits, and takes location values from th
      record what WUFI-Passive shows for its four space conditioning limits: PHX writes selection 1 beside honeybee-ph's
      default limits, and what WUFI-Passive does with it has not been read.
 
+- #786, opaque doors and through-wall equipment (API 1.192), on the mixed-use fixture. Setup, in a new unsaved file:
+  `uv run tools/hostkit/host_bridge.py eval 'load "<repo>/tools/hostkit/opaque_elements_check.rb";
+  PhComposerMixedUseFixture.build!'`, then `eval 'PhComposerOpaqueElementsCheck.setup'`.
+  1. `OE01`, bridge only. `setup` returns, for the entry, one `PhComposer_Window_Opaque` and one `PhComposer_Window_Glass`
+     pane, and for the sleeve one opaque pane; `blocking` and `unit_findings` empty. `hosts` lists two Walls of 18 m²: one
+     with 1.05 glazed, 2.1 opaque and 14.85 net, one with 1.5 opaque and 16.5 net. The sleeves' Wall has a `sketchup_face_area_m2`
+     of 16.5, which shows it is cut. Record the entry's Wall: its panes lie on the Face's edge, where no area has been
+     measured, so look at the Wall from outside. Then `eval 'PhComposerOpaqueElementsCheck.door_as("through_wall_equipment")'`:
+     the same panes and areas, and `u_opaque_w_m2k` 2.839. `eval 'Sketchup.send_action("editUndo:")'`, then in a call of its
+     own `eval 'PhComposerOpaqueElementsCheck.report'`: `u_opaque_w_m2k` 1.2 again. Close without saving.
+  2. `OE02`, panel, after OE-03: Windows tab, a new Type, **Export as** Opaque door, a rated U-value. Place it with its sill
+     on the floor line. One Undo removes it and Redo returns it.
+  3. `OE03`, panel and native gesture, after OE-03: place one sleeve, then Move with Copy and `4x`. Change the Type's
+     U-value: `eval 'PhComposerOpaqueElementsCheck.report'` has no `window.copy_id_pending`, and `ph_composer.windows.units.all`
+     gives the five sleeves five ids.
+  4. `OE04`, panel, after OE-03: `eval 'PhComposerOpaqueElementsCheck.door_as("window")'`, then set the element to Opaque
+     door in the panel. Both elements stay where they are, the door turns solid, and one Undo returns it to glass.
+  5. `OE05`, METr. The bridge part needs no panel: after `setup`, `eval
+     'PhComposerMixedUseFixture.start_metr_export!("<repo>/_private/host/oe05/rated.hbjson")'`, then poll
+     `PhComposerMixedUseFixture.export_status` in calls of their own. In METr: the door has **Exterior door** ticked and the
+     sleeves do not, Retail Shop's east and north Walls are 14.85 and 16.5 m², the installation thermal bridges are listed,
+     and it calculates. For the comparison, give the entry's door the fixture's frame and a panel with a g-value of 0, export
+     it once as an opaque door From frame and panel and once as a window, and record the difference in annual demand.
+
 - #794, bridge only (API 1.177), in a new unsaved file with SketchUp showing it:
   1. Call `ph_composer.zones.draw` with a basement (`-3..0`) and an upper concave L-shaped Zone (`0..3`) with an
      open Group on the Model; verify the edit context closes, both Zones sit inside the first Building Version

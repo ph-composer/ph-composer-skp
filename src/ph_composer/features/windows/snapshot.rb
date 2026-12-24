@@ -117,9 +117,17 @@ module PhComposer
           element.fetch("installs").map { |side, id| ["psi_install_types", side, id] }
       end
 
+      # The slots the calculation reads: a rated element keeps its Glazing and Frames but does not use them.
+      def used_slots(element)
+        slots = product_slots(element)
+        return slots unless ElementExport.rated?(element)
+
+        slots.select { |collection, _side, _id| collection == "psi_install_types" }
+      end
+
       def product_findings(record, products)
         record.fetch("elements").flat_map do |element|
-          product_slots(element).filter_map do |collection, side, id|
+          used_slots(element).filter_map do |collection, side, id|
             next unless id && !products.fetch(collection).key?(id)
 
             { "code" => "window_type.product_dangling", "message" => "#{side}: the assigned product is missing.",
