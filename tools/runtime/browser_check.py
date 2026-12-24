@@ -28,7 +28,6 @@ import tempfile
 import threading
 import time
 import urllib.request
-import uuid
 import zipfile
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -332,7 +331,7 @@ new Promise(function (resolve, reject) {
         "shipped_authored_construction_translation": True,
         "native_pyodide_model_parity": True,
         "metr": check_metr(client, response.get("exporter")),
-        "comparison": "Normalize upstream PH default UUIDs, hash-ordered definition lists and int/float only.",
+        "comparison": "Normalize int/float only.",
         "synthetic_result": result,
     }
 
@@ -392,43 +391,12 @@ def check_hvac_seam(client: CDP) -> dict[str, Any]:
     }
 
 
-def comparable_result(result: dict[str, Any]) -> dict[str, Any]:
-    """Compare exact values and authored references; scope normalization to upstream-created defaults.
-
-    HB-PH initializes otherwise unauthored team/site/certification children with uuid4 identifiers.
-    HB-Energy emits its global material/construction sets, and the Model's own materials, constructions,
-    schedules, schedule type limits and program types, in hash-set order. A number crosses the JavaScript
-    bridge without its int/float distinction, so 1.0 and 1 compare equal. None of these differences
-    changes this fixture's authored Room/Face/segment identities or Surface/construction references.
-    This is comparison-only: the exported HBJSON is never rewritten or a golden replaced.
-    """
-    copied = json.loads(json.dumps(result))
-    model = json.loads(copied["canonical_model"]["hbjson"])
-    replacements: dict[str, str] = {}
-
-    def defaults(value: Any, path: str) -> None:
-        if isinstance(value, dict):
-            identifier = value.get("identifier")
-            if isinstance(identifier, str):
-                try:
-                    uuid.UUID(identifier)
-                    replacements[identifier] = path
-                except ValueError:
-                    pass
-            for key, child in value.items():
-                defaults(child, f"{path}/{key}")
-        elif isinstance(value, list):
-            for index, child in enumerate(value):
-                defaults(child, f"{path}/{index}")
-
-    ph = model["properties"]["ph"]
-    defaults(ph["team"], "ph/team")
-    for segment in ph["building_segments"]:
-        defaults(segment, "ph/segment/" + segment["identifier"])
+def comparable_result(result: dict[str, Any]) -> str:
+    """The result as JSON text, with its HBJSON parsed and whole floats as ints: a number crosses the JavaScript
+    bridge without its int/float distinction, so 1.0 and 1 compare equal. Identifiers and list order are compared
+    as written, and text keeps false apart from 0, which Python calls equal."""
 
     def replace(value: Any) -> Any:
-        if isinstance(value, str):
-            return replacements.get(value, value)
         if isinstance(value, float) and value.is_integer():
             return int(value)
         if isinstance(value, list):
@@ -437,15 +405,9 @@ def comparable_result(result: dict[str, Any]) -> dict[str, Any]:
             return {key: replace(child) for key, child in value.items()}
         return value
 
-    # Sorted after the default UUIDs are replaced, so a definition carrying one sorts the same in both runtimes.
-    model = replace(model)
-    energy = model["properties"]["energy"]
-    for field in ("materials", "constructions"):
-        energy["global_construction_set"][field].sort(key=lambda definition: definition["identifier"])
-    for field in ("materials", "constructions", "schedules", "schedule_type_limits", "program_types"):
-        energy.get(field, []).sort(key=lambda definition: definition["identifier"])
-    copied["canonical_model"]["hbjson"] = json.dumps(model, sort_keys=True, separators=(",", ":"))
-    return copied
+    canonical = result["canonical_model"]
+    parsed = {**result, "canonical_model": {**canonical, "hbjson": json.loads(canonical["hbjson"])}}
+    return json.dumps(replace(parsed), sort_keys=True)
 
 
 def wait_for_page(client: CDP) -> dict[str, Any]:

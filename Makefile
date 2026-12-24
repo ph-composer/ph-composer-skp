@@ -195,7 +195,8 @@ lint-python:
 # "Fixtures and coverage"). A new golden adds its owner here and its path below.
 FIXTURE_OWNERS := phase_one_export segment_export_rules segment_certification segment_foundation_interface segment_airtightness segment_mechanical mixed_use_export program_export program_records thermal_bridge_export shading_export mechanical_export mechanical_hot_water_export mechanical_heat_pump_export mechanical_electric_heater_export mechanical_heating_coverage mechanical_pump_export mechanical_fan_export mechanical_photovoltaic_export piping_export ducting_export api_reference agent_guide climate_folder_scan climate_export enclosed_volume project_details
 # Python owners run after the Ruby ones, whose extractions they translate.
-PYTHON_FIXTURE_OWNERS := tests/python/test_site_sections.py::test_board_18_reloads_with_its_site_on_the_building_segment_and_owns_the_result_golden
+PYTHON_FIXTURE_OWNERS := tests/python/test_site_sections.py::test_board_18_reloads_with_its_site_on_the_building_segment_and_owns_the_result_golden \
+  tests/python/test_window_sections.py::test_empty_registered_window_sections_write_the_two_zone_golden
 FIXTURE_PATHS := tests/fixtures tests/python/fixtures docs/API_REFERENCE.md src/ph_composer/agent_access/guide.md
 
 fixtures:

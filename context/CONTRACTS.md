@@ -3833,6 +3833,33 @@ and opening with one line saying the run wrote no model; the rule keys on `summa
 no section. That report travels in the refused export outcome as `value.report_html`, and the panel's
 Export tab shows it in place, collapsed.
 
+### The same Model gives the same file
+
+Two exports of an unchanged Model from the same PH-Composer build write identical HBJSON, byte for byte. The assembly
+settles the two things that come from the process and not from the Model (`stable_document.py`), on the serialized
+document, after every section and finalizer:
+
+- **Identifiers honeybee-ph makes up.** A version 4 UUID inside a Building Segment (its site, climate, set points,
+  certifications and summer ventilation) or on the project team becomes a UUID derived from its owner, the Segment's
+  `bseg_` export identifier or the Model, and the keys that lead to the object. Two Segments therefore never share one. A
+  display name that only repeats the identifier follows it. Any other identifier is kept, and so
+  is the Segment's own, which Rooms refer to. honeybee-ph's version 4 UUIDs cannot be told from a section's, so a section
+  that sets an identifier inside either one uses another form, as every PH-Composer record id does. The namespace never changes.
+- **The order of the Energy collections.** honeybee-energy builds the Model's `constructions`, `construction_sets`,
+  `materials`, `program_types`, `schedule_type_limits` and `schedules`, and the `constructions` and `materials` of its
+  `global_construction_set`, from sets. They are sorted by identifier, and so are `hvacs` and `shws`, which it writes in
+  Room order, so one rule covers every collection a reader finds by identifier. Every other list keeps its order, such as a construction's materials, a Schedule's days and rules, and
+  vertices.
+
+A section gives each object it creates an identifier from its record. `tests/python/test_byte_stable_export.py`
+translates every extraction fixture in fresh processes with different hash seeds and compares the bytes; a new list built
+from a set, or an object left with a random identifier, fails there with its path.
+
+The HBJSON carries no date or time of export. The METr file does, and they are the one permitted difference between two
+METr files of an unchanged Model: PHX 2.1.3 writes the date and minute of the run to `projD.date`, and the calendar year
+to the default time profile (`timeProf.lProfile[]`, `begin` and `end`) and each Variant's default simulation period
+(`HaMT`, `calcStart` and `calcEnd`). The export report names its run, so its bytes differ too.
+
 ### Exporter names
 
 An exporter's name is a lowercase letter followed by lowercase letters, digits or underscores
