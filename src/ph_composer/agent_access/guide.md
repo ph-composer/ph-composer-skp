@@ -2163,7 +2163,9 @@ file tools and compare the hash before parsing it, or, while the task is kept, w
 `part` `"file"`: the file's text in fragments, with the receipt's `file.sha256` and `bytes`. Joined, the
 fragments are one JSON string; parse it, and its UTF-8 bytes hash to `file.sha256`. A file that changed
 or went since refuses `artifact.changed`, and a task that wrote no file refuses `artifact.none`. A later
-export to the same destination replaces it.
+export to the same destination replaces it. An unchanged Model exported again by the same
+extension version gives the same HBJSON bytes, so equal hashes mean the export did not change. The report and
+the METr file carry the time they were written, so their hashes differ every time.
 
 To export METr as well, pass `exporter` `"metr"` to `start_export`. The run writes three files with one
 stem beside the approved destination: the HBJSON, its Export report and `name.metr.json`, converted from

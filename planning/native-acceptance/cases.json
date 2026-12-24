@@ -6816,6 +6816,23 @@
         "src/ph_composer/html/sections/export.js",
         "tools/hostkit/mixed_use_fixture.rb"
       ]
+    },
+    {
+      "id": "BE01",
+      "label": "Export one saved Model from two fresh SketchUp processes: the two HBJSON files are byte-identical, and the two METr files differ only in projD.date.",
+      "mode": "bridge",
+      "authority": "planning/features/unscheduled/github-issue-sweep-2026-12.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/python/ph_composer_translation/*",
+        "src/ph_composer/export/*",
+        "src/ph_composer/runtime/*",
+        "src/ph_composer/html/runtime/*",
+        "src/ph_composer/vendor/*",
+        "src/ph_composer/features/*/export.rb",
+        "src/ph_composer/features/zones/faces/export.rb",
+        "tools/hostkit/mixed_use_fixture.rb"
+      ]
     }
   ]
 }

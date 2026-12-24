@@ -1096,9 +1096,9 @@
       "sha256": "67c5541b637468b6eb30f548200572dfa2d39f68e991cb4b5e338154ceb5757e"
     },
     "python/ph_composer_translation/assembly.py": {
-      "bytes": 6343,
+      "bytes": 6400,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "7a3c3591e0f88bff2a88ab8b8284f976069bff1fd70ddb57db5fa8f6b0c05731"
+      "sha256": "7e91d344b80b5161dd2e0845a8ba2f1f020630ea5b81d13b44e1dabdf331aeec"
     },
     "python/ph_composer_translation/building_segments.py": {
       "bytes": 1977,
@@ -1269,6 +1269,11 @@
       "bytes": 10311,
       "mime": "text/plain; charset=utf-8",
       "sha256": "2edd9370c79b197f92deda6696d8fa2383d31fcf999eff2c6dff0faa85cda47a"
+    },
+    "python/ph_composer_translation/stable_document.py": {
+      "bytes": 3951,
+      "mime": "text/plain; charset=utf-8",
+      "sha256": "43738058f3f016c1814756009739ed81d974468636bfa3192ae726c029f1d806"
     },
     "python/ph_composer_translation/stack.py": {
       "bytes": 1534,
@@ -1534,6 +1539,7 @@
     "python/ph_composer_translation/shade_sections.py",
     "python/ph_composer_translation/site_sections.py",
     "python/ph_composer_translation/space_sections.py",
+    "python/ph_composer_translation/stable_document.py",
     "python/ph_composer_translation/stack.py",
     "python/ph_composer_translation/thermal_bridge_sections.py",
     "python/ph_composer_translation/window_sections.py"

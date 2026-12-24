@@ -3824,6 +3824,30 @@ and opening with one line saying the run wrote no model; the rule keys on `summa
 no section. That report travels in the refused export outcome as `value.report_html`, and the panel's
 Export tab shows it in place, collapsed.
 
+### The same Model gives the same file
+
+Two exports of an unchanged Model from the same PH-Composer build write identical HBJSON, byte for byte. The assembly
+settles the two things that come from the process and not from the Model (`stable_document.py`), on the serialized
+document, after every section and finalizer:
+
+- **Identifiers honeybee-ph makes up.** A version 4 UUID inside a Building Segment (its site, climate, set points,
+  certifications and summer ventilation) or on the project team becomes a UUID derived from its owner, the Segment's
+  `bseg_` export identifier or the Model, and the keys that lead to the object. Two Segments therefore never share one. A
+  display name that only repeats the identifier follows it. An identifier a section sets is kept, and so is the Segment's
+  own, which Rooms refer to. The namespace never changes.
+- **The order of the Energy collections**, which honeybee-energy builds from sets: the Model's `constructions`,
+  `construction_sets`, `hvacs`, `materials`, `program_types`, `schedule_type_limits`, `schedules` and `shws`, and the
+  `constructions` and `materials` of its `global_construction_set`. They are sorted by identifier. A reader finds these by
+  identifier. Every other list keeps its order, such as a construction's materials, a Schedule's days and rules, and
+  vertices.
+
+A section gives each object it creates an identifier from its record. `tests/python/test_byte_stable_export.py`
+translates every extraction fixture in fresh processes with different hash seeds and compares the bytes; a new list built
+from a set, or an object left with a random identifier, fails there with its path.
+
+The HBJSON carries no date or time of export. The METr file does: PHX writes the time of conversion to `projD.date`,
+the one permitted difference between two METr files of an unchanged Model. The export report states its own run and time.
+
 ### Exporter names
 
 An exporter's name is a lowercase letter followed by lowercase letters, digits or underscores

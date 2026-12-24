@@ -5,13 +5,13 @@ from __future__ import annotations
 import copy
 import json
 import math
-import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from golden_files import write_or_compare
 from ph_composer_translation import stack
 from ph_composer_translation.conformance import check
 from ph_composer_translation.contract import RecordError
@@ -348,29 +348,14 @@ def test_inputs_all_requires_declared_typed_requirement_and_sorts_ids() -> None:
         Inputs((), {}).all(requirement)
 
 
-def test_empty_registered_window_sections_preserve_exact_legacy_hbjson() -> None:
+def test_empty_registered_window_sections_write_the_two_zone_golden(request: pytest.FixtureRequest) -> None:
     payload = without_programs(json.loads(LEGACY.read_text()))
     payload["sections"].update(
         {section.id: {"version": 1, "records": []} for section in (WindowConstructionSection(), ApertureSection())}
     )
     current = result(payload)
 
-    def normalized(value: Any) -> Any:
-        # The pinned PH stack creates UUIDs for unrelated default team/climate objects;
-        # Energy resource arrays are sets emitted in process-dependent order.
-        if isinstance(value, str):
-            return re.sub(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", "<default-ph-uuid>", value)
-        if isinstance(value, dict):
-            return {key: normalized(item) for key, item in value.items()}
-        if isinstance(value, list):
-            items = [normalized(item) for item in value]
-            if items and all(isinstance(item, dict) and "identifier" in item for item in items):
-                return sorted(items, key=lambda item: item["identifier"])
-            return items
-        return value
-
-    baseline = json.loads((LEGACY.parent / "two_zones.hbjson").read_text())
-    assert normalized(json.loads(current["canonical_model"]["hbjson"])) == normalized(baseline)
+    write_or_compare(LEGACY.parent / "two_zones.hbjson", current["canonical_model"]["hbjson"], request.node.nodeid)
     assert current["canonical_model"]["rooms"] == 2 and current["canonical_model"]["faces"] == 12
     assert "apertures" not in current["canonical_model"]
     assert current[APERTURE_SECTION_ID] == {"window_usage": [], "window_schema_exceptions": [], "window_face_areas": []}

@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 187
+    MINOR = 188
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1106,7 +1106,12 @@ module PhComposer
                     "as record.unreadable, as text that is not JSON does. A read that met such a Zone or Face " \
                     "record failed with operation.failed, refused validation.failed for a JSON string, or took " \
                     "false or null for no record. export_preflight failed on the first of these and now lists " \
-                    "each as a blocking finding beside the others." }
+                    "each as a blocking finding beside the others." },
+      { "minor" => 188, "date" => "2026-12-24",
+        "change" => "Two exports of an unchanged Model by one build write the same HBJSON bytes. The identifiers " \
+                    "honeybee-ph makes up inside a Building Segment and the project team are derived from the " \
+                    "Segment's export identifier and the object's place, and the Energy collections are sorted by " \
+                    "identifier. No field is added or removed. A METr file still carries its conversion time." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
