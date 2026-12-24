@@ -57,6 +57,9 @@ select = [
 # `×` and `−` are the domain's notation (context/UBIQUITOUS_LANGUAGE.md), not typos for x and -.
 ignore = ["RUF001", "RUF002", "RUF003"]
 
+[tool.ruff.lint.isort]
+required-imports = ["from __future__ import annotations"]
+
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "honeybee".msg = "Load honeybee lazily through ph_composer_translation.stack.load (context/CODING_STANDARDS.md)."
 "honeybee_core".msg = "Load honeybee lazily through ph_composer_translation.stack.load (context/CODING_STANDARDS.md)."
@@ -92,7 +95,7 @@ root = [
 [tool.ty.src]
 include = [
     "src/ph_composer/python", "tools/examples/foundation", "tools/rbz", "tools/help", "tools/hostkit", "tools/runtime", "tools/map_data", "tests/python",
-    "tools/githooks", "tools/ci_scope.py", "tools/pr_guard.py", "tools/fixture_owners.py", "tools/lint_paths.py", "tools/release.py",
+    "tools/githooks", "tools/ci_scope.py", "tools/pr_guard.py", "tools/fixture_owners.py", "tools/lint_docs.py", "tools/lint_paths.py", "tools/release.py", "tools/verify.py",
 ]
 
 # A suppression that no longer suppresses anything fails the check, so none outlives its reason.

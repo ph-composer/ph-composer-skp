@@ -4,8 +4,8 @@ module PhComposer
   module Mechanical
     # The mechanical settings of one Building Segment: whether it has mechanical cooling, its mechanical room
     # temperature and four summer ventilation values, a structured extension on the Segment record
-    # (context/CONTRACTS.md, "Building Segment settings"). Zones' Save stages it like every settings section, so this
-    # feature writes no record. A Segment with no payload, or one this version does not understand, reads the
+    # (context/EXTENSIBILITY.md, "Building Segment settings"). Zones' Save stages it like every settings section, so
+    # this feature writes no record. A Segment with no payload, or one this version does not understand, reads the
     # defaults, which are honeybee-ph's own (honeybee_ph/bldg_segment.py: SetPoints, BldgSegment, SummerVentilation).
     # honeybee-ph's other seven summer ventilation values, the extract system and night flush ones, are not stored:
     # the export leaves them at their defaults.

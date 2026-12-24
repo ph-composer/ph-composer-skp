@@ -71,7 +71,7 @@ Only `src/` ships inside `dist/ph_composer.rbz`.
 
 | Path | Role |
 | --- | --- |
-| [`src/`](src/ph_composer.rb) | **Ships in `.rbz`** — SketchUp Ruby extension, HtmlDialog panel JS/CSS, Python HBJSON translation, and vendored Pyodide/wheels (`src/ph_composer/vendor/`) |
+| [`src/`](src/ph_composer.rb) | **Ships in `.rbz`**: SketchUp Ruby extension, HtmlDialog panel JS/CSS, Python HBJSON translation, and vendored Pyodide/wheels (`src/ph_composer/vendor/`) |
 | [`services/feedback/`](services/feedback/README.md) | Companion Cloudflare Worker (`feedback.bldgtyp.com`) for in-app feedback (deployed separately) |
 | [`starter-library/`](starter-library/README.md) | Optional CC0 starter `materials.json` for Library setup (never bundled in `.rbz`) |
 | [`tests/`](tests/README.md) | Offline Ruby, JavaScript, and Python suites, golden fixtures, and SketchUp/DOM test doubles |

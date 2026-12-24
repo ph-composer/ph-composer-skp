@@ -37,7 +37,7 @@ jobs:
           fi
           route=$(python3 tools/ci_scope.py "$base")
           if [[ "$route" == docs ]]; then
-            make lint-paths
+            make lint-paths lint-docs
           fi
           echo "Selected CI route: $route"
           echo "route=$route" >> "$GITHUB_OUTPUT"

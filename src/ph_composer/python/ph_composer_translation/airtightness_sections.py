@@ -1,5 +1,5 @@
 """Each exported Zone's Infiltration and its Building Segment's wind exposure, from the Segment's airtightness
-settings (Ruby `features/programs/export.rb`; context/CONTRACTS.md, "Building Segment settings").
+settings (Ruby `features/programs/export.rb`; context/EXTENSIBILITY.md, "Building Segment settings").
 
 One record per exported Zone of a Segment with settings. Ruby has converted the Segment's test result into the
 honeybee Infiltration flow per exterior area that PHX reads back as that result; this section takes it as given

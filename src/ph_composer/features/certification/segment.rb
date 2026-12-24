@@ -3,7 +3,7 @@
 module PhComposer
   module Certification
     # The Phius certification settings of one Building Segment: a structured extension on the Segment record
-    # (context/CONTRACTS.md, "Building Segment settings"). Zones' Save stages it like every settings section, so
+    # (context/EXTENSIBILITY.md, "Building Segment settings"). Zones' Save stages it like every settings section, so
     # this feature writes no record. A Segment with no payload, or one this version does not understand, reads
     # the defaults, which are honeybee-ph's own (honeybee_ph/phius.py, PhiusCertification). The number of floors
     # (honeybee_ph/bldg_segment.py, num_floor_levels) is null until it is entered, and null exports as 1. The source

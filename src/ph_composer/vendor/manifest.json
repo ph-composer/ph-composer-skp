@@ -381,9 +381,9 @@
       "sha256": "2857f956bb0d0affbd4c0fc61570b2a2ec85f37949ee9127b68115d138cc85e2"
     },
     "html/features/piping/shared.js": {
-      "bytes": 1581,
+      "bytes": 1576,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "56bc420cb373b9d88046bf9415eb99978b6f860bcac2894846e4e6b99a716f64"
+      "sha256": "5746c0ee3d30f8071f7069240515e0e9de03cf4614f3886d72bbf8c3df0eeec8"
     },
     "html/features/piping/systems_columns.js": {
       "bytes": 2504,
@@ -1036,9 +1036,9 @@
       "sha256": "f4652e947abeb7bbb61e5b0ac9acfcf6e9df48d6a9175f82596b93f501d3ab05"
     },
     "html/snapshot.js": {
-      "bytes": 5944,
+      "bytes": 6021,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "5dedd5e5a3a253e711ceca42b50a186d0a5b8aff60c034851332132cbc957abe"
+      "sha256": "8bb34e1b342e2469cffb75663aee2f262dada2e6aa16dce1b636dbffb58074e5"
     },
     "html/source_cards.css": {
       "bytes": 2428,
@@ -1131,9 +1131,9 @@
       "sha256": "664b4694949e557d4a93b7c614b065393aeb448e04292a8d3f3952c3be06079f"
     },
     "python/ph_composer_translation/airtightness_sections.py": {
-      "bytes": 7255,
+      "bytes": 7259,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "67c5541b637468b6eb30f548200572dfa2d39f68e991cb4b5e338154ceb5757e"
+      "sha256": "bf3f1245575f8703bed7a81bb8eec1c3b2f4f7bd42a5f74b0b2975d2c1cd30c3"
     },
     "python/ph_composer_translation/assembly.py": {
       "bytes": 6400,
@@ -1146,9 +1146,9 @@
       "sha256": "b6ecb85bc638bceb699534add31419777471248f665994e4df6c9af2803d7c86"
     },
     "python/ph_composer_translation/certification_sections.py": {
-      "bytes": 17478,
+      "bytes": 17482,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "c3ffe3f911c78ba0166d6eec89038740553c8002524fd67bbb3e5799941f3a8e"
+      "sha256": "a7619fc981bb59514a62da4685e4b56217c3a60b9fba74ec9e36882061893bcb"
     },
     "python/ph_composer_translation/composition.py": {
       "bytes": 2519,
@@ -1261,9 +1261,9 @@
       "sha256": "5241409bb22e1b3b3435a144a048286d4596b2c39ae851c82ad4712e0b0e5145"
     },
     "python/ph_composer_translation/mechanical_segment_sections.py": {
-      "bytes": 6882,
+      "bytes": 6886,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "8f1abfca256210c1a647a0e9511cb54d3e164584442cc7eeaaf230352a83e416"
+      "sha256": "c64181a177f535e9436b0f5b71d52f15b4b019af6ef95adc002d4c8ef210d576"
     },
     "python/ph_composer_translation/metr_exporter.py": {
       "bytes": 1053,

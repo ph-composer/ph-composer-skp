@@ -303,6 +303,80 @@ class ArchitectureLintTest < PhComposerTestCase
     end
   end
 
+  def test_error_taxonomy_flags_untyped_raises_and_keeps_the_library_error
+    with_synthetic_tree do |root|
+      write(root, "src/ph_composer/features/zones/bad.rb", <<~RUBY)
+        # frozen_string_literal: true
+        raise "text"
+        raise(StandardError, "text")
+        raise Error, "text"
+        raise PhComposer::Error, "text"
+        raise ::StandardError, "text"
+        fail "text"
+        raise <<~TEXT
+          text
+        TEXT
+      RUBY
+      write(root, "src/ph_composer/features/zones/good.rb", <<~RUBY)
+        # frozen_string_literal: true
+        raise UserError, "text"
+        raise CodedError.new("zones.example", "text")
+        raise Export::Blocked, "text"
+        raise
+        "a value on its own line"
+      RUBY
+      write(root, "src/ph_composer/library/good.rb", <<~RUBY)
+        # frozen_string_literal: true
+        raise Error.new("library.example", "text")
+      RUBY
+
+      findings = ArchitectureLint.scan(root)
+      assert_equal (2..8).to_a, findings.map(&:line)
+      assert_equal ["error-taxonomy"], findings.map(&:check).uniq
+      assert_equal ["src/ph_composer/features/zones/bad.rb"], findings.map(&:file).uniq
+    end
+  end
+
+  def test_newer_syntax_flags_what_ruby_2_7_lacks_and_keeps_ordinary_methods
+    with_synthetic_tree do |root|
+      write(root, "src/ph_composer/features/zones/bad.rb", <<~RUBY)
+        # frozen_string_literal: true
+        def area = 1
+        def self.area(face) = face
+        case { :a => 1 }
+        in { a: Integer }
+          area
+        end
+        row = { area: }
+        def each(&) = nil
+        def one(&); two(&); end
+        def one(*); two(*); end
+        def one(**); two(**); end
+      RUBY
+      write(root, "src/ph_composer/features/zones/good.rb", <<~RUBY)
+        # frozen_string_literal: true
+        Row = Data.define(:area)
+        def none; end
+        def one(face); face; end
+        def two(*rest, **named, &block); one(*rest, **named, &block); end
+        def self.guarded
+          1
+        rescue UserError
+          2
+        end
+        row = { area: 1, "b" => nil, **{} }
+      RUBY
+
+      findings = ArchitectureLint.scan(root)
+      assert_equal ["src/ph_composer/features/zones/bad.rb"], findings.map(&:file).uniq
+      assert_equal ["newer-syntax"], findings.map(&:check).uniq
+      ["endless method", "pattern matching", "hash shorthand", "block argument", "rest argument",
+       "keyword argument"].each do |name|
+        assert(findings.any? { |finding| finding.message.include?(name) }, name)
+      end
+    end
+  end
+
   def test_pure_host_boundary_enforces_always_pure_roles_and_default_pure_features
     with_synthetic_tree do |root|
       write(root, "src/ph_composer/features/zones/reads.rb", <<~RUBY)

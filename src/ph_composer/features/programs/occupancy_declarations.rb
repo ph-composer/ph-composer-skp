@@ -4,7 +4,7 @@ module PhComposer
   module Programs
     # What occupancy registers: the two extensions, the four assignment actions, the occupancy reads and their
     # snapshot section, the Single dwelling contributor, and the Equipment Set retargeter that moves Dwellings to a
-    # replacement Set (context/CONTRACTS.md, "Programs, occupancy and Single dwelling").
+    # replacement Set (context/CONTRACTS.md, "Occupancy").
     module OccupancyDeclarations
       PREFIX = FEATURE_ID
       ZONE_REFERENCE = Zones::ZONE_REFERENCE
@@ -165,7 +165,7 @@ module PhComposer
 
       # A library Program chosen on Zones joins this action's proposal through the
       # coordinator's participant, copying the Program with its Schedules or reusing the local copy, and the
-      # assignment follows, so both are one Undo step and refuse together (context/EXTENSIBILITY.md, "Library
+      # assignment follows, so both are one Undo step and refuse together (context/CONTRACTS.md, "Library
       # kinds": a feature's own action joins a copy through `copy_into_proposal`).
       def assign_library_program(feature)
         text = { "type" => "string", "minLength" => 1 }

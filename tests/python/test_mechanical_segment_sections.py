@@ -1,9 +1,9 @@
-"""The Building Segment mechanical settings section (context/CONTRACTS.md, "Building Segment settings"): each exported
-Segment's mechanical cooling, mechanical room temperature and four summer ventilation values reach the one honeybee-ph
-`BldgSegment` its Rooms share, attached at the `segment` host, and nothing else does: the winter and summer set
-points Programs wrote stay, and honeybee-ph's other seven summer ventilation values keep their defaults. A Segment
-with no settings reloads with honeybee-ph's defaults; a record naming no exported Segment, or holding an unknown
-value, is refused."""
+"""The Building Segment mechanical settings section (context/EXTENSIBILITY.md, "Building Segment settings"): each
+exported Segment's mechanical cooling, mechanical room temperature and four summer ventilation values reach the one
+honeybee-ph `BldgSegment` its Rooms share, attached at the `segment` host, and nothing else does: the winter and
+summer set points Programs wrote stay, and honeybee-ph's other seven summer ventilation values keep their defaults. A
+Segment with no settings reloads with honeybee-ph's defaults; a record naming no exported Segment, or holding an
+unknown value, is refused."""
 
 from __future__ import annotations
 
