@@ -80,3 +80,12 @@ def test_a_tool_test_does_not_count_as_covering_shipped_code() -> None:
 def test_a_deleted_test_and_a_prose_change_run_nothing() -> None:
     assert not planned("tests/ruby/zones_test.rb", status="D").commands
     assert planned("docs/PRODUCT.md", "context/TECH_STACK.md") == Plan()
+
+
+def test_a_public_interface_change_asks_for_its_document() -> None:
+    def asked(*names: str) -> bool:
+        return any("context/AGENT_INTERFACE.md did not" in note for note in planned(*names).notes)
+
+    assert asked("src/ph_composer/shell/api.rb") and asked("src/ph_composer/agent_access/tools.rb")
+    assert not asked("src/ph_composer/shell/api.rb", "context/AGENT_INTERFACE.md")
+    assert not asked("src/ph_composer/core/units.rb")

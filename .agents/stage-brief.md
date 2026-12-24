@@ -33,8 +33,7 @@ where they differ.
   SketchUp yourself. If a gate fails only while SketchUp is open, stop and report.
 - Never run `make ci` in the main checkout while a host sitting is in progress: the gate rebuilds
   `dist/ph_composer.rbz`, and `acceptance_case.py begin` compares the installed extension with that file.
-- Before running the full `make ci` gate, run the fast pre-checks (`make lint panel-manifest-check
-  runtime-check`) so lint, citation or manifest issues fail in seconds instead of costing an extra full gate.
+- Run `make lint panel-manifest-check runtime-check` before `make ci`, so those failures cost seconds and not a gate.
 - `make ci && git commit -s ... && git push --no-thin`, chained with `&&`, never `;`, never `--no-verify`.
   `make ci` waits for any other gate on the machine to finish; do not start it while a PR review runs.
 - Never `sleep`-poll a backgrounded `make ci` or PR review command (`sleep 60; tail ...`). Run `make ci`
@@ -56,10 +55,10 @@ where they differ.
 
 ## Contract and documentation duties
 
-- A change to a public operation or tool bumps the API minor version in `shell/api.rb` with a change note
-  like its neighbours. It updates `context/AGENT_INTERFACE.md`, and `context/CONTRACTS.md` when codes or
-  shapes change. `docs/AGENT_GUIDE.md` and the shipped `src/ph_composer/agent_access/guide.md` move together.
-  `make fixtures` regenerates `docs/API_REFERENCE.md` and the shipped guide.
+- A change to a public operation or tool updates `context/AGENT_INTERFACE.md`, and `context/CONTRACTS.md` when codes or
+  shapes change, and `docs/AGENT_GUIDE.md`. `make fixtures` writes the reference and the shipped guide. Move
+  the API minor version with a change note. CI fails a changed operation without it, but does not see a changed
+  tool schema (`agent_access/tools.rb`).
 - `docs/` is read by external partners: write it in the client-facing register, with no em or en dashes.
 - A stage touching `src/ph_composer/html/*.css` or a shared UI kit part runs the `ph-composer-ui-polish`
   Design System re-sync before merge (a pull request to `ph-composer/ph-composer-design-system`) and

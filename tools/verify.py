@@ -22,6 +22,9 @@ FEATURE_MAP = Path("tools/ui-preview/feature_map.json")
 # Checks for the parts every screen shares, for a panel module no tab or dialog lists as its own.
 SHARED_UI_CHECKS = ("tools/ui-preview/preview_checks.cjs", "tools/ui-preview/groundwork_checks.cjs")
 
+# An operation's shape moves the API version; an agent tool's schema should, and no check compares it.
+PUBLIC_INTERFACE = ("src/ph_composer/shell/api.rb", "src/ph_composer/agent_access/tools.rb")
+INTERFACE_DOCUMENT = "context/AGENT_INTERFACE.md"
 # The tests of development tools whose names do not say so. Any other tool's is tests/python/test_<name>.py.
 TOOL_TESTS = {
     "tools/api_reference/api_reference.rb": "tests/ruby/api_reference_test.rb",
@@ -134,6 +137,11 @@ def plan(changed: dict[str, str], feature_map: dict) -> Plan:
         for target, files in sources.items()
         if files and not changed_tests[target]
     )
+    if any(name in changed for name in PUBLIC_INTERFACE) and INTERFACE_DOCUMENT not in changed:
+        result.notes.append(
+            f"The public interface changed and {INTERFACE_DOCUMENT} did not. Describe the change there, or say in the "
+            "pull request why it needs no words. CI checks the version of an operation, not of a tool's schema."
+        )
     if unowned:
         result.notes.append(f"No test is known for {', '.join(sorted(unowned))}: run the tool once on a real input.")
     if any(tests.values()):

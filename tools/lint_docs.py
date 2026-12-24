@@ -46,10 +46,10 @@ INSTRUCTIONS = re.compile(
 # What an agent carries: AGENTS.md in every session, the others whenever their work comes up. A budget is a
 # ceiling, not a target. Before raising one, move the rule into a check and delete the sentence.
 BUDGETS = {
-    "AGENTS.md": 6_600,
-    "REVIEW.md": 9_200,
+    "AGENTS.md": 6_400,
+    "REVIEW.md": 7_200,
     ".agents/stage-brief.md": 8_800,
-    "context/CODING_STANDARDS.md": 20_500,
+    "context/CODING_STANDARDS.md": 6_600,
 }
 SKILL_BUDGET = 13_500
 
