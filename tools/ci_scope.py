@@ -200,7 +200,9 @@ def main(base: str) -> int:
     for name in sorted(paths):
         if not Path(name).is_file():
             continue
-        if name.lower().endswith((".skp", ".xls", ".xlsx", ".xlsm", ".xlsb", ".3dm", ".phpp", ".metr.json")):
+        if name.lower().endswith(
+            (".skp", ".xls", ".xlsx", ".xlsm", ".xlsb", ".3dm", ".phpp", ".metr.json", ".wufi.xml")
+        ):
             print(f"Review source and licensing before publication: {name!r}", file=sys.stderr)
     if errors:
         print("\n".join(errors), file=sys.stderr)

@@ -181,18 +181,19 @@ class ClimateExportTest < PhComposerTestCase
     assert_equal %w[climate.site_not_set], preflight.map { |row| row.fetch("code") }
   end
 
-  # METr needs the monthly data and peak loads, so exactly one row blocks the METr exporter whenever the Site
-  # section writes no climate: the reason it leaves one out, or a METr-only row when the Model has none.
-  def test_one_row_blocks_metr_whenever_the_site_section_writes_no_climate
-    assert_equal [["climate.missing", false, ["metr"], ["metr"]]], metr_rows
+  # METr and WUFI-Passive need the monthly data and peak loads, so exactly one row blocks both exporters whenever the
+  # Site section writes no climate: the reason it leaves one out, or a row about their files alone when the Model has
+  # none.
+  def test_one_row_blocks_both_exporters_whenever_the_site_section_writes_no_climate
+    assert_equal [["climate.missing", false, %w[metr wufi], %w[metr wufi]]], exporter_rows
     seed(station)
-    assert_equal [["climate.site_not_set", false, ["metr"], nil]], metr_rows
+    assert_equal [["climate.site_not_set", false, %w[metr wufi], nil]], exporter_rows
     update_site(SITE)
-    assert_empty metr_rows, "a complete climate on a located site is written"
+    assert_empty exporter_rows, "a complete climate on a located site is written"
     seed(station.merge("wind_speed_m_s" => nil))
-    assert_equal [["climate.incomplete", false, ["metr"], nil]], metr_rows
+    assert_equal [["climate.incomplete", false, %w[metr wufi], nil]], exporter_rows
     update_site(NO_SITE)
-    assert_equal [["climate.site_not_set", false, ["metr"], nil]], metr_rows,
+    assert_equal [["climate.site_not_set", false, %w[metr wufi], nil]], exporter_rows,
                  "with both reasons, only the one the export gives blocks"
     assert_includes preflight.map { |row| row.fetch("code") }, "climate.incomplete"
   end
@@ -375,7 +376,7 @@ class ClimateExportTest < PhComposerTestCase
     preflight.reject { |row| row.key?("exporters") }
   end
 
-  def metr_rows
+  def exporter_rows
     preflight.select { |row|
       row.key?("blocks")
     }.map { |row| row.values_at("code", "blocks_export", "blocks", "exporters") }

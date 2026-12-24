@@ -20,11 +20,9 @@ module PhComposer
       ZONES_SECTION = "ph_composer.zones.export.zones"
       # The most Zone occurrences the Faces Locate takes at once; a copied Zone past it is located by its first.
       LOCATE_ZONES = 500
-      # The exporter a Zone with no Spaces, or a Space with no floor area, blocks, by its registered name.
-      METR_EXPORTER = "metr"
       # The findings that leave a Space no floor area when every one of its Volumes shows one: the pinned PHX
-      # divides by a Space's floor area and fails the METr conversion (context/CONTRACTS.md, "Translation
-      # sections and artifacts").
+      # divides by a Space's floor area and fails to build the project every file it writes comes from
+      # (context/CONTRACTS.md, "Translation sections and artifacts").
       FLOORLESS = %w[space.empty space.volume_empty].freeze
       TOTALS = %w[floor_area_m2 weighted_area_m2 net_volume_m3].freeze
       SCHEDULE = (%w[space_id zone_id zone_name building_segment number name height_m offset_from_zone] + TOTALS +
@@ -160,9 +158,9 @@ module PhComposer
             [finding, row.fetch("reference"), floorless.include?(row.object_id) && FLOORLESS.include?(finding["code"])]
           }
         } + strays.map { |finding| [finding, finding.fetch("reference"), false] }
-        located.each do |finding, reference, blocks_metr|
+        located.each do |finding, reference, blocks_phx|
           row = finding_row(finding, reference, reference_id(reference))
-          findings << (blocks_metr ? row.merge("blocks" => [METR_EXPORTER]) : row)
+          findings << (blocks_phx ? row.merge("blocks" => Export::Exporters::THROUGH_PHX) : row)
           repair = repair_row(finding, reference)
           repairs << repair if repair
         end
@@ -187,7 +185,7 @@ module PhComposer
       end
 
       # The object ids of the Space rows, and their Volume rows, of every Space with no Floor Segment in any
-      # Volume: no floor area. A Space in a `no_case` Zone is none of METr's.
+      # Volume: no floor area. A Space in a `no_case` Zone is in no file PHX writes.
       def floorless_rows(spaces, no_case)
         spaces.reject { |space| no_case.include?(space.dig("zone", "zone_id")) }
               .select { |space| space.fetch("volumes").all? { |volume| volume.fetch("floor_segments").empty? } }
@@ -196,10 +194,10 @@ module PhComposer
 
       # One warning per exported Zone of a certified Building Segment no Space names, from the Spaces read's Zone
       # rows: a copied Zone's rows are read together by id, as its Spaces' membership is. It does not block the
-      # HBJSON, which WUFI-Passive opens with no iCFA, net volume or ventilation for the Zone; it blocks the METr
-      # exporter, whose file would carry no floor area for it. `skipped` holds the Zones in no certified Building
-      # Segment. `gone` counts, by the Zone each names, the Spaces that leave export inside a left-out Zone, which the
-      # read's Zone rows still count. The row's Locate frames every occurrence of the Zone by its Faces (zone_locate).
+      # HBJSON; it blocks the METr and WUFI-Passive exporters, whose files would carry a floor area and net volume of 0
+      # and no ventilation for it. `skipped` holds the Zones in no certified Building Segment. `gone` counts, by the
+      # Zone each names, the Spaces that leave export inside a left-out Zone, which the read's Zone rows still count.
+      # The row's Locate frames every occurrence of the Zone by its Faces (zone_locate).
       def without_spaces_findings(zone_rows, skipped, gone = {})
         zone_rows.group_by { |zone| zone.fetch("zone_id") }.filter_map do |zone_id, rows|
           kept = rows.sum { |zone| zone.fetch("space_count") } - gone.fetch(zone_id, 0)
@@ -207,7 +205,7 @@ module PhComposer
 
           row = { "code" => "space.zone_without_spaces", "section" => SECTION, "object_id" => zone_id,
                   "message" => without_spaces_message(rows.first["name"]), "blocks_export" => false,
-                  "blocks" => [METR_EXPORTER] }
+                  "blocks" => Export::Exporters::THROUGH_PHX }
           zones = rows.filter_map { |zone| zone["zone_path"] && zone.slice("zone_id", "zone_path") }.first(LOCATE_ZONES)
           zones.empty? ? row : row.merge("locate" => zone_locate(zones))
         end

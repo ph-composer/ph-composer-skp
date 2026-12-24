@@ -13,7 +13,7 @@
 #   factor_report.rb    the factors in that part of the report, and where they come from
 #   limit_report.rb     the limits in that part of the report, and where they come from
 #   shared_faces_report.rb the shared boundary areas by Segment pair in that part of the report
-#   preflight.rb        the warnings for the number of floors and the factors
+#   preflight.rb        the warnings for the number of floors, the factors, the limits and the WUFI-Passive program
 #
 # The panel half is html/features/certification/section.js.
 module PhComposer
@@ -25,6 +25,7 @@ module PhComposer
     LIMITS_NOT_ENTERED = "certification.limits_not_entered"
     NONE_CERTIFIED = "certification.none_certified"
     LIMITS_CALCULATED = "certification.limits_calculated"
+    PROGRAM_NOT_IN_WUFI = "certification.program_not_in_wufi"
   end
 end
 

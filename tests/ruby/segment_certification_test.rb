@@ -220,9 +220,10 @@ class SegmentCertificationTest < PhComposerTestCase
     assert_equal false, row.fetch("certified")
   end
 
-  # PHX writes a case per certified Segment and refuses a model with none, so METr is blocked and the HBJSON is not.
+  # PHX writes a case per certified Segment and refuses a model with none, so both exporters are blocked and the
+  # HBJSON is not.
   # Spare is certified, but no exported Zone names it.
-  def test_a_model_with_no_exported_certified_segment_blocks_metr_and_not_the_hbjson
+  def test_a_model_with_no_exported_certified_segment_blocks_both_exporters_and_not_the_hbjson
     reference
     completed(save(segment_id("House"), HOUSE.merge("certified" => false)))
     assert_empty none_certified_rows, "the ADU is still certified"
@@ -230,10 +231,33 @@ class SegmentCertificationTest < PhComposerTestCase
     completed(save(segment_id("ADU"), ADU.merge("certified" => false)))
     row, *rest = none_certified_rows
     assert_empty rest
-    assert_equal [SECTION, nil, false, ["metr"]], row.values_at("section", "object_id", "blocks_export", "blocks")
+    assert_equal [SECTION, nil, false, %w[metr wufi]], row.values_at("section", "object_id", "blocks_export", "blocks")
     assert_match(/Check Included in Passive House certification/, row.fetch("message"))
     refute row.key?("exporters"), "the HBJSON export warns of it too"
     assert_equal false, export_record(segment_id("ADU")).fetch("certified")
+  end
+
+  # WUFI-Passive has no Phius 2024 program, so its file alone names the 2021 one of the same level. A Segment that is
+  # not certified has no case in it.
+  def test_a_phius_2024_program_warns_about_the_wufi_passive_file_alone
+    reference
+    house = segment_id("House")
+    adu = segment_id("ADU")
+    completed(save(house, HOUSE.merge("program" => "phius_2024_core")))
+    completed(save(adu, ADU.merge("program" => "phius_2024_zero")))
+    rows = program_rows.to_h { |row| [row.fetch("object_id"), row] }
+    assert_equal [house, adu].sort, rows.keys.sort
+    rows.each_value do |row|
+      assert_equal [SECTION, false, nil, ["wufi"]], row.values_at("section", "blocks_export", "blocks", "exporters")
+    end
+    assert_equal "Building Segment House is on Phius 2024 CORE, which WUFI-Passive does not have. The WUFI-Passive " \
+                 "file says Phius 2021 CORE, so WUFI-Passive checks source energy against the Phius 2021 target, " \
+                 "not the Phius 2024 one.", rows.fetch(house).fetch("message")
+    assert_includes rows.fetch(adu).fetch("message"), "The WUFI-Passive file says Phius 2021 ZERO"
+
+    completed(save(house, HOUSE.merge("program" => "phius_2021_core")))
+    completed(save(adu, ADU.merge("program" => "phius_2024_zero", "certified" => false)))
+    assert_empty program_rows
   end
 
   # ---------------------------------------------------------------- the source energy and CO2e factors
@@ -655,6 +679,10 @@ class SegmentCertificationTest < PhComposerTestCase
 
   def none_certified_rows
     preflight.select { |row| row.fetch("code") == C::NONE_CERTIFIED }
+  end
+
+  def program_rows
+    preflight.select { |row| row.fetch("code") == C::PROGRAM_NOT_IN_WUFI }
   end
 
   def floors_rows

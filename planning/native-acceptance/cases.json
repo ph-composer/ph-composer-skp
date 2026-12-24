@@ -6111,6 +6111,7 @@
         "src/ph_composer/html/runtime/*",
         "src/ph_composer/python/ph_composer_translation/exporters.py",
         "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/python/ph_composer_translation/phx_exporter.py",
         "src/ph_composer/shell/panel.rb"
       ]
     },
@@ -6126,6 +6127,7 @@
         "src/ph_composer/html/runtime/*",
         "src/ph_composer/python/ph_composer_translation/exporters.py",
         "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/python/ph_composer_translation/phx_exporter.py",
         "src/ph_composer/shell/panel.rb"
       ]
     },
@@ -6141,6 +6143,7 @@
         "src/ph_composer/html/runtime/*",
         "src/ph_composer/python/ph_composer_translation/exporters.py",
         "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/python/ph_composer_translation/phx_exporter.py",
         "src/ph_composer/shell/panel.rb"
       ]
     },
@@ -6156,6 +6159,7 @@
         "src/ph_composer/html/runtime/*",
         "src/ph_composer/python/ph_composer_translation/exporters.py",
         "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/python/ph_composer_translation/phx_exporter.py",
         "src/ph_composer/shell/panel.rb"
       ]
     },
@@ -6171,6 +6175,7 @@
         "src/ph_composer/html/runtime/*",
         "src/ph_composer/python/ph_composer_translation/exporters.py",
         "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/python/ph_composer_translation/phx_exporter.py",
         "src/ph_composer/shell/panel.rb"
       ]
     },
@@ -6186,6 +6191,7 @@
         "src/ph_composer/html/runtime/*",
         "src/ph_composer/python/ph_composer_translation/exporters.py",
         "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/python/ph_composer_translation/phx_exporter.py",
         "src/ph_composer/shell/panel.rb"
       ]
     },
@@ -6201,6 +6207,7 @@
         "src/ph_composer/html/runtime/*",
         "src/ph_composer/python/ph_composer_translation/exporters.py",
         "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/python/ph_composer_translation/phx_exporter.py",
         "src/ph_composer/shell/panel.rb",
         "src/ph_composer/html/sections/export.js",
         "src/ph_composer/html/panel.js",
@@ -6219,6 +6226,7 @@
         "src/ph_composer/html/runtime/*",
         "src/ph_composer/python/ph_composer_translation/exporters.py",
         "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/python/ph_composer_translation/phx_exporter.py",
         "src/ph_composer/shell/panel.rb",
         "src/ph_composer/html/sections/export.js",
         "src/ph_composer/html/panel.js",
@@ -6237,6 +6245,7 @@
         "src/ph_composer/html/runtime/*",
         "src/ph_composer/python/ph_composer_translation/exporters.py",
         "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/python/ph_composer_translation/phx_exporter.py",
         "src/ph_composer/shell/panel.rb",
         "src/ph_composer/html/sections/export.js",
         "src/ph_composer/html/panel.js",
@@ -6255,6 +6264,7 @@
         "src/ph_composer/html/runtime/*",
         "src/ph_composer/python/ph_composer_translation/exporters.py",
         "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/python/ph_composer_translation/phx_exporter.py",
         "src/ph_composer/shell/panel.rb",
         "src/ph_composer/html/sections/export.js",
         "src/ph_composer/html/panel.js",
@@ -6273,6 +6283,7 @@
         "src/ph_composer/html/runtime/*",
         "src/ph_composer/python/ph_composer_translation/exporters.py",
         "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/python/ph_composer_translation/phx_exporter.py",
         "src/ph_composer/shell/panel.rb",
         "src/ph_composer/html/sections/export.js",
         "src/ph_composer/html/panel.js",
@@ -6850,6 +6861,37 @@
         "src/ph_composer/vendor/*",
         "src/ph_composer/features/*/export.rb",
         "src/ph_composer/features/zones/faces/export.rb",
+        "tools/hostkit/mixed_use_fixture.rb"
+      ]
+    },
+    {
+      "id": "WX01",
+      "label": "Export WUFI-Passive from the Export tab on the mixed-use fixture: the button after METr with its line, the warning that the file says Phius 2021 for a Phius 2024 Segment, and name.wufi.xml, name.hbjson and the report written with one stem. Export METr in the same session, then both again: each exporter's two files differ only in the date PHX writes.",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/github-issue-sweep-2026-12.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/export/*",
+        "src/ph_composer/runtime/*",
+        "src/ph_composer/html/runtime/*",
+        "src/ph_composer/html/sections/export.js",
+        "src/ph_composer/python/ph_composer_translation/exporters.py",
+        "src/ph_composer/python/ph_composer_translation/phx_exporter.py",
+        "src/ph_composer/python/ph_composer_translation/wufi_exporter.py",
+        "src/ph_composer/features/certification/preflight.rb",
+        "src/ph_composer/shell/panel.rb",
+        "tools/hostkit/mixed_use_fixture.rb"
+      ]
+    },
+    {
+      "id": "WX02",
+      "label": "WUFI-Passive on Windows opens the file WX01 wrote, with no edit, and calculates both cases with no error. Read back the certification program and what the space conditioning limits show for a Segment that leaves them to climate data.",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/github-issue-sweep-2026-12.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/python/ph_composer_translation/*",
+        "src/ph_composer/vendor/wheels/*",
         "tools/hostkit/mixed_use_fixture.rb"
       ]
     }

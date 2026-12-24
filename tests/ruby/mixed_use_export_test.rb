@@ -31,9 +31,11 @@ class MixedUseExportTest < PhComposerTestCase
     @model = Sketchup.active_model
   end
 
-  def test_mixed_use_model_exports_both_segments_with_zero_findings_and_owns_the_golden
+  def test_mixed_use_model_exports_both_segments_with_no_finding_about_the_hbjson_and_owns_the_golden
     summary = with_deterministic_ids { PhComposerMixedUseFixture.build! }
-    assert_equal [0, 0], [summary.fetch("blocking_count"), summary.fetch("findings_count")], summary.inspect
+    # Both Segments are on Phius 2024 CORE, which the WUFI-Passive file alone cannot name.
+    assert_equal [0, { "certification.program_not_in_wufi" => 2 }],
+                 summary.values_at("blocking_count", "finding_codes"), summary.inspect
 
     extraction = PhComposer::Export::Collection.build(@model, :run_id => "mixed-use-export")
     assert_empty extraction.findings.select { |row| row["blocks_export"] }, extraction.findings.inspect

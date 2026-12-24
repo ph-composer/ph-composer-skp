@@ -8,7 +8,7 @@ class MixedUseFixtureTest < PhComposerTestCase
   def test_builds_synthetic_mixed_use_model_with_zero_blocking_findings
     summary = PhComposerMixedUseFixture.build!
     assert_equal 0, summary.fetch("blocking_count"), summary.inspect
-    assert_equal 0, summary.fetch("findings_count"), summary.inspect
+    assert_equal({ "certification.program_not_in_wufi" => 2 }, summary.fetch("finding_codes"), summary.inspect)
     ctx = PhComposerMixedUseFixture.connect
     options = PhComposerMixedUseFixture.query!(ctx, "ph_composer.zones.options.all", {})
     names = options.fetch("building_segments").map { |row| row.dig("values", "name") }.sort

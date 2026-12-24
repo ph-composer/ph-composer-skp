@@ -271,8 +271,9 @@ terms are at the end, marked planned.
 | --- | --- |
 | Export | Write canonical HBJSON and its companion report |
 | HBJSON | Honeybee model serialization. The canonical artifact carries the supported honeybee-ph data |
-| Exporter | A consumer that writes a downstream format from HBJSON. The planned METr exporter uses PHX |
-| METr model | The WUFI-shaped document produced by the planned PHX export path |
+| Exporter | A consumer that writes a downstream format from HBJSON. The METr and WUFI-Passive exporters use PHX |
+| METr model | The WUFI-shaped document PHX writes from the HBJSON, `name.metr.json` |
+| WUFI-Passive file | The WUFI-Passive XML PHX writes from the HBJSON, `name.wufi.xml`, for projects already in certification with WUFI-Passive |
 | Export report | Human-readable account of emitted content, omissions, approximations and failures |
 | Model validation | Checks of Model integrity and supported export inputs |
 | Export contributor | A feature's registration with the export run: what it prepares, which contract section it supplies, which result fields it declares and renders |

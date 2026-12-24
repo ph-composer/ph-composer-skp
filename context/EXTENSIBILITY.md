@@ -1671,8 +1671,8 @@ Use a synthetic example to exercise the entry point and public operations:
   overlay modes.
 - [Exporter contract tests](../tests/python/test_exporters.py) check that a callback receives HBJSON
   and a copy of its options, and that whatever it raises becomes a failed output. The
-  [METr exporter tests](../tests/python/test_metr_exporter.py) show one registered exporter with
-  named stages.
+  [METr exporter tests](../tests/python/test_metr_exporter.py) show a registered exporter with
+  named stages, and that the WUFI-Passive one shares the stages that build the PHX project.
 
 Verify persistence through Undo/Redo and save/reopen when the contribution writes records or
 references. Use the owning native case for host behavior. See the

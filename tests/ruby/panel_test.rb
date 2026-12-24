@@ -2217,6 +2217,24 @@ class PanelTest < PhComposerTestCase
     end
   end
 
+  # The second exporter goes through the same dialog and question under its own suffix and label.
+  def test_export_wufi_passive_asks_for_its_own_file
+    dialog = open_panel
+    Sketchup.platform_value = :platform_win
+    Dir.mktmpdir("phc-export-wufi") do |directory|
+      File.write(File.join(directory, "house.wufi.xml"), "prior XML")
+      UI.selected_save_path = File.join(directory, "house.wufi.xml")
+      UI.messagebox_result = IDNO
+      with_ready_export do
+        send_message(dialog, "export.start", "request_id" => "wufi:1", "session" => @session.id, "exporter" => "wufi")
+      end
+      assert_equal ["Export WUFI-Passive", nil, "model.wufi.xml"], UI.last_savepanel
+      assert_equal ["Replace the existing WUFI-Passive file, HBJSON and Export report?\n\n" \
+                    "house.wufi.xml\nhouse.hbjson\nhouse-export-report.html"], UI.messages
+      assert_equal "prior XML", File.read(File.join(directory, "house.wufi.xml"))
+    end
+  end
+
   # A finding that blocks the METr file refuses Export METr before any dialog; one naming no exporter is refused.
   def test_export_metr_is_refused_before_a_dialog_while_a_finding_blocks_it
     dialog = open_panel
@@ -2244,7 +2262,10 @@ class PanelTest < PhComposerTestCase
       send_message(dialog, "export.preflight", "request_id" => "export:pre", "session" => @session.id)
     end
     value = messages(dialog, "export.result").last.dig("outcome", "value")
-    assert_equal [{ "name" => "metr", "label" => "METr", "format" => "METr JSON" }], value.fetch("exporters")
+    assert_equal [{ "name" => "metr", "label" => "METr", "format" => "METr JSON" },
+                  { "name" => "wufi", "label" => "WUFI-Passive", "format" => "WUFI-Passive XML",
+                    "note" => "Use it for projects already in certification with WUFI-Passive." }],
+                 value.fetch("exporters")
     read = nil
     answer = lambda do |**args|
       read = args.reject { |key, _value| key == :context }
