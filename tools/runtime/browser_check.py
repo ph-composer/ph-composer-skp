@@ -391,9 +391,10 @@ def check_hvac_seam(client: CDP) -> dict[str, Any]:
     }
 
 
-def comparable_result(result: dict[str, Any]) -> dict[str, Any]:
-    """The result with its HBJSON parsed and whole floats as ints: a number crosses the JavaScript bridge without
-    its int/float distinction, so 1.0 and 1 compare equal. Identifiers and list order are compared as written."""
+def comparable_result(result: dict[str, Any]) -> str:
+    """The result as JSON text, with its HBJSON parsed and whole floats as ints: a number crosses the JavaScript
+    bridge without its int/float distinction, so 1.0 and 1 compare equal. Identifiers and list order are compared
+    as written, and text keeps false apart from 0, which Python calls equal."""
 
     def replace(value: Any) -> Any:
         if isinstance(value, float) and value.is_integer():
@@ -405,7 +406,8 @@ def comparable_result(result: dict[str, Any]) -> dict[str, Any]:
         return value
 
     canonical = result["canonical_model"]
-    return replace({**result, "canonical_model": {**canonical, "hbjson": json.loads(canonical["hbjson"])}})
+    parsed = {**result, "canonical_model": {**canonical, "hbjson": json.loads(canonical["hbjson"])}}
+    return json.dumps(replace(parsed), sort_keys=True)
 
 
 def wait_for_page(client: CDP) -> dict[str, Any]:

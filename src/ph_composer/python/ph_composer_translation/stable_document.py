@@ -52,9 +52,9 @@ def derived_identifier(owner: tuple[str, ...], role: tuple[str, ...]) -> str:
 
 
 def _derive_identifiers(root: dict[str, Any], owner: tuple[str, ...]) -> None:
-    """Replaces the identifiers honeybee-ph made up inside `root`, never the root's own, which Rooms refer to. An
-    identifier a section set is kept, and so is a display name, unless it only repeats the identifier, as
-    honeybee-ph's default does."""
+    """Replaces every version 4 UUID that identifies an object inside `root`, never the root's own identifier,
+    which Rooms refer to. A display name is kept, unless it only repeats the identifier, as honeybee-ph's default
+    does."""
     for role, item in _objects(root, ()):
         random = item.get("identifier")
         if not role or not _is_random(random):
@@ -76,7 +76,8 @@ def _objects(value: Any, role: tuple[str, ...]) -> Iterator[tuple[tuple[str, ...
 
 
 def _is_random(identifier: object) -> bool:
-    """A version 4 UUID, which is what `uuid.uuid4()` gives and no PH-Composer identifier is."""
+    """A version 4 UUID, which is what honeybee-ph makes up. One a section set would look the same, so a section
+    sets another form, as every PH-Composer record id is."""
     try:
         return isinstance(identifier, str) and UUID(identifier).version == 4
     except ValueError:

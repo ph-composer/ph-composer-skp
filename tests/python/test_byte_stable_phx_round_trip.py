@@ -1,5 +1,5 @@
 """Settling an HBJSON's identifiers and list order (`stable_document.py`) changes nothing PHX writes to METr but the
-time it was written.
+date of the run. The calendar year PHX also writes is the same for two conversions made together.
 Skipped without the optional `phx` group:
 `uv run --frozen --group phx pytest tests/python/test_byte_stable_phx_round_trip.py`."""
 

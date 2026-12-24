@@ -1117,7 +1117,7 @@ module PhComposer
         "change" => "Two exports of an unchanged Model by one build write the same HBJSON bytes. The identifiers " \
                     "honeybee-ph makes up inside a Building Segment and the project team are derived from the " \
                     "Segment's export identifier and the object's place, and the Energy collections are sorted by " \
-                    "identifier. No field is added or removed. A METr file still carries its conversion time." }
+                    "identifier. No field is added or removed. A METr file still carries the date it was converted." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

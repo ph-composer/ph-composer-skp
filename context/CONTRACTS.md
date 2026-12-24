@@ -3842,8 +3842,9 @@ document, after every section and finalizer:
 - **Identifiers honeybee-ph makes up.** A version 4 UUID inside a Building Segment (its site, climate, set points,
   certifications and summer ventilation) or on the project team becomes a UUID derived from its owner, the Segment's
   `bseg_` export identifier or the Model, and the keys that lead to the object. Two Segments therefore never share one. A
-  display name that only repeats the identifier follows it. An identifier a section sets is kept, and so is the Segment's
-  own, which Rooms refer to. The namespace never changes.
+  display name that only repeats the identifier follows it. Any other identifier is kept, and so
+  is the Segment's own, which Rooms refer to. honeybee-ph's version 4 UUIDs cannot be told from a section's, so a section
+  that sets an identifier inside either one uses another form, as every PH-Composer record id does. The namespace never changes.
 - **The order of the Energy collections.** honeybee-energy builds the Model's `constructions`, `construction_sets`,
   `materials`, `program_types`, `schedule_type_limits` and `schedules`, and the `constructions` and `materials` of its
   `global_construction_set`, from sets. They are sorted by identifier, and so are `hvacs` and `shws`, which it writes in
@@ -3854,8 +3855,10 @@ A section gives each object it creates an identifier from its record. `tests/pyt
 translates every extraction fixture in fresh processes with different hash seeds and compares the bytes; a new list built
 from a set, or an object left with a random identifier, fails there with its path.
 
-The HBJSON carries no date or time of export. The METr file does: PHX writes the time of conversion to `projD.date`,
-the one permitted difference between two METr files of an unchanged Model. The export report names its run, so its bytes differ too.
+The HBJSON carries no date or time of export. The METr file does, and they are the one permitted difference between two
+METr files of an unchanged Model: PHX 2.1.3 writes the date and minute of the run to `projD.date`, and the calendar year
+to the default time profile (`timeProf.lProfile[]`, `begin` and `end`) and each Variant's default simulation period
+(`HaMT`, `calcStart` and `calcEnd`). The export report names its run, so its bytes differ too.
 
 ### Exporter names
 

@@ -6838,7 +6838,7 @@
     },
     {
       "id": "BE01",
-      "label": "Export one saved Model from two fresh SketchUp processes: the two HBJSON files are byte-identical, and the two METr files differ only in projD.date.",
+      "label": "Export one saved Model from two fresh SketchUp processes: the two HBJSON files are byte-identical, and the two METr files differ only in projD.date (and the calendar year PHX writes, if it changed between them).",
       "mode": "bridge",
       "authority": "planning/features/unscheduled/github-issue-sweep-2026-12.md",
       "native_control_required": false,
