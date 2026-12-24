@@ -1,7 +1,7 @@
 # Excluded SketchUp tags: decisions
 
 DATE: 2026-12-24
-STATUS: CT-D1 to CT-D10 decided by the maintainer on 2026-12-24. CT-M1 to CT-M10 are the mockup's choices, open to veto. Two questions are open
+STATUS: CT-D1 to CT-D10 decided by the maintainer on 2026-12-24. CT-M1 to CT-M12 are the mockup's choices, open to veto. Two questions are open
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#949](https://github.com/ph-composer/ph-composer-skp/issues/949)
 
@@ -34,8 +34,10 @@ From the issue's [plan comment](https://github.com/ph-composer/ph-composer-skp/i
 | CT-M6 | Untagged is not in the list | Choosing it would exclude most of a Model |
 | CT-M7 | The words are "SketchUp tag" and "excluded" | Tag alone already means an equipment item's name in PH-Composer |
 | CT-M8 | The warning shows in Setup and under Worth checking on Export. It never blocks an export | The person exporting may never open Setup |
-| CT-M9 | The suggestion is a grey box above the export buttons, not an amber one or a pop-up | It is an offer. Nothing is wrong, and Export stays the main button |
+| CT-M9 | The suggestion is a grey box above the export buttons, not an amber one or a pop-up | It is an offer. Nothing is wrong, and Export stays the main button. Cost: at the smallest panel, 360 by 520, the export buttons are below it and need a scroll |
 | CT-M10 | With no Model open, the panel's page of today covers Setup, the computer's settings included | It is how the panel works now. Keeping This computer in reach without a Model would be a separate change |
+| CT-M11 | A missing row shows the name the tag or folder had when it was chosen | A later rename shows while it exists. Keeping the stored name current would mean writing to the Model on a rename. So a folder renamed and then deleted shows its old name |
+| CT-M12 | **Don't suggest again** is stored in the Model as its own Undo step | Everyone who opens the file gets the same answer, and Undo brings the suggestion back |
 
 ## Open
 

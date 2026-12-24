@@ -136,8 +136,8 @@ function suggestion() {
   return '<section class="ct-suggest" aria-label="Suggestion"><h2>PH-Composer may not need these SketchUp tags</h2>' +
     "<ul>" + suggested().map(function (tag) {
     return "<li>" + svg("tag", 15) + "<b>" + esc(tag.name) + "</b><span>" + number(tag.edges) + " Edges</span></li>";
-  }).join("") + "</ul><p>They hold no PH-Composer data. Exclude them and exports, edits and Make Zone are faster. The exported " +
-    "model is the same.</p>" +
+  }).join("") + "</ul><p>They hold no PH-Composer data. Exports, edits and Make Zone are faster without them, and the " +
+    "exported model is the same.</p>" +
     '<div class="ct-suggest-actions">' + button("Exclude " + plural(suggested().length, "tag"), "accept") +
     button("Choose tags…", "pick-suggested") + button("Don't suggest again", "dismiss", 'class="ct-quiet"') +
     "</div></section>";

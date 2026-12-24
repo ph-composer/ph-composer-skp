@@ -43,11 +43,12 @@ Until something changes it is a disabled **Exclude tags** beside "Nothing change
 It sits on the Export tab between the readiness line and the export buttons, and never holds up an export (`suggest`).
 
 > **PH-Composer may not need these SketchUp tags.** PLANS 612,480 Edges. SECTIONS 367,904 Edges. They hold no
-> PH-Composer data. Exclude them and exports, edits and Make Zone are faster. The exported model is the same.
+> PH-Composer data. Exports, edits and Make Zone are faster without them, and the exported model is the same.
 
 - **Exclude 2 tags** excludes the tags it names, and confirms: PLANS and SECTIONS excluded. Change this in Setup.
 - **Choose tags…** opens the dialog with those tags ticked.
 - **Don't suggest again** confirms: Not suggested again in this Model. You can still exclude tags in Setup.
 
-If CT-1 alone meets the export limit, the third sentence becomes "Exclude them and edits and Make Zone are faster."
+If CT-1 alone meets the export limit, the last sentence becomes "Edits and Make Zone are faster without
+them, and the exported model is the same."
 CT-1's measurement also sets how many Edges a tag needs before it is named.
