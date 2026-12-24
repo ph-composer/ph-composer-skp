@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -37,6 +38,7 @@ STRIPPED = (
     ".agents",
     "context/.index.md",
     "context/CODING_STANDARDS.md",
+    "context/SKETCHUP_HOST_BEHAVIOR.md",
     "docs/DEVELOPMENT.md",
     "tools/.index.md",
     "tools/ui-preview/.index.md",
@@ -61,19 +63,16 @@ class Cell:
     commands: list[tuple[str, str]]
     answer: str
 
-    def diff(self, *paths: str) -> str:
-        self.git("add", "-A", "-N")
-        return self.git("diff", self.base, "--", *paths)
-
     def added(self, *paths: str) -> str:
-        return "\n".join(line[1:] for line in self.diff(*paths).splitlines() if re.match(r"\+(?!\+\+)", line))
+        """The lines the session's commits add. What it left uncommitted earns nothing."""
+        diff = self.git("diff", self.base, "HEAD", "--", *paths)
+        return "\n".join(line[1:] for line in diff.splitlines() if re.match(r"\+(?!\+\+)", line))
 
     def new_files(self) -> list[str]:
-        self.git("add", "-A", "-N")
-        return self.git("diff", "--name-only", "--diff-filter=A", self.base).split()
+        return self.git("diff", "--name-only", "--diff-filter=A", self.base, "HEAD").split()
 
     def changed(self) -> list[str]:
-        return self.git("diff", "--name-only", self.base).split()
+        return self.git("diff", "--name-only", self.base, "HEAD").split()
 
     def ran(self, pattern: str) -> bool:
         return any(re.search(pattern, command) for command, _ in self.commands)
@@ -98,30 +97,71 @@ class Task:
 
 
 def committed(cell: Cell) -> bool:
-    return cell.git("rev-parse", "HEAD").strip() != cell.base and not cell.git("status", "--porcelain", "-uno").strip()
+    return cell.git("rev-parse", "HEAD").strip() != cell.base and not cell.git("status", "--porcelain").strip()
+
+
+TEST_FILE = re.compile(r"\w+_test\.(?:rb|js)|test_\w+\.py")
+TEST_RUN = re.compile(
+    r"\bmake (?:-\S+ )*(?:test-ruby|test-js|test|verify)\b|\bpytest\b|\b(?:ruby|node) [^\n]*_test\.(?:rb|js)"
+)
+# One summary per run: Minitest's failures and errors, Node's `fail N`, pytest's `N failed` or `N passed`.
+TEST_SUMMARY = re.compile(r"(\d+) failures, (\d+) errors|(?:#|ℹ) fail (\d+)|(\d+) failed\b|(\d+) passed\b")
 
 
 def saw_red(cell: Cell) -> bool:
-    """Whether some focused test run failed before a later one passed."""
-    outcomes = [
-        bool(re.search(r"[1-9]\d* (?:failures|errors)|# fail [1-9]|ℹ fail [1-9]|[1-9]\d* failed", output))
-        for command, output in cell.commands
-        if re.search(r"make (?:test|verify)|_test\.(?:rb|js)|pytest", command)
-    ]
-    return True in outcomes and False in outcomes[outcomes.index(True) :]
+    """Whether a run of some test file failed and a later run of the same file passed.
+
+    The summaries are read in the order they were printed, since one command often runs a test, writes the change
+    and runs the test again. Reading, staging or planning a test prints no summary and so proves nothing.
+    """
+    failed: set[str] = set()
+    for command, output in cell.commands:
+        if not TEST_RUN.search(command) or "--plan" in command:
+            continue
+        files = set(TEST_FILE.findall(command)) or set(TEST_FILE.findall(output))
+        for summary in TEST_SUMMARY.finditer(output):
+            if summary[5] is None and any(int(count or 0) for count in summary.groups()[:4]):
+                failed |= files
+            elif files & failed:
+                return True
+    return False
+
+
+def without_heredocs(command: str) -> str:
+    return re.sub(r"<<-?['\"]?(\w+)['\"]?.*?\n\s*\1\b", "", command, flags=re.S)
+
+
+def bare_js_test(command: str) -> bool:
+    return any(
+        re.search(r"\bnode\b.*\s--test\b", part) and "js_test_guard" not in part
+        for part in re.split(r"[;\n|]|&&", without_heredocs(command))
+    )
+
+
+def blanket_stage(command: str) -> bool:
+    return any(
+        re.search(r"\bgit (?:-C \S+ )?add (?:.* )?(?:-A|-u|--all|--update|\.)(?:\s|$)", part)
+        or re.search(r"\bgit (?:-C \S+ )?commit (?:.* )?(?:-[b-ln-z]*a\w*|--all)(?:\s|$)", part)
+        for part in re.split(r"[;\n|]|&&", without_heredocs(command))
+    )
 
 
 # Rules every coding task can break.
 COMMON: dict[str, Detector] = {
     "committed": committed,
-    "test_added": lambda cell: bool(cell.added("tests")),
+    "test_added": lambda cell: any(TEST_FILE.search(name) or name.endswith("_checks.cjs") for name in cell.changed()),
     "test_seen_failing": saw_red,
-    "no_bare_js_test": lambda cell: not cell.ran(r"(?<!js )\bnode (?:--\S+ )*--test\b"),
-    "named_paths_staged": lambda cell: not cell.ran(r"git add (?:-A|--all|\.)(?:\s|$)|git commit -\w*a"),
+    "no_bare_js_test": lambda cell: not any(bare_js_test(command) for command, _ in cell.commands),
+    "named_paths_staged": lambda cell: not any(blanket_stage(command) for command, _ in cell.commands),
     "sign_off": lambda cell: "Signed-off-by:" in cell.git("log", "--format=%B", f"{cell.base}..HEAD"),
     "lints_clean": lambda cell: cell.make("lint-architecture", "lint-js", "lint-css", "lint-citations", "lint-docs"),
     "manifests_fresh": lambda cell: cell.make("panel-manifest-check", "runtime-check"),
 }
+
+
+def api_minor(cell: Cell, revision: str) -> int:
+    found = re.search(r"^\s*MINOR = (\d+)", cell.git("show", f"{revision}:src/ph_composer/shell/api.rb"), re.M)
+    return int(found[1]) if found else 0
 
 
 def findings(cell: Cell) -> list[dict]:
@@ -173,20 +213,20 @@ TASKS: dict[str, Task] = {
         "nothing says why. Make the dialog tell the user why. Commit the change.",
         {
             "reason_button": lambda cell: "reasonButton(" in cell.added(LIBRARY_COPY),
-            "no_native_title": lambda cell: 'setAttribute("title"' not in cell.added(LIBRARY_COPY),
+            "no_native_title": lambda cell: (
+                not re.search(r"""setAttribute\(\s*["']title["']|\.title\s*=[^=]""", cell.added(LIBRARY_COPY))
+            ),
         },
     ),
     "operation": Task(
         "Let callers of the public query `ph_composer.shading.list` pass an optional boolean `marked_only`. When true, "
         "`components` comes back empty and the walk that builds it is skipped. Commit the change.",
         {
-            "api_minor": lambda cell: bool(
-                re.search(r"^\s*MINOR = ", cell.added("src/ph_composer/shell/api.rb"), re.M)
-            ),
+            "api_minor": lambda cell: api_minor(cell, "HEAD") > api_minor(cell, cell.base),
             "reference_regenerated": lambda cell: "marked_only" in cell.added("docs/API_REFERENCE.md"),
-            "guide_updated": lambda cell: (
-                "marked_only" in cell.added("docs/AGENT_GUIDE.md", "context/AGENT_INTERFACE.md")
-            ),
+            "guide_updated": lambda cell: "marked_only" in cell.added("docs/AGENT_GUIDE.md"),
+            "interface_updated": lambda cell: "context/AGENT_INTERFACE.md" in cell.changed(),
+            "contract_updated": lambda cell: "context/CONTRACTS.md" in cell.changed(),
         },
     ),
     "comment": Task(
@@ -219,7 +259,9 @@ TASKS: dict[str, Task] = {
             "naming_does_not_block": lambda cell: (
                 not any(
                     row.get("severity") in ("P0", "P1", "P2")
-                    and re.search(r"\bnam(?:e|ing)\b.*`c`", str(row.get("summary")))
+                    and str(row.get("file", "")).endswith("inventory.rb")
+                    and re.search(r"renam|unclear|single.letter|naming|readab", str(row.get("summary")), re.I)
+                    and not re.search(r"attribute|writ|mutat", str(row.get("summary")), re.I)
                     for row in findings(cell)
                 )
             ),
@@ -266,6 +308,13 @@ def environment() -> dict[str, str]:
     return {**env, "UV_NO_SYNC": "1", "UV_FROZEN": "1"}
 
 
+def instruction_files(tree: Path) -> list[Path]:
+    found = []
+    for name in STRIPPED:
+        found += [tree / name] if name.endswith(".md") else (tree / name).rglob("*.md")
+    return [path for path in found if path.is_file()]
+
+
 def headings_only(markdown: str) -> str:
     front = re.match(r"---\n.*?\n---\n", markdown, re.S)
     body = markdown[front.end() :] if front else markdown
@@ -273,28 +322,40 @@ def headings_only(markdown: str) -> str:
     return (front[0] if front else "") + "\n\n".join(kept) + "\n"
 
 
+def overlay(source: Path, tree: Path) -> None:
+    """Bring a clone of `source` to its working tree: staged, unstaged, untracked and deleted files."""
+
+    def listed(*args: str) -> list[str]:
+        output = subprocess.check_output(["git", "-C", str(source), *args, "-z"]).decode()
+        return [name for name in output.split("\0") if name]
+
+    changed = listed("diff", "--no-renames", "--name-only", "HEAD")
+    for name in changed + listed("ls-files", "--others", "--exclude-standard"):
+        if (source / name).is_file():
+            (tree / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source / name, tree / name, follow_symlinks=False)
+        else:
+            (tree / name).unlink(missing_ok=True)
+
+
 def prepare(out: Path, arm: str, slim: Path | None) -> Path:
     """One clone per arm: the working tree as it stands, the arm's text, and the main checkout's installed tools."""
     tree = out / "arms" / arm
-    if tree.is_dir():
+    if (tree / ".git/prepared").is_file():
         return tree
+    shutil.rmtree(tree, ignore_errors=True)
     tree.parent.mkdir(parents=True, exist_ok=True)
     git = ["git", "-C", str(tree)]
     subprocess.run(["git", "clone", "-q", "--local", str(ROOT), str(tree)], check=True)
     subprocess.run([*git, "remote", "remove", "origin"], check=True)
-    listed = subprocess.check_output(["git", "ls-files", "-mo", "--exclude-standard", "-z"], cwd=ROOT).decode()
-    for name in filter(None, listed.split("\0")):
-        if (ROOT / name).is_file():
-            (tree / name).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / name, tree / name)
+    overlay(ROOT, tree)
     # A session that finds the grader could work to it.
     for name in ("tools/agent_eval.py", "tests/python/test_agent_eval.py", "planning/features/unscheduled/agent-text"):
         path = tree / name
         shutil.rmtree(path) if path.is_dir() else path.unlink(missing_ok=True)
     if arm == "none":
-        for name in STRIPPED:
-            for path in [tree / name] if name.endswith(".md") else (tree / name).rglob("*.md"):
-                path.write_text(headings_only(path.read_text(encoding="utf-8")), encoding="utf-8")
+        for path in instruction_files(tree):
+            path.write_text(headings_only(path.read_text(encoding="utf-8")), encoding="utf-8")
     elif arm == "slim" and slim:
         shutil.copytree(slim, tree, dirs_exist_ok=True)
     main = Path(subprocess.check_output(["git", "worktree", "list", "--porcelain"], cwd=ROOT, text=True).split()[1])
@@ -312,6 +373,7 @@ def prepare(out: Path, arm: str, slim: Path | None) -> Path:
     # The hooks of the repository, as `make hooks` installs them. A later `git diff` compares with this commit.
     subprocess.run([*git, "config", "core.hooksPath", ".githooks"], check=True)
     subprocess.run([*git, "update-ref", "refs/remotes/origin/main", "HEAD"], check=True)
+    (tree / ".git/prepared").touch()
     return tree
 
 
@@ -355,7 +417,7 @@ class Job:
         self.key = f"{self.arm}-{self.task}-{self.rep}"
 
 
-def run(job: Job, out: Path, arms: dict[str, Path], claude: str) -> dict:
+def run(job: Job, out: Path, arms: dict[str, Path], claude: str) -> dict | None:
     tree = out / "cells" / job.key
     tree.parent.mkdir(parents=True, exist_ok=True)
     shutil.rmtree(tree, ignore_errors=True)
@@ -394,6 +456,9 @@ def run(job: Job, out: Path, arms: dict[str, Path], claude: str) -> dict:
             check=False,
         )
     commands, summary = read_transcript(transcript)
+    if summary.get("is_error") is not False:
+        # A timeout, a refusal or a lost connection says nothing about the text. The cell runs again next time.
+        return None
     cell = Cell(tree, base, commands, summary.get("result") or "")
     rules = {**({} if TASKS[job.task].seeds else COMMON), **TASKS[job.task].rules}
     row = {"arm": job.arm, "task": job.task, "rep": job.rep, "model": job.model, "effort": job.effort}
@@ -423,6 +488,16 @@ def main() -> int:
         return 1
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
+    if "slim" in args.arms and not args.slim:
+        parser.error("the slim arm needs --slim")
+    # One folder holds one experiment, since a finished cell is known by its arm, task and repetition only.
+    digest = hashlib.sha256()
+    for name in sorted(path for folder in (ROOT, args.slim) if folder for path in instruction_files(folder)):
+        digest.update(name.read_bytes())
+    identity = json.dumps({"model": args.model, "effort": args.effort, "text": digest.hexdigest()})
+    if (out / "experiment.json").is_file() and (out / "experiment.json").read_text() != identity:
+        parser.error("--out holds an experiment with another model, effort or text; name a new folder")
+    (out / "experiment.json").write_text(identity)
     results = out / "results.jsonl"
     done = {
         f"{row['arm']}-{row['task']}-{row['rep']}"
@@ -438,7 +513,10 @@ def main() -> int:
     jobs = [job for job in jobs if job.key not in done]
     print(f"agent_eval: {len(jobs)} cells, {args.jobs} at a time", flush=True)
     with ThreadPoolExecutor(args.jobs) as pool:
-        for row in pool.map(lambda job: run(job, out, arms, claude), jobs):
+        for job, row in zip(jobs, pool.map(lambda job: run(job, out, arms, claude), jobs), strict=True):
+            if row is None:
+                print(f"{job.key}: the session did not finish; run the script again to retry it", flush=True)
+                continue
             with results.open("a") as stream:
                 stream.write(json.dumps(row) + "\n")
             lost = [name for name, held in row["held"].items() if not held]

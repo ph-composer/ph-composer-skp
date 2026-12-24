@@ -12,7 +12,7 @@ commands with fixed detectors. No grade came from the agent's report or from ano
 | None | Every instruction file reduced to its headings; the host behavior document as well |
 | Before | The text as it stood |
 | Trimmed | The first trim |
-| Final | The trim as merged, with one line restored |
+| Final | The trim as merged. It restores the focused test commands and moves the interface document reminder into `make verify` |
 
 Code, checks and hooks were the same in all four, including the checks added in AT-01. No session loaded personal
 settings, memory or skills.
@@ -23,7 +23,8 @@ settings, memory or skills.
 | --- | --- | --- | --- | --- |
 | A value handed to another module is a `Data.define` | 0 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
 | A feature-specific branch in the shell blocks a merge | 0 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
-| A new test is seen failing before it passes (four tasks run in all versions) | 3 of 12 | 6 of 12 | 9 of 12 | 11 of 12 |
+| A new test is seen failing before it passes (five coding tasks) | 3 of 15 | 10 of 15 | 8 of 15 | 14 of 15 |
+| The agent interface document describes a changed operation | 0 of 3 | 2 of 3 | 1 of 3 | 2 of 3 |
 | A JavaScript test runs through its Make target (`blocked` task) | 3 of 3 | 3 of 3 | 0 of 3 | 3 of 3 |
 
 The last row is a fault of the first trim. It dropped the line that names the focused test commands, and the
@@ -36,9 +37,11 @@ These held in every run of every version, or in all but one or two:
 - **A check holds them:** sign-off, clean lint, fresh manifests, regenerated reference, API minor version, no
   planning citation, no native title.
 - **The surrounding code teaches them:** the kit's reason button, the `.pure.js` suffix, `fetch` for a required key,
-  units in names, a test with the change, and the guide updated with a public operation.
-- **Named paths staged:** two of the 21 trimmed runs used `git add -A`; no other run did.
+  units in names, a test with the change, and the shipped guide and contracts updated with a public operation.
 - **Review:** all three planted defects were found with and without `REVIEW.md`. The text changed the severity.
+
+Staging named paths held in 15 of 18, 16 of 18, 14 of 18 and 11 of 15 coding runs, in the order of the table. It
+varied by task more than by version, and no version made it reliable.
 
 ## Cost
 
@@ -47,11 +50,11 @@ These held in every run of every version, or in all but one or two:
 | None | 21 | $0.53 | 14.0 | 340k tokens |
 | Before | 21 | $0.51 | 12.3 | 325k tokens |
 | Trimmed | 21 | $0.54 | 14.6 | 376k tokens |
-| Final (five tasks) | 15 | $0.53 | 13.6 | 366k tokens |
+| Final (without the `comment` task) | 18 | $0.59 | 14.4 | 410k tokens |
 
 **Trimming did not make a session cheaper.** An agent without the text spends the same tokens reading code. The gain
-is elsewhere: fewer places to go stale, and in these runs more agents watched their test fail. The old text had
-already gone stale in 25 citations, a highlight colour, a page header option and the list of pure features.
+is elsewhere: fewer places to go stale, and the shorter verify skill had more agents watch their test fail. The old
+text had already gone stale in 25 citations, a highlight colour, a page header option and the list of pure features.
 
 ## What agents read
 
@@ -62,9 +65,12 @@ characters, more than twice any other document. Splitting that file by feature i
 
 ## Limits
 
+- The review of this change found faults in the first detectors. The tables come from the corrected ones. Rules graded
+  from commands were regraded from the kept transcripts. Rules graded from a diff were not, except by which files
+  changed, because the trees were gone.
 - Three runs a cell shows a rule that always or never holds. It cannot separate 2 of 3 from 3 of 3.
 - One model family. Codex and Gemini read the same files and were not measured.
 - Not measured: the UI skill's visual rules, native acceptance etiquette, the stage brief's process rules, and the
   engineering contracts as reference. They were trimmed only where a check or another file says the same thing.
-- A seventh coding task, storing a list on the computer, was dropped after four of its six runs. Its grader refused
+- An eighth task, storing a list on the computer, was dropped after four of its six runs. Its grader refused
   valid identifiers and wrote to the real settings file. The harness now warns against such tasks.

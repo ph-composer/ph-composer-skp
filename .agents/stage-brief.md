@@ -56,8 +56,9 @@ where they differ.
 ## Contract and documentation duties
 
 - A change to a public operation or tool updates `context/AGENT_INTERFACE.md`, and `context/CONTRACTS.md` when codes or
-  shapes change, and `docs/AGENT_GUIDE.md`. `make fixtures` writes the reference and the shipped guide. CI fails a
-  shape change without its API minor version.
+  shapes change, and `docs/AGENT_GUIDE.md`. `make fixtures` writes the reference and the shipped guide. Move
+  the API minor version with a change note. CI fails a changed operation without it, but does not see a changed
+  tool schema (`agent_access/tools.rb`).
 - `docs/` is read by external partners: write it in the client-facing register, with no em or en dashes.
 - A stage touching `src/ph_composer/html/*.css` or a shared UI kit part runs the `ph-composer-ui-polish`
   Design System re-sync before merge (a pull request to `ph-composer/ph-composer-design-system`) and

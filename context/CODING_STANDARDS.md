@@ -29,7 +29,8 @@ file takes one when it is edited.
 
 - **Value objects at module boundaries.** Use `Data.define` for immutable values, plans and anything one module
   hands another. Use `Struct.new(keyword_init: true)` only when callers assign its fields. Keep JSON hashes at
-  the persistence and transport edges. A `Data` does not destructure, so find every reader before replacing a
+  the persistence and transport edges. Default an optional `Data` field in `initialize`, so a missing required
+  one fails at once, and derive copies with `.with`. A `Data` does not destructure, so find every reader before replacing a
   tuple.
 - **`fetch` for a required key, `dig` for an optional path.** `[]` turns a missing key into a `nil` that surfaces
   three frames away.
@@ -59,6 +60,9 @@ outside the change goes into a follow-up.
 
 - **Model nullable state in JSDoc and `types/*.d.ts`.** Do not fill a field early or add a null guard to satisfy
   the type checker: either can change what the panel draws.
+- **Use `Array.prototype.forEach.call` on any DOM collection,** a stored one included. The lint sees only a direct
+  `querySelectorAll(...).forEach`.
+- **Sequenced statements do not share a line.** The lint reports this in new files only.
 - **Panel files are found by glob, never by a list.** A file left off a list is a file that nothing verifies.
 
 ## Python
