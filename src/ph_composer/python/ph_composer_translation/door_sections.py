@@ -22,6 +22,7 @@ from .conformance import result_rows
 from .contract import RESERVED_USER_DATA_KEY, JSONValue, RecordError
 from .contract.door_records import DoorRecord, OpaqueInstallRecord
 from .model_sections import FACES
+from .room_bridges import check_runs, geometry
 from .sections import FACE, ROOM, Attachment, Inputs, Section
 from .sub_faces import (
     FIT_TOLERANCE_M,
@@ -31,7 +32,6 @@ from .sub_faces import (
     fitted,
     host_face,
 )
-from .thermal_bridge_sections import check_runs, geometry
 from .window_sections import APERTURES, TranslatedAperture
 
 DOOR_SECTION_ID = "ph_composer.windows.export.doors"
@@ -56,10 +56,12 @@ class TranslatedDoor:
     beside: tuple[TranslatedAperture, ...]
 
 
-@dataclass(frozen=True)
+@dataclass
 class TranslatedOpaqueInstall:
     source: OpaqueInstallRecord
     bridge: Any
+    #: Whether `attach` added it to its Room; a refused bridge is not in the model.
+    attached: bool = False
 
 
 def _host_face_id(item: TranslatedAperture) -> str:
@@ -143,14 +145,15 @@ class DoorSection(Section[DoorRecord, TranslatedDoor]):
 def construction(u_w_m2k: float, face_type: str) -> Any:
     """The one-layer construction of a U-value in a Face type. Its identifiers and names come from everything
     that shapes it, so equal elements share it and one identifier never names two."""
+    material_r = resistance(u_w_m2k, face_type)
+    if not 0 < material_r < math.inf:
+        raise ValueError(f"U-value {u_w_m2k} leaves no finite resistance")
     energy_material = stack.load("honeybee_energy.material.opaque")
     energy_construction = stack.load("honeybee_energy.construction.opaque")
     signature = (u_w_m2k, face_type, FILMS_M2K_W[face_type], SOLAR_ABSORPTANCE)
     digest = hashlib.sha256(json.dumps(signature, separators=(",", ":")).encode()).hexdigest()[:32]
     name = f"Opaque element, U {u_w_m2k:g} W/m2K, {face_type}"
-    material = energy_material.EnergyMaterialNoMass(
-        "dmat_" + digest, resistance(u_w_m2k, face_type), solar_absorptance=SOLAR_ABSORPTANCE
-    )
+    material = energy_material.EnergyMaterialNoMass("dmat_" + digest, material_r, solar_absorptance=SOLAR_ABSORPTANCE)
     material.display_name = name
     built = energy_construction.OpaqueConstruction("dcon_" + digest, [material])
     built.display_name = name
@@ -221,16 +224,23 @@ class OpaqueInstallSection(Section[OpaqueInstallRecord, TranslatedOpaqueInstall]
         """Adds a Room's bridges beside the Thermal Bridges section's, which are there already. An identifier
         another Room holds is found when the Model is written, and withholds it."""
         ph = host.properties.ph
-        if taken := [item.source.id for item in objects if item.source.id in ph.thermal_bridges]:
-            raise RecordError(f"Room {host.identifier} already holds thermal bridge {', '.join(taken)}")
-        ph.thermal_bridges = ph.thermal_bridges.with_added([item.bridge for item in objects])
+        try:
+            held = ph.thermal_bridges.with_added([item.bridge for item in objects])
+        except ValueError as error:
+            raise RecordError(f"Room {host.identifier} cannot take its opaque installs: {error}") from error
+        # honeybee-ph keeps one of two equal bridges with one identifier, which would lose a side's heat loss.
+        if len(held) != len(ph.thermal_bridges) + len(objects):
+            raise RecordError(f"two thermal bridges of Room {host.identifier} share an identifier")
+        ph.thermal_bridges = held
+        for item in objects:
+            item.attached = True
 
     def result_fields(self, objects: Mapping[str, TranslatedOpaqueInstall]) -> Mapping[str, JSONValue]:
-        rows: list[JSONValue] = [install_row(item) for _, item in sorted(objects.items())]
+        rows: list[JSONValue] = [install_row(item) for _, item in sorted(objects.items()) if item.attached]
         return {"opaque_install_runs": rows}
 
     def conformance(self, model: Any, fields: Mapping[str, JSONValue]) -> None:
-        check_runs(model, result_rows(fields, "opaque_install_runs"), INSTALL_ID_KEY)
+        check_runs(model, result_rows(fields, "opaque_install_runs"), INSTALL_ID_KEY, "install_id")
 
 
 def install_row(item: TranslatedOpaqueInstall) -> dict[str, JSONValue]:

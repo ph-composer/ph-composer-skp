@@ -6,9 +6,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from . import JSONObject, RecordError, as_number, as_text, bounded, user_data
-from .space_records import Point, Polygon, polygon, rows
-from .thermal_bridge_records import point
+from . import JSONObject, RecordError, as_number, as_text, bounded, user_data, whole
+from .space_records import Point, Polygon, point, polygon, rows
 
 #: The highest U-value an opaque element takes: the export takes the wall's 0.17 m2K/W of air films out of it, so at
 #: 5.88 there is no material left.
@@ -71,7 +70,8 @@ class OpaqueInstallRecord:
     install_name: str
     #: Signed, as on a window.
     psi_w_mk: float
-    quantity: float
+    #: How many equal sides there are.
+    quantity: int
     #: The ends of one of the sides, in world metres. The others differ from it in place only.
     points_m: tuple[Point, Point]
 
@@ -91,6 +91,6 @@ class OpaqueInstallRecord:
             install_id=as_text(raw.get("install_id"), f"{label} install_id"),
             install_name=as_text(raw.get("install_name"), f"{label} install_name"),
             psi_w_mk=as_number(raw.get("psi_w_mk"), f"{label} psi_w_mk"),
-            quantity=bounded(raw.get("quantity"), f"{label} quantity", 0, above=True),
+            quantity=whole(raw.get("quantity"), f"{label} quantity", minimum=1),
             points_m=(ends[0], ends[1]),
         )

@@ -22,6 +22,7 @@ from ph_composer_translation.door_sections import DOOR_SECTION_ID, OPAQUE_INSTAL
 from ph_composer_translation.entry import export_json
 from ph_composer_translation.thermal_bridge_sections import THERMAL_BRIDGE_SECTION_ID
 from ph_composer_translation.window_sections import APERTURE_SECTION_ID
+from test_thermal_bridge_sections import document as thermal_bridge_document
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "windows" / "opaque_elements_extraction.json"
 DOOR, SLEEVES, PANEL = "wdr_Door00000001", ("wdr_Sleeve000001", "wdr_Sleeve000002"), "wdr_Panel0000001"
@@ -226,8 +227,9 @@ def test_the_highest_u_value_still_leaves_a_material_and_one_above_blocks_the_ex
     [layer] = doors(result)[DOOR].properties.energy.construction.materials
     assert layer.r_value == pytest.approx(1 / 5.5 - 0.17) and layer.r_value > 0
 
-    records(value)[0]["u_w_m2k"] = 5.88
-    assert refusals(run(value)) == [DOOR]
+    for impossible in (5.88, 1e-310):
+        records(value)[0]["u_w_m2k"] = impossible
+        assert refusals(run(value)) == [DOOR]
 
 
 def test_the_exterior_door_flag_is_never_assumed() -> None:
@@ -309,7 +311,42 @@ def test_an_install_whose_identifier_a_run_holds_is_refused_and_withholds_the_mo
     records(value, OPAQUE_INSTALL_SECTION_ID)[0]["id"] = "tb_0000000000000001"
 
     installs = records(value, OPAQUE_INSTALL_SECTION_ID)
-    assert refusals(run(value)) == sorted(row["id"] for row in installs)
+    result = run(value)
+    assert refusals(result) == sorted(row["id"] for row in installs)
+    assert result[OPAQUE_INSTALL_SECTION_ID]["opaque_install_runs"] == [], "no loss is reported that the model lacks"
+
+
+@pytest.mark.parametrize("change", [{}, {"psi_w_mk": 0.1}], ids=["equal", "different"])
+def test_two_installs_whose_identifiers_read_the_same_are_refused_not_merged(change: dict[str, Any]) -> None:
+    value = document()
+    installs = records(value, OPAQUE_INSTALL_SECTION_ID)
+    installs.append({**installs[0], "id": installs[0]["id"] + " ", **change})
+
+    assert set(refusals(run(value))) == {row["id"] for row in installs}
+
+
+@pytest.mark.parametrize("marks", [{}, {"ph_composer": {"psi_install_type_id": "psi_Another00001"}}])
+def test_conformance_refuses_a_bridge_without_its_reported_psi_install_type(marks: dict[str, Any]) -> None:
+    result = run(document())
+    hbjson = json.loads(result["canonical_model"]["hbjson"])
+    [bridge] = [row for row in hbjson["properties"]["ph"]["thermal_bridges"] if row["identifier"] == "wit_Door00000001"]
+    assert bridge["user_data"] == {"ph_composer": {"psi_install_type_id": "psi_Standard0001"}}
+    bridge["user_data"] = marks
+
+    with pytest.raises(ValueError, match="psi_install_type_id"):
+        check({**result["canonical_model"], "hbjson": json.dumps(hbjson)}, result, SECTIONS)
+
+
+def test_an_install_whose_identifier_another_rooms_run_holds_withholds_the_model() -> None:
+    value = thermal_bridge_document()
+    run_on_b = next(row for row in records(value, THERMAL_BRIDGE_SECTION_ID) if row["zone_id"] == "zon_BBBBBBBBBBBB")
+    install = records(document(), OPAQUE_INSTALL_SECTION_ID)[0]
+    records(value, OPAQUE_INSTALL_SECTION_ID).append({**install, "id": run_on_b["id"], "zone_id": "zon_AAAAAAAAAAAA"})
+
+    result = run(value)
+
+    assert result["summary"]["publishable"] is False and "canonical_model" not in result
+    assert result["failure"]["code"] == "payload.contract" and run_on_b["id"] in result["failure"]["detail"]
 
 
 @pytest.mark.parametrize(
@@ -319,6 +356,7 @@ def test_an_install_whose_identifier_a_run_holds_is_refused_and_withholds_the_mo
         {"points_m": [[1, 0, 0], [1, 0, 0]]},
         {"points_m": [[1, 0, 0], [2, 0, 0], [3, 0, 0]]},
         {"quantity": 0},
+        {"quantity": 0.5},
         {"psi_w_mk": None},
         {"install_id": ""},
     ],

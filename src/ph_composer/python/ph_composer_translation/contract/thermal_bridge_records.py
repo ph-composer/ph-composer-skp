@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from . import RecordError, as_number, as_text
-from .space_records import Point, rows
+from .space_records import Point, point, rows
 
 #: honeybee-ph's group strings, as the type stores them.
 GROUPS = ("15-Ambient", "16-Perimeter", "17-FS/BC")
@@ -59,11 +59,3 @@ class ThermalBridgeRecord:
             closed,
             points,
         )
-
-
-def point(value: object, label: str) -> Point:
-    coordinates = rows(value, f"{label} point")
-    if len(coordinates) != 3:
-        raise RecordError(f"{label} points must have three coordinates")
-    x, y, z = (as_number(item, f"{label} coordinate") for item in coordinates)
-    return (x, y, z)
