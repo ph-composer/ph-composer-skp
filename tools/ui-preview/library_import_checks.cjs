@@ -58,10 +58,17 @@ async function assertFits(page, dialog, label) {
       const cell = part.getBoundingClientRect();
       return cell.width && (cell.right > box.right + 0.5 || cell.left < box.left - 0.5);
     }).length;
+    // A value's lines end inside their column's padding, so two columns never run together.
+    const spilled = Array.from(node.querySelectorAll(".library-import-lines")).filter((lines) => {
+      const cell = lines.parentNode;
+      const edge = cell.getBoundingClientRect().right - parseFloat(getComputedStyle(cell).paddingRight);
+      return lines.getBoundingClientRect().right > edge + 0.5;
+    }).length;
     return { inside: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight,
-      sideways: node.scrollWidth > node.clientWidth, footer: footer.bottom <= box.bottom + 0.5, wide };
+      sideways: node.scrollWidth > node.clientWidth, footer: footer.bottom <= box.bottom + 0.5, wide,
+      spilled };
   });
-  assert.deepEqual(facts, { inside: true, sideways: false, footer: true, wide: 0 }, label);
+  assert.deepEqual(facts, { inside: true, sideways: false, footer: true, wide: 0, spilled: 0 }, label);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, label);
 }
 
