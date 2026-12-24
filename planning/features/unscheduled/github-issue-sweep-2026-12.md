@@ -732,10 +732,10 @@ issue's plan comment is the brief for its stage. This table is the state of reco
 | 1 | Message after a rollback that cannot be verified | [#904](https://github.com/ph-composer/ph-composer-skp/issues/904) | Merged 2026-12-24, [PR #969](https://github.com/ph-composer/ph-composer-skp/pull/969) |
 | 2 | CT-1, export passes by Groups with no record | [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) | Merged 2026-12-24, [PR #970](https://github.com/ph-composer/ph-composer-skp/pull/970); host row CT01 owed |
 | 3 | Byte-stable HBJSON | [#318](https://github.com/ph-composer/ph-composer-skp/issues/318) | Merged 2026-12-24, [PR #971](https://github.com/ph-composer/ph-composer-skp/pull/971); host row BE01 owed |
-| 4 | WUFI-Passive export | [#764](https://github.com/ph-composer/ph-composer-skp/issues/764) | Reviewed, auto-merge armed, [PR #972](https://github.com/ph-composer/ph-composer-skp/pull/972); rows WX01 and WX02 owed |
-| 5 | OE-01, OE-02, OE-03 | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) | OE-01 in review, [PR #973](https://github.com/ph-composer/ph-composer-skp/pull/973) |
-| 6 | RI-06, then RI-05 up to its host row | [#791](https://github.com/ph-composer/ph-composer-skp/issues/791) | RI-06 in progress |
-| 7 | WC-01 to WC-04 | [#796](https://github.com/ph-composer/ph-composer-skp/issues/796) | Not started |
+| 4 | WUFI-Passive export | [#764](https://github.com/ph-composer/ph-composer-skp/issues/764) | Merged 2026-12-24, [PR #972](https://github.com/ph-composer/ph-composer-skp/pull/972); rows WX01 and WX02 owed |
+| 5 | OE-01, OE-02, OE-03 | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) | OE-01 [PR #973](https://github.com/ph-composer/ph-composer-skp/pull/973) and OE-02 [PR #975](https://github.com/ph-composer/ph-composer-skp/pull/975) merged; OE-03 in progress; rows OE01 to OE05 owed |
+| 6 | RI-06, then RI-05 up to its host row | [#791](https://github.com/ph-composer/ph-composer-skp/issues/791) | RI-06 merged, [PR #974](https://github.com/ph-composer/ph-composer-skp/pull/974), rows RI03 to RI06 owed; RI-05 next, with the rule that an update keeps a door a door |
+| 7 | WC-01 to WC-04 | [#796](https://github.com/ph-composer/ph-composer-skp/issues/796) | WC-01 reviewed, auto-merge armed, [PR #976](https://github.com/ph-composer/ph-composer-skp/pull/976); WC-02 in progress |
 | 8 | BV-S4, BV-S5, BV-S6 | [#740](https://github.com/ph-composer/ph-composer-skp/issues/740) | Not started |
 | 9 | Schemas, the standards repository, then S2 | [#914](https://github.com/ph-composer/ph-composer-skp/issues/914) | Not started |
 | 10 | CT-3, CT-4, from the [approved mockup](cad-tag-exclusion/README.md) | [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) | Not started; CT-2 approved 2026-12-24 |
@@ -743,13 +743,13 @@ issue's plan comment is the brief for its stage. This table is the state of reco
 Beside that order, when the seat or Ed is free:
 
 - Stage 0 of [#750](https://github.com/ph-composer/ph-composer-skp/issues/750), with the [#950](https://github.com/ph-composer/ph-composer-skp/issues/950) measurement, once SketchUp is free.
-- One pull request to move the PHX and honeybee-ph pins to their latest releases, before the METr run. It waits for the
-  photovoltaic credit fix in PHX ([#776](https://github.com/ph-composer/ph-composer-skp/issues/776)), and brings the METr and WUFI-Passive fixes made since 2.1.3.
+- One pull request to move the PHX and honeybee-ph pins to their latest releases, before the METr run. It brings the METr and
+  WUFI-Passive fixes made since 2.1.3. It does not wait for [#776](https://github.com/ph-composer/ph-composer-skp/issues/776), which is on hold until METr's developers answer.
 - The fixture for [#678](https://github.com/ph-composer/ph-composer-skp/issues/678), offline.
 - One SketchUp sitting near the end for every owed row: [#785](https://github.com/ph-composer/ph-composer-skp/issues/785), [#792](https://github.com/ph-composer/ph-composer-skp/issues/792), [#791](https://github.com/ph-composer/ph-composer-skp/issues/791), [#786](https://github.com/ph-composer/ph-composer-skp/issues/786), [#796](https://github.com/ph-composer/ph-composer-skp/issues/796), [#740](https://github.com/ph-composer/ph-composer-skp/issues/740), [#764](https://github.com/ph-composer/ph-composer-skp/issues/764), [#318](https://github.com/ph-composer/ph-composer-skp/issues/318), [#949](https://github.com/ph-composer/ph-composer-skp/issues/949).
 - One METr run for [#785](https://github.com/ph-composer/ph-composer-skp/issues/785), [#678](https://github.com/ph-composer/ph-composer-skp/issues/678), [#674](https://github.com/ph-composer/ph-composer-skp/issues/674) and [#786](https://github.com/ph-composer/ph-composer-skp/issues/786), then the closing test of [#780](https://github.com/ph-composer/ph-composer-skp/issues/780).
 
-Not in this run: [#776](https://github.com/ph-composer/ph-composer-skp/issues/776) has its own session, [#735](https://github.com/ph-composer/ph-composer-skp/issues/735) waits for the SketchUp 2027 purchase, [#797](https://github.com/ph-composer/ph-composer-skp/issues/797) waits for Phius, and [#967](https://github.com/ph-composer/ph-composer-skp/issues/967) and [#968](https://github.com/ph-composer/ph-composer-skp/issues/968) are deferred.
+Not in this run: [#776](https://github.com/ph-composer/ph-composer-skp/issues/776) waits for METr, which also keeps [#780](https://github.com/ph-composer/ph-composer-skp/issues/780) open, [#735](https://github.com/ph-composer/ph-composer-skp/issues/735) waits for the SketchUp 2027 purchase, [#797](https://github.com/ph-composer/ph-composer-skp/issues/797) waits for Phius, and [#967](https://github.com/ph-composer/ph-composer-skp/issues/967) and [#968](https://github.com/ph-composer/ph-composer-skp/issues/968) are deferred.
 
 ### Rules for this run
 
