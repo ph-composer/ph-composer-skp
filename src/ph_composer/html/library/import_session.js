@@ -40,6 +40,8 @@ PhComposerUI.define("library/import_session", ["library/adapters", "request", "s
     this.error = "";
     this.rows = null;
     this.snapshots = Object.create(null);
+    this.snapshotGenerations = {};
+    this.opening = null;
     this.generations = null;
     this.seen = false;
     this.outdated = false;
@@ -107,10 +109,12 @@ PhComposerUI.define("library/import_session", ["library/adapters", "request", "s
     var again = id === this.providerId;
     var rows = this.rows;
     var snapshots = this.snapshots;
+    var snapshotGenerations = this.snapshotGenerations;
     this.clear();
     if (again) {
       this.rows = rows;
       this.snapshots = snapshots;
+      this.snapshotGenerations = snapshotGenerations;
     }
     this.providerId = id;
     var provider = this.provider();
@@ -134,10 +138,12 @@ PhComposerUI.define("library/import_session", ["library/adapters", "request", "s
     this.changed();
   };
 
-  /* A file is read by the time its load answers. A hosted library's load answers `loading` and ends later. */
+  /* A file is read by the time its load answers. A hosted library's load answers `loading` and ends later; until a
+     load ends well its catalog keeps the generation it had, `heldGeneration`, which is not what was asked for. */
   ImportSession.prototype.loaded = function (kind, catalog) {
     if (catalog.state === LOADING) {
       this.waitingFor = kind;
+      this.heldGeneration = catalog.generation || 0;
       this.changed();
     } else if (catalog.failure || !catalog.generation) {
       this.fail(catalog.failure && catalog.failure.message || LOAD_FAILED);
@@ -147,12 +153,20 @@ PhComposerUI.define("library/import_session", ["library/adapters", "request", "s
     }
   };
 
-  /* A snapshot taken before the load began still reads as unloaded, so that alone does not end it. */
+  /* A snapshot taken before the load began still shows the catalog as it was, an earlier failure included. So the wait
+     ends on a new generation, or on what follows a snapshot that showed the load running. */
   ImportSession.prototype.followLoad = function () {
     var catalog = this.catalog(this.waitingFor);
-    if (!catalog || (catalog.state === "unloaded" && !this.following)) return;
-    if (catalog.state === LOADING) this.following = true;
-    else this.loaded(this.waitingFor, catalog);
+    if (!catalog) return;
+    if (catalog.state === LOADING) {
+      this.following = true;
+      return;
+    }
+    if (catalog.generation > this.heldGeneration) this.loaded(this.waitingFor, catalog);
+    else if (this.following) {
+      this.fail(catalog.state === "cancelled" ? "Loading was cancelled." :
+        catalog.failure && catalog.failure.message || LOAD_FAILED);
+    }
   };
 
   ImportSession.prototype.compare = function () {
@@ -161,7 +175,6 @@ PhComposerUI.define("library/import_session", ["library/adapters", "request", "s
     this.outdated = false;
     this.comparedAt = this.revision;
     this.queries.reset();
-    this.reading = Object.create(null);
     this.page([], null);
   };
 
@@ -173,7 +186,7 @@ PhComposerUI.define("library/import_session", ["library/adapters", "request", "s
       onDone: function (outcome) {
         var read = rows.concat(outcome.value.rows);
         if (outcome.value.next_cursor) self.page(read, outcome.value.next_cursor);
-        else self.readSnapshots(read, self.optionKinds(read), null);
+        else self.readOptions(read);
       },
       onFail: function (outcome) { self.compareFailed(outcome); }
     });
@@ -193,11 +206,19 @@ PhComposerUI.define("library/import_session", ["library/adapters", "request", "s
     this.fail(outcome.message || "The library could not be compared with this Model.");
   };
 
-  /* The kinds whose feature offers an option on a row, which reads the row as the library gives it. */
-  ImportSession.prototype.optionKinds = function (rows) {
-    return Object.keys(this.generations).filter(function (kind) {
+  /* A feature's option reads the row as the library gives it, so the catalogs of those kinds are read too. A catalog
+     never changes within its generation, so one already read is kept. */
+  ImportSession.prototype.readOptions = function (rows) {
+    var self = this;
+    var kinds = Object.keys(this.generations).filter(function (kind) {
       return adapters.importKindFor(kind).importOption && rows.some(function (row) { return row.kind === kind; });
     });
+    var unread = kinds.filter(function (kind) { return self.snapshotGenerations[kind] !== self.generations[kind]; });
+    this.reading = Object.create(null);
+    Object.keys(this.snapshots).forEach(function (key) {
+      if (unread.indexOf(JSON.parse(key)[0]) < 0) self.reading[key] = self.snapshots[key];
+    });
+    this.readSnapshots(rows, unread, null);
   };
 
   ImportSession.prototype.readSnapshots = function (rows, kinds, cursor) {
@@ -221,6 +242,7 @@ PhComposerUI.define("library/import_session", ["library/adapters", "request", "s
   ImportSession.prototype.finish = function (rows) {
     this.rows = rows;
     this.snapshots = this.reading;
+    this.snapshotGenerations = Object.assign({}, this.generations);
     this.version += 1;
     this.phase = "ready";
     this.changed();

@@ -81,6 +81,9 @@ PhComposerUI.define("library/import.pure", [], function () {
     return found;
   }
 
+  /* Whether the import brings the row in whatever its own answer: a new record one being written uses. */
+  function brought(entry, neededKeys) { return entry.row.state === "new" && Boolean(neededKeys[entry.key]); }
+
   /* What the user still has to say about the row: "choice", "record" (which of several here it is), or null. */
   function missing(entry, neededKeys) {
     if (!answered(entry) || (entry.out && !neededKeys[entry.key])) return null;
@@ -96,13 +99,15 @@ PhComposerUI.define("library/import.pure", [], function () {
   }
 
   /* The tick box of some rows: true with every row ticked, false with none, null between, and undefined where no row
-     offers a choice. */
-  function ticked(list) {
+     offers a choice. `unused` are a group's folded products: they start unticked, so they never keep the group from
+     reading as whole, but one that is ticked keeps it from reading as empty. */
+  function ticked(list, unused) {
     var open = list.filter(offers);
     var on = open.filter(function (entry) { return !entry.out; }).length;
+    var extra = (unused || []).some(function (entry) { return !entry.out; });
     if (!open.length) return undefined;
     if (on === open.length) return true;
-    return on ? null : false;
+    return on || extra ? null : false;
   }
 
   function tick(list, on) {
@@ -179,7 +184,8 @@ PhComposerUI.define("library/import.pure", [], function () {
   }
 
   return { MAX_ITEMS: MAX_ITEMS, key: key, offers: offers, answered: answered, entries: entries,
-    effective: effective, needed: needed, missing: missing, here: here, ticked: ticked, tick: tick,
+    effective: effective, writes: writes, brought: brought,
+    needed: needed, missing: missing, here: here, ticked: ticked, tick: tick,
     answerAll: answerAll, undecidable: undecidable, items: items, blocked: blocked, matching: matching, uses: uses,
     summary: summary };
 });

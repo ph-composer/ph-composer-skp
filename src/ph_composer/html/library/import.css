@@ -63,6 +63,7 @@
 .library-import-differences > tbody > tr > :is(th, td) { padding: 6px 8px; border-top: 1px solid var(--line);
   text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .library-import-differences > tbody > tr > th { color: var(--muted-strong); font-weight: 500; }
+.library-import-hidden-change { display: block; margin-top: 2px; color: var(--muted); font-weight: 400; }
 .library-import-differences > thead th:first-child { width: 112px; }
 .library-import-lines { max-width: 100%; border-collapse: collapse; }
 .library-import-lines td { padding: 0 8px 2px 0; overflow-wrap: break-word; vertical-align: top; }

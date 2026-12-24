@@ -63,6 +63,7 @@ module PhComposer
           end
           row = { "id" => provider.id, "provider_kind" => provider.provider_kind, "label" => provider.label,
                   "kinds" => provider.kinds, "catalogs" => catalogs }
+          row["replaceable"] = true if provider.is_a?(FileProvider) && provider.replaceable?
           connection = self.class.connection_declaration(provider.provider_kind, registry)
           row["connection"] = Connection::Manager.status(connection).slice("state", "label") if connection
           row

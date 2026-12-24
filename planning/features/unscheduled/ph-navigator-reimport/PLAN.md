@@ -275,7 +275,7 @@ Proposed ids; the stage adds them to `planning/native-acceptance/cases.json`. Al
 | RI05 | RI-06 | A Model made with the old script: equal records are linked, and the next import finds them by source | SketchUp, panel |
 | RI06 | RI-06 | The default installation is set, and the depth warning shows on the Export tab and goes when a depth is typed | SketchUp, panel |
 
-For RI05, make the Model with the script at `03dc89ec`, the last commit on `main` that has it, and keep it as a private
+For RI05, make the Model with the script at `03dc89ec`, a commit on `main` that still has it, and keep it as a private
 fixture. The steps are under "Host rows owed" in the
 [issue sweep](../github-issue-sweep-2026-12.md#host-rows-owed).
 

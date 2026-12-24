@@ -1,0 +1,16 @@
+[
+  {"kind": "glazings", "record_id": "glass-double", "choice": "use_library", "record_here": "Double glazing", "default_installation": false},
+  {"kind": "glazings", "record_id": "glass-triple", "choice": "create", "record_here": null, "default_installation": false},
+  {"kind": "materials", "record_id": "brick", "choice": "create", "record_here": null, "default_installation": false},
+  {"kind": "materials", "record_id": "cellulose", "choice": "keep_local", "record_here": "Cellulose", "default_installation": false},
+  {"kind": "materials", "record_id": "cork", "choice": "use_library", "record_here": "Cork board", "default_installation": false},
+  {"kind": "materials", "record_id": "mineral-wool", "choice": "use_library", "record_here": "Mineral wool", "default_installation": false},
+  {"kind": "materials", "record_id": "plywood", "choice": "use_library", "record_here": "Plywood", "default_installation": false},
+  {"kind": "materials", "record_id": "felt", "choice": "use_library", "record_here": "Roofing felt", "default_installation": false},
+  {"kind": "psi_install_types", "record_id": "install-default", "choice": "keep_local", "record_here": "Default", "default_installation": true},
+  {"kind": "assemblies", "record_id": "facade", "choice": "create", "record_here": null, "default_installation": false},
+  {"kind": "assemblies", "record_id": "wall", "choice": "use_library", "record_here": "Exterior wall", "default_installation": false},
+  {"kind": "assemblies", "record_id": "roof", "choice": "create", "record_here": null, "default_installation": false},
+  {"kind": "window_types", "record_id": "window-a", "choice": "use_library", "record_here": "Window A", "default_installation": false},
+  {"kind": "window_types", "record_id": "window-c", "choice": "create", "record_here": null, "default_installation": false}
+]

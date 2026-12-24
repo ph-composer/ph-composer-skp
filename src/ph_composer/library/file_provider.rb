@@ -29,6 +29,11 @@ module PhComposer
         PROVIDER_KIND
       end
 
+      # Whether `providers.replace_file` can point this library at a newer file: one added from a file, not a folder.
+      def replaceable?
+        !File.directory?(@path)
+      end
+
       def inspect
         "#<#{self.class.name} id=#{id.inspect}>"
       end

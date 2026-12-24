@@ -248,8 +248,8 @@ ships the published formulas and typed limits, and takes location values from th
      **Use a newer file** with a version that changes that Material, an Assembly's Layers and the Type's size. The Material
      reads **Changed in both** and **Import** waits for it. Import, check the Face and the Window follow, then one Undo.
      A file of another project is refused with nothing changed.
-  3. `RI05` needs a Model made with the one-time script, which this repository no longer holds. Check out `03dc89ec`, the
-     last commit on `main` with it, in a separate worktree, and write the synthetic project
+  3. `RI05` needs a Model made with the one-time script, which this repository no longer holds. Check out `03dc89ec`, a
+     commit on `main` that still has it, in a separate worktree, and write the synthetic project
      (`tests/support/ph_navigator_project.rb`, `project`) to a JSON file. In SketchUp with a build that has the Library,
      open a new file, load `tools/examples/authoring/ph_navigator_catalog_handoff.rb` from that worktree in the Ruby
      Console, run `handoff = PhComposerPhNavigatorCatalogHandoff`, `review = handoff.plan(path)` and

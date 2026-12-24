@@ -12,8 +12,16 @@ PhComposerUI.define("features/assemblies/library_import", ["library/adapters", "
 
   function length(value) { return shared.format(value, shared.DIMENSION); }
 
-  /* One line a Layer-Segment: the Layer's number on its first, the Material, the thickness and, where the Layer has
-     several, the width. */
+  /* What sets one Layer-Segment apart: its width where the Layer has several, and what its Material is there for. */
+  function segmentFacts(segment, several) {
+    var facts = [];
+    if (several) facts.push(length(segment.width_mm) + " wide");
+    if (segment.steel_stud_spacing_mm) facts.push("steel studs at " + length(segment.steel_stud_spacing_mm));
+    if (segment.is_continuous_insulation) facts.push("continuous insulation");
+    return facts.join(", ");
+  }
+
+  /* One line a Layer-Segment: the Layer's number on its first, the Material, the thickness and its facts. */
   function layerLines(layers, context) {
     var lines = [];
     layers.forEach(function (layer, layerIndex) {
@@ -22,7 +30,7 @@ PhComposerUI.define("features/assemblies/library_import", ["library/adapters", "
         var several = layer.segments.length > 1;
         lines.push({ ids: first ? [layer.id, segment.id] : [segment.id], name: "Layer " + (layerIndex + 1),
           cells: [first ? String(layerIndex + 1) : "", context.name("materials", segment.material_id),
-            first ? length(layer.thickness_mm) : "", several ? length(segment.width_mm) + " wide" : ""] });
+            first ? length(layer.thickness_mm) : "", segmentFacts(segment, several)] });
       });
     });
     return lines;

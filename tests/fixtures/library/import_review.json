@@ -1100,7 +1100,8 @@
       "window_types"
     ],
     "label": "Synthetic project",
-    "provider_kind": "ph_composer.library.file"
+    "provider_kind": "ph_composer.library.file",
+    "replaceable": true
   },
   "settings": {
     "default_install_depth_m": 0.0,

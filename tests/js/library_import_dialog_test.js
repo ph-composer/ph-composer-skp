@@ -12,6 +12,8 @@ var test = require("node:test");
 var dom = require("../support/dom_stub");
 var panelSource = require("../support/panel_source");
 var REVIEW = require("../fixtures/library/import_review.json");
+// What the dialog sends for one set of answers; tests/ruby/library_import_review_test.rb imports the same items.
+var ITEMS = require("../support/library_import_items.json");
 
 var SESSION = "session-a";
 var L = "ph_composer.library.";
@@ -59,7 +61,7 @@ function harness(options) {
     sections[CATALOGS] = { status: "completed", value: api.providers.map(function (provider) {
       return Object.assign({}, provider, { catalogs: provider.kinds.map(function (kind) {
         return { kind: kind, generation: api.generations[kind] || null,
-          state: api.generations[kind] ? "loaded" : api.unread || "unloaded" };
+          state: api.catalogState || (api.generations[kind] ? "loaded" : api.unread || "unloaded") };
       }) });
     }) };
     sections[SETTINGS] = { status: "completed", value: plain(api.settings) };
@@ -229,6 +231,22 @@ test("the items follow each row's answer, and a kept product is sent only where 
   assert.strictEqual(api.items().cork, undefined, "nothing written names it now");
 });
 
+test("the items for the library's side of every row are the ones Ruby is shown to import", function () {
+  var api = harness().open();
+  var rows = REVIEW.comparison.rows;
+  var wool = rows.filter(function (row) { return row.record_id === "mineral-wool"; })[0];
+  api.decide("use_library");
+  api.pick(api.row("materials", "mineral-wool"), wool.candidates[0].id, 0);
+  api.button("Import").listeners.click();
+  var sent = api.last("import").params.items.map(function (item) {
+    var row = rows.filter(function (each) { return each.kind === item.kind && each.record_id === item.record_id; })[0];
+    var here = row.candidates.filter(function (candidate) { return candidate.id === item.local_id; })[0];
+    return { kind: item.kind, record_id: item.record_id, choice: item.choice,
+      record_here: here ? here.display_label : null, default_installation: Boolean(item.assignment) };
+  });
+  assert.deepStrictEqual(plain(sent), ITEMS);
+});
+
 test("a new product comes in with the record that uses it, and its row says so", function () {
   var api = harness().open();
   var brick = api.row("materials", "brick");
@@ -280,6 +298,21 @@ test("products the project does not use are folded and start unticked", function
   assert.strictEqual(api.items()["mineral-wool"], undefined, "the wall it goes into is not written");
 });
 
+test("clearing a group leaves out the unused products ticked before", function () {
+  var api = harness().open();
+  api.tick("Import these too", true);
+  api.tick("Assemblies", false);
+  assert.strictEqual(api.box("Import these too").checked, false);
+  api.button("Import").listeners.click();
+  assert.strictEqual(api.items().slate, undefined);
+  api.dialog.source.actions.reset();
+  api.tick("Import these too", true);
+  assert.deepStrictEqual([api.box("Assemblies").checked, api.box("Assemblies").indeterminate], [false, true]);
+  api.tick("Import these too", false);
+  api.tick("Assemblies", true);
+  assert.strictEqual(api.box("Import these too").checked, false, "they keep their own box");
+});
+
 test("a library of products alone has nothing unused, and a kind no feature registered still imports", function () {
   var rows = REVIEW.comparison.rows.filter(function (row) { return row.record_id === "slate"; });
   rows.push(Object.assign({}, rows[0], { kind: "example_parts", record_id: "part", display_label: "Part" }));
@@ -314,10 +347,47 @@ test("a row opens on what differs here, in the library and when imported", funct
   assert.doesNotMatch(words(wall), /no longer has/);
   var window = openRow(api, "window_types", "window-a");
   assert.deepStrictEqual(column(window, 0),
-    ["Pane Fixed Glazing Double glazing Frames Wood frame Installs Default", "1500 mm"]);
+    ["Pane Fixed Position Row 1, column 1 Glazing Double glazing Frames Wood frame Installs Default", "1500 mm"]);
   assert.match(column(window, 1)[0], /Glazing Triple glazing/);
   var plywood = openRow(api, "materials", "plywood");
   assert.deepStrictEqual(column(plywood, 2), ["Not chosen yet"]);
+});
+
+test("the third column names the product this import leaves, and follows that product's own answer", function () {
+  var api = harness().open();
+  var wool = REVIEW.comparison.rows.filter(function (row) { return row.record_id === "mineral-wool"; })[0];
+  var wall = openRow(api, "assemblies", "wall");
+  assert.match(column(wall, 2)[0], /2 Mineral wool 60 mm/);
+  api.pick(api.row("materials", "mineral-wool"), "keep_local");
+  api.pick(api.row("materials", "mineral-wool"), wool.candidates[1].id, 0);
+  assert.match(column(wall, 2)[0], /2 Mineral wool, north wing 60 mm/);
+  assert.match(column(wall, 1)[0], /2 Mineral wool 60 mm/);
+  api.pick(api.row("materials", "mineral-wool"), "use_library");
+  assert.match(column(wall, 2)[0], /2 Mineral wool 60 mm/);
+});
+
+test("a change inside a Layer or an element shows, and one no words cover says so", function () {
+  var rows = plain(REVIEW.comparison.rows);
+  function only(id, field, change) {
+    var candidate = rows.filter(function (row) { return row.record_id === id; })[0].candidates[0];
+    var difference = candidate.differences.filter(function (each) { return each.field === field; })[0];
+    difference.incoming = plain(difference.local);
+    change(difference.incoming);
+    candidate.differences = [difference];
+  }
+  only("wall", "layers", function (layers) {
+    layers[1].segments[0].steel_stud_spacing_mm = 600;
+    layers[2].segments[0].is_continuous_insulation = true;
+  });
+  only("window-a", "elements", function (elements) { elements[0].column_span = [0, 1]; });
+  var api = harness({ rows: rows }).open();
+  var wall = openRow(api, "assemblies", "wall");
+  assert.match(column(wall, 1)[0], /2 Cellulose 140 mm steel studs at 600 mm 3 Gypsum board 12\.5 mm continuous/);
+  assert.doesNotMatch(column(wall, 0)[0], /studs|continuous/);
+  assert.match(column(openRow(api, "window_types", "window-a"), 1)[0], /Position Row 1, columns 1 to 2/);
+  only("wall", "layers", function (layers) { layers[0].id = "lyr_Other0000001"; });
+  var other = harness({ rows: rows }).open();
+  assert.match(words(openRow(other, "assemblies", "wall")), /Layers\s*Differs in a detail not shown here/);
 });
 
 test("differences read in the user's units", function () {
@@ -359,6 +429,26 @@ test("the default installation starts unticked beside the Model's own, and is no
   var here = REVIEW.comparison.rows.filter(function (row) { return row.record_id === "install-default"; })[0];
   var same = harness({ settings: { default_psi_install_id: here.candidates[0].id } }).open();
   assert.strictEqual(same.box(label), undefined);
+});
+
+test("an answer to the default installation goes when its record changes", function () {
+  var installed = { status: "completed", value: { records: [{ id: "psi_Own000000001", values: { name: "Ours" } }] } };
+  var api = harness({ settings: { default_psi_install_id: "psi_Own000000001" } });
+  api.sections["ph_composer.windows.psi_install_types"] = installed;
+  api.open();
+  var label = "Set as the Model's default installation: Default";
+  api.tick(label, true);
+  api.revision += 1;
+  api.refresh();
+  api.settle();
+  assert.strictEqual(api.box(label).checked, true, "nothing about the record changed");
+  var row = api.rows.filter(function (each) { return each.record_id === "install-default"; })[0];
+  row.expected_digest = "e".repeat(64);
+  row.candidates[0].id = "psi_111111111111";
+  api.revision += 1;
+  api.refresh();
+  api.settle();
+  assert.strictEqual(api.box(label).checked, false);
 });
 
 test("a finished import closes with what it did", function () {
@@ -412,6 +502,26 @@ test("a refusal with no Windows to show has no Locate, and one that names no row
     detail: null });
   assert.match(words(api.root), /SketchUp is busy\./);
   assert.doesNotMatch(words(api.row("window_types", "window-c")), /not possible/);
+});
+
+test("a refused link is listed so it can be left as it is, and a matching record is named", function () {
+  var api = harness().open();
+  api.decide("keep_local");
+  var wool = REVIEW.comparison.rows.filter(function (row) { return row.record_id === "mineral-wool"; })[0];
+  api.pick(api.row("materials", "mineral-wool"), wool.candidates[0].id, 0);
+  function refuse(kind, id) {
+    api.button("Import").listeners.click();
+    api.answer(api.last("import"), { status: "refused", code: "target.changed", message: "It changed.",
+      detail: { item: { kind: kind, library_id: LIBRARY, record_id: id } } });
+  }
+  refuse("materials", "felt");
+  var felt = api.row("materials", "felt");
+  assert.match(words(felt), /^Roofing felt Matches .*It changed\./);
+  api.pick(felt, "skip");
+  assert.match(words(api.root), /5 records already match\. Assemblies/);
+  refuse("psi_install_types", "install-default");
+  assert.strictEqual(api.items().felt, undefined);
+  assert.match(words(api.root), /Default: It changed\./);
 });
 
 test("an import refused because a record changed since compares again and says so", function () {
@@ -501,7 +611,8 @@ test("a library that cannot be read says why and is tried again", function () {
 });
 
 test("a hosted library's load is followed until it ends", function () {
-  var hosted = Object.assign({}, REVIEW.provider, { kinds: ["materials"], connection: { state: "connected" } });
+  var hosted = Object.assign({}, REVIEW.provider, { kinds: ["materials"], replaceable: undefined,
+    connection: { state: "connected" } });
   var api = harness({ providers: [hosted] });
   api.refresh();
   api.dialog.open();
@@ -516,6 +627,49 @@ test("a hosted library's load is followed until it ends", function () {
   api.generations.materials = 1;
   api.refresh();
   assert.deepStrictEqual(plain(api.last("compare").params.generations), { materials: 1 });
+});
+
+test("a hosted refresh that is cancelled, or an older snapshot, is not taken for the new catalog", function () {
+  var hosted = Object.assign({}, REVIEW.provider, { kinds: ["materials"], connection: { state: "connected" } });
+  var api = harness({ providers: [hosted] });
+  api.generations.materials = 7;
+  api.refresh();
+  api.dialog.open();
+  api.button("Synthetic project").listeners.click();
+  api.answer(api.last("load"), { value: { generation: 7, state: "loading", failure: null } });
+  api.refresh();
+  assert.strictEqual(api.asked("compare").length, 0, "generation 7 is the one it had");
+  api.catalogState = "loading";
+  api.refresh();
+  api.catalogState = "cancelled";
+  api.refresh();
+  assert.strictEqual(api.asked("compare").length, 0);
+  assert.match(words(api.root), /Loading was cancelled\./);
+  api.button("Try again").listeners.click();
+  api.answer(api.last("load"), { value: { generation: 7, state: "loading", failure: null } });
+  api.generations.materials = 8;
+  api.catalogState = "ready";
+  api.refresh();
+  assert.deepStrictEqual(plain(api.last("compare").params.generations), { materials: 8 });
+});
+
+test("only a library added from one file offers a newer one", function () {
+  var folder = Object.assign({}, REVIEW.provider, { replaceable: undefined });
+  assert.strictEqual(harness({ providers: [folder] }).open().button("Use a newer file").hidden, true);
+  assert.strictEqual(harness().open().button("Use a newer file").hidden, false);
+});
+
+test("the installation catalog is read once while its generation stands", function () {
+  var api = harness().open();
+  api.revision += 1;
+  api.refresh();
+  api.settle();
+  assert.deepStrictEqual([api.asked("compare").length, api.asked("catalog").length], [2, 1]);
+  assert.ok(api.box("Set as the Model's default installation: Default"));
+  api.generations.psi_install_types = ++api.generation;
+  api.refresh();
+  api.settle();
+  assert.strictEqual(api.asked("catalog").length, 2);
 });
 
 test("a newer file is read in place of the old one, and another project's file changes nothing", function () {
@@ -551,6 +705,15 @@ test("a file added here opens, and one already in the list says so", function ()
   api.refresh();
   api.settle();
   assert.strictEqual(api.button("Import").hidden, false);
+  var closed = harness({ providers: [] });
+  closed.refresh();
+  closed.dialog.open();
+  closed.button("Add a file…").listeners.click();
+  closed.answer(closed.last("providers.add_file"), { value: [REVIEW.provider] });
+  closed.button("Cancel").listeners.click();
+  closed.providers = [REVIEW.provider];
+  closed.refresh();
+  assert.strictEqual(closed.asked("load").length, 0, "a closed dialog reads nothing");
   var twice = harness();
   twice.refresh();
   twice.dialog.open();
@@ -592,4 +755,11 @@ test("one import takes 500 records", function () {
   assert.match(words(api.root), /One import takes up to 500 records\./);
   api.pick(api.row("materials", "new-0"), "skip");
   assert.strictEqual(api.button("Import").disabled, false);
+  var felt = REVIEW.comparison.rows.filter(function (each) { return each.record_id === "felt"; })[0];
+  var links = harness({ rows: rows.map(function (each) {
+    return Object.assign({}, felt, { record_id: each.record_id, display_label: each.display_label });
+  }) }).open();
+  assert.strictEqual(links.button("Import").disabled, true);
+  links.pick(links.row("materials", "new-0"), "skip");
+  assert.strictEqual(links.button("Import").disabled, false, "records to be linked are listed when there are too many");
 });

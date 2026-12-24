@@ -38,13 +38,21 @@ PhComposerUI.define("features/windows/library_import", ["library/adapters", "fea
     return names.map(function (name) { return name + " (" + bySide[name].join(", ") + ")"; }).join("; ");
   }
 
-  /* An element's name and operation, then its products a line each. */
+  /* A span of rows or columns, counted from 1: "Row 1", "Columns 1 to 2". */
+  function span(word, bounds) {
+    return bounds[0] === bounds[1] ? word + " " + (bounds[0] + 1) :
+      word + "s " + (bounds[0] + 1) + " to " + (bounds[1] + 1);
+  }
+
+  /* An element's name and operation, where it sits in the grid, then its products a line each. */
   function elementLines(elements, context) {
     var lines = [];
     elements.forEach(function (element) {
       var empty = element.kind === "empty";
       lines.push({ ids: [element.id], name: element.name, cells: [element.name, empty ? "Empty" :
         operation(element.operation)] });
+      lines.push({ cells: ["Position", span("Row", element.row_span) + ", " +
+        span("column", element.column_span)] });
       if (empty) return;
       [["Glazing", context.name("glazings", element.glazing_id)],
         ["Frames", sides(element.frames, "frames", context)],

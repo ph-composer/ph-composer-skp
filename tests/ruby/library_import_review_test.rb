@@ -7,7 +7,9 @@ require_relative "../support/library_provider_fixtures"
 
 # Owns tests/fixtures/library/import_review.json: one library compared with one Model, as the panel's import dialog
 # reads it, with every state in it. The dialog's JavaScript tests and the UI preview show these answers, so what they
-# draw is what Ruby sends. Every value is synthetic.
+# draw is what Ruby sends. The items the dialog sends back for one set of answers are in
+# tests/support/library_import_items.json: its JavaScript test asserts them and this one imports them, so neither side
+# can drift from the other. Every value is synthetic.
 class LibraryImportReviewTest < PhComposerTestCase
   include AssemblyAssignmentFixtures
   include FixtureFiles
@@ -18,6 +20,7 @@ class LibraryImportReviewTest < PhComposerTestCase
   A = PhComposer::Assemblies
   SIDES = W::Types::SIDES
   PROVIDER = "synthetic.project"
+  ITEMS = File.expand_path("../support/library_import_items.json", __dir__)
   GOLDEN = File.expand_path("../fixtures/library/import_review.json", __dir__)
   KINDS = %w[materials frames glazings psi_install_types assemblies window_types].freeze
   # A record id minted for this run: its kind's prefix and twelve letters or digits.
@@ -198,11 +201,42 @@ class LibraryImportReviewTest < PhComposerTestCase
     end
   end
 
-  def test_the_review_the_dialog_reads
+  # An item the dialog sends, for this run's row and its record here of the label the item gives.
+  def item(row, sent)
+    found = row.slice("kind", "library_id", "record_id", "expected_digest").merge("choice" => sent.fetch("choice"))
+    if sent["record_here"]
+      here = row.fetch("candidates").find { |each| each.fetch("display_label") == sent.fetch("record_here") }
+      found["local_id"] = here.fetch("id")
+    end
+    return found unless sent["default_installation"]
+
+    found.merge("assignment" => { "mode" => "model_default", "expected_settings" => W::Settings.read(@model) })
+  end
+
+  def test_the_items_the_dialog_sends_import_in_one_step
+    review_later_version
+    rows = compare.fetch("rows").to_h { |row| [row.values_at("kind", "record_id"), row] }
+    items = JSON.parse(File.read(ITEMS)).map { |sent| item(rows.fetch(sent.values_at("kind", "record_id")), sent) }
+    before = @model.operations.length
+    value = write("#{L}.import", "provider_id" => PROVIDER, "generations" => @generations, "items" => items)
+    assert_equal before + 1, @model.operations.length
+    assert_equal items.length, value.values_at("created", "updated", "linked", "kept").sum
+    assert_equal record(W::PSI_INSTALL_KIND, "Default").fetch("id"),
+                 W::Settings.read(@model).fetch("default_psi_install_id")
+    states = compare.fetch("states")
+    assert_equal [nil, nil, nil], states.values_at("library_changed", "both_changed", "same_name"), states.inspect
+  end
+
+  # The Model and the library as the review finds them.
+  def review_later_version
     import_first_version
     place_building
     edit_here
     load_library(second_version)
+  end
+
+  def test_the_review_the_dialog_reads
+    review_later_version
     page = compare
     assert_equal PhComposer::Library::ImportPlan::STATES.sort, page.fetch("states").keys.sort
     page.fetch("rows").each_with_index do |row, index|
@@ -212,8 +246,9 @@ class LibraryImportReviewTest < PhComposerTestCase
     end
     catalog = assignment_query("#{L}.catalog", "provider_id" => PROVIDER, "kind" => "psi_install_types",
                                                "generation" => @generations.fetch("psi_install_types"))
-    value = { "provider" => { "id" => PROVIDER, "label" => "Synthetic project", "kinds" => KINDS,
-                              "provider_kind" => PhComposer::Library::FileProvider::PROVIDER_KIND },
+    provider = assignment_query("#{L}.providers").find { |row| row.fetch("id") == PROVIDER }
+    provider["kinds"] = KINDS
+    value = { "provider" => provider.reject { |key, _value| key == "catalogs" },
               "comparison" => page.slice("rows", "states", "total"),
               "installations" => catalog.fetch("rows"), "settings" => W::Settings.read(@model) }
     write_or_compare(GOLDEN, stable(value, {}))

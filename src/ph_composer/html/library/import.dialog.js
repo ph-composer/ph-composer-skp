@@ -26,8 +26,10 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
     this.entries = [];
     this.imports = [];
     this.groups = [];
+    this.byKey = Object.create(null);
     this.options = {};
     this.message = "";
+    this.showLinks = false;
     this.build();
   }
 
@@ -90,6 +92,7 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
     this.options = {};
     this.message = "";
     this.pointed = false;
+    this.showLinks = false;
     this.version = null;
     this.list.replaceChildren();
   };
@@ -137,21 +140,31 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
 
   /* A new comparison: its rows, with every earlier answer that still fits. */
   ImportDialog.prototype.adopt = function () {
+    var byKey = Object.create(null);
+    this.version = this.source.version;
+    this.entries = rules.entries(this.source.rows, adapters.importKindFor, this.entries);
+    this.needed = rules.needed(this.entries);
+    this.entries.forEach(function (entry) { byKey[entry.key] = entry; });
+    this.byKey = byKey;
+    this.names = namesOf(this.source.rows);
+    // The rows are drawn anew, so a refusal marked on one of them is gone with its pointer.
+    if (this.pointed) this.message = "";
+    this.pointed = false;
+    this.draw();
+  };
+
+  /* The rows and groups of the comparison, keeping what the user had open. Records that match are only counted; the
+     ones an import would link are listed once the user needs to answer them one by one (`listLinks`). */
+  ImportDialog.prototype.draw = function () {
     var self = this;
     var opened = Object.create(null);
     var unfolded = this.groups.filter(function (group) { return group.unused && group.unused.root.open; })
       .map(function (group) { return group.kind; });
     this.imports.forEach(function (row) { if (row.open) opened[row.entry.key] = true; });
-    this.version = this.source.version;
-    this.entries = rules.entries(this.source.rows, adapters.importKindFor, this.entries);
-    this.needed = rules.needed(this.entries);
-    this.names = namesOf(this.source.rows);
-    // The rows are drawn anew, so a refusal marked on one of them is gone with its pointer.
-    if (this.pointed) this.message = "";
-    this.pointed = false;
     var owner = this.owner();
-    this.imports = this.entries.filter(function (entry) { return entry.row.state !== "same" &&
-      entry.row.state !== "link"; }).map(function (entry) {
+    this.imports = this.entries.filter(function (entry) {
+      return entry.row.state !== "same" && (entry.row.state !== "link" || self.showLinks);
+    }).map(function (entry) {
       var row = new rows.ImportRow(entry, owner);
       if (opened[entry.key]) row.show(true);
       return row;
@@ -174,12 +187,21 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
     return names;
   }
 
+  /* Lists the records to be linked: more than one import takes, or one of them refused. */
+  ImportDialog.prototype.listLinks = function () {
+    if (this.showLinks) return;
+    this.showLinks = true;
+    this.draw();
+  };
+
   /* What a row asks of the dialog. */
   ImportDialog.prototype.owner = function () {
     var self = this;
     return {
       needed: function () { return self.needed; },
       name: function (libraryId, kind, id) { return self.nameFor(libraryId, kind, id); },
+      hereName: function (libraryId, kind, id, record) { return self.hereName(libraryId, kind, id, record); },
+      importedName: function (libraryId, kind, id) { return self.importedName(libraryId, kind, id); },
       localRecord: function (kind, id) { return self.localRecord(kind, id); },
       referrers: function (entry) { return self.referrers(entry); },
       busy: function () { return self.waiting(); },
@@ -206,14 +228,36 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
     return record && record.name || "Not in this file";
   };
 
+  ImportDialog.prototype.entryFor = function (libraryId, kind, id) {
+    return this.byKey[rules.key({ kind: kind, library_id: libraryId, record_id: id })] || null;
+  };
+
+  /* A product as a record here holds it. The comparison names it by its library record; of several copies of that
+     record, `record` says which it holds. */
+  ImportDialog.prototype.hereName = function (libraryId, kind, id, record) {
+    var entry = this.entryFor(libraryId, kind, id);
+    var candidates = entry ? entry.row.candidates : [];
+    var held = JSON.stringify(record);
+    var used = candidates.length > 1 ? candidates.filter(function (candidate) {
+      return held.indexOf(JSON.stringify(candidate.id)) >= 0;
+    }) : candidates;
+    return used.length === 1 && used[0].display_label || this.nameFor(libraryId, kind, id);
+  };
+
+  /* A product as this import leaves it: the record kept here, or the library's. */
+  ImportDialog.prototype.importedName = function (libraryId, kind, id) {
+    var entry = this.entryFor(libraryId, kind, id);
+    var kept = entry && rules.effective(entry, this.needed) === "keep_local" && entry.localId;
+    var name = kept && this.names.here[kind + " " + kept];
+    return name || this.nameFor(libraryId, kind, id);
+  };
+
   /* The rows being written that name this one. */
   ImportDialog.prototype.referrers = function (entry) {
     var self = this;
-    var keys = entry.row.needed_by.map(rules.key);
-    return this.entries.filter(function (other) {
-      var choice = rules.effective(other, self.needed);
-      return keys.indexOf(other.key) >= 0 && (choice === "create" || choice === "use_library");
-    }).map(function (other) { return other.row; });
+    return entry.row.needed_by.map(function (identity) { return self.byKey[rules.key(identity)]; })
+      .filter(function (other) { return other && rules.writes(other, self.needed); })
+      .map(function (other) { return other.row; });
   };
 
   /* The kinds that head a group, in their features' order. */
@@ -242,7 +286,11 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
     var group = { kind: kind, root: el("section", "library-import-group"),
       entries: this.entries.filter(function (entry) { return entry.group === kind && !entry.unused; }) };
     var head = el("div", "library-import-group-head");
-    group.box = this.tickBox(label, "library-import-group-name", function (on) { rules.tick(group.entries, on); });
+    group.box = this.tickBox(label, "library-import-group-name", function (on) {
+      rules.tick(group.entries, on);
+      // Clearing the group leaves all of it out; ticking it leaves the unused products to their own box.
+      if (!on && group.unused) rules.tick(group.unused.entries, false);
+    });
     head.appendChild(group.box.root);
     group.waiting = el("span", "library-import-waiting");
     head.appendChild(group.waiting);
@@ -322,10 +370,12 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
       var row = Object.assign({}, entry.row, { snapshot: library, local_id: entry.localId });
       var option = spec.importOption(row, self.state);
       if (!option) return found;
+      // An answer stands while its row reads the same as when it was given, as a row's own answer does.
       var answer = self.options[entry.key];
-      var ticked = (answer === undefined ? option.ticked : answer) && !taken[option.id];
+      var stands = answer && answer.digest === entry.row.expected_digest;
+      var ticked = (stands ? answer.on : option.ticked) && !taken[option.id];
       if (ticked) taken[option.id] = true;
-      found.push({ key: entry.key, option: option, ticked: ticked });
+      found.push({ key: entry.key, digest: entry.row.expected_digest, option: option, ticked: ticked });
       return found;
     }, []);
   };
@@ -374,9 +424,10 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
   ImportDialog.prototype.tickOption = function (item, on) {
     var self = this;
     this.offered().forEach(function (other) {
-      if (on && other.option.id === item.option.id) self.options[other.key] = false;
+      if (other.option.id !== item.option.id) return;
+      if (other.key === item.key) self.options[other.key] = { on: on, digest: other.digest };
+      else if (on) self.options[other.key] = { on: false, digest: other.digest };
     });
-    this.options[item.key] = on;
   };
 
   /* ---- painting ---- */
@@ -390,10 +441,10 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
     var reviewing = Boolean(source.providerId && this.version !== null && source.phase !== "failed");
     var provider = source.providerId && source.provider();
     this.needed = rules.needed(this.entries);
+    if (reviewing && this.items().length > rules.MAX_ITEMS) this.listLinks();
     this.heading.hidden = !provider;
     this.libraryName.textContent = provider ? provider.label : "";
-    // A hosted library has no file to replace.
-    this.newer.hidden = !provider || Boolean(provider.connection);
+    this.newer.hidden = !provider || !provider.replaceable;
     this.newer.disabled = source.held();
     this.paintPick();
     this.progress.textContent = source.error || PROGRESS[source.phase] || "";
@@ -452,7 +503,7 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
       row.root.classList.toggle("is-alternate", alternate);
     });
     this.groups.forEach(function (group) {
-      paintBox(group.box, group.entries, waiting);
+      paintBox(group.box, group.entries, waiting, group.unused && group.unused.entries);
       if (group.unused) paintBox(group.unused.box, group.unused.entries, waiting);
       var count = group.entries.filter(function (entry) { return rules.missing(entry, self.needed); }).length;
       var asks = group.entries.some(function (entry) { return rules.undecidable(entry) && !entry.out; });
@@ -465,8 +516,8 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
     this.paintExtras(this.offered());
   };
 
-  function paintBox(line, entries, waiting) {
-    var ticked = rules.ticked(entries);
+  function paintBox(line, entries, waiting, unused) {
+    var ticked = rules.ticked(entries, unused);
     line.box.hidden = ticked === undefined;
     line.box.checked = ticked === true;
     line.box.indeterminate = ticked === null;
@@ -516,9 +567,13 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
     var item = outcome.detail && outcome.detail.item;
     var key = item && rules.key(item);
     var outdated = this.source.outdatedBy(outcome);
+    var entry = key && this.byKey[key];
+    if (!outdated && entry && entry.row.state === "link") this.listLinks();
     var row = !outdated && this.imports.filter(function (candidate) { return candidate.entry.key === key; })[0];
     if (!row) {
-      this.message = outcome.message || "Nothing was imported.";
+      // A record that only matches has no row, so the message names it.
+      this.message = (entry && !outdated ? rows.nameOf(entry.row) + ": " : "") +
+        (outcome.message || "Nothing was imported.");
       return;
     }
     row.refuse({ message: outcome.message, command: row.spec.locate(outcome.detail) });

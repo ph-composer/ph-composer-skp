@@ -1134,7 +1134,8 @@ module PhComposer
                     "are empty and the file is the same." },
       { "minor" => 192, "date" => "2026-12-24",
         "change" => "ph_composer.library.import takes keep_local with an assignment on a same or link row, so a " \
-                    "record already here can be made the Model's default installation in the import's Undo step." }
+                    "record already here can be made the Model's default installation in the import's Undo step. " \
+                    "ph_composer.library.providers says which libraries providers.replace_file takes, as replaceable." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

@@ -267,7 +267,8 @@ module PhComposer
                                   :expected_values => id && expected_values(review, id), :call => call,
                                   :link => row.fetch("state") == "link")
         copying[item.fetch("library_id")][[item.fetch("kind"), item.fetch("record_id")]] = value.fetch("local_id")
-        outcome = row.fetch("state") == "link" ? "linked" : OUTCOMES.fetch(choice)
+        linked = row.fetch("state") == "link" && choice == "use_library"
+        outcome = linked ? "linked" : OUTCOMES.fetch(choice)
         item.slice("kind", "library_id", "record_id", "choice")
             .merge("local_id" => value.fetch("local_id"), "outcome" => outcome, "assigned" => value.fetch("assigned"),
                    "dependencies" => value.fetch("dependencies"))

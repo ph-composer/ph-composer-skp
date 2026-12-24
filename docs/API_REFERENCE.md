@@ -23949,6 +23949,10 @@ Result:
           }
         },
         "description": "A hosted library's connection; absent for others."
+      },
+      "replaceable": {
+        "type": "boolean",
+        "description": "true for a library added from one file, which providers.replace_file can point at a newer one; absent for others."
       }
     }
   }
@@ -147187,4 +147191,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.189 | 2026-12-24 | Two exports of an unchanged Model by one build write the same HBJSON bytes. The identifiers honeybee-ph makes up inside a Building Segment and the project team are derived from the Segment's export identifier and the object's place, and the Energy collections are sorted by identifier. No field is added or removed. A METr file still carries the date it was converted. |
 | 1.190 | 2026-12-24 | start_export and export_preflight take exporter wufi: the run also converts its HBJSON to a WUFI-Passive file, name.wufi.xml, beside the pair, as metr does for METr. Every finding that named metr in blocks or exporters names wufi as well: space.zone_without_spaces, space.empty, space.volume_empty, climate.site_not_set, climate.incomplete, climate.missing, certification.none_certified and mechanical.fan_quantity_not_in_metr. certification.program_not_in_wufi is new, a warning about the WUFI-Passive file alone: a Building Segment on Phius 2024 CORE or ZERO is written there as the 2021 program of the same level. |
 | 1.191 | 2026-12-24 | The export sections ph_composer.windows.export.doors and ph_composer.windows.export.opaque_installs are new, for Window Type elements that export as opaque Doors with their installation thermal bridges. No element can be opaque yet, so both are empty and the file is the same. |
-| 1.192 | 2026-12-24 | ph_composer.library.import takes keep_local with an assignment on a same or link row, so a record already here can be made the Model's default installation in the import's Undo step. |
+| 1.192 | 2026-12-24 | ph_composer.library.import takes keep_local with an assignment on a same or link row, so a record already here can be made the Model's default installation in the import's Undo step. ph_composer.library.providers says which libraries providers.replace_file takes, as replaceable. |

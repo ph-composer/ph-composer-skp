@@ -8,11 +8,13 @@ PhComposerUI.define("library/import_rows.view", ["library/adapters", "library/im
   "units", "workspace"], function (adapters, rules, notes, units, ui) {
   "use strict";
   var el = ui.element;
-  var STATES = { "new": "New", library_changed: "Changed in library", local_changed: "Edited here",
-    both_changed: "Changed in both", same_name: "Same name", ambiguous: "Two matches", gone: "No longer in library",
-    blocked: "Cannot import" };
+  var STATES = { "new": "New", link: "Matches", library_changed: "Changed in library",
+    local_changed: "Edited here", both_changed: "Changed in both", same_name: "Same name", ambiguous: "Two matches",
+    gone: "No longer in library", blocked: "Cannot import" };
   var CHOICES = { create: "Add", keep_local: "Keep mine", use_library: "Use library's" };
   var SKIP = "skip";
+  // A new record is skipped, and a matching one is left without its link; either way nothing is written.
+  var DECLINE = { "new": "Skip", link: "Leave as it is" };
   var UNCHOSEN = "";
 
   function plural(count, one, many) { return count + " " + (count === 1 ? one : many); }
@@ -34,9 +36,10 @@ PhComposerUI.define("library/import_rows.view", ["library/adapters", "library/im
     return reason ? "It was left out because " + reason + "." : "The library's record could not be read.";
   }
 
-  /* `owner` answers for the whole dialog: `needed()` (row keys, import.pure), `name(libraryId, kind, id)`,
-     `localRecord(kind, id)`, `referrers(entry)`, `changed()` after an answer, `busy()`, and `locate(row)` where the
-     refusal can be shown in the Model. */
+  /* `owner` answers for the whole dialog: `needed()` (row keys, import.pure), the names of a product
+     (`name(libraryId, kind, id)` in the library, `hereName(libraryId, kind, id, record)`, `importedName(libraryId,
+     kind, id)`), `localRecord(kind, id)`, `referrers(entry)`, `changed()` after an answer, `busy()`, and `locate(row)`
+     where the refusal can be shown in the Model. */
   function ImportRow(entry, owner) {
     var self = this;
     var row = entry.row;
@@ -114,7 +117,7 @@ PhComposerUI.define("library/import_rows.view", ["library/adapters", "library/im
     var entry = this.entry;
     var row = entry.row;
     var name = nameOf(row);
-    if (!rules.answered(entry)) return;
+    if (!rules.offers(entry)) return;
     if (row.candidates.length > 1) {
       this.record = el("select", "phc-choice-pill");
       this.record.setAttribute("aria-label", "Which record here is " + name);
@@ -133,8 +136,10 @@ PhComposerUI.define("library/import_rows.view", ["library/adapters", "library/im
     this.choice = el("select", "phc-choice-pill");
     this.choice.setAttribute("aria-label", "What to do with " + name);
     if (rules.undecidable(entry)) this.choice.appendChild(ui.option(UNCHOSEN, "Choose…"));
-    row.choices.forEach(function (choice) { self.choice.appendChild(ui.option(choice, CHOICES[choice])); });
-    if (row.state === "new") this.choice.appendChild(ui.option(SKIP, "Skip"));
+    row.choices.forEach(function (choice) {
+      self.choice.appendChild(ui.option(choice, row.state === "link" ? "Link" : CHOICES[choice]));
+    });
+    if (DECLINE[row.state]) this.choice.appendChild(ui.option(SKIP, DECLINE[row.state]));
     this.choice.addEventListener("change", function () { self.choose(self.choice.value); });
     this.answer.appendChild(this.choice);
   };
@@ -175,16 +180,16 @@ PhComposerUI.define("library/import_rows.view", ["library/adapters", "library/im
     var entry = this.entry;
     var candidate = this.candidate();
     var missing = rules.missing(entry, needed);
-    var brought = entry.row.state === "new" && needed[entry.key];
+    var brought = rules.brought(entry, needed);
     var uses = candidate ? rules.uses(candidate.use_count, adapters.useWords()) : "";
     this.uses.textContent = uses || (candidate ? "Not used" : "");
     ui.tooltip(this.uses, uses ? "Counted in every Building Version" : "");
     this.root.classList.toggle("needs-choice", Boolean(missing));
-    this.root.classList.toggle("is-out", rules.answered(entry) && entry.out && !needed[entry.key]);
+    this.root.classList.toggle("is-out", rules.offers(entry) && entry.out && !needed[entry.key]);
     if (this.choice) {
       var choice = rules.effective(entry, needed) || (entry.out ? this.outChoice() : UNCHOSEN);
       this.choice.value = choice;
-      this.choice.disabled = this.owner.busy() || Boolean(brought);
+      this.choice.disabled = this.owner.busy() || brought;
       // On the cell: a disabled control hears no pointer, so it could not say why.
       ui.tooltip(this.answer, brought ? this.broughtBy() : "");
     }
@@ -197,7 +202,7 @@ PhComposerUI.define("library/import_rows.view", ["library/adapters", "library/im
   };
 
   /* What an unticked row reads as. */
-  ImportRow.prototype.outChoice = function () { return this.entry.row.state === "new" ? SKIP : "keep_local"; };
+  ImportRow.prototype.outChoice = function () { return DECLINE[this.entry.row.state] ? SKIP : "keep_local"; };
 
   ImportRow.prototype.broughtBy = function () {
     var names = this.owner.referrers(this.entry).map(nameOf);
@@ -211,20 +216,32 @@ PhComposerUI.define("library/import_rows.view", ["library/adapters", "library/im
     var self = this;
     this.details.hidden = !this.open;
     if (!this.open) return;
-    ui.memoPaint(this, "details", [this.entry.localId, choice, units.profile(null)], function () {
+    // The third column names each product as this import leaves it, so another row's answer can change it.
+    var result = candidate ? this.result(candidate, choice) : null;
+    ui.memoPaint(this, "details", [this.entry.localId, choice, units.profile(null), result], function () {
       self.details.replaceChildren();
       if (!candidate) {
         self.details.appendChild(el("p", "library-import-note", "Choose which record here it is to see what differs."));
         return;
       }
-      self.details.appendChild(self.differences(candidate, choice));
+      self.details.appendChild(self.differences(candidate, result));
       var lost = choice === "use_library" ? self.removed(candidate) : null;
       if (lost) self.details.appendChild(lost);
     });
   };
 
-  /* The three columns, a row for each field that differs. */
-  ImportRow.prototype.differences = function (candidate, choice) {
+  /* Each differing field as the import leaves it, in order. */
+  ImportRow.prototype.result = function (candidate, choice) {
+    var self = this;
+    var side = choice === "use_library" ? "incoming" : "local";
+    var context = this.context(candidate, choice === "use_library" ? "result" : "local");
+    return candidate.differences.map(function (difference) {
+      return choice ? self.value(difference.field, difference[side], context) : "Not chosen yet";
+    });
+  };
+
+  /* The three columns, a row for each field that differs, with `result` as the third. */
+  ImportRow.prototype.differences = function (candidate, result) {
     var self = this;
     var table = el("table", "library-import-differences");
     var head = el("tr");
@@ -239,31 +256,40 @@ PhComposerUI.define("library/import_rows.view", ["library/adapters", "library/im
     var body = table.appendChild(el("tbody"));
     var here = this.context(candidate, "local");
     var library = this.context(candidate, "incoming");
-    candidate.differences.forEach(function (difference) {
+    candidate.differences.forEach(function (difference, index) {
       var line = el("tr");
       var label = el("th", "", self.label(difference.field));
       var values = [self.value(difference.field, difference.local, here),
         self.value(difference.field, difference.incoming, library)];
       label.setAttribute("scope", "row");
+      if (shown(values[0]) === shown(values[1])) {
+        label.appendChild(el("small", "library-import-hidden-change", "Differs in a detail not shown here"));
+      }
       line.appendChild(label);
       line.appendChild(cellOf(titles[0], values[0], values[1]));
       line.appendChild(cellOf(titles[1], values[1], values[0]));
-      if (!choice) line.appendChild(cellOf(titles[2], "Not chosen yet", null));
-      else line.appendChild(cellOf(titles[2], choice === "use_library" ? values[1] : values[0], null));
+      line.appendChild(cellOf(titles[2], result[index], null));
       body.appendChild(line);
     });
     return table;
   };
 
   /* What a feature reads to word a value: names by the id the comparison gives, the side's other differing fields
-     and the record here. */
+     and the record here. `side` is "local", "incoming", or "result", the library's values with each product they name
+     as this import leaves it. */
   ImportRow.prototype.context = function (candidate, side) {
     var owner = this.owner;
     var libraryId = this.entry.row.library_id;
+    var record = owner.localRecord(this.entry.row.kind, candidate.id);
     var values = {};
-    candidate.differences.forEach(function (difference) { values[difference.field] = difference[side]; });
-    return { name: function (kind, id) { return owner.name(libraryId, kind, id); }, values: values,
-      record: owner.localRecord(this.entry.row.kind, candidate.id) };
+    candidate.differences.forEach(function (difference) {
+      values[difference.field] = difference[side === "local" ? "local" : "incoming"];
+    });
+    function name(kind, id) {
+      if (side === "incoming") return owner.name(libraryId, kind, id);
+      return side === "local" ? owner.hereName(libraryId, kind, id, record) : owner.importedName(libraryId, kind, id);
+    }
+    return { name: name, values: values, record: record };
   };
 
   ImportRow.prototype.property = function (field) {
@@ -291,6 +317,9 @@ PhComposerUI.define("library/import_rows.view", ["library/adapters", "library/im
   };
 
   function lineKey(line) { return JSON.stringify(line.cells); }
+
+  /* A value as the user reads it, without the ids its lines carry. */
+  function shown(value) { return typeof value === "string" ? value : value.map(lineKey).join(); }
 
   /* One value in its column. A line the other side does not have is set apart, so a changed Layer stands out. */
   function cellOf(title, value, other) {

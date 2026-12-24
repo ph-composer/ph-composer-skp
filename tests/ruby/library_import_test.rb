@@ -451,6 +451,35 @@ class LibraryImportTest < PhComposerTestCase
     assert_equal before, named(W::PSI_INSTALL_KIND, "Synthetic install")
   end
 
+  # A record made here under the library's name and values is only assigned: it is kept, and not linked.
+  def test_a_record_that_would_be_linked_can_be_assigned_without_its_source
+    made = assignment_invoke("ph_composer.windows.psi_install_types.create",
+                             "values" => { "name" => "Synthetic install", "psi_w_mk" => 0.04 })
+    assert_equal "committed", made["effect"], made.inspect
+    row = compared.fetch(%w[psi_install_types install-a])
+    assert_equal "link", row.fetch("state")
+    default = { "mode" => "model_default", "expected_settings" => settings }
+    value = imported([item(row, "keep_local", :assignment => default)])
+    assert_equal ["kept", 0, 1], [value.fetch("items").first.fetch("outcome"), *value.values_at("linked", "kept")]
+    record = named(W::PSI_INSTALL_KIND, "Synthetic install")
+    assert_equal [record.fetch("id"), "manual"],
+                 [settings.fetch("default_psi_install_id"), record.dig("source", "kind")]
+    assert_equal "link", compared.fetch(%w[psi_install_types install-a]).fetch("state")
+  end
+
+  # The Windows a refusal names are references `units.locate` takes, which is how the import dialog shows them.
+  def test_a_type_that_no_longer_fits_names_windows_that_can_be_located
+    two_placed_types
+    change_library { |library| library.fetch("window_types")[0]["rows_m"] = [500.0] }
+    refused = import([item(compared.fetch(%w[window_types win-a]))])
+    assert_equal "none", refused.fetch("effect"), refused.inspect
+    assert_equal "win-a", refused.dig("detail", "item", "record_id")
+    units = refused.fetch("detail").fetch("blocked_units").map { |blocked| blocked.fetch("reference") }
+    located = API.view(:context => @context, :name => "ph_composer.windows.units.locate",
+                       :params => { "units" => units })
+    assert_equal "completed", located.fetch("status"), located.inspect
+  end
+
   def test_a_stale_review_or_generation_refuses_and_a_refusal_in_the_last_item_writes_nothing
     import_defaults
     change_library do |library|
