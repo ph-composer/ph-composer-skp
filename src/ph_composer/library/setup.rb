@@ -68,9 +68,17 @@ module PhComposer
         load.map do |configuration|
           FileProvider.new(:id => configuration.fetch("id"), :label => configuration.fetch("label"),
                            :path => configuration.fetch("path"), :kinds => kinds, :adapters => adapters,
-                           :formats => formats)
+                           :formats => formats, :replaceable => single_file?(configuration.fetch("path")))
         end
       end
+
+      # Whether a configured path is a file rather than a folder, asked of the disk once until the setup changes: the
+      # panel reads the libraries with every snapshot, and one may be on a slow or missing network drive.
+      def single_file?(path)
+        @single_files ||= {}
+        @single_files.fetch(path) { @single_files[path] = !File.directory?(path) }
+      end
+      private_class_method :single_file?
 
       def provider(id, kinds:, adapters:, formats: [])
         configuration = load.find { |row| row.fetch("id") == id }
@@ -99,6 +107,7 @@ module PhComposer
       private_class_method :stored
 
       def replace(previous, rows)
+        @single_files = nil
         text = JSON.generate(rows.map { |row| row.slice("id", "label", "path") })
         if text.bytesize > MAX_STORED_BYTES
           raise Error.new("library.setup_too_large", "The provider setup exceeds its storage limit.")

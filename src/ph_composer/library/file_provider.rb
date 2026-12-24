@@ -15,13 +15,15 @@ module PhComposer
       attr_reader :id, :label, :kinds, :freshness
 
       # `formats` are the registered file formats (Declarations::LibraryFileFormat) read besides the library one.
-      def initialize(id:, label:, path:, kinds:, adapters:, formats: [])
+      # `replaceable` says the path is one file, which `providers.replace_file` can point at a newer one.
+      def initialize(id:, label:, path:, kinds:, adapters:, formats: [], replaceable: false)
         @id = Provider.immutable(id)
         @label = Provider.immutable(label)
         @path = path.to_s.dup.freeze
         @kinds = Provider.immutable(kinds)
         @adapters = adapters
         @formats = formats
+        @replaceable = replaceable
         @freshness = Provider.immutable("loaded_at" => nil, "exported_at" => nil)
       end
 
@@ -29,9 +31,8 @@ module PhComposer
         PROVIDER_KIND
       end
 
-      # Whether `providers.replace_file` can point this library at a newer file: one added from a file, not a folder.
       def replaceable?
-        !File.directory?(@path)
+        @replaceable
       end
 
       def inspect

@@ -97,6 +97,11 @@ class LibrarySetupCommandsTest < PhComposerTestCase
                                         :capabilities => %w[read])
       rows = PhComposer::API.query(:context => context, :name => "ph_composer.library.providers").fetch("value")
       assert_equal [true, nil], rows.map { |row| row["replaceable"] }
+      asked = 0
+      File.stub(:directory?, ->(_path) { asked += 1 }) do
+        3.times { PhComposer::API.query(:context => context, :name => "ph_composer.library.providers") }
+      end
+      assert_equal 0, asked, "the disk is not asked again with every snapshot"
     end
   end
 

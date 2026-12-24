@@ -45,13 +45,14 @@ PhComposerUI.define("library/import.pure", [], function () {
     });
   }
 
-  /* What the entry does in this import: its choice while ticked; unticked, a new row that is needed is still added
-     and any other keeps the record here. Null does nothing, or is not chosen yet. */
+  /* What the entry does in this import: its choice while ticked; unticked, a needed row that is new is still added,
+     one that only matches is linked, so what names it finds it, and any other keeps the record here. Null does
+     nothing, or is not chosen yet. */
   function effective(entry, needed) {
     if (!offers(entry)) return null;
     if (!entry.out) return entry.choice;
-    if (!needed[entry.key] || entry.row.state === "link") return null;
-    return entry.row.state === "new" ? "create" : "keep_local";
+    if (!needed[entry.key]) return null;
+    return { "new": "create", link: "use_library" }[entry.row.state] || "keep_local";
   }
 
   /* Whether the entry writes the row's own values, and so the records those name. A link writes only its source. */
@@ -81,8 +82,10 @@ PhComposerUI.define("library/import.pure", [], function () {
     return found;
   }
 
-  /* Whether the import brings the row in whatever its own answer: a new record one being written uses. */
-  function brought(entry, neededKeys) { return entry.row.state === "new" && Boolean(neededKeys[entry.key]); }
+  /* Whether the import takes the row whatever its own answer: a new or matching record that one being written uses. */
+  function brought(entry, neededKeys) {
+    return (entry.row.state === "new" || entry.row.state === "link") && Boolean(neededKeys[entry.key]);
+  }
 
   /* What the user still has to say about the row: "choice", "record" (which of several here it is), or null. */
   function missing(entry, neededKeys) {
@@ -152,11 +155,11 @@ PhComposerUI.define("library/import.pure", [], function () {
   }
 
   /* How many records match already, and how many of those this import links to the library. */
-  function matching(list) {
+  function matching(list, neededKeys) {
     var link = list.filter(function (entry) { return entry.row.state === "link"; });
     var same = list.filter(function (entry) { return entry.row.state === "same"; });
     return { count: link.length + same.length,
-      linking: link.filter(function (entry) { return !entry.out; }).length };
+      linking: link.filter(function (entry) { return effective(entry, neededKeys); }).length };
   }
 
   /* "42 Faces, 6 Windows" from a use count by record kind. `words` gives each kind's name for one and for many, or

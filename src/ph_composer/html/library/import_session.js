@@ -129,7 +129,6 @@ PhComposerUI.define("library/import_session", ["library/adapters", "request", "s
     var self = this;
     var kind = this.queue.shift();
     this.waitingFor = null;
-    this.following = false;
     if (!kind) { this.compare(); return; }
     this.loads.run(PREFIX + ".load", { provider_id: this.providerId, kind: kind, compact: true }, {
       onDone: function (outcome) { self.loaded(kind, outcome.value); },
@@ -153,20 +152,14 @@ PhComposerUI.define("library/import_session", ["library/adapters", "request", "s
     }
   };
 
-  /* A snapshot taken before the load began still shows the catalog as it was, an earlier failure included. So the wait
-     ends on a new generation, or on what follows a snapshot that showed the load running. */
+  /* The host sends an answer after the snapshot it belongs with, so once the load has answered, a catalog that is not
+     loading is how it ended. */
   ImportSession.prototype.followLoad = function () {
     var catalog = this.catalog(this.waitingFor);
-    if (!catalog) return;
-    if (catalog.state === LOADING) {
-      this.following = true;
-      return;
-    }
+    if (!catalog || catalog.state === LOADING) return;
     if (catalog.generation > this.heldGeneration) this.loaded(this.waitingFor, catalog);
-    else if (this.following) {
-      this.fail(catalog.state === "cancelled" ? "Loading was cancelled." :
-        catalog.failure && catalog.failure.message || LOAD_FAILED);
-    }
+    else if (catalog.state === "cancelled") this.fail("Loading was cancelled.");
+    else this.fail(catalog.failure && catalog.failure.message || LOAD_FAILED);
   };
 
   ImportSession.prototype.compare = function () {

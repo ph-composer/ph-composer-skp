@@ -200,7 +200,9 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
     return {
       needed: function () { return self.needed; },
       name: function (libraryId, kind, id) { return self.nameFor(libraryId, kind, id); },
-      hereName: function (libraryId, kind, id, record) { return self.hereName(libraryId, kind, id, record); },
+      hereName: function (libraryId, kind, id, record, after) {
+        return self.hereName(libraryId, kind, id, record, after);
+      },
       importedName: function (libraryId, kind, id) { return self.importedName(libraryId, kind, id); },
       localRecord: function (kind, id) { return self.localRecord(kind, id); },
       referrers: function (entry) { return self.referrers(entry); },
@@ -233,15 +235,17 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
   };
 
   /* A product as a record here holds it. The comparison names it by its library record; of several copies of that
-     record, `record` says which it holds. */
-  ImportDialog.prototype.hereName = function (libraryId, kind, id, record) {
+     record, `record` says which it holds. `after` the import, a product replaced from the library has its name. */
+  ImportDialog.prototype.hereName = function (libraryId, kind, id, record, after) {
     var entry = this.entryFor(libraryId, kind, id);
     var candidates = entry ? entry.row.candidates : [];
     var held = JSON.stringify(record);
     var used = candidates.length > 1 ? candidates.filter(function (candidate) {
       return held.indexOf(JSON.stringify(candidate.id)) >= 0;
     }) : candidates;
-    return used.length === 1 && used[0].display_label || this.nameFor(libraryId, kind, id);
+    if (used.length !== 1) return this.nameFor(libraryId, kind, id);
+    var replaced = after && entry.localId === used[0].id && rules.writes(entry, this.needed);
+    return !replaced && used[0].display_label || this.nameFor(libraryId, kind, id);
   };
 
   /* A product as this import leaves it: the record kept here, or the library's. */
@@ -359,11 +363,12 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
   /* ---- options and cautions beneath the groups ---- */
 
   /* The options features offer on the rows that are here or coming in. Rows of several libraries can offer the same
-     option; only one of them can be ticked. */
+     option; only one of them can be ticked. The user's answer to any of them settles it for all; with none, the first
+     takes the feature's own default. */
   ImportDialog.prototype.offered = function () {
     var self = this;
-    var taken = Object.create(null);
-    return this.entries.reduce(function (found, entry) {
+    var settled = Object.create(null);
+    var offered = this.entries.reduce(function (found, entry) {
       var spec = adapters.importKindFor(entry.row.kind);
       var library = self.source.snapshots[entry.key];
       if (!spec.importOption || !library || !rules.here(entry, self.needed)) return found;
@@ -373,11 +378,17 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
       // An answer stands while its row reads the same as when it was given, as a row's own answer does.
       var answer = self.options[entry.key];
       var stands = answer && answer.digest === entry.row.expected_digest;
-      var ticked = (stands ? answer.on : option.ticked) && !taken[option.id];
-      if (ticked) taken[option.id] = true;
-      found.push({ key: entry.key, digest: entry.row.expected_digest, option: option, ticked: ticked });
+      if (stands) settled[option.id] = true;
+      found.push({ key: entry.key, digest: entry.row.expected_digest, option: option,
+        ticked: Boolean(stands && answer.on) });
       return found;
     }, []);
+    offered.forEach(function (item) {
+      if (settled[item.option.id]) return;
+      settled[item.option.id] = true;
+      item.ticked = item.option.ticked;
+    });
+    return offered;
   };
 
   ImportDialog.prototype.notes = function () {
@@ -486,7 +497,7 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
   };
 
   ImportDialog.prototype.paintMatched = function (reviewing) {
-    var matched = rules.matching(this.entries);
+    var matched = rules.matching(this.entries, this.needed);
     this.matched.hidden = !reviewing || !matched.count;
     this.matched.textContent = plural(matched.count, "record already matches.", "records already match.") +
       (matched.linking ? " " + matched.linking + " will be linked." : "");

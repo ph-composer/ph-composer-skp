@@ -45,7 +45,7 @@ function harness(options) {
     number_format: { decimal: ".", locale: "en-US" } });
   var Dialog = modules["library/import.dialog"];
   var api = { sent: [], notices: [], withdrawn: [], results: {}, revision: 4, generation: 0,
-    generations: {}, sections: {},
+    generations: {}, sections: {}, installations: REVIEW.installations,
     rows: plain(settings.rows || REVIEW.comparison.rows), action: null,
     settings: Object.assign(plain(REVIEW.settings), settings.settings), providers: settings.providers ||
       [REVIEW.provider], rules: modules["library/import.pure"] };
@@ -94,7 +94,7 @@ function harness(options) {
       }
       if (payload.name === L + "compare") api.answer(payload, { value: { rows: plain(api.rows), next_cursor: null } });
       if (payload.name === L + "catalog") {
-        api.answer(payload, { value: { rows: plain(REVIEW.installations), next_cursor: null } });
+        api.answer(payload, { value: { rows: plain(api.installations), next_cursor: null } });
       }
     }
   };
@@ -366,6 +366,18 @@ test("the third column names the product this import leaves, and follows that pr
   assert.match(column(wall, 2)[0], /2 Mineral wool 60 mm/);
 });
 
+test("a kept record names a product this import renames", function () {
+  var rows = plain(REVIEW.comparison.rows);
+  rows.filter(function (row) { return row.record_id === "plywood"; })[0].display_label = "New plywood";
+  var api = harness({ rows: rows }).open();
+  var wall = openRow(api, "assemblies", "wall");
+  api.pick(wall, "keep_local");
+  assert.match(column(wall, 2)[0], /^1 Plywood 12\.5 mm/);
+  api.pick(api.row("materials", "plywood"), "use_library");
+  assert.match(column(wall, 2)[0], /^1 New plywood 12\.5 mm/);
+  assert.match(column(wall, 0)[0], /^1 Plywood 12\.5 mm/);
+});
+
 test("a change inside a Layer or an element shows, and one no words cover says so", function () {
   var rows = plain(REVIEW.comparison.rows);
   function only(id, field, change) {
@@ -451,6 +463,31 @@ test("an answer to the default installation goes when its record changes", funct
   assert.strictEqual(api.box(label).checked, false);
 });
 
+test("the installation the user picked of two projects stands when the other one changes", function () {
+  var rows = plain(REVIEW.comparison.rows);
+  var first = rows.filter(function (row) { return row.record_id === "install-default"; })[0];
+  var second = Object.assign(plain(first), { library_id: "synthetic.second", display_label: "Second",
+    expected_digest: "a".repeat(64) });
+  second.candidates[0].id = "psi_Second000001";
+  rows.push(second);
+  var api = harness({ rows: rows });
+  api.installations = REVIEW.installations.concat(REVIEW.installations.map(function (row) {
+    return Object.assign({}, row, { library_id: "synthetic.second" });
+  }));
+  api.open();
+  var label = "Set as the Model's default installation: ";
+  function boxes() { return [api.box(label + "Default").checked, api.box(label + "Second").checked]; }
+  assert.deepStrictEqual(boxes(), [true, false]);
+  api.tick(label + "Default", false);
+  assert.deepStrictEqual(boxes(), [false, false], "clearing one does not tick the other");
+  api.tick(label + "Second", true);
+  api.rows.filter(function (row) { return row.record_id === "install-default"; })[0].expected_digest = "b".repeat(64);
+  api.revision += 1;
+  api.refresh();
+  api.settle();
+  assert.deepStrictEqual(boxes(), [false, true]);
+});
+
 test("a finished import closes with what it did", function () {
   var api = harness().open();
   api.tick("Assemblies", false);
@@ -517,6 +554,10 @@ test("a refused link is listed so it can be left as it is, and a matching record
   refuse("materials", "felt");
   var felt = api.row("materials", "felt");
   assert.match(words(felt), /^Roofing felt Matches .*It changed\./);
+  api.pick(felt, "skip");
+  assert.strictEqual(felt.querySelector("select").value, "use_library", "the new Roof uses it");
+  assert.strictEqual(felt.querySelector("select").disabled, true);
+  api.pick(api.row("assemblies", "roof"), "skip");
   api.pick(felt, "skip");
   assert.match(words(api.root), /5 records already match\. Assemblies/);
   refuse("psi_install_types", "install-default");
@@ -617,36 +658,33 @@ test("a hosted library's load is followed until it ends", function () {
   api.refresh();
   api.dialog.open();
   api.button("Synthetic project").listeners.click();
+  // The host's snapshot that shows the load running comes before its answer.
+  api.unread = "loading";
   api.answer(api.last("load"), { value: { generation: null, state: "loading", failure: null } });
   assert.strictEqual(api.button("Use a newer file").hidden, true);
-  api.refresh();
-  assert.match(words(api.root), /Reading the library…/, "an older snapshot does not end it");
-  api.unread = "loading";
-  api.refresh();
+  assert.match(words(api.root), /Reading the library…/);
   assert.strictEqual(api.asked("compare").length, 0);
   api.generations.materials = 1;
   api.refresh();
   assert.deepStrictEqual(plain(api.last("compare").params.generations), { materials: 1 });
 });
 
-test("a hosted refresh that is cancelled, or an older snapshot, is not taken for the new catalog", function () {
+test("a hosted refresh that is cancelled is not taken for the new catalog, however soon it ends", function () {
   var hosted = Object.assign({}, REVIEW.provider, { kinds: ["materials"], connection: { state: "connected" } });
   var api = harness({ providers: [hosted] });
   api.generations.materials = 7;
   api.refresh();
   api.dialog.open();
   api.button("Synthetic project").listeners.click();
-  api.answer(api.last("load"), { value: { generation: 7, state: "loading", failure: null } });
-  api.refresh();
-  assert.strictEqual(api.asked("compare").length, 0, "generation 7 is the one it had");
-  api.catalogState = "loading";
-  api.refresh();
+  // It ended before any snapshot showed it running.
   api.catalogState = "cancelled";
-  api.refresh();
+  api.answer(api.last("load"), { value: { generation: 7, state: "loading", failure: null } });
   assert.strictEqual(api.asked("compare").length, 0);
   assert.match(words(api.root), /Loading was cancelled\./);
   api.button("Try again").listeners.click();
+  api.catalogState = "loading";
   api.answer(api.last("load"), { value: { generation: 7, state: "loading", failure: null } });
+  assert.strictEqual(api.asked("compare").length, 0, "generation 7 is the one it had");
   api.generations.materials = 8;
   api.catalogState = "ready";
   api.refresh();

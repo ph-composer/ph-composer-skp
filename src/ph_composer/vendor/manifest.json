@@ -841,24 +841,24 @@
       "sha256": "eaa1854b5dffa233381dfde37de01a8409ac8e8d9e387bb0064bd65a60388156"
     },
     "html/library/import.dialog.js": {
-      "bytes": 26090,
+      "bytes": 26625,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "68349b6562cf22b00f7181a942cd918ed7c60cac420b8e1489c3f81746a49382"
+      "sha256": "60c21acfb54208591c6e8958f81dafd596b0c89c5642670cfd28790212a5bb00"
     },
     "html/library/import.pure.js": {
-      "bytes": 9432,
+      "bytes": 9571,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "79500749b8a471950316d4ee600d283f633dd482dde4dbe059cd203fad122f10"
+      "sha256": "b78ac5887943379f4df57c3485326e77f194c1ffb92f6593364c9d51e9a573af"
     },
     "html/library/import_rows.view.js": {
-      "bytes": 16970,
+      "bytes": 17207,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "2d1143c7551fc88b715695608c741ec25e70bcd3cdd5ca26a022b6ceb64ff8ff"
+      "sha256": "c919f9789066477886742c5bac68bbf07969acbf8790d6bc5d949d5a5cf8c321"
     },
     "html/library/import_session.js": {
-      "bytes": 13466,
+      "bytes": 13299,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "5bad91f492fcfcdcbf1aab0af0d3f6f2e6ca48507e67eda9bf11ecd467e4e1ec"
+      "sha256": "324a584e06ed7457afb2d162737178a84918f3ce4f7ece906ed5780cd7bbe9e4"
     },
     "html/library/library.css": {
       "bytes": 16629,

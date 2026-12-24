@@ -36,10 +36,11 @@ PhComposerUI.define("library/import_rows.view", ["library/adapters", "library/im
     return reason ? "It was left out because " + reason + "." : "The library's record could not be read.";
   }
 
-  /* `owner` answers for the whole dialog: `needed()` (row keys, import.pure), the names of a product
-     (`name(libraryId, kind, id)` in the library, `hereName(libraryId, kind, id, record)`, `importedName(libraryId,
-     kind, id)`), `localRecord(kind, id)`, `referrers(entry)`, `changed()` after an answer, `busy()`, and `locate(row)`
-     where the refusal can be shown in the Model. */
+  /* `owner` answers for the whole dialog: `needed()` (row keys, import.pure), `localRecord(kind, id)`,
+     `referrers(entry)`, `changed()` after an answer, `busy()`, `locate(row)` where the refusal can be shown in the
+     Model, and a product's name by its library record id: `name(libraryId, kind, id)` in the library,
+     `hereName(libraryId, kind, id, record, after)` as a record here holds it now or `after` the import, and
+     `importedName(libraryId, kind, id)` as the import leaves it. */
   function ImportRow(entry, owner) {
     var self = this;
     var row = entry.row;
@@ -234,7 +235,7 @@ PhComposerUI.define("library/import_rows.view", ["library/adapters", "library/im
   ImportRow.prototype.result = function (candidate, choice) {
     var self = this;
     var side = choice === "use_library" ? "incoming" : "local";
-    var context = this.context(candidate, choice === "use_library" ? "result" : "local");
+    var context = this.context(candidate, choice === "use_library" ? "result" : "kept");
     return candidate.differences.map(function (difference) {
       return choice ? self.value(difference.field, difference[side], context) : "Not chosen yet";
     });
@@ -275,19 +276,20 @@ PhComposerUI.define("library/import_rows.view", ["library/adapters", "library/im
   };
 
   /* What a feature reads to word a value: names by the id the comparison gives, the side's other differing fields
-     and the record here. `side` is "local", "incoming", or "result", the library's values with each product they name
-     as this import leaves it. */
+     and the record here. `side` is "local", "incoming", or how the import leaves the row: "result" with the library's
+     values, or "kept" with the ones here, each product they name being as the import leaves that product. */
   ImportRow.prototype.context = function (candidate, side) {
     var owner = this.owner;
     var libraryId = this.entry.row.library_id;
     var record = owner.localRecord(this.entry.row.kind, candidate.id);
     var values = {};
     candidate.differences.forEach(function (difference) {
-      values[difference.field] = difference[side === "local" ? "local" : "incoming"];
+      values[difference.field] = difference[side === "local" || side === "kept" ? "local" : "incoming"];
     });
     function name(kind, id) {
       if (side === "incoming") return owner.name(libraryId, kind, id);
-      return side === "local" ? owner.hereName(libraryId, kind, id, record) : owner.importedName(libraryId, kind, id);
+      if (side === "result") return owner.importedName(libraryId, kind, id);
+      return owner.hereName(libraryId, kind, id, record, side === "kept");
     }
     return { name: name, values: values, record: record };
   };
