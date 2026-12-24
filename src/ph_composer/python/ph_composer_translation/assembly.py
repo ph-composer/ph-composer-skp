@@ -24,7 +24,7 @@ import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from . import building_segments, stack
+from . import building_segments, stable_document, stack
 from .contract import JSONObject, RecordError
 from .result import OBJECT_UNAVAILABLE, Failure, Finding, Translation
 from .sections import FACE, FINALIZED_ROOM, HOSTS, MODEL, ROOM, SEGMENT, AttachmentRefused, Section
@@ -125,6 +125,7 @@ def _canonical(model: Any) -> JSONObject:
         if not isinstance(error.__context__, ValueError):
             raise
         raise RecordError(str(error.__context__)) from error
+    stable_document.stabilize(document)
     return {
         "hbjson": json.dumps(document, sort_keys=True, separators=(",", ":")),
         "rooms": len(model.rooms),

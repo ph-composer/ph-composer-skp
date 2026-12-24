@@ -10,13 +10,13 @@ from __future__ import annotations
 import copy
 import json
 import math
-import os
 import re
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
 
+from golden_files import write_or_compare
 from ph_composer_translation import stack
 from ph_composer_translation.composition import SECTIONS
 from ph_composer_translation.conformance import check
@@ -153,13 +153,7 @@ def test_board_18_reloads_with_its_site_on_the_building_segment_and_owns_the_res
         "user_defined",
     )
     golden = json.dumps({SITE_SECTION_ID: fields}, indent=2, sort_keys=True) + "\n"
-    if os.environ.get("PHC_WRITE_FIXTURES") == "1":
-        if log := os.environ.get("PHC_FIXTURE_OWNERS"):
-            with Path(log).open("a") as stream:
-                print(RESULT.resolve(), request.node.nodeid, sep="\t", file=stream)
-        if not RESULT.exists() or RESULT.read_text() != golden:
-            RESULT.write_text(golden)
-    assert RESULT.read_text() == golden, "tests/fixtures/climate/result.json is stale; run `make fixtures`"
+    write_or_compare(RESULT, golden, request.node.nodeid)
     hbjson = json.loads(result["canonical_model"]["hbjson"])
     texts = strings(fields) + strings(hbjson["properties"]["ph"]["building_segments"])
     assert [text for text in texts if LOCAL_PATH.search(text)] == [], "no folder location in the result or the HBJSON"

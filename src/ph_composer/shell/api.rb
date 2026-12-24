@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 188
+    MINOR = 190
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1114,6 +1114,11 @@ module PhComposer
                     "refuses the export for one of them. The file is the same. What is inside a Zone, or under a " \
                     "shading mark, is read as before." },
       { "minor" => 189, "date" => "2026-12-24",
+        "change" => "Two exports of an unchanged Model by one build write the same HBJSON bytes. The identifiers " \
+                    "honeybee-ph makes up inside a Building Segment and the project team are derived from the " \
+                    "Segment's export identifier and the object's place, and the Energy collections are sorted by " \
+                    "identifier. No field is added or removed. A METr file still carries the date it was converted." },
+      { "minor" => 190, "date" => "2026-12-24",
         "change" => "start_export and export_preflight take exporter wufi: the run also converts its HBJSON to a " \
                     "WUFI-Passive file, name.wufi.xml, beside the pair, as metr does for METr. Every finding that " \
                     "named metr in blocks or exporters names wufi as well: space.zone_without_spaces, space.empty, " \

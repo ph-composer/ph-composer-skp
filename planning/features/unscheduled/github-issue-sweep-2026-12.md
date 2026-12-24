@@ -247,7 +247,7 @@ ships the published formulas and typed limits, and takes location values from th
   1. `WX01`, SketchUp with the panel: the Export tab offers **Export WUFI-Passive…** after **Export METr…**, and its line
      says to use it for projects already in certification with WUFI-Passive. **Worth checking for WUFI-Passive** names each
      Phius 2024 Segment. The export writes `name.wufi.xml`, `name.hbjson` and the report with one stem. Export METr in the
-     same session, then both again: each exporter's two files are the same.
+     same session, then both again: each exporter's two files differ only in the date PHX writes.
   2. `WX02`, WUFI-Passive on Windows: the file opens with no edit and both cases calculate with no error. The certification
      program reads Phius 2021 CORE. Then set one Segment to **Calculated by METr from climate data**, export again, and
      record what WUFI-Passive shows for its four space conditioning limits: PHX writes selection 1 beside honeybee-ph's
@@ -531,6 +531,18 @@ ships the published formulas and typed limits, and takes location values from th
   \"$PWD/tools/hostkit/grade_plan_check.rb\""`, then `eval 'PhComposerGradePlanCheck.time_split'`. Expected:
   `split` `completed committed`, `summary` `cut` equal to `grade.plan`'s at 1 m. Report `seconds`; over 10 s,
   report it before relying on the split on large models. Close without saving.
+- #318 `BE01`, bridge only: one saved Model, two fresh processes, one build. The offline tests and the headless Chromium
+  check cover the translation; this checks what only the host can, that SketchUp hands it the same extraction after a
+  relaunch.
+  1. `launch _private/host/be01.skp --fresh-from _private/host/<blank>.skp`, then
+     `eval 'load "<repo>/tools/hostkit/mixed_use_fixture.rb"; PhComposerMixedUseFixture.build!'`, `save` and `quit`.
+  2. `launch _private/host/be01.skp`, load the fixture file again without `build!`, then
+     `eval 'PhComposerMixedUseFixture.start_metr_export!("<repo>/_private/host/be01/a.hbjson")'`.
+  3. In calls of their own, repeat `eval 'PhComposerMixedUseFixture.export_status.dig("value", "outcome")'` until its code
+     is `export.complete`, then `quit`.
+  4. Repeat steps 2 and 3 from a new `launch`, writing `b.hbjson`. `swap` does not count: it keeps the process.
+  5. Expected: `cmp a.hbjson b.hbjson` prints nothing, and `a.metr.json` and `b.metr.json` are equal as JSON without
+     `projD.date`. If the HBJSON differs, compare the extractions first: a difference there is Ruby's.
 
 ## Mixed-use acceptance (MU01)
 

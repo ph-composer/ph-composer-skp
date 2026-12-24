@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import copy
 import json
-import re
 from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
@@ -153,21 +152,6 @@ def test_conformance_refuses_a_model_that_does_not_hold_the_reported_shades() ->
         check({**result["canonical_model"], "hbjson": json.dumps(hbjson)}, result, SECTIONS)
 
 
-def normalized(value: Any) -> Any:
-    """The result with the pinned PH stack's random default identifiers masked and identified lists sorted, as
-    test_window_sections.py compares the legacy HBJSON."""
-    if isinstance(value, str):
-        return re.sub(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", "<default-ph-uuid>", value)
-    if isinstance(value, dict):
-        return {key: normalized(json.loads(item) if key == "hbjson" else item) for key, item in value.items()}
-    if isinstance(value, list):
-        items = [normalized(item) for item in value]
-        if items and all(isinstance(item, dict) and "identifier" in item for item in items):
-            return sorted(items, key=lambda item: item["identifier"])
-        return items
-    return value
-
-
 def test_a_model_with_no_shading_exports_exactly_as_before_the_section() -> None:
     with_section = run(document(PHASE_ONE))
     before = document(PHASE_ONE)
@@ -180,7 +164,7 @@ def test_a_model_with_no_shading_exports_exactly_as_before_the_section() -> None
     row = {"id": SHADE_SECTION_ID, "objects": [], "unavailable": []}
     assert row in with_section["sections"]
     with_section["sections"].remove(row)
-    assert normalized(with_section) == normalized(without)
+    assert with_section == without
     check(without["canonical_model"], with_section, SECTIONS)
 
 

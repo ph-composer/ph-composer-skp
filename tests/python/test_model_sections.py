@@ -116,6 +116,10 @@ class FakeModel:
     def to_dict(self) -> dict[str, object]:
         return {
             "identifier": self.identifier,
+            "properties": {
+                "energy": {"global_construction_set": {}},
+                "ph": {"building_segments": [], "team": {}},
+            },
             "rooms": [room.identifier for room in self.rooms],
             "units": self.units,
         }
@@ -187,7 +191,8 @@ def test_model_sections_build_rooms_then_resolve_surface_pairs(monkeypatch: pyte
     assert result["state"] == "complete"
     canonical = result["canonical_model"]
     assert canonical == {
-        "hbjson": '{"identifier":"ph_composer_model","rooms":["zon_AAAAAAAAAAAA","zon_BBBBBBBBBBBB"],"units":"Meters"}',
+        "hbjson": '{"identifier":"ph_composer_model","properties":{"energy":{"global_construction_set":{}},'
+        '"ph":{"building_segments":[],"team":{}}},"rooms":["zon_AAAAAAAAAAAA","zon_BBBBBBBBBBBB"],"units":"Meters"}',
         "rooms": 2,
         "faces": 12,
         "surface_pairs": 1,
