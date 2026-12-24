@@ -33,6 +33,11 @@ PHX does not write it. Each of these alone left 3147: a device id of its own, ev
 `auxEnDHW` 0 in place of `NaN`, `Uf` 1, no `sUtilPVro`, and the device from WUFI-Passive's own METr export of
 `Multi_Room_Complete`, which has no `idCPH` either.
 
+Added later the same day: opening the device's form in METr fills in `idCPH`. The same file then gives 1939 where it gave
+3147, with nothing edited. METr's form also hides Location, and off-site energy counts on CORE 2024. The
+[report for METr's team](../../features/unscheduled/photovoltaics/metr-report/report.md) has all five problems with files
+to repeat them.
+
 ## What METr does once an Array counts
 
 Measured on copies of the exports with `idCPH` added. They show what a fix has to handle and are not acceptance of the

@@ -34,13 +34,15 @@ ISSUE: [#776](https://github.com/ph-composer/ph-composer-skp/issues/776)
 | PV-D25 | In PV-03, a new Array still starts on site with an entered factor, so on the default program, Phius 2021 CORE residential, it warns `mechanical.pv_utilization_method` until the calculator is chosen | Starting with the calculator | PLAN.md and the PRD start it so, and whether METr's calculator runs for the 2021 and 2024 programs is not settled (PV05). The warning says what to choose |
 | PV-D26 | Change to PLAN.md, in PV-03: PV-03 merges with PV05 owed, on the conductor's brief while Ed is away. PV-D12 (100% for an off-site Array) and METr's calculator on the 2021 and 2024 programs stay unverified until PV05 runs | Holding the merge for PV05 | If PV05 fails, a follow-up sends N-4.2's factor for off-site Arrays or drops the calculator choice; nothing stored changes |
 | PV-D27 | In PV-03, the report and the table show "Worked out in METr" and a blank Credited where METr credits the Array, and a Segment's credited total only when every factor is entered | Crediting production times 1.0 | A credit PH-Composer did not work out would read as a result |
+| PV-D28 | Ed, 2026-12-24: neither PHX nor PH-Composer works around METr's PV problems. The production, factor, location and kind export as typed. `idCPH` waits for METr's answer too (Claude's reading of the decision, for Ed to confirm) | Multiplying the production by the factor or the N-4.2 share for METr; writing `idCPH` alone | They are METr's bugs, so they are documented and reported to METr's team ([report](metr-report/report.md)). `idCPH` alone would credit too much. The unpushed PHX branch `fix/metr-pv-credit` holds a failing test and is on hold |
 
 ## Not settled
 
 Measured on 2026-12-24 ([evidence](../../../native-acceptance/evidence/photovoltaics-2026-12-24.md)), which answers the
 first two points below. METr's calculator runs for 2021 and 2024. METr does not apply the off-site factors, so PV-D12 does
-not hold, and it ignores a typed factor. None of this shows in a shipped export, because PHX does not write `idCPH` and
-METr gives the Array no credit. Still to decide: whether PH-Composer or PHX multiplies the production by the factor for METr.
+not hold, and it ignores a typed factor. PHX does not write `idCPH`, so METr gives an
+exported Array no credit until someone opens the device's form and calculates again. Then it credits 100%. PV-D28 settles what
+PH-Composer does about it.
 
 - **Whether METr's calculator runs for the 2021 and 2024 programs.** Its help text speaks only of PHIUS+ 2015 and 2018.
   Row PV05 checks it. If it does not, a follow-up drops that choice and the factor is always typed.
