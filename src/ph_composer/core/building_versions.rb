@@ -159,6 +159,16 @@ module PhComposer
       (entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)) && VERSION_STORE.marks?(entity)
     end
 
+    # Whether `entity` is a version's container and `names`, the extension's dictionaries on it, are all the version's
+    # own: its record and those of the `catalog` kinds it keeps (`migrate_model_version_records`). A mark a user put
+    # on the container is not, nor is any dictionary no installed kind names.
+    def only_version_records?(entity, names, catalog)
+      return false unless version_entity?(entity)
+
+      kept = catalog.kinds.select { |kind| kind.home == :version }.map { |kind| kind.store.dictionary }
+      (names - kept - [VERSION_DICTIONARY]).empty?
+    end
+
     def entry_state(entity)
       read_entry_record(entity).last
     end

@@ -239,6 +239,10 @@ ships the published formulas and typed limits, and takes location values from th
 
 ## Host rows owed
 
+- #949, `CT01`, bridge only (API 1.188): extraction and preflight beside 1,000,000 Edges in a Group nobody marked, at most
+  1 s over the same Model without them and with the same document. The recipe is
+  [Export beside unmarked drawings](../../../tools/hostkit/INTERACTION_PERFORMANCE.md#export-beside-unmarked-drawings).
+
 - #794, bridge only (API 1.177), in a new unsaved file with SketchUp showing it:
   1. Call `ph_composer.zones.draw` with a basement (`-3..0`) and an upper concave L-shaped Zone (`0..3`) with an
      open Group on the Model; verify the edit context closes, both Zones sit inside the first Building Version

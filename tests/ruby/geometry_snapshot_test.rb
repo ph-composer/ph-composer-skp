@@ -6,6 +6,8 @@ require_relative "../test_helper"
 # through generic reads, and no feature's policy lives in export. Nothing here uses a building feature.
 class GeometrySnapshotTest < PhComposerTestCase
   MARKER = "ph_composer.test_snapshot.marker"
+  # On a container whose geometry a test reads: the walk passes one by that holds no record (export_record_free_test).
+  RECORDED = { MARKER => { "record" => "{}" } }.freeze
 
   def test_an_outside_contributor_finds_its_containers_through_the_neutral_interface
     model = Sketchup.active_model
@@ -55,7 +57,7 @@ class GeometrySnapshotTest < PhComposerTestCase
     model = Sketchup.active_model
     inner = Sketchup::Group.new(41, Sketchup::Entities.new([edge(42, [0, 0, 0], [1, 0, 0])]),
                                 :transformation => Geom::Transformation.scaling(-2, 1, 1))
-    outer = Sketchup::Group.new(40, Sketchup::Entities.new([inner]),
+    outer = Sketchup::Group.new(40, Sketchup::Entities.new([inner]), RECORDED,
                                 :transformation => Geom::Transformation.translation([0, 10, 0]))
     model.entities << outer << edge(43, [0, 0, 0], [1, 0, 0])
 
@@ -69,8 +71,8 @@ class GeometrySnapshotTest < PhComposerTestCase
 
   def test_coincident_edges_in_separate_containers_share_no_vertex
     model = Sketchup.active_model
-    left = Sketchup::Group.new(50, Sketchup::Entities.new([edge(51, [0, 0, 0], [1, 0, 0])]))
-    right = Sketchup::Group.new(52, Sketchup::Entities.new([edge(53, [0, 0, 0], [1, 0, 0])]))
+    left = Sketchup::Group.new(50, Sketchup::Entities.new([edge(51, [0, 0, 0], [1, 0, 0])]), RECORDED)
+    right = Sketchup::Group.new(52, Sketchup::Entities.new([edge(53, [0, 0, 0], [1, 0, 0])]), RECORDED)
     model.entities << left << right
 
     first, second = edges(PhComposer::Export::GeometrySnapshot.capture(model, :revision => 1))
@@ -87,8 +89,8 @@ class GeometrySnapshotTest < PhComposerTestCase
     first.attach_face(face)
     definition = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([first, second, face]))
     model = Sketchup.active_model
-    model.entities << Sketchup::ComponentInstance.new(90, definition)
-    model.entities << Sketchup::ComponentInstance.new(94, definition,
+    model.entities << Sketchup::ComponentInstance.new(90, definition, RECORDED)
+    model.entities << Sketchup::ComponentInstance.new(94, definition, RECORDED,
                                                       :transformation => Geom::Transformation.translation([10, 0, 0]))
 
     captured = edges(PhComposer::Export::GeometrySnapshot.capture(model, :revision => 1))
@@ -107,7 +109,7 @@ class GeometrySnapshotTest < PhComposerTestCase
     model = Sketchup.active_model
     definition = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([edge(61, [0, 0, 0], [1, 0, 0])]))
     definition.behavior.cuts_opening = true
-    model.entities << Sketchup::ComponentInstance.new(60, definition)
+    model.entities << Sketchup::ComponentInstance.new(60, definition, RECORDED)
 
     assert_empty edges(PhComposer::Export::GeometrySnapshot.capture(model, :revision => 1))
   end
@@ -116,18 +118,19 @@ class GeometrySnapshotTest < PhComposerTestCase
     model = Sketchup.active_model
     model.entities << Sketchup::Group.new(70, Sketchup::Entities.new(3.times.map { |i|
       edge(71 + i, [i, 0, 0], [i, 1, 0])
-    }))
+    }), RECORDED)
     cursor = PhComposer::Export::GeometrySnapshot::Cursor.new(model)
     cursor.advance(:limit => 1) until cursor.done?
 
     direct = edges(PhComposer::Export::GeometrySnapshot.capture(model, :revision => 1))
 
+    assert_equal 3, direct.length
     assert_equal direct.map(&:to_h), cursor.entries.select { |entry| entry.kind == "edge" }.map(&:to_h)
   end
 
   def test_an_edge_under_a_singular_transform_is_invalid_geometry
     model = Sketchup.active_model
-    model.entities << Sketchup::Group.new(80, Sketchup::Entities.new([edge(81, [0, 0, 0], [1, 0, 0])]),
+    model.entities << Sketchup::Group.new(80, Sketchup::Entities.new([edge(81, [0, 0, 0], [1, 0, 0])]), RECORDED,
                                           :transformation => Geom::Transformation.scaling(0, 1, 1))
 
     error = assert_raises(PhComposer::CodedError) {

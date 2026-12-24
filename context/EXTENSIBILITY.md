@@ -415,7 +415,8 @@ readiness reads a published field, such as `export_ready` and `export_blockers` 
 A preflight query that reads the live Model shares its walks with the other contributors. Read the Zones through
 `Zones::Index.for(request)`, and the records on entities through `Export::MetadataCheck.record_carriers(request, skip:)`
 and `entity_records(carriers, store)`. Read an export snapshot through `Export::GeometrySnapshot.shared(request)`,
-with `keep:` when you need only part of the Model. A walk of your own that more than one read needs goes through
+with `keep:` when you need only part of the Model. It holds no Group or component without a record in it or above it
+(CONTRACTS.md, "Groups that hold no record"), so mark what your contributor exports. A walk of your own that more than one read needs goes through
 `request.shared_walk` (CONTRACTS.md, "Handler-side dependency reads"; `features/spaces/export.rb` is the example).
 
 Every query, action, view command, setup command and file export declares `refuses:`, the codes it
@@ -1566,7 +1567,8 @@ not evidence that their reference targets exist.
 A `records:` provider, or any walk that reads only records, calls `scope.record_free?(entity)` before it enters a
 Group or component and passes by one that answers true: a drawing of 100,000 Edges is then read once, not on every
 commit ([CONTRACTS.md](CONTRACTS.md#geometry-records-and-occurrence-references), "Groups that hold no record"). A walk
-that reads geometry without a record, as Shading does below a marked Group, does not ask. Write records through
+that reads geometry without a record, as Shading does below a marked Group, does not ask there; the export snapshot
+asks only while no container above carries a record. Write records through
 `Records::EntityStore`, never with `set_attribute`: SketchUp reports no dictionary write, and the store does. Its
 `read` answers a Hash, or nil for an entity with no record, and refuses `record.unreadable` for anything else stored
 there, JSON that is not an object (`null` included) among it.

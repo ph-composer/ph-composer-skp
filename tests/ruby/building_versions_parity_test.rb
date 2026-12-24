@@ -72,6 +72,22 @@ class BuildingVersionsParityTest < PhComposerTestCase
     assert_equal canonicalize_hbjson(root_hbjson), canonicalize_hbjson(ver_hbjson)
   end
 
+  # Zone, Window, thermal bridge, Space, piping, ducting and shading beside a drawing that holds no record: the walk
+  # passes it by at the root and in the Building Group, and no section misses it.
+  def test_a_drawing_that_holds_no_record_changes_no_section
+    seed_root_building_for_parity
+    root = extraction_beside_a_drawing(@model.entities, [70_000])
+    wrap_root_building_into_one_version!("bvr_111111111111", "Base Version")
+    group = Scope.active(@model).group
+    version = extraction_beside_a_drawing(group.entities, [90_000, 70_000])
+
+    [root, version].each { |plain, beside| assert_equal plain, beside }
+    filled = JSON.parse(root.first).fetch("sections").reject { |_name, section| section.fetch("records").empty? }.keys
+    %w[zones windows thermal_bridges spaces piping ducting shading].each do |feature|
+      assert(filled.any? { |name| name.start_with?("ph_composer.#{feature}.") }, "#{feature} has nothing to miss")
+    end
+  end
+
   def test_cross_version_zone_adoption_refusal_and_single_version_adoption
     fixture = seed_two_version_identical_building
     v2_only_level = seed_pasted_zone_needing_adoption(fixture)
@@ -1244,6 +1260,24 @@ class BuildingVersionsParityTest < PhComposerTestCase
     end
     @model.entities << ver_group
     write_model_state(id, [id])
+  end
+
+  # The extraction as text without the drawing and with it at `path`, which the snapshot must not hold.
+  def extraction_beside_a_drawing(entities, path)
+    extract = -> { JSON.generate(PhComposer::Export::Collection.build(@model, :run_id => "drawing").document) }
+    plain = extract.call
+    edges = Array.new(3) do |index|
+      Sketchup::Edge.new(70_010 + index, Geom::Point3d.new(index, 0, 0), Geom::Point3d.new(index, 1, 0))
+    end
+    drawing = Sketchup::Group.new(70_000, Sketchup::Entities.new(edges + [Sketchup::Face.new(70_020)]))
+    entities << drawing
+    @session.host_event(:transaction_committed)
+    UI.run_timers
+    snapshot = PhComposer::Export::GeometrySnapshot.capture(@model, :revision => 1)
+    assert_empty(snapshot.entries.select { |entry| entry.path[0, path.length] == path })
+    beside = extract.call
+    entities.delete(drawing)
+    [plain, beside]
   end
 
   def translate_hbjson(document)

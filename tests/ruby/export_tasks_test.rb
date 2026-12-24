@@ -1119,6 +1119,31 @@ class ExportTasksTest < PhComposerTestCase
     assert_empty Dir.children(@directory)
   end
 
+  # The read passes by a Group that holds no record. One that gets a record after that, between two reading slices,
+  # ends the run before anything is translated.
+  def test_a_record_that_arrives_behind_the_read_stops_the_run
+    model = @session.model
+    drawing = Sketchup::Group.new(9000, Sketchup::Entities.new([Sketchup::Face.new(9001)]))
+    model.entities << drawing
+    300.times { |index| model.entities << Sketchup::Face.new(10_000 + index) }
+    UI.run_timers
+    task = start
+    first_slice
+    status = @tasks.status(task.fetch("task_id"), OWNER)
+    assert_equal "reading", status.fetch("stage")
+    assert_nil status["outcome"]
+
+    model.start_operation("Paste", true)
+    marked = Sketchup::Group.new(9002, Sketchup::Entities.new([Sketchup::Face.new(9003)]))
+    drawing.entities << marked
+    PhComposer::Shading::Mark::STORE.write(marked, PhComposer::Shading::Mark::RECORD)
+    model.commit_operation
+    drain
+    assert_equal "export.model_changed", @tasks.status(task.fetch("task_id"), OWNER).dig("outcome", "code")
+    assert_nil @runtime
+    assert_empty Dir.children(@directory)
+  end
+
   def test_task_retention_is_bounded_and_old_handles_never_restart_a_write
     ids = 21.times.map do
       task = start
@@ -1172,6 +1197,10 @@ class ExportTasksTest < PhComposerTestCase
       UI.run_timer(timer.id)
     end
     flunk "Collection did not settle within 100 timer slices"
+  end
+
+  def first_slice
+    UI.run_timer(UI.instance_variable_get(:@timers).find { |item| UI.timer_intervals[item.id].zero? }.id)
   end
 
   def start(replace: false, expected_revision: nil, exporter: nil)

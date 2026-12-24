@@ -319,7 +319,8 @@ module PhComposer
     end
 
     # Whether a walk that reads only records passes `container` by: it holds none at any depth
-    # (Records::RecordFree). A walk that reads geometry without a record must not ask.
+    # (Records::RecordFree). A walk that reads geometry without a record must not ask below a container that
+    # carries one, as the export snapshot does not.
     def record_free?(container)
       Records::RecordFree.for(@model).skip?(container)
     end
