@@ -481,14 +481,14 @@
       "sha256": "acc6ef0e20427f2cb885049399bcb8d8855769b7eb29b4e8652246fe00c1e356"
     },
     "html/features/spaces/actions.js": {
-      "bytes": 19139,
+      "bytes": 19291,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "53c2c4d0745da530bc93286b39e8c7de84b28a0e4268bed31bfa7a4792c9dda1"
+      "sha256": "882cb63d339415fafdaf59a4448ac4ff1dfa84872e7b1757cd8b9624260f9b5f"
     },
     "html/features/spaces/cells.js": {
-      "bytes": 10396,
+      "bytes": 10412,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "aabe6c68950fa881b08b030a8f2a15734967b74cfb259ea75b0c0cd388a9ffe9"
+      "sha256": "0734ddd130c238204d8746a40b7141e26d34be20a7add7534a0704584f152c0d"
     },
     "html/features/spaces/create_review.js": {
       "bytes": 9048,
@@ -496,14 +496,14 @@
       "sha256": "337393c5c0457c158ced938aa91664130c1e7177cc2868c3cb76993dd1d59129"
     },
     "html/features/spaces/mark_paint.js": {
-      "bytes": 4087,
+      "bytes": 4145,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "f47862b81e16b0b0a2a6f2a472b337f9176b43183b7c03529a430c7b35f9f6fe"
+      "sha256": "945a32b0716db49a61dc426f214a23022798243473d138c26d99301353415380"
     },
     "html/features/spaces/selection.js": {
-      "bytes": 15522,
+      "bytes": 15597,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "2cc1d826be20472e89379addbb605b89d32778b4cbcf1a658b81c55512c2568d"
+      "sha256": "500a84106cf88489f89ca8d5b6cdcc2bd2dc87dfb276ddbfdb8736753d9957da"
     },
     "html/features/spaces/view.js": {
       "bytes": 28437,
@@ -996,9 +996,9 @@
       "sha256": "731d78788027489c063ec0919e8b78a7399a49c98fc2635a385452fabc8d0507"
     },
     "html/snapshot.js": {
-      "bytes": 5315,
+      "bytes": 5944,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "f7aec8bb00dfaf105e2aff1808c8db70dd4df6266df5bd8875970a34de47f938"
+      "sha256": "5dedd5e5a3a253e711ceca42b50a186d0a5b8aff60c034851332132cbc957abe"
     },
     "html/source_cards.css": {
       "bytes": 2428,

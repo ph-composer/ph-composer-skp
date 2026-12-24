@@ -10,8 +10,9 @@
  * the selection, never a record); entering a protected Volume unprotects it first and opens it only once that
  * has completed. The open row is the one on the snapshot's edit path, never the selection or the expansion.
  */
-PhComposerUI.define("features/spaces/actions", ["panel", "request", "workspace", "units", "unit_preferences", "fields"],
-function (panel, requests, ui, units, preferences, fields) {
+PhComposerUI.define("features/spaces/actions", ["panel", "request", "workspace", "units", "unit_preferences", "fields",
+  "snapshot"],
+function (panel, requests, ui, units, preferences, fields, snapshot) {
   "use strict";
   var PREFIX = "ph_composer.spaces";
 
@@ -50,7 +51,8 @@ function (panel, requests, ui, units, preferences, fields) {
       if (outcome.status !== "completed") {
         self.entering = null;
         self.closing = null;
-        self.host.refuse(outcome.message || "The Spaces command was not applied. Nothing was written.");
+        var complaint = snapshot.complaint(outcome, "The Spaces command was not applied. Nothing was written.");
+        if (complaint) self.host.refuse(complaint);
       } else if (channel === self.context && self.closing) {
         // Close leaves the innermost context; a Space closes through any Volume of it that is open.
         var path = outcome.value && outcome.value.path || [];
@@ -294,7 +296,10 @@ function (panel, requests, ui, units, preferences, fields) {
      solid's volume, the net floor area and the height before anything is written. */
   SpaceActions.prototype.heightFromSolid = function (record, reference) {
     var self = this, name = record.name || describe(record);
-    function refused(outcome) { panel.notify(outcome.message || "Height from solid could not run.", "warning"); }
+    function refused(outcome) {
+      var complaint = snapshot.complaint(outcome, "Height from solid could not run.");
+      if (complaint) panel.notify(complaint, "warning");
+    }
     this.reads.run(PREFIX + ".selected_solid", {}, { onFail: refused, onDone: function (selected) {
       var params = { volume: copy(reference), solid: copy(selected.value.solid) };
       self.reads.run(PREFIX + ".volumes.height_from_solid_preview", params, { onFail: refused, onDone: function (seen) {

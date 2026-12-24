@@ -348,6 +348,100 @@ check({ name: "spaces", output }, async ({ newPage, step }) => {
     assert.equal(await page.locator(".phc-overview .phc-view-count").textContent(), "2 Zones · 5 Spaces");
     await page.getByRole("checkbox", { name: "Check Kitchen" }).waitFor();
     await page.screenshot({ path: path.join(output, "spaces-outside-moved.png") });
+    step("refused, failed and abandoned commands");
+    // Each way the view sends a command (#962): a failure keeps the panel's own notice, with its incident reference
+    // and Get help; a refusal gives its reason as a warning. The host's next answer to `name` is replaced.
+    await open(page, "spacesoutside");
+    const answer = (name, outcome, target = page) => target.evaluate(([wanted, result]) => {
+      const receive = previewHost.receive;
+      previewHost.receive = function (message) {
+        if (!message.payload || message.payload.name !== wanted) return receive.call(this, message);
+        previewHost.receive = receive;
+        if (!result) return undefined;
+        setTimeout(() => previewHost.publish(message.type.replace(".invoke", ".result"), {
+          request_id: message.payload.request_id, session: message.payload.session,
+          outcome: Object.assign({ revision: previewHost.revision, effect: "none" }, result) }), 0);
+        return undefined;
+      };
+    }, [name, outcome]);
+    const FAILED = { status: "failed", code: "operation.failed", message: "The change could not be prepared.",
+      detail: { incident: "PHC-3FA9C1", error_class: "ArgumentError" } };
+    const REFUSED = { status: "refused", code: "target.locked", message: "That Space is locked." };
+    const P = "ph_composer.spaces.";
+    const checkedFactor = page.getByRole("textbox", { name: "Weighting factor for checked Floor Segments" });
+    const markFloor = async target => {
+      await target.getByRole("button", { name: "Weighting factor column menu" }).click();
+      await target.locator(".phc-column-menu:visible button[aria-label^='Mark floor at weighting factor 1.']").click();
+    };
+    const heightFromSolid = async target => {
+      await expandAll(target);
+      await target.getByRole("button", { name: "Height of Volume 1 from a solid" }).first().click();
+    };
+    const senders = [
+      ["a list command", `${P}adopt_outside`,
+        () => kitchen.getByRole("button", { name: "Move into the building" }).click()],
+      ["a range edit", `${P}batch_update`, async () => {
+        await page.getByRole("textbox", { name: "Living number" }).focus();
+        await page.evaluate(() => {
+          const data = new DataTransfer();
+          data.setData("text/plain", "301\n302");
+          document.activeElement.dispatchEvent(new ClipboardEvent("paste",
+            { clipboardData: data, bubbles: true, cancelable: true }));
+        });
+      }],
+      ["a selection bar field", `${P}batch_update`, async () => {
+        const hall = page.getByRole("checkbox", { name: "Check Hall" });
+        if (!await hall.isChecked()) await hall.check();
+        await checkedFactor.fill("0.5");
+        await checkedFactor.press("Enter");
+      }],
+      ["Mark floor", `${P}mark_tool.start`, () => markFloor(page)],
+      ["Height from solid", `${P}selected_solid`, () => heightFromSolid(page)]
+    ];
+    const said = page.locator("[data-notice-layer] .phc-floating-notice:not(.phc-recovery)");
+    for (const [label, name, press] of senders) {
+      for (const outcome of [FAILED, REFUSED]) {
+        await answer(name, outcome);
+        await press();
+        const shown = said.filter({ hasText: outcome.message });
+        await shown.waitFor();
+        await settle(page);
+        const failed = outcome === FAILED;
+        assert.equal(await shown.getAttribute("data-tone"), failed ? "error" : "warning",
+          `${label}, ${outcome.status}: the notice's tone`);
+        assert.equal((await shown.textContent()).includes("Incident PHC-3FA9C1."), failed,
+          `${label}, ${outcome.status}: the incident reference`);
+        assert.equal(await shown.getByRole("button", { name: "Get help" }).count(), failed ? 1 : 0,
+          `${label}, ${outcome.status}: Get help`);
+        if (failed && label === "a list command") await page.screenshot({ path: path.join(output, "spaces-failed.png") });
+        await shown.getByRole("button", { name: "Dismiss message" }).click();
+        await shown.waitFor({ state: "hidden" });
+        // A refused bar field keeps what was typed; Escape gives it up before the next command.
+        if (label === "a selection bar field") await checkedFactor.press("Escape");
+      }
+    }
+    // A request the user stops waiting for has no notice of the panel's own, so the view says so.
+    const patient = await newPage({ viewport: { width: 1280, height: 900 } });
+    await patient.clock.install();
+    await open(patient, "spacesoutside");
+    const outsideLocate = patient.locator(".phc-space-outside").first().getByRole("button", { name: "Locate" });
+    const unknown = patient.locator("[data-notice-layer] .phc-floating-notice:not(.phc-recovery)")
+      .filter({ hasText: "PH-Composer stopped waiting for this" });
+    for (const [label, name, press] of [["Locate", `${P}locate`, () => outsideLocate.click()],
+      ["Mark floor", `${P}mark_tool.start`, () => markFloor(patient)],
+      ["Height from solid", `${P}selected_solid`, () => heightFromSolid(patient)]]) {
+      await answer(name, null, patient);
+      await press();
+      await patient.clock.runFor(21000);
+      await patient.getByRole("button", { name: "Stop waiting" }).click();
+      await unknown.waitFor();
+      assert.equal(await unknown.getAttribute("data-tone"), "warning", `${label}: the abandoned request's notice`);
+      assert.equal(await outsideLocate.isEnabled(), true, `${label}: the view's commands are ready again`);
+      await unknown.getByRole("button", { name: "Dismiss message" }).click();
+      await unknown.waitFor({ state: "hidden" });
+    }
+    await patient.close();
+
     step("empty Model");
     // An empty Model: no rows, and the empty table says what to do first.
     await open(page, "spacesempty");

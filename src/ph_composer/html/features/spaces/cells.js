@@ -113,8 +113,9 @@ function (RecordEdits, Grid, requests, snapshot, fields, ui) {
     var outcome = this.batch.consume(state), done = outcome && this.batchDone;
     if (outcome) this.batchDone = null;
     if (done) done(outcome);
-    else if (outcome && outcome.status !== "completed") {
-      this.host.refuse(snapshot.message(outcome, "The range edit was not applied. Nothing was written."));
+    else if (outcome) {
+      var complaint = snapshot.complaint(outcome, "The range edit was not applied. Nothing was written.");
+      if (complaint) this.host.refuse(complaint);
     }
     this.edits.batchPending = this.batch.busy();
     this.edits.refresh(rows.filter(function (row) { return row.depth > 0 && kind(row); }), state);

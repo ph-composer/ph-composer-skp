@@ -23,7 +23,8 @@ function (ui, requests, snapshot) {
     var outcome = this.view.consume(state);
     if (outcome && outcome.status !== "completed") {
       this.starting = this.cancelled = false;
-      this.host.refuse(outcome.message || "The Mark floor tool did not start.");
+      var complaint = snapshot.complaint(outcome, "The Mark floor tool did not start.");
+      if (complaint) this.host.refuse(complaint);
     }
     if (!this.state.active) return;
     this.starting = false;
