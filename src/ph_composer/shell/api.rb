@@ -1147,11 +1147,11 @@ module PhComposer
       { "minor" => 193, "date" => "2026-12-24",
         "change" => "ph_composer.windows.units.lites.list and .all are new: each glazed element of each placed " \
                     "Window with its world outline, area, Uw without installation losses, Ug and Frame values. " \
-                    "ph_composer.zones.faces.floors.list and .all are new: each Face classified as Floor with its " \
-                    "world outline. ph_composer.spaces.floor_segments.all is new: every Space's Floor Segments with " \
-                    "their outlines, Space and Zone. A Frame, and a frames library row, may hold frsi, its " \
-                    "temperature factor from 0 to 1. A Frame without one keeps its library fingerprint and may " \
-                    "replace one that has it." }
+                    "ph_composer.zones.faces.floors.list, .all and .detail are new: each Face classified as Floor " \
+                    "with its world outline, the detail in fragments. ph_composer.spaces.floor_segments.all is new: " \
+                    "every Space's Floor Segments with their outlines, Space and Zone. A Frame, and a frames " \
+                    "library row, may hold frsi, its temperature factor from 0 to 1. A Frame without one keeps its " \
+                    "library fingerprint and may replace one that has it." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

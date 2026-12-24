@@ -23,13 +23,19 @@ module PhComposer
 
         module_function
 
-        # A bad limit or cursor refuses before the Model is walked; only the page's rows are measured.
+        # A bad limit or cursor refuses before the Model is walked, and at most `limit` rows are measured. A Type name
+        # too long for a page is cut, as every name in a bounded row is.
         def list(request)
           Pages.limit(request.params)
           Pages.position(request, LIST)
           reader = Reader.new(request)
           lites = reader.lites
-          measure = ->(rows) { rows.map { |lite| reader.row(lite) } }
+          measure = lambda do |rows|
+            rows.map do |lite|
+              row = reader.row(lite)
+              row.merge(OccurrencePath.bounded_names(row.slice("type_name")))
+            end
+          end
           page, next_cursor = Pages.bounded(request, LIST, lites, :key => :key.to_proc, :prepare => measure)
           { "lites" => page, "next_cursor" => next_cursor, "total" => lites.length }
         end

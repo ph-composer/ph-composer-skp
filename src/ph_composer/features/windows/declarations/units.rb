@@ -471,6 +471,7 @@ module PhComposer
 
       def lites(feature, reference)
         row = lite_row(reference)
+        listed = row.merge("properties" => row.fetch("properties").merge("truncated" => ContextChildren::TRUNCATED))
         feature.query(Units::Lites::LIST,
                       :description => "One bounded page of the lites of placed Windows, one row per glazed element " \
                                       "of each: its world outline and its Type's thermal values. An Empty or opaque " \
@@ -478,9 +479,10 @@ module PhComposer
                       :refuses => Refuses::UNIT_READ + Refuses::PAGE,
                       :params => Shapes.object({ "limit" => Pages::LIMIT, "cursor" => Pages::CURSOR },
                                                :optional => Pages::PAGE_KEYS),
-                      :result => Shapes.object({ "lites" => Shapes.list(row, :description => "In Window path order, " \
-                                                                                             "then the Type's " \
-                                                                                             "element order."),
+                      :result => Shapes.object({ "lites" => Shapes.list(listed, :description => "In Window path " \
+                                                                                                "order, then the " \
+                                                                                                "Type's element " \
+                                                                                                "order."),
                                                  "next_cursor" => Pages::NEXT_CURSOR, "total" => Pages::TOTAL }),
                       :examples => [{}, { "limit" => 20 }]) { |request| Units::Lites.list(request) }
         feature.query(Units::Lites::ALL,
@@ -513,8 +515,10 @@ module PhComposer
           ),
           "area_m2" => { "type" => %w[number null], "minimum" => 0, "x-unit" => "m2",
                          "description" => "The whole element with its Frames, at the Type's size." },
-          "uw_w_m2k" => Shapes.described(u_value, "The element's own Uw at that size, without installation losses; " \
-                                                  "null when a finding withholds it."),
+          # No minimum: a Frame's ψ-g is signed, so a large negative one can take the result below 0.
+          "uw_w_m2k" => { "type" => %w[number null], "x-unit" => "W/m2K",
+                          "description" => "The element's own Uw at that size, without installation losses; null " \
+                                           "when a finding withholds it." },
           "ug_w_m2k" => u_value,
           "frames" => Shapes.object(Types::SIDES.to_h { |side| [side, frame] },
                                     :description => "Each side's Frame values; null where there is no Frame or it " \

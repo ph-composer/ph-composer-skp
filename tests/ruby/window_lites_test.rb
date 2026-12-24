@@ -178,7 +178,7 @@ class WindowLitesTest < PhComposerTestCase
     assert_equal 0.5, rows.first.fetch("ug_w_m2k")
   end
 
-  def test_the_pages_joined_are_the_whole_read_and_a_bad_cursor_refuses
+  def test_the_pages_joined_are_the_whole_read
     place(2.0, 8.0, 14.0)
     rows = []
     cursor = nil
@@ -189,8 +189,37 @@ class WindowLitesTest < PhComposerTestCase
       break unless (cursor = page.fetch("next_cursor"))
     end
     assert_equal lites, rows
-    refused = API.query(:context => @context, :name => "#{PREFIX}.units.lites.list", :params => { "cursor" => "x" })
-    assert_equal "params.invalid", refused.fetch("code")
+  end
+
+  def test_a_bad_limit_or_cursor_refuses_before_any_unit_is_read
+    place(2.0, 8.0)
+    cursor = assignment_query("#{PREFIX}.units.lites.list", "limit" => 1).fetch("next_cursor")
+    other = assignment_query("#{PREFIX}.units.outlines", "limit" => 1).fetch("next_cursor")
+    place(14.0)
+    # An unreadable record makes any walk refuse with its own code.
+    entity = units.first.entity
+    entity.set_attribute(U::STORE.dictionary, U::STORE.key, "{")
+    codes = [{ "limit" => 0 }, { "cursor" => "x" }, { "cursor" => other }, { "cursor" => cursor }, {}].map do |params|
+      API.query(:context => @context, :name => "#{PREFIX}.units.lites.list", :params => params).fetch("code")
+    end
+    assert_equal %w[query.limit_invalid params.invalid params.invalid query.cursor_expired record.unreadable], codes
+  end
+
+  def test_a_negative_psi_g_can_take_uw_below_zero_and_both_reads_answer_it
+    place(2.0)
+    done("#{PREFIX}.frames.update", "id" => @frame, "values" => { "psi_g_w_mk" => -0.25 }, "expected_values" => {})
+    listed = assignment_query("#{PREFIX}.units.lites.list").fetch("lites")
+    assert_operator listed.first.fetch("uw_w_m2k"), :<, 0
+    assert_equal lites, listed
+  end
+
+  def test_a_page_cuts_a_very_long_type_name_and_the_whole_read_does_not
+    place(2.0)
+    name = "N" * 25_000
+    done("#{PREFIX}.types.update", "id" => @type_id, "values" => { "name" => name }, "expected_values" => {})
+    row = assignment_query("#{PREFIX}.units.lites.list", "limit" => 1).fetch("lites").first
+    assert_equal [name[0, 256], ["type_name"]], row.values_at("type_name", "truncated")
+    assert_equal name, lites.first.fetch("type_name")
   end
 
   def test_only_the_active_building_versions_lites_are_read_and_a_locked_one_reads_the_same

@@ -176,7 +176,9 @@ that pages or fragments what was left out. Fragments join and check exactly as a
   side's Frame `uf_w_m2k` and `frsi`. Empty and opaque elements are left out. A null `outline_m` or `uw_w_m2k` has its
   reason in `findings`; `ph_composer.windows.units.lites.all` is the same rows in one read, for a check of the whole
   Model.
-- **Floors.** `ph_composer.zones.faces.floors.list` pages the outline of each Face classified as Floor.
+- **Floors.** `ph_composer.zones.faces.floors.list` pages the outline of each Face classified as Floor. For one
+  with too many corners for a reply, pass `geometry` `"summary"` and read its `["loops_m"]` with
+  `ph_composer.zones.faces.floors.detail`.
   `ph_composer.spaces.floor_segments.all` reads the outline of every Space's Floor Segments at once, each with its Space
   and Zone.
 - **Convert to Window Type.** `ph_composer.windows.units.convert_review` with `compact` true leaves out

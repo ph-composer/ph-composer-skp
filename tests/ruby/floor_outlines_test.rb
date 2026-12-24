@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
+require_relative "../support/agent_reads"
 require_relative "../support/space_fixtures"
 
 # The two reads a check measures up from: every Space's Floor Segments, and every Zone Face classified as Floor,
@@ -22,7 +23,7 @@ class FloorOutlinesTest < PhComposerTestCase
     @sequence = 0
   end
 
-  def query(name, params = {})
+  def ask(name, params = {})
     result = API.query(:context => @context, :name => name, :params => params)
     assert_equal "completed", result.fetch("status"), result.inspect
     result.fetch("value")
@@ -40,7 +41,7 @@ class FloorOutlinesTest < PhComposerTestCase
     rows = []
     cursor = nil
     loop do
-      page = query(name, params.merge("limit" => 1).merge(cursor ? { "cursor" => cursor } : {}))
+      page = ask(name, params.merge("limit" => 1).merge(cursor ? { "cursor" => cursor } : {}))
       rows.concat(page.fetch(key))
       return rows unless (cursor = page.fetch("next_cursor"))
     end
@@ -72,7 +73,7 @@ class FloorOutlinesTest < PhComposerTestCase
 
   def test_each_floor_segment_names_its_space_and_zone_and_equals_the_paged_reads
     @model.entities << storey(1000, "A", 0) << storey(2000, "B", 3)
-    rows = query("#{SEGMENTS}.all").fetch("floor_segments")
+    rows = ask("#{SEGMENTS}.all").fetch("floor_segments")
     assert_equal ["Room A", "Room B"], rows.map { |row| row.fetch("space_name") }
     assert_equal [{ "zone_id" => "zon_AAAAAAAAAAAA", "zone_path" => [1000] },
                   { "zone_id" => "zon_BBBBBBBBBBBB", "zone_path" => [2000] }], rows.map { |row| row.fetch("zone") }
@@ -89,7 +90,7 @@ class FloorOutlinesTest < PhComposerTestCase
                                                                             segment_record("C"))])])
     orphan = volume_group(3100, volume_record("D"), [floor_face(3110, rectangle(5, 0, 1, 1), segment_record("D"))])
     @model.entities << loose << orphan
-    rows = query("#{SEGMENTS}.all").fetch("floor_segments")
+    rows = ask("#{SEGMENTS}.all").fetch("floor_segments")
     assert_equal [["Loose", nil]], rows.map { |row| row.values_at("space_name", "zone") }
   end
 
@@ -97,10 +98,61 @@ class FloorOutlinesTest < PhComposerTestCase
     @model.entities << storey(1000, "A", 0) << storey(2000, "B", 3)
     unclassified = floor_face(4001, rectangle(9, 0, 1, 1))
     @model.entities << zone_group(4000, "E", [unclassified])
-    rows = query("#{FLOORS}.all").fetch("floors")
+    rows = ask("#{FLOORS}.all").fetch("floors")
     assert_equal %w[fac_AAAAAAAAAAA0 fac_BBBBBBBBBBB0], rows.map { |row| row.dig("reference", "entity_id") }
     assert_points rectangle(0, 0, 4, 5, 3), rows.last.fetch("loops_m").first
     assert_equal rows, pages("#{FLOORS}.list", "floors")
+  end
+
+  def test_a_bad_limit_or_cursor_refuses_before_any_face_is_read
+    @model.entities << storey(1000, "A", 0) << storey(2000, "B", 3)
+    cursor = ask("#{FLOORS}.list", "limit" => 1).fetch("next_cursor")
+    other = ask("ph_composer.zones.faces.list", "limit" => 1).fetch("next_cursor")
+    invoke("ph_composer.zones.faces.attached_zone.save", "values" => { "name" => "Garage", "kind" => "garage" })
+    # An unreadable record makes any walk refuse with its own code.
+    face = @model.entities.to_a.first.entities.grep(Sketchup::Face).first
+    face.set_attribute(ZONES::Faces::FACE_STORE.dictionary, ZONES::Faces::FACE_STORE.key, "{")
+    codes = [{ "limit" => 0 }, { "cursor" => "x" }, { "cursor" => other }, { "cursor" => cursor }, {}].map do |params|
+      API.query(:context => @context, :name => "#{FLOORS}.list", :params => params).fetch("code")
+    end
+    assert_equal %w[query.limit_invalid params.invalid params.invalid query.cursor_expired record.unreadable], codes
+  end
+
+  # A round Floor of 720 corners outgrows an agent's reply: its summary row and its fragments fit, and the Floor
+  # after it is still reached.
+  def test_an_agent_reads_a_floor_too_detailed_for_one_reply_and_the_one_after_it
+    ring = Array.new(720) { |at| Math::PI * at / 360 }.map { |turn| [20 + Math.cos(turn), Math.sin(turn), 0.0] }
+    round = floor_face(6001, ring)
+    ZONES::Faces::FACE_STORE.write(round, "id" => "fac_RRRRRRRRRRR0", "schema_version" => 1, "face_type" => "Floor",
+                                          "boundary_condition" => "Ground", "user_data" => {}, "extension_data" => {})
+    @model.entities << zone_group(900, "R", [round]) << storey(1000, "A", 0)
+    agent = agent_reader
+    rows = agent.rows_of("#{FLOORS}.list", { "geometry" => "summary", "limit" => 1 }, "floors", :pages => 2)
+    assert_equal [[1, 720], [1, 4]], rows.map { |row| row.values_at("loop_count", "point_count") }
+    whole = ask("#{FLOORS}.all").fetch("floors").first
+    detail = { "face" => rows.first.fetch("reference"), "path" => ["loops_m"] }
+    assert_equal whole.fetch("loops_m"), agent.fragments_of("#{FLOORS}.detail", detail)
+    { "target.not_found" => { "entity_path" => [9] },
+      "target.changed" => { "entity_id" => "fac_AAAAAAAAAAA9" } }.each do |code, change|
+      refused = agent.query("#{FLOORS}.detail", detail.merge("face" => detail.fetch("face").merge(change)))
+      assert_equal code, refused.fetch("code")
+    end
+  end
+
+  # The AgentReads helpers over a real executor, apart from this test's own API reads.
+  def agent_reader
+    access = PhComposer::AgentAccess
+    issued = access::Tokens.issue(:capabilities => %w[read])
+    token = access::Tokens.snapshot.fetch(access::Tokens.digest(issued.fetch("token")))
+    executor = access::Executor.new(:tools => access::Tools::TABLE)
+    test = self
+    session = @session
+    Object.new.extend(AgentReads).tap do |reader|
+      reader.instance_exec { @executor, @token, @session = executor, token, session }
+      %i[assert assert_equal assert_operator].each do |name|
+        reader.define_singleton_method(name) { |*args| test.public_send(name, *args) }
+      end
+    end
   end
 
   def test_a_copied_rotated_and_mirrored_zone_gives_each_occurrence_its_own_outline
@@ -112,7 +164,7 @@ class FloorOutlinesTest < PhComposerTestCase
     UI.run_timers # the copy watch gives the copy its own identity, as in SketchUp
     [["#{SEGMENTS}.all", "floor_segments", "entity_path", 0.2],
      ["#{FLOORS}.all", "floors", "zone_path", 0]].each do |name, key, path, height|
-      rows = query(name).fetch(key)
+      rows = ask(name).fetch(key)
       assert_equal [1000, 5000], rows.map { |row| row.dig("reference", path, 0) }
       expected = rectangle(0, 0, 4, 5, height).map { |x, y, z| [y + 10, x, z + 1] }
       assert_points expected, rows.first.fetch("loops_m").first
@@ -132,7 +184,7 @@ class FloorOutlinesTest < PhComposerTestCase
     versions.write_state(@model, :active_id => first, :order => [first])
     version = invoke("ph_composer.building_versions.duplicate", "name" => "Option B").fetch("id")
     active = PhComposer::Scope.active(@model).group
-    read = -> { [query("#{SEGMENTS}.all").fetch("floor_segments"), query("#{FLOORS}.all").fetch("floors")] }
+    read = -> { [ask("#{SEGMENTS}.all").fetch("floor_segments"), ask("#{FLOORS}.all").fetch("floors")] }
     before = read.call
     assert_equal [1, 1], before.map(&:length)
     assert_equal [active.persistent_id], [before[0][0].dig("reference", "entity_path", 0),

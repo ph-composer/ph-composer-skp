@@ -66768,7 +66768,6 @@ Result:
               "number",
               "null"
             ],
-            "minimum": 0,
             "x-unit": "W/m2K",
             "description": "The element's own Uw at that size, without installation losses; null when a finding withholds it."
           },
@@ -67044,7 +67043,6 @@ Result:
               "number",
               "null"
             ],
-            "minimum": 0,
             "x-unit": "W/m2K",
             "description": "The element's own Uw at that size, without installation losses; null when a finding withholds it."
           },
@@ -67187,6 +67185,13 @@ Result:
               "type": "string"
             },
             "description": "Why the outline or Uw is missing, or that the Window is scaled or sheared, so its outline is not the Type's size."
+          },
+          "truncated": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The names cut to 256 characters; absent when none was."
           }
         }
       },
@@ -69773,6 +69778,176 @@ Example params:
 {}
 ```
 
+### `ph_composer.zones.faces.floors.detail`
+
+One Floor Face's loops_m, exactly, as canonical JSON text in fragments: join every fragment's text in order, check its sha256 and parse it. Owner: `ph_composer.zones`.
+
+Refuses: `geometry.invalid`, `query.cursor_expired`, `record.unreadable`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "face",
+    "path"
+  ],
+  "properties": {
+    "face": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "zone_id",
+        "zone_path",
+        "entity_path",
+        "entity_id"
+      ],
+      "properties": {
+        "zone_id": {
+          "type": "string"
+        },
+        "zone_path": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "entity_path": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "entity_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "description": "The Floor Face, as the list names it."
+    },
+    "path": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "type": [
+          "string",
+          "integer"
+        ]
+      },
+      "description": "Keys and array indexes into the view, starting at loops_m: [\"loops_m\", 0]."
+    },
+    "cursor": {
+      "type": "string",
+      "description": "next_cursor from the previous page of the same query and filter."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "fragment",
+    "next_cursor"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "object",
+        "array",
+        "string",
+        "number",
+        "boolean",
+        "null"
+      ],
+      "description": "The JSON type of the value at path; a stored null or false is a value."
+    },
+    "fragment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "encoding",
+        "offset",
+        "bytes",
+        "total_bytes",
+        "sha256",
+        "text"
+      ],
+      "properties": {
+        "encoding": {
+          "type": "string",
+          "enum": [
+            "json"
+          ],
+          "description": "The fragments joined in order are the value's canonical JSON text."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Where this fragment starts, in UTF-8 bytes of the whole text."
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "This fragment's length in UTF-8 bytes."
+        },
+        "total_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The whole text's UTF-8 length."
+        },
+        "sha256": {
+          "type": "string",
+          "description": "SHA-256 of the whole text's UTF-8 bytes, hex."
+        },
+        "text": {
+          "type": "string",
+          "description": "This fragment: whole characters, never a split one."
+        }
+      }
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Pass back as cursor for the next page; null on the last page."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "face": {
+    "zone_id": "zon_Ab12Cd34Ef56",
+    "zone_path": [
+      1201
+    ],
+    "entity_path": [
+      1202
+    ],
+    "entity_id": "fac_Ab12Cd34Ef56"
+  },
+  "path": [
+    "loops_m"
+  ]
+}
+```
+
 ### `ph_composer.zones.faces.floors.list`
 
 One bounded page of the Faces classified as Floor in authored Zones, each with its world outline. Owner: `ph_composer.zones`.
@@ -69787,6 +69962,14 @@ Params:
   "additionalProperties": false,
   "required": [],
   "properties": {
+    "geometry": {
+      "type": "string",
+      "enum": [
+        "full",
+        "summary"
+      ],
+      "description": "full (the default): loops_m. summary: their counts instead, for a Floor too detailed for one reply; read its loops with ph_composer.zones.faces.floors.detail."
+    },
     "limit": {
       "type": "number",
       "description": "Page size, 1 to 500; 100 when absent."
@@ -69817,8 +70000,7 @@ Result:
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "reference",
-          "loops_m"
+          "reference"
         ],
         "properties": {
           "reference": {
@@ -69868,7 +70050,17 @@ Result:
                 "maxItems": 3
               }
             },
-            "description": "The Face's outer loop, then its holes, each a list of [x, y, z] points in world metres."
+            "description": "The Face's outer loop, then its holes, each a list of [x, y, z] points in world metres. Absent with geometry summary."
+          },
+          "loop_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "With geometry summary: how many loops."
+          },
+          "point_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "With geometry summary: the points in them all."
           }
         }
       },
@@ -69900,6 +70092,7 @@ Example params:
 
 ```json
 {
+  "geometry": "summary",
   "limit": 20
 }
 ```
@@ -151234,4 +151427,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.190 | 2026-12-24 | start_export and export_preflight take exporter wufi: the run also converts its HBJSON to a WUFI-Passive file, name.wufi.xml, beside the pair, as metr does for METr. Every finding that named metr in blocks or exporters names wufi as well: space.zone_without_spaces, space.empty, space.volume_empty, climate.site_not_set, climate.incomplete, climate.missing, certification.none_certified and mechanical.fan_quantity_not_in_metr. certification.program_not_in_wufi is new, a warning about the WUFI-Passive file alone: a Building Segment on Phius 2024 CORE or ZERO is written there as the 2021 program of the same level. |
 | 1.191 | 2026-12-24 | The export sections ph_composer.windows.export.doors and ph_composer.windows.export.opaque_installs are new, for Window Type elements that export as opaque Doors with their installation thermal bridges. No element can be opaque yet, so both are empty and the file is the same. |
 | 1.192 | 2026-12-24 | A Window Type element may hold export_as (window, opaque_door, through_wall_equipment or opaque_panel; absent is window) and opaque (u_source, rated_u_w_m2k, equipment_u_w_m2k), which ph_composer.windows.types.grid.set_element_export sets. An opaque element exports as an opaque honeybee Door, taken out of its host Face's area, with its installation psi-values as thermal bridges. A Type's thermal read totals its windows and its opaque elements apart (opaque_area_m2, h_opaque_w_k, h_opaque_install_w_k, u_opaque_w_m2k, u_opaque_effective_w_m2k), and an element's gives its export_as and u_source. The Face area reads give opaque_element_area_m2. The findings window_type.opaque_u_missing and window_type.opaque_panel_transmits block export, and window_type.equipment_u_low warns. A window_types library row may carry both fields. A Model with no opaque element exports the same file. |
-| 1.193 | 2026-12-24 | ph_composer.windows.units.lites.list and .all are new: each glazed element of each placed Window with its world outline, area, Uw without installation losses, Ug and Frame values. ph_composer.zones.faces.floors.list and .all are new: each Face classified as Floor with its world outline. ph_composer.spaces.floor_segments.all is new: every Space's Floor Segments with their outlines, Space and Zone. A Frame, and a frames library row, may hold frsi, its temperature factor from 0 to 1. A Frame without one keeps its library fingerprint and may replace one that has it. |
+| 1.193 | 2026-12-24 | ph_composer.windows.units.lites.list and .all are new: each glazed element of each placed Window with its world outline, area, Uw without installation losses, Ug and Frame values. ph_composer.zones.faces.floors.list, .all and .detail are new: each Face classified as Floor with its world outline, the detail in fragments. ph_composer.spaces.floor_segments.all is new: every Space's Floor Segments with their outlines, Space and Zone. A Frame, and a frames library row, may hold frsi, its temperature factor from 0 to 1. A Frame without one keeps its library fingerprint and may replace one that has it. |
