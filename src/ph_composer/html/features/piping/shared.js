@@ -4,7 +4,7 @@ PhComposerUI.define("features/piping/shared", ["features/mechanical/hot_water"],
   "use strict";
   var PREFIX = "ph_composer.piping.";
   /* The stored role words in the order every list of them keeps, and the words shown for them
-     (context/UBIQUITOUS_LANGUAGE.md, "Pipe role"). */
+     (context/UBIQUITOUS_LANGUAGE.md, "Role"). */
   var ROLES = [{ value: "trunk", label: "Trunk" }, { value: "branch", label: "Branch" },
     { value: "twig", label: "Twig" }, { value: "recirculation", label: "Recirculation" }];
   function roleLabel(value) {

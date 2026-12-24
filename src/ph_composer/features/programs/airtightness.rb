@@ -3,7 +3,7 @@
 module PhComposer
   module Programs
     # The airtightness of one Building Segment: its blower-door test result and its wind exposure, a structured
-    # extension on the Segment record (context/CONTRACTS.md, "Building Segment settings"). Zones' Save stages it
+    # extension on the Segment record (context/EXTENSIBILITY.md, "Building Segment settings"). Zones' Save stages it
     # like every settings section, so this feature writes no record. A Segment with no payload, or one this
     # version does not understand, reads the defaults: no test result, and honeybee-ph's own wind exposure.
     module Airtightness

@@ -918,8 +918,8 @@ this foundation when their feature lands.
 
 ### UI kit conventions
 
-- `ui.pageHeader({ title, count, actions, primary })` for the header every pane opens with: title,
-  muted count, secondary actions, then the one filled primary action at the right, and no caption.
+- `ui.pageHeader({ title, actions, primary, menu })` for the header every pane opens with: title, secondary
+  actions, then the one filled primary action, with an overflow menu last, and no caption or count.
   `--page-gutter` in `base.css` is the one horizontal inset; a screen does not style its own heading
   or set its own page padding.
   `setTitle` renames it in place. A session that covers a work surface uses the same header, with
@@ -971,7 +971,7 @@ this foundation when their feature lands.
 - `ui.actionRow(cancel, primary, destructive)` for confirmation rows. Cancel on the left with an x;
   the primary action on the right with a check, or a trash icon and red treatment for deletion.
   Action-specific text (Apply, Create, Delete), never OK.
-- App hover, focus and selection use the primary blue `--interaction-highlight` tokens. SVG drawing
+- App hover, focus and selection use the `--interaction-highlight` tokens. SVG drawing
   selection and drop targets use separate red `--drawing-highlight` tokens. Both token sets are
   defined once on `:root` in `base.css`; screen stylesheets use the tokens and never restate them.
 - Reserve header action height before conditional buttons appear. Hover bubbles wait 450 ms and

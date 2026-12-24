@@ -55,7 +55,8 @@ prevent rewriting earlier rows. See the [fault evidence procedure](../tools/host
 `make fixtures-check` records each generating test even if its output is unchanged. Use
 the fixture helper or explicitly register a direct writer with `PHC_FIXTURE_OWNERS`.
 
-Use `make lint` and `make test` for focused work. To run only the test files a change touches, use
+`make verify` runs what the files changed on your branch need: their tests, browser checks, goldens and
+manifests. Use `make lint` and `make test` for focused work. To run only the test files a change touches, use
 `make test-ruby T="tests/ruby/<name>_test.rb"` and `make test-js T="tests/js/<name>_test.js"`. Ruby tests run in
 shards and print their seeds.
 Set `RUBY_TEST_JOBS=1` or use `ruby -Itests tests/all_tests.rb` to investigate order-dependent
@@ -87,7 +88,8 @@ budgets. `make panel-manifest-check` verifies page script lists, regenerates/che
 DOM/UI-dependency boundaries. `make typecheck-js` runs dev-only `tsc --noEmit` over `tsconfig.json`, `types/*.d.ts`,
 and panel JS files opted in with `// @ts-check`. `make lint-citations` checks that shipped code and
 tests cite durable engineering
-contracts. `make lint-paths` checks tracked files for personal home paths, with exceptions for synthetic
+contracts. `make lint-docs` checks that
+cited sections, Make targets, files and panel names in the documents exist. `make lint-paths` checks tracked files for personal home paths, with exceptions for synthetic
 test accounts listed in `tools/lint_paths.py`. It also rejects tracked `_private/` components.
 Use `~` or `<repo>` in public instructions. CI flags possible model and workbook files for human review.
 

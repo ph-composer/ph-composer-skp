@@ -713,7 +713,7 @@ issue's plan comment is the brief for its stage. This table is the state of reco
 | Issue | Answer |
 | --- | --- |
 | [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) | The CAD tag setting lives in the Model, with no office default. The export fix comes first. A mockup is approved before the panel |
-| [#740](https://github.com/ph-composer/ph-composer-skp/issues/740) | BV-S4, BV-S5 and BV-S6 authorized together. BV-S7 moves to [#967](https://github.com/ph-composer/ph-composer-skp/issues/967) |
+| [#740](https://github.com/ph-composer/ph-composer-skp/issues/740) | Deferred to a later session, after BV-S4 to BV-S6 were first authorized the same day. BV-S7 moves to [#967](https://github.com/ph-composer/ph-composer-skp/issues/967) |
 | [#797](https://github.com/ph-composer/ph-composer-skp/issues/797) | Wait for Phius. Nothing is built until it answers |
 | [#318](https://github.com/ph-composer/ph-composer-skp/issues/318) | The same Model gives the same file, byte for byte |
 | [#914](https://github.com/ph-composer/ph-composer-skp/issues/914) | S1 and S2 authorized, the public repository included. STD-1 and STD-2 confirmed. S3 and S4 move to [#968](https://github.com/ph-composer/ph-composer-skp/issues/968) |
@@ -738,7 +738,7 @@ issue's plan comment is the brief for its stage. This table is the state of reco
 | 5 | OE-01, OE-02, OE-03 | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) | OE-01 [PR #973](https://github.com/ph-composer/ph-composer-skp/pull/973) and OE-02 [PR #975](https://github.com/ph-composer/ph-composer-skp/pull/975) merged; OE-03 in progress; rows OE01 to OE05 owed |
 | 6 | RI-06, then RI-05 up to its host row | [#791](https://github.com/ph-composer/ph-composer-skp/issues/791) | RI-06 merged, [PR #974](https://github.com/ph-composer/ph-composer-skp/pull/974), rows RI03 to RI06 owed; RI-05 next, with the rule that an update keeps a door a door |
 | 7 | WC-01 to WC-04 | [#796](https://github.com/ph-composer/ph-composer-skp/issues/796) | WC-01 reviewed, auto-merge armed, [PR #976](https://github.com/ph-composer/ph-composer-skp/pull/976); WC-02 in progress |
-| 8 | BV-S4, BV-S5, BV-S6 | [#740](https://github.com/ph-composer/ph-composer-skp/issues/740) | Not started |
+| 8 | BV-S4, BV-S5, BV-S6 | [#740](https://github.com/ph-composer/ph-composer-skp/issues/740) | Deferred by Ed, 2026-12-24. Not part of this run |
 | 9 | Schemas, the standards repository, then S2 | [#914](https://github.com/ph-composer/ph-composer-skp/issues/914) | Not started |
 | 10 | CT-3, CT-4, from the [approved mockup](cad-tag-exclusion/README.md) | [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) | Not started; CT-2 approved 2026-12-24 |
 
@@ -748,7 +748,7 @@ Beside that order, when the seat or Ed is free:
 - One pull request to move the PHX and honeybee-ph pins to their latest releases, before the METr run. It brings the METr and
   WUFI-Passive fixes made since 2.1.3. It does not wait for [#776](https://github.com/ph-composer/ph-composer-skp/issues/776), which is on hold until METr's developers answer.
 - The fixture for [#678](https://github.com/ph-composer/ph-composer-skp/issues/678), offline.
-- One SketchUp sitting near the end for every owed row: [#785](https://github.com/ph-composer/ph-composer-skp/issues/785), [#792](https://github.com/ph-composer/ph-composer-skp/issues/792), [#791](https://github.com/ph-composer/ph-composer-skp/issues/791), [#786](https://github.com/ph-composer/ph-composer-skp/issues/786), [#796](https://github.com/ph-composer/ph-composer-skp/issues/796), [#740](https://github.com/ph-composer/ph-composer-skp/issues/740), [#764](https://github.com/ph-composer/ph-composer-skp/issues/764), [#318](https://github.com/ph-composer/ph-composer-skp/issues/318), [#949](https://github.com/ph-composer/ph-composer-skp/issues/949).
+- One SketchUp sitting near the end for every owed row: [#785](https://github.com/ph-composer/ph-composer-skp/issues/785), [#792](https://github.com/ph-composer/ph-composer-skp/issues/792), [#791](https://github.com/ph-composer/ph-composer-skp/issues/791), [#786](https://github.com/ph-composer/ph-composer-skp/issues/786), [#796](https://github.com/ph-composer/ph-composer-skp/issues/796), [#764](https://github.com/ph-composer/ph-composer-skp/issues/764), [#318](https://github.com/ph-composer/ph-composer-skp/issues/318), [#949](https://github.com/ph-composer/ph-composer-skp/issues/949).
 - One METr run for [#785](https://github.com/ph-composer/ph-composer-skp/issues/785), [#678](https://github.com/ph-composer/ph-composer-skp/issues/678), [#674](https://github.com/ph-composer/ph-composer-skp/issues/674) and [#786](https://github.com/ph-composer/ph-composer-skp/issues/786), then the closing test of [#780](https://github.com/ph-composer/ph-composer-skp/issues/780).
 
 Not in this run: [#776](https://github.com/ph-composer/ph-composer-skp/issues/776) waits for METr, which also keeps [#780](https://github.com/ph-composer/ph-composer-skp/issues/780) open, [#735](https://github.com/ph-composer/ph-composer-skp/issues/735) waits for the SketchUp 2027 purchase, [#797](https://github.com/ph-composer/ph-composer-skp/issues/797) waits for Phius, and [#967](https://github.com/ph-composer/ph-composer-skp/issues/967) and [#968](https://github.com/ph-composer/ph-composer-skp/issues/968) are deferred.
@@ -759,4 +759,15 @@ Not in this run: [#776](https://github.com/ph-composer/ph-composer-skp/issues/77
   `shell/api.rb` and regenerates the guides.
 - Stages merge on offline and browser checks. Their SketchUp and METr rows are recorded as owed. RI-05's last commit is the exception.
 - No `make ci` in the main checkout while another session holds SketchUp.
-- No release until BV-S5 has merged.
+- No release until BV-S5 has merged, or Ed decides otherwise. BV-S3 is on `main` and not in 0.2.0a5, and with no screens a native
+  copy of the building becomes a hidden, locked version the user cannot reach. [#740](https://github.com/ph-composer/ph-composer-skp/issues/740) is deferred, so a release before it
+  resumes needs a way to keep versions out.
+
+### Resume note for the conductor
+
+- Read this section, `.agents/stage-brief.md` and the plan comment on the issue the next stage belongs to. The comment is the brief.
+- Open work is what `gh pr list` shows, plus the rows above marked in progress. A stage's worktree is `.claude/worktrees/issue-<n>`.
+- Give each stage its own scratch subfolder, name the next free API minor and the files another stage holds, and stack on
+  the previous head when its auto-merge is armed.
+- After a merge: update the row here, the issue's plan comment and `planning/STATUS.md` from a temporary worktree of `main`,
+  then remove the stage's worktree.

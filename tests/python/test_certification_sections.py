@@ -1,4 +1,4 @@
-"""The Phius certification section (context/CONTRACTS.md, "Building Segment settings"): each exported Building
+"""The Phius certification section (context/EXTENSIBILITY.md, "Building Segment settings"): each exported Building
 Segment's values and factors reach the one honeybee-ph `BldgSegment` its Rooms share, attached at the `segment` host
 after the Site section has set its `Site`, which stays; every value Ruby offers maps to a value the pinned
 honeybee-ph enum accepts; the performance limits set where METr takes them from and, when entered, the four space

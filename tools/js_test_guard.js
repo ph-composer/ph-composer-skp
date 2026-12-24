@@ -50,7 +50,9 @@ function main(argv) {
     process.stderr.write("usage: node tools/js_test_guard.js <command> [args...]\n");
     return process.exit(2);
   }
-  var child = childProcess.spawn(argv[0], argv.slice(1), { stdio: "inherit", detached: true });
+  var child = childProcess.spawn(argv[0], argv.slice(1), {
+    stdio: "inherit", detached: true, env: Object.assign({}, process.env, { PHC_JS_TEST_GUARD: "1" }),
+  });
   var killed = false;
   child.on("error", function (error) {
     process.stderr.write("js_test_guard: could not start " + argv[0] + ": " + error.message + "\n");

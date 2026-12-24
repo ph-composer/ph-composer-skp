@@ -1,5 +1,5 @@
 """Each exported Building Segment's mechanical settings on its honeybee-ph `BldgSegment` (Ruby
-`features/mechanical/segment_export.rb`; context/CONTRACTS.md, "Building Segment settings").
+`features/mechanical/segment_export.rb`; context/EXTENSIBILITY.md, "Building Segment settings").
 
 One record per exported Building Segment, named by its `bseg_` export identifier, which is the identifier of the
 one `BldgSegment` its Rooms share. Ruby has applied the defaults; this sets `set_points.mechanical_cooling`,

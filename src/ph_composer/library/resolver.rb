@@ -39,8 +39,8 @@ module PhComposer
           IDENTITY_FIELDS.map { |key| source[key] } if source.is_a?(Hash) && source["kind"] == "library"
         end
 
-        def each(&)
-          @rows.each(&)
+        def each(&block)
+          @rows.each(&block)
         end
 
         # The first local record with `id`, or nil.

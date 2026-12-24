@@ -9,11 +9,12 @@ from dataclasses import dataclass, field
 import pytest
 
 import pr_guard
-from pr_guard import PANEL, check_merge, merge_errors
+from pr_guard import PANEL, body_errors, check_merge, merge_errors
 
 HEAD = "a" * 40
 BASE = "b" * 40
 SHOT = "![tab](https://example.test/s.png)"
+BODY = "Risk: Low (tests only)\nRollback: revert the squash commit\n"
 
 
 def test_a_panel_path_on_either_side_of_a_rename_needs_visual_evidence() -> None:
@@ -47,8 +48,14 @@ def test_no_path_outside_the_panel_holds_a_merge() -> None:
 class FakeGitHub:
     """What the guard's gh and git calls answer, and the calls it made."""
 
-    pr: dict[str, str] = field(
-        default_factory=lambda: {"baseRefOid": BASE, "headRefOid": HEAD, "body": "", "state": "OPEN"}
+    pr: dict[str, object] = field(
+        default_factory=lambda: {
+            "author": {"is_bot": False},
+            "baseRefOid": BASE,
+            "headRefOid": HEAD,
+            "body": BODY,
+            "state": "OPEN",
+        }
     )
     paths: list[str] = field(default_factory=lambda: [PANEL + "base.css"])
     comments: list[str] = field(default_factory=list)
@@ -118,3 +125,38 @@ def test_the_nonvisual_override_passes_a_panel_change_through_the_entry_point(
 ) -> None:
     monkeypatch.setattr(sys, "argv", ["pr_guard.py", "--pr", "1", "--head", HEAD, *flags])
     assert pr_guard.main() == code
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        BODY,
+        "- **Risk:** Medium (host)\n- **Rollback:** revert\n",
+        "**Risk:** `Low` (docs)\nRollback: <https://example.test/r>",
+    ],
+)
+def test_a_body_that_states_risk_and_rollback_passes(body: str) -> None:
+    assert body_errors(body) == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "",
+        "Risk: Low | Medium | High (<why>)\nRollback: <how to undo>",
+        f"<!--\n{BODY}\n-->",
+        "Risk: none",
+        f"```\n{BODY}```",
+        "Risk: Low (<why>)\nRollback:\n\nPart of #1",
+    ],
+)
+def test_a_missing_or_unfilled_risk_and_rollback_are_both_named(body: str) -> None:
+    assert ["Risk" in error or "Rollback" in error for error in body_errors(body)] == [True, True]
+
+
+def test_a_dependency_bot_writes_its_own_body(github: FakeGitHub) -> None:
+    github.paths = ["uv.lock"]
+    github.pr["body"] = ""
+    assert len(check_merge(1, HEAD, False)) == 2
+    github.pr["author"] = {"is_bot": True}
+    assert check_merge(1, HEAD, False) == []

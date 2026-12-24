@@ -23,6 +23,22 @@ def embedded_image(text: str) -> bool:
     return any(IMAGE.search(INLINE_CODE.sub("", line)) for _, line in prose(visible))
 
 
+def body_errors(body: str) -> list[str]:
+    """What the squash commit and a later revert are read by. A placeholder does not count as an answer."""
+    visible = re.sub(r"<!--.*?(?:-->|$)", "", body, flags=re.DOTALL)
+    answers = dict.fromkeys(("risk", "rollback"), "")
+    for _, line in prose(visible):
+        match = re.match(r"\W*(risk|rollback)\W*:\s*(.*)", re.sub(r"[*`]", "", line), re.I)
+        if match and not re.search(r"<(?:why|how)\b", match[2]):
+            answers[match[1].lower()] = match[2].strip()
+    errors = []
+    if not re.match(r"(?:Low|Medium|High)\b(?!\s*\|)", answers["risk"], re.I):
+        errors.append("Add a line to the PR body: `Risk: Low`, `Risk: Medium` or `Risk: High`, then why in brackets")
+    if not answers["rollback"]:
+        errors.append("Add a line to the PR body: `Rollback:` and how to undo the change")
+    return errors
+
+
 def read(*args: str) -> str:
     return subprocess.check_output(args, text=True)
 
@@ -35,7 +51,7 @@ def merge_errors(paths: list[str], messages: list[str], nonvisual: bool) -> list
 
 
 def check_merge(number: int, head: str, nonvisual: bool) -> list[str]:
-    pr = json.loads(read("gh", "pr", "view", str(number), "--json", "baseRefOid,headRefOid,body,state"))
+    pr = json.loads(read("gh", "pr", "view", str(number), "--json", "author,baseRefOid,headRefOid,body,state"))
     if pr["headRefOid"] != head or pr["state"] != "OPEN":
         return ["Expected an open PR at the reviewed commit"]
     base = pr["baseRefOid"]
@@ -46,7 +62,8 @@ def check_merge(number: int, head: str, nonvisual: bool) -> list[str]:
     lines = read("gh", "api", "--paginate", endpoint, "--jq", ".[].body | tojson")
     # Split on LF only: gh leaves U+2028, U+2029 and U+0085 raw inside a JSON string, and splitlines() breaks there.
     comments = [json.loads(line) for line in lines.split("\n") if line]
-    return merge_errors(paths, [pr["body"], *comments], nonvisual)
+    errors = merge_errors(paths, [pr["body"], *comments], nonvisual)
+    return errors if pr["author"].get("is_bot") else [*errors, *body_errors(pr["body"])]
 
 
 def dco_errors(base: str, head: str) -> list[str]:
