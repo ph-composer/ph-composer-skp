@@ -393,6 +393,9 @@ WUFI-Passive Variant and still shades the others; `certification.none_certified`
 certified. The checks about METr's floor area and hood or dryer quantity cover certified Segments alone, and a run
 refused as a whole lists why as a blocking `payload.contract` finding. `thermal_bridge.quantity_not_in_metr` is gone, since METr gets length times quantity, and
 `ph_composer.piping.schedule` rounds recirculation hours to the nearest hour.
+Since API 1.192 `ph_composer.windows.types.grid.set_element_export` sets what a Window Type element exports as and an
+opaque one's U-value; the thermal read totals windows and opaque elements apart, and the Face area reads give
+`opaque_element_area_m2` ([CONTRACTS.md](CONTRACTS.md), "Export as").
 Since API 1.139 `ph_composer.zones.solve_adjacency` cuts concave Faces and Faces with holes, can return several
 `pair_ids` for two Faces that share separate regions, and names the Zones and Faces in a `geometry.split_failed`.
 A pair it makes stays `current` when a straight edge of either Face gains or loses a vertex; so does an older pair,

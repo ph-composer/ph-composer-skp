@@ -3168,7 +3168,8 @@ Layers, Layer-Segments and elements carry the library's own ids, and mapping giv
 the local form (prefix and 12 letters or digits) is kept, any other becomes the prefix and the first 12 hex digits of
 its SHA-256, so a library part maps to the same local part on every copy and replacement, and an air barrier's
 `layer_id` follows its Layer. The copied source snapshot keeps the row's own ids, so the Assembly's snapshot schema
-takes any nonblank Layer, Layer-Segment and Material id. Mapping checks a Window Type's layout (`Types.layout_problems`)
+takes any nonblank Layer, Layer-Segment and Material id. An element's optional `export_as` and `opaque` go both ways
+("Export as"). Mapping checks a Window Type's layout (`Types.layout_problems`)
 but not its edge installations, since it also reads and exports local Types and a stored Type may hold a partly
 shared edge. A replacement goes through `Assembly::Operations.replace`, which takes whole Layers, or through
 `Windows::Authoring.update_type`, so placed Windows follow as they do after a Builder edit, and a refusal there
@@ -3221,8 +3222,8 @@ counts the dependencies items brought too. An import's work grows with its row c
 source and label (`Library::Resolver::Locals`), and each shipped kind's owner checks a name through `named`, below,
 rather than reading its whole kind for each row.
 Until several placed Window Types can be redrawn in one operation, the Windows replacement refuses a second Type
-whose change redraws its placed Windows when either is resized (`validation.failed`, "Import one resized Window
-Type at a time").
+whose change redraws its placed Windows when either is resized or exports an element as something else
+(`validation.failed`, "Import one Window Type with a new size or Export as at a time").
 
 **Callback write ownership.** A create, replace or assign callback shares the caller's proposal.
 Its request's engine is `engine.projected(proposal, writable_kinds:, refusal_code:)`
@@ -3516,10 +3517,33 @@ heat loss, and its conformance finds each run on its Zone's Room in the reloaded
 its own key and that no run reported; a bridge without the key is another section's to answer for. PHX puts a Building
 Segment's Rooms' thermal bridges on its Variant, each at its length times its quantity.
 
-Two sections carry the elements of a Window Type that export as opaque (Ruby `features/windows/export.rb`, Python
-`door_sections.py`, record shapes `contract/door_records.py`). No element can be opaque yet, so both have no record
-until the element gains **Export as**
-([plan](../planning/features/unscheduled/opaque-wall-elements/PLAN.md)). Both are required for export.
+**Export as.** A Window Type element that is not Empty may hold two fields (`features/windows/types/element_export.rb`,
+the one reader of both):
+
+```json
+{ "export_as": "opaque_door",
+  "opaque": { "u_source": "rated", "rated_u_w_m2k": 1.2, "equipment_u_w_m2k": null } }
+```
+
+`export_as` is `window`, `opaque_door`, `through_wall_equipment` or `opaque_panel`, and absent reads `window`.
+`u_source` is `frame_and_panel`, worked out from the element's Frames and a panel with a g-value of 0, or `rated`. The
+two values are null, or above 0 and up to 5.5 W/m²K with air films. Equipment is always rated, at `equipment_u_w_m2k`;
+a door and a panel read `rated_u_w_m2k`. An Empty element refuses both fields. `set_element_export` leaves out a field
+that says only what its absence says, and the `window_types` library kind maps rows the same way, so an element that
+never was opaque compares and fingerprints as it did before the fields. The element's kind, products, operation and
+installs do not depend on it, so changing back loses nothing. Paste, merge, split, flip, Duplicate, the flipped Type and
+Convert's Copy from carry both fields. `export_as` is part of the definition signature, so a change redraws the Type's
+Units; an opaque element's Face takes the material `PhComposer_Window_Opaque`, which carries no meaning.
+
+The thermal read totals the elements that export as windows and the opaque ones apart: `area_m2`, `uw_w_m2k` and
+`u_effective_w_m2k` are the windows', and `opaque_area_m2`, `h_opaque_w_k`, `h_opaque_install_w_k`, `u_opaque_w_m2k` and
+`u_opaque_effective_w_m2k` the opaque ones'. A total with no element is null, and an area 0. A rated element's heat loss
+is its value times its area, plus its installs. It keeps its Glazing and Frames, which stay references, but no finding
+reads them. The Face area reads give `opaque_element_area_m2`, which `net_opaque_area_m2` leaves out.
+
+Two sections carry the elements that export as opaque (Ruby `features/windows/export.rb` and `export_rows.rb`, Python
+`door_sections.py`, record shapes `contract/door_records.py`). Both are required for export, and read the one assessment
+the Apertures and constructions read.
 
 - `ph_composer.windows.export.doors` attaches one opaque honeybee `Door` per record to its host Face. A record is
   `{id, unit_id, type_id, type_name, element_id, name, host_face_id, zone_id, u_w_m2k, is_exterior_door, polygon_m,
@@ -3528,11 +3552,14 @@ until the element gains **Export as**
   RoofCeiling, with solar absorptance 0.4, named by a digest of all of these, so equal elements share it.
   `is_exterior_door` has no default. The host rules, the tolerance and the draw-in on a Face's edge are the Apertures'
   (`sub_faces.py`). The section requires the Apertures, so it attaches after them, and refuses its Doors on a Face where
-  one leaves the Face or overlaps another opening; the Face keeps its Apertures. `window_face_areas` leaves Doors out of
-  the net area.
+  one leaves the Face or overlaps another opening; the Face keeps its Apertures. `window_face_areas`, the Faces with an
+  Aperture, leaves Doors out of the net area, and `opaque_face_areas` gives the same for each Face with a Door. A Door's
+  identifier is `wdr_` and the digest of its Unit and element.
 - `ph_composer.windows.export.opaque_installs` attaches at `MODEL` too, and adds one `PhThermalBridge` per record to its
   Zone's Room, group `15-Ambient`: `{id, display_name, zone_id, type_id, type_name, install_id, install_name, psi_w_mk,
-  quantity, points_m}`. `points_m` is the two ends of one side, and `quantity` counts the equal sides. An identifier that
+  quantity, points_m}`. `points_m` is the two ends of one side, and `quantity` counts the equal sides: those of one
+  Zone, Window Type, Psi-Install Type and length, whichever element or Unit they are on (`export_opaque_installs.rb`).
+  A side with a psi-value of 0, as an edge two elements share has, leaves no record. An identifier that
   any Room holds, or that two records share, refuses them all. Its only `user_data` is the declared
   `ph_composer.psi_install_type_id`.
 

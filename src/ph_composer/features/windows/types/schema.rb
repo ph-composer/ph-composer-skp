@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "element_export"
+
 module PhComposer
   module Windows
     # Inclusive bands describe one rectangular, fully covered layout; dimensions may be missing in
@@ -21,13 +23,17 @@ module PhComposer
       OPERATION = SchemaShapes.object({ "type" => { "type" => "string", "enum" => %w[fixed swing slide] },
                                         "directions" => DIRECTIONS })
                               .merge("type" => %w[object null]).freeze
+      OPAQUE = SchemaShapes.object({ "u_source" => ElementExport::U_SOURCE,
+                                     "rated_u_w_m2k" => ElementExport::RATED_U,
+                                     "equipment_u_w_m2k" => ElementExport::RATED_U }).freeze
       ELEMENT = SchemaShapes.object({
         "id" => { "type" => "string" }, "name" => { "type" => "string" },
         "kind" => { "type" => "string", "enum" => %w[glazed empty] },
         "row_span" => SPAN, "column_span" => SPAN, "glazing_id" => ID,
         "frames" => SIDE_SCHEMA, "installs" => SIDE_SCHEMA, "operation" => OPERATION,
+        "export_as" => ElementExport::EXPORT_AS, "opaque" => OPAQUE,
         "user_data" => SchemaShapes::PART_USER_DATA
-      }, :optional => ["user_data"]).freeze
+      }, :optional => ElementExport::FIELDS + ["user_data"]).freeze
       BANDS = { "type" => "array", "minItems" => 1, "maxItems" => 40,
                 "items" => { "type" => %w[number null], "exclusiveMinimum" => 0, "x-unit" => "m" } }.freeze
 
@@ -94,6 +100,9 @@ module PhComposer
         end
         if element.fetch("kind") == "empty" && (operation || carries_products?(element))
           found << "Empty elements cannot carry products or operation."
+        end
+        if element.fetch("kind") == "empty" && ElementExport::FIELDS.any? { |key| element.key?(key) }
+          found << "Empty elements are wall area and have no Export as or opaque U-value."
         end
         found
       end

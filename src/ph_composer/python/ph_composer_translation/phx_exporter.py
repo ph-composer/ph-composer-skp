@@ -58,11 +58,14 @@ SUBJECT_KINDS = {
     "PhxConstructionOpaque": "Assembly",
     "WindowConstruction": "Window Type",
     "PhxConstructionWindow": "Window Type",
+    "Door": "Opaque element",
     "Face": "Face",
     "PhxComponentOpaque": "Face",
     "Aperture": "Window",
     "PhxComponentAperture": "Window",
 }
+#: Named before the Face that holds it, which PHX passes beside it.
+SUB_FACE_TYPES = frozenset({"Aperture", "Door"})
 
 
 def convert(hbjson: str, stages: Sequence[Stage], label: str) -> ExporterOutput:
@@ -95,7 +98,7 @@ def subject(error: BaseException) -> JSONObject | None:
     no subject rather than a second failure."""
     try:
         for frame_locals in reversed(frames(error.__traceback__)):
-            for value in frame_locals.values():
+            for value in sorted(frame_locals.values(), key=lambda value: type(value).__name__ not in SUB_FACE_TYPES):
                 if (kind := SUBJECT_KINDS.get(type(value).__name__)) and (name := display_name(value)):
                     return {"kind": kind, "name": name}
     except Exception:  # noqa: BLE001 - a subject is a courtesy; the stage and detail still report the failure

@@ -362,7 +362,7 @@ class LibraryImportTest < PhComposerTestCase
     revision = @session.revision
     refused = import(items)
     assert_equal %w[validation.failed none], refused.values_at("code", "effect"), refused.inspect
-    assert refused.fetch("message").start_with?("Import one resized Window Type at a time.")
+    assert refused.fetch("message").start_with?("Import one Window Type with a new size or Export as at a time.")
     assert_equal({ "kind" => "window_types", "library_id" => LIBRARY, "record_id" => "win-b" },
                  refused.dig("detail", "item"))
     assert_equal [revision, [1.5, 1.5]], [@session.revision, heights]

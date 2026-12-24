@@ -98,6 +98,17 @@ class WindowUnitRestoreStepTest < PhComposerTestCase
     assert_equal 1, U::Occurrences.all(@model).length
   end
 
+  # Loose panes keep the material they were drawn with, whatever the Type has been set to export since.
+  def test_panes_of_either_generated_material_restore_and_a_painted_one_refuses
+    opaque = @model.materials.add(U::DefinitionWriter::OPAQUE_NAME)
+    [opaque, @glass].each do |material|
+      @panes.each { |face| face.material = face.back_material = material }
+      step
+    end
+    @panes.first.material = @model.materials.add("User paint")
+    assert_equal "window.restore_unavailable", assert_raises(PhComposer::CodedError) { step }.code
+  end
+
   def test_complete_multi_pane_set_preserves_world_geometry_and_reuses_canonical_definition
     clear_panes
     @type = window_record("columns_m" => [0.7, 1.1], "rows_m" => [1.5])

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "export_geometry"
+require_relative "export_rows"
 require_relative "codes"
 require_relative "placement/host"
 require_relative "placement/host_frame"
@@ -15,8 +16,8 @@ module PhComposer
       Entry = Data.define(:thermal, :issues, :error)
       # The pinned Honeybee simple glazing material accepts a Uw above zero and up to this value.
       UW_LIMIT_W_M2K = 12
-      # The one thermal condition that is reported without blocking export.
-      ADVISORY_CONDITIONS = %w[window_type.frame_operation_mismatch].freeze
+      # The thermal conditions that are reported without blocking export.
+      ADVISORY_CONDITIONS = %w[window_type.frame_operation_mismatch window_type.equipment_u_low].freeze
 
       module_function
 
@@ -36,7 +37,7 @@ module PhComposer
       # Psi-Install the calculation resolved for each edge as well as the authored slots.
       def collect_product_availability(type, products, thermal, issues)
         type.fetch("elements").reject { |cell| cell["kind"] == "empty" }.each do |cell|
-          slots = Snapshot.product_slots(cell).map { |collection, _side, id| [collection, id] }
+          slots = Snapshot.used_slots(cell).map { |collection, _side, id| [collection, id] }
           detail = thermal.fetch("elements").find { |row| row["id"] == cell["id"] }
           if detail
             slots += detail.fetch("edges").map { |edge| ["psi_install_types", edge.fetch("install")["id"]] }
@@ -70,17 +71,19 @@ module PhComposer
         end
       end
 
-      # The exporter's limit, not an authoring rule: a computed Uw the pinned simple glazing material
-      # cannot carry blocks export and leaves the authored values alone.
+      # The exporter's limit, not an authoring rule: a computed U-value the exported construction cannot carry
+      # blocks export and leaves the authored values alone.
       def collect_uw_limit(thermal, issues)
         thermal.fetch("elements").each do |element|
+          opaque = element.fetch("export_as") != ElementExport::WINDOW
+          limit = opaque ? ElementExport::MAX_U_W_M2K : UW_LIMIT_W_M2K
           u_w = element["uw_w_m2k"]
-          next if u_w.nil? || (u_w.finite? && u_w.positive? && u_w <= UW_LIMIT_W_M2K)
+          next if u_w.nil? || (u_w.finite? && u_w.positive? && u_w <= limit)
 
+          reason = opaque ? "for its construction without air films" : "for the pinned Honeybee simple glazing material"
           issues << ["window_type.construction_unavailable",
-                     "The placed element's Uw must be greater than zero and no more than " \
-                     "#{UW_LIMIT_W_M2K} W/m2K for the pinned Honeybee simple glazing material. Authored values " \
-                     "remain unchanged.",
+                     "The placed element's #{opaque ? 'U-value' : 'Uw'} must be greater than zero and no more than " \
+                     "#{limit} W/m2K #{reason}. Authored values remain unchanged.",
                      true]
         end
       end
@@ -88,12 +91,13 @@ module PhComposer
     end
 
     class ExportAssessment
-      # Aperture and construction rows for the translation, the preflight findings, the batch repairs the
+      # The four sections' rows for the translation (ExportRows), the preflight findings, the batch repairs the
       # preflight offers, and each Unit's world outline that could be placed, as `{unit_id, entity_path,
       # outline_m}` rows.
       # `left_out`: `{unit_id, zone_id}` for each Unit hosted on a Face of a Zone in no Building Segment, which
       # export leaves out with its Zone, unchecked.
-      Result = Struct.new(:apertures, :constructions, :findings, :repairs, :outlines, :left_out, keyword_init: true)
+      Result = Struct.new(:apertures, :constructions, :doors, :opaque_installs, :findings, :repairs, :outlines,
+                          :left_out, keyword_init: true)
       DefinitionCheck = Data.define(:matched, :error)
       HostFrameEntry = Data.define(:frame, :error)
       UW_LIMIT_W_M2K = ExportThermalChecks::UW_LIMIT_W_M2K
@@ -108,7 +112,8 @@ module PhComposer
       def initialize(snapshot, types, products, settings, faces)
         @snapshot, @types, @products, @settings = snapshot, types, products, settings
         @faces = faces.to_h { |face| [face.fetch("path"), face] }
-        @apertures, @findings, @repairs = [], [], []
+        @rows = ExportRows.new(products, settings)
+        @findings, @repairs = [], []
         # A Unit on a Face of a Zone in no Building Segment leaves with its Zone before anything, identities and
         # outlines included, is assessed.
         @units, left_out = unit_records.partition { |entry, _record| !host(entry)&.fetch("left_out", false) }
@@ -123,19 +128,14 @@ module PhComposer
         @definition_checks = {}
         @host_frames = {}
         @thermal_cache = {}
-        @constructions_by_element = {}
-        @constructions_by_id = {}
-        @elements_by_type = {}
       end
       private_class_method :new
 
       def run
         prepare_outlines
         @units.each { |entry, record| assess_unit(entry, record) }
-        # Elements with the same thermal inputs share one construction row.
-        constructions = @constructions_by_id.values
-        Result.new(:apertures => @apertures.sort_by { |row| row.fetch("id") },
-                   :constructions => constructions.sort_by { |row| row.fetch("id") },
+        Result.new(:apertures => @rows.apertures, :constructions => @rows.constructions, :doors => @rows.doors,
+                   :opaque_installs => @rows.opaque_installs,
                    :findings => @findings, :repairs => @repairs, :outlines => outline_rows,
                    :left_out => @left_out).freeze
       end
@@ -206,7 +206,7 @@ module PhComposer
         end
         return if @findings.drop(start).any? { |finding| finding["blocks_export"] }
 
-        emit(entry, record, type, face, cached_thermal.thermal)
+        @rows.add_unit(record, type, face, cached_thermal.thermal, @outlines.fetch(entry.path))
       rescue CodedError => error
         issue(error.code, error.message, record, reference)
       ensure
@@ -338,87 +338,6 @@ module PhComposer
 
       def thermal_entry(type)
         @thermal_cache[type["id"]] ||= ExportThermalChecks.build(type, @products, @settings)
-      end
-
-      def elements_for(type)
-        @elements_by_type[type["id"]] ||= type.fetch("elements").to_h { |cell| [cell["id"], cell] }
-      end
-
-      def cached_construction(type_id, cell, detail)
-        @constructions_by_element[[type_id, cell["id"]]] ||= construction(cell, detail)
-      end
-
-      def emit(entry, record, type, face, thermal)
-        mapped = @outlines.fetch(entry.path)
-        elements = elements_for(type)
-        normal = face.fetch("geometry").normal
-        thermal.fetch("elements").each do |detail|
-          cell = elements.fetch(detail["id"])
-          row = cached_construction(type["id"], cell, detail)
-          @constructions_by_id[row.fetch("id")] ||= row
-          polygon = mapped.panes.find { |pane| pane.element_id == cell["id"] }.polygon_m
-          polygon = polygon.reverse if opposite?(polygon, normal)
-          @apertures << { "id" => "wap_#{CanonicalJson.digest([record['id'], cell['id']])}",
-                          "unit_id" => record["id"], "type_id" => type["id"], "element_id" => cell["id"],
-                          "name" => "#{type.fetch('name')} / #{cell.fetch('name')}",
-                          "host_face_id" => face.fetch("record").fetch("id"),
-                          "zone_id" => face.fetch("zone_id"), "construction_id" => row["id"],
-                          "polygon_m" => polygon,
-                          "variant_type" => type.fetch("name"),
-                          "install_depth_m" => type.fetch("install_depth_m",
-                                                          @settings.fetch("default_install_depth_m")),
-                          "is_operable" => cell.fetch("operation").fetch("type") != "fixed" }
-                        .merge(record.fetch("user_data", {}).empty? ? {} : { "user_data" => record["user_data"] })
-        end
-      end
-
-      def construction(cell, detail)
-        glazing = @products.fetch("glazings").fetch(cell.fetch("glazing_id"))
-        sides = Types::SIDES.to_h do |side|
-          frame = @products.fetch("frames").fetch(cell.fetch("frames").fetch(side))
-          edge = detail.fetch("edges").find { |item| item["side"] == side }
-          install_id, install_name = install_identity(edge.fetch("install"))
-          [side, { "frame" => frame.slice("id", "name", "width_m", "uf_w_m2k", "psi_g_w_mk"),
-                   "install_id" => install_id, "install_name" => install_name,
-                   "psi_install_w_mk" => edge.fetch("install").fetch("psi_w_mk") }]
-        end
-        row = { "name" => glazing.fetch("name"), "uw_w_m2k" => detail.fetch("uw_w_m2k"),
-                "glazing" => glazing.slice("id", "name", "ug_w_m2k", "g_value"), "sides" => sides }
-        # The id digests everything except display names, so renaming a product never renames a construction.
-        signature = row.reject { |key, _| key == "name" }.merge(
-          "glazing" => row.fetch("glazing").reject { |key, _| key == "name" },
-          "sides" => sides.transform_values { |side|
-                       side.reject { |k, _| k == "install_name" }.merge(
-                         "frame" => side.fetch("frame").reject { |k, _| k == "name" }
-                       )
-                     }
-        )
-        row.merge("id" => "wwc_#{CanonicalJson.digest(signature)}")
-      end
-
-      # The Model's default value is no Psi-Install Type: it exports under the settings record that holds it.
-      def install_identity(install)
-        id = install["id"]
-        return [Settings::SLOT_ID, Settings::DEFAULT_VALUE_NAME] if id.nil? && install.fetch("source") == "default"
-
-        [id, @products.fetch("psi_install_types")[id]&.fetch("name")]
-      end
-
-      # Whether the pane polygon winds against the host Face's normal.
-      def opposite?(polygon, normal)
-        p0 = polygon[0]
-        p1 = polygon[1]
-        p2 = polygon[2]
-        ax = p1[0] - p0[0]
-        ay = p1[1] - p0[1]
-        az = p1[2] - p0[2]
-        bx = p2[0] - p0[0]
-        by = p2[1] - p0[1]
-        bz = p2[2] - p0[2]
-        cx = ay * bz - az * by
-        cy = az * bx - ax * bz
-        cz = ax * by - ay * bx
-        (cx * normal[0] + cy * normal[1] + cz * normal[2]).negative?
       end
 
       def issue(code, message, record, reference, blocking: true)

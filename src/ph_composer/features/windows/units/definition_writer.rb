@@ -11,6 +11,10 @@ module PhComposer
       module DefinitionWriter
         NAME_PREFIX = "PhComposer_Window_"
         GLASS_NAME = "PhComposer_Window_Glass"
+        # An element that exports as opaque: a door, through-wall equipment or a panel.
+        OPAQUE_NAME = "PhComposer_Window_Opaque"
+        MATERIALS = { GLASS_NAME => { :rgb => [173, 216, 230], :alpha => 0.35 },
+                      OPAQUE_NAME => { :rgb => [150, 140, 128], :alpha => 1.0 } }.freeze
 
         module_function
 
@@ -23,15 +27,15 @@ module PhComposer
           type_id = type.fetch("id")
           definition.name = NAME_PREFIX + type.fetch("name")
           definition.entities.clear!
-          material = glass(model) unless plan.panes.empty?
           plan.panes.each do |pane|
             points = pane.polygon_m.map { |point| Geom::Point3d.new(*point.map { |value| value / INCH_TO_M }) }
             face = definition.entities.add_face(points)
             raise CodedError.new("geometry.failed", "The Window pane could not be generated.") unless face
 
             face.reverse! if face.normal.z.negative?
-            face.material = material
-            face.back_material = material
+            painted = material(model, pane.opaque ? OPAQUE_NAME : GLASS_NAME)
+            face.material = painted
+            face.back_material = painted
             PANE_STORE.write(face, "window_type_id" => type_id, "element_id" => pane.element_id)
           end
           configure(definition.behavior)
@@ -43,13 +47,14 @@ module PhComposer
           definition
         end
 
-        def glass(model)
-          existing = model.materials[GLASS_NAME]
+        # The Model's material of that name as the user has it, or a new one.
+        def material(model, name)
+          existing = model.materials[name]
           return existing if existing
 
-          model.materials.add(GLASS_NAME).tap do |material|
-            material.color = Sketchup::Color.new(173, 216, 230)
-            material.alpha = 0.35
+          model.materials.add(name).tap do |added|
+            added.color = Sketchup::Color.new(*MATERIALS.fetch(name).fetch(:rgb))
+            added.alpha = MATERIALS.fetch(name).fetch(:alpha)
           end
         end
 
@@ -66,7 +71,7 @@ module PhComposer
           behavior.snapto = SnapTo_Arbitrary
           behavior.no_scale_mask = 127
         end
-        private_class_method :glass, :configure
+        private_class_method :material, :configure
       end
     end
   end

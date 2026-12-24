@@ -10,6 +10,14 @@
       "u_w_m2k",
       "unit_id",
       "zone_id"
+    ],
+    "opaque_face_areas": [
+      "face_id",
+      "glazed_area_m2",
+      "gross_area_m2",
+      "net_area_m2",
+      "opaque_element_area_m2",
+      "zone_id"
     ]
   },
   "ph_composer.windows.export.opaque_installs": {
