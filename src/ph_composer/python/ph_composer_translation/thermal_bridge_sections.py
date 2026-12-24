@@ -19,7 +19,9 @@ from dataclasses import dataclass
 from typing import Any, ClassVar
 
 from . import stack
-from .contract import JSONValue, RecordError
+from .conformance import result_rows
+from .contract import RESERVED_USER_DATA_KEY, JSONValue, RecordError
+from .contract.space_records import Point
 from .contract.thermal_bridge_records import ThermalBridgeRecord
 from .model_sections import ZONE_SECTION_ID, TranslatedZone
 from .sections import MODEL, Attachment, AttachmentRefused, Inputs, Requirement, Section
@@ -57,12 +59,12 @@ class ThermalBridgeSection(Section[ThermalBridgeRecord, TranslatedThermalBridge]
         inputs.get(ZONES, record.zone_id)
         thermal_bridge = stack.load("honeybee_energy_ph.construction.thermal_bridge")
         try:
-            bridge = thermal_bridge.PhThermalBridge(record.id, geometry(record))
+            bridge = thermal_bridge.PhThermalBridge(record.id, geometry(record.points_m))
             bridge.display_name = record.display_name
             bridge.psi_value = record.psi_w_mk
             bridge.group_type = record.group
             bridge.quantity = record.quantity
-            bridge.user_data = {"ph_composer": {TYPE_ID_KEY: record.type_id}}
+            bridge.user_data = {RESERVED_USER_DATA_KEY: {TYPE_ID_KEY: record.type_id}}
         except (AssertionError, ValueError) as error:
             raise RecordError(f"thermal bridge {record.id} could not be built: {error}") from error
         return TranslatedThermalBridge(record, bridge)
@@ -98,37 +100,45 @@ class ThermalBridgeSection(Section[ThermalBridgeRecord, TranslatedThermalBridge]
         return {"thermal_bridge_runs": runs}
 
     def conformance(self, model: Any, fields: Mapping[str, JSONValue]) -> None:
-        """Each reported run is on its Zone's Room in the reloaded model with the length, psi-value,
-        group and quantity the run reported, and no Room holds a thermal bridge the run did not report on it. A
-        bridge on a second Room would count its heat loss twice."""
-        by_room = {room.identifier: room.properties.ph.thermal_bridges for room in model.rooms}
-        reported = fields.get("thermal_bridge_runs")
-        rows = [row for row in (reported if isinstance(reported, list) else []) if isinstance(row, dict)]
-        held = {(zone_id, identifier) for zone_id, bridges in by_room.items() for identifier in bridges}
-        if extra := held - {(str(row.get("zone_id")), str(row.get("identifier"))) for row in rows}:
-            names = ", ".join(f"{identifier} on {zone_id}" for zone_id, identifier in sorted(extra))
-            raise ValueError(f"the model holds thermal bridges the run did not report: {names}")
-        for row in rows:
-            identifier = str(row.get("identifier"))
-            bridges = by_room.get(str(row.get("zone_id")))
-            if bridges is None or identifier not in bridges:
-                raise ValueError(f"thermal bridge {identifier} is not on its Zone's Room")
-            bridge = bridges[identifier]
-            expected = (row.get("length_m"), row.get("psi_w_mk"), row.get("quantity"))
-            actual = (float(bridge.length), float(bridge.psi_value), float(bridge.quantity))
-            if not all(
-                isinstance(value, (int, float)) and math.isclose(value, read, rel_tol=1e-9, abs_tol=1e-9)
-                for value, read in zip(expected, actual, strict=True)
-            ):
-                raise ValueError(f"thermal bridge {identifier} reads back {actual}, the run reported {expected}")
-            if str(bridge.group_type.value).upper() != str(row.get("group")).upper():
-                raise ValueError(f"thermal bridge {identifier} group is {bridge.group_type.value}")
+        check_runs(model, result_rows(fields, "thermal_bridge_runs"), TYPE_ID_KEY)
 
 
-def geometry(record: ThermalBridgeRecord) -> Any:
+def check_runs(model: Any, rows: Sequence[Mapping[str, JSONValue]], type_key: str) -> None:
+    """Each reported run is on its Zone's Room in the reloaded model with the length, psi-value,
+    group and quantity the run reported, and no Room holds a thermal bridge marked with `type_key` the run did not
+    report on it. A bridge on a second Room would count its heat loss twice. A bridge without the key is another
+    section's to answer for."""
+    by_room = {room.identifier: room.properties.ph.thermal_bridges for room in model.rooms}
+    held = {
+        (zone_id, bridge.identifier)
+        for zone_id, bridges in by_room.items()
+        for bridge in bridges.values()
+        if type_key in ((bridge.user_data or {}).get(RESERVED_USER_DATA_KEY) or {})
+    }
+    if extra := held - {(str(row.get("zone_id")), str(row.get("identifier"))) for row in rows}:
+        names = ", ".join(f"{identifier} on {zone_id}" for zone_id, identifier in sorted(extra))
+        raise ValueError(f"the model holds thermal bridges the run did not report: {names}")
+    for row in rows:
+        identifier = str(row.get("identifier"))
+        bridges = by_room.get(str(row.get("zone_id")))
+        if bridges is None or identifier not in bridges:
+            raise ValueError(f"thermal bridge {identifier} is not on its Zone's Room")
+        bridge = bridges[identifier]
+        expected = (row.get("length_m"), row.get("psi_w_mk"), row.get("quantity"))
+        actual = (float(bridge.length), float(bridge.psi_value), float(bridge.quantity))
+        if not all(
+            isinstance(value, (int, float)) and math.isclose(value, read, rel_tol=1e-9, abs_tol=1e-9)
+            for value, read in zip(expected, actual, strict=True)
+        ):
+            raise ValueError(f"thermal bridge {identifier} reads back {actual}, the run reported {expected}")
+        if str(bridge.group_type.value).upper() != str(row.get("group")).upper():
+            raise ValueError(f"thermal bridge {identifier} group is {bridge.group_type.value}")
+
+
+def geometry(points_m: Sequence[Point]) -> Any:
     lb_point = stack.load("ladybug_geometry.geometry3d.pointvector")
     lb_polyline = stack.load("ladybug_geometry.geometry3d.polyline")
-    points = [lb_point.Point3D(*point) for point in record.points_m]
+    points = [lb_point.Point3D(*point) for point in points_m]
     if len(points) == 2:
         return lb_polyline.LineSegment3D.from_end_points(*points)
     return lb_polyline.Polyline3D(points)

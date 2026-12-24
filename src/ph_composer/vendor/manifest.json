@@ -1111,9 +1111,9 @@
       "sha256": "c3ffe3f911c78ba0166d6eec89038740553c8002524fd67bbb3e5799941f3a8e"
     },
     "python/ph_composer_translation/composition.py": {
-      "bytes": 2374,
+      "bytes": 2482,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "0a3ede284e12052e413bbebc00623cca7b03dc1a47cc0e811a3db34ab32d7b1f"
+      "sha256": "035a9fe6f48017dd61a3e36b5e5cc4dbc6447ba063c8d6ef612eef439b8a19a7"
     },
     "python/ph_composer_translation/conformance.py": {
       "bytes": 3346,
@@ -1134,6 +1134,11 @@
       "bytes": 8013,
       "mime": "text/plain; charset=utf-8",
       "sha256": "6a1149dccb38a1eac635df6c736bdbb20eee16bb268446efe8330cae9769b5c0"
+    },
+    "python/ph_composer_translation/contract/door_records.py": {
+      "bytes": 4083,
+      "mime": "text/plain; charset=utf-8",
+      "sha256": "d9697512020458fbf000242482f4daec77cec0072b8acb96a9b60e6a1f666fdd"
     },
     "python/ph_composer_translation/contract/ducting_records.py": {
       "bytes": 6258,
@@ -1179,6 +1184,11 @@
       "bytes": 9003,
       "mime": "text/plain; charset=utf-8",
       "sha256": "9f4ac4344a39f234b751a3aef933670e47cb6c27d5f06c7157b30909af200cd3"
+    },
+    "python/ph_composer_translation/door_sections.py": {
+      "bytes": 12567,
+      "mime": "text/plain; charset=utf-8",
+      "sha256": "d260a9b7069330d566551534277a873517c60ef4fee13f37eb10f6c66a0f25e9"
     },
     "python/ph_composer_translation/ducting_sections.py": {
       "bytes": 12123,
@@ -1280,15 +1290,20 @@
       "mime": "text/plain; charset=utf-8",
       "sha256": "c556eb1bf947a9126ed08c8b02e2875a06d2d230c1eacce445e87c6da4d522c2"
     },
-    "python/ph_composer_translation/thermal_bridge_sections.py": {
-      "bytes": 8104,
+    "python/ph_composer_translation/sub_faces.py": {
+      "bytes": 5038,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "4b3de56ef55dcca9f7263c4064a032681bfc3a4de2a7f13656ef1f2f8cefaaf7"
+      "sha256": "59bb6afcbdd7a1d67aa4744ac6fd5d7c7c83b7979eec770196ceb813a8e62c80"
+    },
+    "python/ph_composer_translation/thermal_bridge_sections.py": {
+      "bytes": 8356,
+      "mime": "text/plain; charset=utf-8",
+      "sha256": "b572010ce19e70258093f83e96b3705dbf9242de7100423bfdb2379b01cdb2c3"
     },
     "python/ph_composer_translation/window_sections.py": {
-      "bytes": 15200,
+      "bytes": 11366,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "814337d1fa4bd710b75e3e21d06d61e591f1bc9f3c58d35a750dfde39e807ead"
+      "sha256": "d9f97eb4ffcc263fd53af5b97c77dc3cb068ebd3d9a2e106001f80a7fe12709a"
     },
     "vendor/pyodide/pyodide-lock.json": {
       "bytes": 84412,
@@ -1512,6 +1527,7 @@
     "python/ph_composer_translation/constructions.py",
     "python/ph_composer_translation/contract/__init__.py",
     "python/ph_composer_translation/contract/assembly_records.py",
+    "python/ph_composer_translation/contract/door_records.py",
     "python/ph_composer_translation/contract/ducting_records.py",
     "python/ph_composer_translation/contract/foundation_records.py",
     "python/ph_composer_translation/contract/mechanical_records.py",
@@ -1521,6 +1537,7 @@
     "python/ph_composer_translation/contract/thermal_bridge_records.py",
     "python/ph_composer_translation/contract/window_records.py",
     "python/ph_composer_translation/coordinator.py",
+    "python/ph_composer_translation/door_sections.py",
     "python/ph_composer_translation/ducting_sections.py",
     "python/ph_composer_translation/entry.py",
     "python/ph_composer_translation/exporters.py",
@@ -1541,6 +1558,7 @@
     "python/ph_composer_translation/space_sections.py",
     "python/ph_composer_translation/stable_document.py",
     "python/ph_composer_translation/stack.py",
+    "python/ph_composer_translation/sub_faces.py",
     "python/ph_composer_translation/thermal_bridge_sections.py",
     "python/ph_composer_translation/window_sections.py"
   ],

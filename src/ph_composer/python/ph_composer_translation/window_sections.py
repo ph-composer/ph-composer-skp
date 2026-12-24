@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -17,17 +16,17 @@ from .contract import JSONValue, RecordError
 from .contract.window_records import SIDES, ApertureRecord, WindowConstructionRecord
 from .model_sections import FACES
 from .sections import FACE, Attachment, Inputs, Requirement, Section
+from .sub_faces import (
+    FIT_TOLERANCE_M,
+    HOST_ANGLE_TOLERANCE_DEGREES,
+    HOST_FACE_TYPES,
+    check_drawn_overlap,
+    fitted,
+    host_face,
+)
 
 WINDOW_CONSTRUCTION_SECTION_ID = "ph_composer.windows.export.window_constructions"
 APERTURE_SECTION_ID = "ph_composer.windows.export.apertures"
-#: The Face types an Aperture may sit in.
-HOST_FACE_TYPES = ("Wall", "RoofCeiling")
-#: How far an opening may pass its host Face's edge and still fit, and how far two may overlap: the preflight's
-#: tolerance (`Windows::Placement::Polygons::TOLERANCE_M`).
-FIT_TOLERANCE_M = 1e-6
-HOST_ANGLE_TOLERANCE_DEGREES = 0.001
-#: Just past the tolerance, so an opening that far over its Face's edge is drawn in to clearly inside it.
-CONTACT_INSET_M = 1.01 * FIT_TOLERANCE_M
 
 
 @dataclass(frozen=True)
@@ -103,25 +102,12 @@ class ApertureSection(Section[ApertureRecord, TranslatedAperture]):
         return ApertureRecord.read(raw)
 
     def translate(self, record: ApertureRecord, inputs: Inputs) -> TranslatedAperture:
-        host = inputs.get(FACES, record.host_face_id)
-        if host.zone_id != record.zone_id:
-            raise RecordError(f"aperture {record.id} host {host.identifier} is not a Face of Zone {record.zone_id}")
-        if host.omission or host.boundary_condition != "Outdoors" or host.face_type not in HOST_FACE_TYPES:
-            raise RecordError(
-                f"aperture {record.id} host {host.identifier} must be an emitted Outdoors Wall or RoofCeiling"
-            )
+        host = host_face(inputs, record.host_face_id, record.zone_id, f"aperture {record.id}")
         translated = inputs.get(WINDOW_CONSTRUCTIONS, record.construction_id)
         construction = translated.construction
         hb_aperture = stack.load("honeybee.aperture")
-        lb_face = stack.load("ladybug_geometry.geometry3d.face")
-        lb_point = stack.load("ladybug_geometry.geometry3d.pointvector")
         try:
-            drawn = lb_face.Face3D([lb_point.Point3D(*point) for point in record.polygon])
-            drawn.check_planar(FIT_TOLERANCE_M)
-            if drawn.area <= 1e-10 or drawn.is_self_intersecting:
-                raise ValueError("aperture must have positive area and a simple polygon")
-            outline, *holes = ([lb_point.Point3D(*point) for point in loop] for loop in host.loops_m)
-            geometry = _clear_of_edges(drawn, lb_face.Face3D(outline, holes=holes or None))
+            drawn, geometry = fitted(record.polygon, host, "aperture")
             aperture = hb_aperture.Aperture(record.id, geometry, is_operable=record.is_operable)
             aperture.display_name = record.name
             if record.user_data:
@@ -141,7 +127,7 @@ class ApertureSection(Section[ApertureRecord, TranslatedAperture]):
                 host.add_aperture(item.aperture)
             host.check_apertures_valid(FIT_TOLERANCE_M, HOST_ANGLE_TOLERANCE_DEGREES)
             host.check_sub_faces_overlapping(tolerance=FIT_TOLERANCE_M)
-            _check_drawn_overlap(host, objects)
+            check_drawn_overlap(host, [item.drawn for item in objects], "Apertures")
         except (AssertionError, ValueError) as error:
             host.remove_apertures()
             raise RecordError(f"aperture host {host.identifier} could not be built: {error}") from error
@@ -183,14 +169,17 @@ class ApertureSection(Section[ApertureRecord, TranslatedAperture]):
             "window_schema_exceptions": [
                 {"construction_id": identifier, "g_value": value} for identifier, value in sorted(endpoints.items())
             ],
-            # Net opaque area is a fact about a Face and its Apertures, so the Apertures report it.
+            # Net opaque area is a fact about a Face and its openings, so the Apertures report it. A Door has its own
+            # construction, so its area is not the Face's either.
             "window_face_areas": [
                 {
                     "face_id": identifier,
                     "zone_id": zone_id,
                     "gross_area_m2": face.area,
                     "glazed_area_m2": sum(aperture.area for aperture in face.apertures),
-                    "net_area_m2": face.area - sum(aperture.area for aperture in face.apertures),
+                    "net_area_m2": face.area
+                    - sum(aperture.area for aperture in face.apertures)
+                    - sum(door.area for door in face.doors),
                 }
                 for identifier, (face, zone_id) in sorted(hosts.items())
             ],
@@ -238,54 +227,3 @@ class ApertureSection(Section[ApertureRecord, TranslatedAperture]):
             declared[identifier] = g
         if declared != expected_endpoints:
             raise ValueError("Window schema exceptions do not match exact canonical endpoint values")
-
-
-def _clear_of_edges(opening: Any, host: Any) -> Any:
-    """The opening as drawn, or, when it fits its host Face only within the tolerance, drawn in by
-    CONTACT_INSET_M on every side.
-
-    honeybee takes a tolerance for the plane alone: an opening that so much as touches its Face's edge, as a
-    door on the floor line does, is not bounded by it. Every reader of the HBJSON makes that test, so the
-    opening moves rather than the test. One that is really outside comes back as drawn, for `attach` to refuse.
-    """
-    angle_tolerance = math.radians(HOST_ANGLE_TOLERANCE_DEGREES)
-    if host.is_sub_face(opening, FIT_TOLERANCE_M, angle_tolerance) or not _corners_fit(opening, host):
-        return opening
-    judged, moved = (_drawn_in(opening, distance) for distance in (FIT_TOLERANCE_M, CONTACT_INSET_M))
-    fits = all(host.is_sub_face(face, FIT_TOLERANCE_M, angle_tolerance) for face in (judged, moved))
-    return moved if fits else opening
-
-
-def _drawn_in(opening: Any, distance: float) -> Any:
-    plane = opening.plane
-    return type(opening)([plane.xy_to_xyz(point) for point in opening.polygon2d.offset(distance)], plane)
-
-
-def _corners_fit(opening: Any, host: Any) -> bool:
-    """Whether no drawn corner is past the host Face's edge, or into a hole, by more than the tolerance. Drawing
-    the sides in holds each side to it, but moves a corner on a sloped edge farther."""
-    outline, holes = host.boundary_polygon2d, host.hole_polygon2d or ()
-    corners = [host.plane.xyz_to_xy(point) for point in opening.boundary]
-    return all(_on_edge(corner, outline) or outline.is_point_inside_bound_rect(corner) for corner in corners) and all(
-        _on_edge(corner, hole) or not hole.is_point_inside_bound_rect(corner) for hole in holes for corner in corners
-    )
-
-
-def _on_edge(point: Any, polygon: Any) -> bool:
-    """The preflight's edge contact (`Polygons.on_edge?`): within the tolerance of an edge's line and of its bounds."""
-    reach = FIT_TOLERANCE_M
-    return any(
-        abs(edge.v.determinant(point - edge.p)) <= reach * edge.length
-        and edge.min.x - reach <= point.x <= edge.max.x + reach
-        and edge.min.y - reach <= point.y <= edge.max.y + reach
-        for edge in polygon.segments
-    )
-
-
-def _check_drawn_overlap(host: Any, objects: Sequence[TranslatedAperture]) -> None:
-    """Refuses openings that overlap as drawn, which drawing one of them in could hide."""
-    polygon = stack.load("ladybug_geometry.geometry2d.polygon").Polygon2D
-    plane = host.geometry.plane
-    drawn = [polygon([plane.xyz_to_xy(point) for point in item.drawn.boundary]) for item in objects]
-    if any(len(group) > 1 for group in polygon.group_by_overlap(drawn, FIT_TOLERANCE_M)):
-        raise ValueError("its Apertures overlap as drawn")

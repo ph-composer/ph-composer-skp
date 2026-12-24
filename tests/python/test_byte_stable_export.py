@@ -24,6 +24,8 @@ SEEDS = ("1", "2", "3")
 #: The extraction of ACCEPTANCE's reference model, and the Model with two Building Segments.
 REFERENCE = "shading/extraction.json"
 MIXED_USE = "segments/mixed_use_extraction.json"
+#: A Zone whose Doors share constructions, with their installation thermal bridges.
+OPAQUE_ELEMENTS = "windows/opaque_elements_extraction.json"
 #: Extractions with no Zone, so no Model, and the example feature's, whose sections do not ship.
 WITHOUT_MODEL = {"assemblies/extraction.json", "climate/extraction.json", "foundation/extraction.json"}
 EXTRACTIONS = sorted(
@@ -79,8 +81,16 @@ def differences(first: Any, second: Any, path: str = "$") -> Iterator[str]:
         yield path
 
 
-def test_the_reference_and_mixed_use_extractions_are_compared() -> None:
-    assert {REFERENCE, MIXED_USE} <= set(EXTRACTIONS)
+def test_the_reference_mixed_use_and_opaque_element_extractions_are_compared() -> None:
+    assert {REFERENCE, MIXED_USE, OPAQUE_ELEMENTS} <= set(EXTRACTIONS)
+
+
+def test_the_opaque_element_export_holds_doors_and_their_bridges(exports: list[dict[str, str]]) -> None:
+    document = json.loads(exports[0][OPAQUE_ELEMENTS])
+    faces = [face for room in document["rooms"] for face in room["faces"]]
+    assert sum(len(face.get("doors", [])) for face in faces) == 4
+    names = [row["identifier"] for row in document["properties"]["ph"]["thermal_bridges"]]
+    assert sum(name.startswith("wit_") for name in names) == 4
 
 
 @pytest.mark.parametrize("name", EXTRACTIONS)

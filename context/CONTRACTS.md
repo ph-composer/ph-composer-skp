@@ -3511,8 +3511,28 @@ refused. Its only `user_data` is
 the declared `ph_composer.thermal_bridge_type_id`: a run joins many Edges, so no Edge's own user_data
 leaves. A missing type or psi-value refuses the section; every other finding is a note, and an Edge no Zone
 holds is left out with one. Its result fields list each attached run's length, psi-value, quantity and
-heat loss, and its conformance finds each run on its Zone's Room in the reloaded model. PHX puts a Building Segment's
-Rooms' thermal bridges on its Variant, each at its length times its quantity.
+heat loss, and its conformance finds each run on its Zone's Room in the reloaded model. It refuses a bridge that carries
+its own key and that no run reported; a bridge without the key is another section's to answer for. PHX puts a Building
+Segment's Rooms' thermal bridges on its Variant, each at its length times its quantity.
+
+Two sections carry the elements of a Window Type that export as opaque (Ruby `features/windows/export.rb`, Python
+`door_sections.py`, record shapes `contract/door_records.py`). No element can be opaque yet, so both have no record
+until the element gains **Export as**
+([plan](../planning/features/unscheduled/opaque-wall-elements/PLAN.md)). Both are required for export.
+
+- `ph_composer.windows.export.doors` attaches one opaque honeybee `Door` per record to its host Face. A record is
+  `{id, unit_id, type_id, type_name, element_id, name, host_face_id, zone_id, u_w_m2k, is_exterior_door, polygon_m,
+  user_data}`, with no construction record beside it. `u_w_m2k` is the whole element with air films, above 0 and up to
+  5.5. Its construction is one no-mass material of 1/U less the host's films, 0.17 m2K/W in a Wall and 0.14 in a
+  RoofCeiling, with solar absorptance 0.4, named by a digest of all of these, so equal elements share it.
+  `is_exterior_door` has no default. The host rules, the tolerance and the draw-in on a Face's edge are the Apertures'
+  (`sub_faces.py`). The section requires the Apertures, so it attaches after them, and refuses its Doors on a Face where
+  one leaves the Face or overlaps another opening; the Face keeps its Apertures. `window_face_areas` leaves Doors out of
+  the net area.
+- `ph_composer.windows.export.opaque_installs` adds one `PhThermalBridge` per record to its Zone's Room, group
+  `15-Ambient`: `{id, display_name, zone_id, type_id, type_name, install_id, install_name, psi_w_mk, quantity,
+  points_m}`. `points_m` is the two ends of one side, and `quantity` counts the equal sides. Its only `user_data` is
+  the declared `ph_composer.psi_install_type_id`.
 
 The Site section is the first to attach at `MODEL` after another section: `ph_composer.climate.export.site`
 (Ruby `features/climate/export.rb`, Python `site_sections.py`) `requires:` the Zones section, so in both

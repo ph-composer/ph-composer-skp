@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 189
+    MINOR = 190
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1117,7 +1117,12 @@ module PhComposer
         "change" => "Two exports of an unchanged Model by one build write the same HBJSON bytes. The identifiers " \
                     "honeybee-ph makes up inside a Building Segment and the project team are derived from the " \
                     "Segment's export identifier and the object's place, and the Energy collections are sorted by " \
-                    "identifier. No field is added or removed. A METr file still carries the date it was converted." }
+                    "identifier. No field is added or removed. A METr file still carries the date it was converted." },
+      { "minor" => 190, "date" => "2026-12-24",
+        "change" => "The export sections ph_composer.windows.export.doors and " \
+                    "ph_composer.windows.export.opaque_installs are new, for Window Type elements that export as " \
+                    "opaque Doors with their installation thermal bridges. No element can be opaque yet, so both " \
+                    "are empty and the file is the same." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
