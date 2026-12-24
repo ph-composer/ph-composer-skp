@@ -360,7 +360,7 @@ distinguishes native gestures from API preparation, including the native Option 
 
 Measured in PH-Composer on 26.1.188, 2026-10-13, fresh process, for the
 [zone-child lifecycle](../planning/archive/zone-child-lifecycle/PLAN.md) ZC-01 spike
-(`tools/spikes/zone-child-units/spike.rb`, removed after archival). A box Zone held two glued cutting Units of two Types.
+(its script was removed after archival). A box Zone held two glued cutting Units of two Types.
 The probe constructed copies in Ruby as new instances of the Zone Group's shared definition,
 with the original instance's dictionaries. See [Observers and edit contexts](#observers-and-edit-contexts)
 for measurements of the native gestures.

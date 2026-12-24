@@ -260,6 +260,8 @@ and `copy_slots`, each element's slot in that copy. Every Zone row carries `face
 over Faces with no recorded values. Both are recomputed on each read, never stored, and never
 accepted by a write.
 
+### Model context
+
 Implemented: the Model context read, `ph_composer.context.read` (and the agent `context` tool). It
 answers the session (id, file name, the Model's own file path, revision, view generation, whether it
 is the active Model), readiness (busy and why, and the active SketchUp tool; busy also while the user is

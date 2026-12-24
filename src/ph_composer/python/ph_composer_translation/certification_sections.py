@@ -1,5 +1,5 @@
 """Each exported Building Segment's Phius certification settings on its honeybee-ph `BldgSegment` (Ruby
-`features/certification/export.rb`; context/CONTRACTS.md, "Building Segment settings").
+`features/certification/export.rb`; context/EXTENSIBILITY.md, "Building Segment settings").
 
 One record per exported Building Segment, named by its `bseg_` export identifier, which is the identifier of the
 one `BldgSegment` its Rooms share. Ruby has applied the defaults; this maps each choice to honeybee-ph's

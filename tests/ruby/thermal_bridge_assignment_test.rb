@@ -301,7 +301,7 @@ class ThermalBridgeAssignmentTest < PhComposerTestCase
   end
 
   # The host splits a tagged Edge into two that both carry its whole record (context/SKETCHUP_HOST_BEHAVIOR.md,
-  # "Edge#split"); the stub plants the second piece with the same dictionary.
+  # "Components, glue and edge attributes"); the stub plants the second piece with the same dictionary.
   def test_a_split_edge_reads_as_copied_on_both_pieces_and_nothing_repairs_it
     assign([target(@edges.first)], @parapet)
     record = STORE.read(@edges.first)

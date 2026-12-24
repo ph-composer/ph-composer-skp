@@ -1,4 +1,5 @@
 import browserEvidence from "./tools/preview_rule.cjs";
+import panelRules from "./tools/panel_rules.cjs";
 
 // The panel is plain script files loaded by an HtmlDialog, not ES modules, and the runtime floor is
 // Chromium 137 (SketchUp 2026, the compatibility floor). `ecmaVersion: 2025` is the newest syntax level
@@ -116,11 +117,23 @@ export default [
       sourceType: "script",
       globals: { ...BROWSER_GLOBALS, ...PANEL_GLOBALS },
     },
+    plugins: { panel: { rules: panelRules } },
     rules: {
       ...SHARED_RULES,
+      "panel/one-style": "error",
+      "panel/no-native-title": "error",
       "no-restricted-syntax": ["error", NO_NODELIST_FOREACH],
       "no-restricted-properties": ["error", NO_SKETCHUP_PROP, NO_INNER_HTML_PROP],
     },
+  },
+  {
+    // An iframe is named by its title. The other two predate the rule and still need the panel's tooltip.
+    files: [
+      "src/ph_composer/html/sections/export.js",
+      "src/ph_composer/html/library/setup.js",
+      "src/ph_composer/html/features/programs/schedule_editor.js",
+    ],
+    rules: { "panel/no-native-title": "off" },
   },
   {
     // The 4 host-bridge files that may touch `sketchup` / `window.sketchup`.

@@ -14,6 +14,9 @@ require "set"
 #      on an identifiable Model
 #   7. Feature shortcuts: no `Panel` or direct `HandlerRequest.for/new` in features, and no literal
 #      `set_attribute` on a record dictionary outside `Records::EntityStore`
+#   8. Errors: no string, `StandardError` or `RuntimeError` raise, and no bare `Error` outside `library/`, where the
+#      name is the coded `Library::Error`
+#   9. Ruby syntax newer than 2.7: no endless method, pattern matching or hash shorthand
 #
 # Usage:
 #   ruby tools/lint_architecture.rb [path ...]
@@ -66,6 +69,8 @@ module ArchitectureLint
   RUBOCOP_DISABLE = /\brubocop:disable\b/
   EXPLAINED_DISABLE = /rubocop:disable\b.*--\s*\S/
   MAGIC_COMMENT = /\A#\s*(?:frozen_string_literal|encoding|coding|warn_indent|shareable_constant_value)\s*:/i
+
+  UNTYPED_ERRORS = Set.new(%w[StandardError RuntimeError Exception]).freeze
 
   Config = Struct.new(
     :root, :foundation_dirs, :feature_modules, :dir_to_module, :module_to_id,
@@ -248,6 +253,8 @@ module ArchitectureLint
       findings.concat(check_host_ownership(rel_path, sig, host))
       findings.concat(check_feature_shortcuts(config, rel_path, sig))
       findings.concat(check_escape_hatches(rel_path, tokens))
+      findings.concat(check_error_taxonomy(rel_path, sig))
+      findings.concat(check_newer_syntax(rel_path, text))
     end
     findings
   end
@@ -444,6 +451,40 @@ module ArchitectureLint
     end
   end
 
+  # Syntax Ruby 2.7 cannot parse, or parses only as an experiment. Collected while the tree is built.
+  class NewerSyntax < Ripper::SexpBuilderPP
+    def uses
+      @uses ||= []
+    end
+
+    def on_def(name, _params, body)
+      uses << [name.last[0], "an endless method"] if endless?(body)
+      super
+    end
+
+    def on_defs(_target, _operator, name, _params, body)
+      uses << [name.last[0], "an endless method"] if endless?(body)
+      super
+    end
+
+    def on_in(*)
+      uses << [lineno, "pattern matching"]
+      super
+    end
+
+    def on_assoc_new(key, value)
+      uses << [key.last[0], "hash shorthand"] if value.nil?
+      super
+    end
+
+    private
+
+    # An endless method's body is one expression; an ordinary body is a list of statements.
+    def endless?(body)
+      body[0] != :bodystmt || body[1][0].is_a?(Symbol)
+    end
+  end
+
   def check_transaction_boundary(rel_path, sig, host)
     return [] if rel_path == TRANSACTION_OWNER
 
@@ -635,6 +676,41 @@ module ArchitectureLint
       )
     end
     findings
+  end
+
+  def check_error_taxonomy(rel_path, sig)
+    sig.each_with_index.filter_map do |tok, idx|
+      next unless tok[1] == :on_ident && tok[2] == "raise" && !(idx.positive? && sig[idx - 1][2] == ".")
+
+      raised = sig[idx + 1]&.[](1) == :on_lparen ? idx + 2 : idx + 1
+      raised += 2 if sig[raised]&.[](2) == "PhComposer" && sig[raised + 1]&.[](2) == "::"
+      next unless untyped_error?(rel_path, sig, raised)
+
+      Finding.new(
+        :file => rel_path, :line => tok[0][0], :check => "error-taxonomy",
+        :message => "Raise `UserError` for a message the panel shows, `CodedError` when a caller reads the code, or " \
+                    "`InternalError` for the log (src/ph_composer/core/errors.rb)."
+      )
+    end
+  end
+
+  def untyped_error?(rel_path, sig, index)
+    tok = sig[index]
+    return false unless tok
+    return true if tok[1] == :on_tstring_beg
+    return false unless tok[1] == :on_const && sig[index + 1]&.[](2) != "::"
+
+    UNTYPED_ERRORS.include?(tok[2]) || (tok[2] == "Error" && !rel_path.start_with?("src/ph_composer/library/"))
+  end
+
+  def check_newer_syntax(rel_path, text)
+    NewerSyntax.new(text).tap(&:parse).uses.map do |line, name|
+      Finding.new(
+        :file => rel_path, :line => line, :check => "newer-syntax",
+        :message => "Write this without #{name}: `src/` keeps to Ruby 2.7 syntax plus `Data.define` " \
+                    "(context/CODING_STANDARDS.md, \"Ruby\")."
+      )
+    end
   end
 
   def explained_rubocop_disable?(text, previous_comment)

@@ -15,6 +15,11 @@
    In scope, because the panel depends on it: a node belongs to one document, and `isConnected`,
    `activeElement` and `:hover` are that document's answers. Focusing a node attached to nothing is
    a no-op, as it is in the browser. */
+/* A failed assertion on one of these nodes can print without bound and stall the machine, so the stub loads
+   only below the memory guard, which sets this variable for everything it starts. */
+if (!process.env.PHC_JS_TEST_GUARD) {
+  throw new Error('run JavaScript tests through the memory guard: make test-js T="tests/js/<name>_test.js"');
+}
 /* Which document a node belongs to is answered by walking its own tree, not by a module variable.
    A process may build several documents (the panel's own and a fixture's), and a node attached to
    the first must not change its answers because a second was built afterwards. `buildDocument`

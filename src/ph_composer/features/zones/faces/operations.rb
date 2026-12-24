@@ -28,8 +28,8 @@ module PhComposer
 
       # Locate changes the camera and the viewport's outline, and Select the selection and the camera,
       # and nothing else, which is why they are view commands rather than actions: registering one as an
-      # action would manufacture an Undo entry for a read (context/AGENT_INTERFACE.md, "explicit
-      # selection, reveal and camera operations").
+      # action would manufacture an Undo entry for a read (context/AGENT_INTERFACE.md, "Focused
+      # reads and visual context").
       # `faces` names Face occurrences; `zones`, Zone occurrences whose Faces are all located. One of the two.
       def locate(request, faces: nil, zones: nil)
         unless faces.nil? ^ zones.nil?

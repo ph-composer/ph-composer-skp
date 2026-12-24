@@ -3,9 +3,10 @@
 `pre-commit` runs the parts of `make lint`, `make python-check` and the two manifest checks that the
 staged files can affect, through the same Makefile targets CI runs. The linters read only the staged
 files, because the checkout is shared and another contributor's unfinished file should not fail this
-commit. Three things still read more: the type check reads its whole configured set, since a subset
+commit. Four things still read more: the type check reads its whole configured set, since a subset
 changes its verdict; the manifest checks read the tree they hash; and a change to a linter's own
-configuration lints the whole tree. `commit-msg` refuses a message without a DCO sign-off (docs/DCO.md).
+configuration lints the whole tree. A Markdown change reads every document, since a renamed heading breaks
+the files that cite it. `commit-msg` refuses a message without a DCO sign-off (docs/DCO.md).
 `pre-push` guards `main` on the canonical remote: planning, agent instructions and prose may be pushed
 there directly, and every other change is refused, because a direct push skips the CI gate a pull request
 waits for.
@@ -214,6 +215,12 @@ def plan(present: Sequence[str], removed: Sequence[str] = ()) -> list[Check]:
                 "citations",
                 ("lint-citations", "CITATION_FLAGS=--cached", f"CITATION_PATHS={_make_words(cited)}"),
                 "cite context/ instead of a planning document or id (context/CODING_STANDARDS.md)",
+            )
+        )
+    if "Makefile" in every or any(p.endswith(".md") for p in every):
+        checks.append(
+            Check(
+                "docs", ("lint-docs",), "point each reference at a heading, target or file that exists, as named above"
             )
         )
     if public or "Makefile" in every:

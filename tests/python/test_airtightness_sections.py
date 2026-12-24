@@ -1,4 +1,4 @@
-"""The airtightness section (context/CONTRACTS.md, "Building Segment settings"): each exported Zone's Room takes
+"""The airtightness section (context/EXTENSIBILITY.md, "Building Segment settings"): each exported Zone's Room takes
 the Infiltration flow Ruby converted from its Segment's test result, and the one `BldgSegment` its Rooms share
 takes the wind exposure; a Zone whose Segment has no test result keeps its Room's own Infiltration; every wind
 exposure Ruby offers maps to a value the pinned honeybee-ph enum accepts; and a record naming the wrong

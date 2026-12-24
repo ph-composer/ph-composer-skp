@@ -1,4 +1,4 @@
-.PHONY: ci ci-run ci-docs syntax lint lint-ruby lint-architecture lint-js lint-css lint-python lint-citations lint-paths test test-ruby test-js fixtures fixtures-check coverage hostkit-test python-check \
+.PHONY: ci ci-run ci-docs syntax lint lint-ruby lint-architecture lint-js lint-css lint-python lint-citations lint-paths lint-docs verify test test-ruby test-js fixtures fixtures-check coverage hostkit-test python-check \
         panel-manifest panel-manifest-check typecheck-js rbs-generate typecheck-ruby ui-preview ui-deps ui-checks ui-fuzz ui-gallery mockup-new rbz rbz-check install clean bridge-install \
         bridge-uninstall runtime-check runtime-pin-check runtime-manifest runtime-browser-check \
         hooks hooks-auto help help-check
@@ -81,7 +81,7 @@ preview-check: $(if $(CI),ui-deps)
 
 # Local check for prose, planning and skill commits. Changes to code or generated docs
 # (docs/AGENT_GUIDE.md, docs/API_REFERENCE.md) still gate with `make fixtures-check` or `make ci`.
-ci-docs: hooks-auto lint-citations lint-paths help-check
+ci-docs: hooks-auto lint-citations lint-paths lint-docs help-check
 
 syntax:
 	@$(RUBY) tools/ruby_syntax.rb $(RB_FILES)
@@ -136,7 +136,7 @@ test-js:
 # Three rule sets, one target. Rubocop and eslint are developer tools the extension does not
 # need, so each prints a named skip when absent and `make test` keeps working on a checkout with
 # neither. CI installs both, so nothing skips there; a local skip is not gate evidence.
-lint: hooks-auto lint-ruby lint-architecture lint-js lint-css lint-python lint-citations lint-paths
+lint: hooks-auto lint-ruby lint-architecture lint-js lint-css lint-python lint-citations lint-paths lint-docs
 
 lint-ruby:
 	@if [ -x "$(BUNDLE)" ] && $(BUNDLE) check >/dev/null 2>&1; then \
@@ -186,6 +186,15 @@ lint-citations:
 
 lint-paths:
 	@python3 tools/lint_paths.py $(PATH_LINT_FLAGS) -- $(PATH_LINT_PATHS)
+
+# References from code to documents and from instructions to targets and files, public prose, skill links, the
+# planning indexes and the size of what an agent loads (tools/lint_docs.py).
+lint-docs:
+	@python3 tools/lint_docs.py
+
+# What the files changed on this branch need before a commit (the `verify` skill). VERIFY_ARGS=--plan prints it.
+verify:
+	@uv run --no-project python tools/verify.py $(VERIFY_ARGS)
 
 lint-python:
 	@uv run ruff check $(RUFF_ARGS)

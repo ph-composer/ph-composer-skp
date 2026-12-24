@@ -1,4 +1,4 @@
-"""The PHX round trip of each Building Segment's airtightness (context/CONTRACTS.md, "Building Segment settings"):
+"""The PHX round trip of each Building Segment's airtightness (context/EXTENSIBILITY.md, "Building Segment settings"):
 the canonical HBJSON of the two-Segment extraction tests/ruby/segment_airtightness_test.rb writes, House with n50 2.0
 and ADU with q50 0.6, converted by the pinned PHX of the optional `phx` group.
 

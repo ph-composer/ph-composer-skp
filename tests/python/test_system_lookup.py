@@ -1,5 +1,7 @@
 """Each service section indexes its Room systems once, even when several records name unserved equipment."""
 
+from __future__ import annotations
+
 import copy
 import json
 from pathlib import Path

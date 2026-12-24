@@ -26,9 +26,9 @@ def args(paths: list[str], name: str, removed: list[str] | None = None) -> tuple
     return next(check.make_args for check in plan(paths, removed or []) if check.name == name)
 
 
-def test_a_docs_only_commit_runs_only_the_home_path_check() -> None:
+def test_a_docs_only_commit_runs_only_the_reference_and_home_path_checks() -> None:
     paths = ["README.md", "docs/DEVELOPMENT.md", "context/CONTRACTS.md"]
-    assert names(paths) == ["home paths"]
+    assert names(paths) == ["docs", "home paths"]
     assert args(paths, "home paths") == (
         "lint-paths",
         "PATH_LINT_FLAGS=--cached",
@@ -266,7 +266,7 @@ def test_commit_msg_lets_a_merge_conclude_unsigned(tmp_path: Path, monkeypatch: 
 
 
 def test_pre_commit_runs_nothing_for_a_commit_no_check_covers(monkeypatch: pytest.MonkeyPatch) -> None:
-    staged = {"--diff-filter=ACM": [], "--diff-filter=D": ["tools/hostkit/tests/notes.md"]}
+    staged = {"--diff-filter=ACM": [], "--diff-filter=D": ["tools/hostkit/tests/notes.txt"]}
     monkeypatch.setattr(staged_checks, "_git", lambda *a: staged.get(a[-1], []))
 
     def refuse(*_args: object, **_kwargs: object) -> None:

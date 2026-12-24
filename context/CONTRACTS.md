@@ -2955,7 +2955,7 @@ An error before the operation is `effect: none`. After an abort, a matching fing
 or unreadable target is `unknown` with `operation.rollback_unverified`. Dispatch never attempts a
 best-effort repair after an abort.
 
-A definition delete handler calls `request.retarget_references(kind, from: old_id, to: replacement_id)`
+**A definition delete handler** calls `request.retarget_references(kind, from: old_id, to: replacement_id)`
 inside an action or preview. `to: nil` requests explicit clearing. Both non-null identities must
 resolve before any retargeter runs. Every matching `FeatureScope#reference_retargeter` handler
 runs in declaration-name order with its own owner on the request, the caller's proposal, and
