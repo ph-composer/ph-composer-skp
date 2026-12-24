@@ -401,6 +401,17 @@ test("a kept record names a product another library renames", function () {
   assert.match(column(row, 2)[0], /^1 Plywood 12\.5 mm/);
 });
 
+test("an empty slot of a kept record stays empty while a product's record here is not chosen", function () {
+  var rows = plain(REVIEW.comparison.rows);
+  var wall = rows.filter(function (row) { return row.record_id === "wall"; })[0];
+  wall.candidates[0].differences[0].local[0].segments[0].material_id = null;
+  var api = harness({ rows: rows }).open();
+  var row = openRow(api, "assemblies", "wall");
+  api.pick(row, "keep_local");
+  api.pick(api.row("materials", "mineral-wool"), "use_library");
+  assert.match(column(row, 2)[0], /^1 None 12\.5 mm/);
+});
+
 test("a change inside a Layer or an element shows, and one no words cover says so", function () {
   var rows = plain(REVIEW.comparison.rows);
   function only(id, field, change) {

@@ -238,6 +238,7 @@ PhComposerUI.define("library/import.dialog", ["library/adapters", "library/impor
      came from another library; of several copies of a library record, `record` says which it holds. `after` the
      import, a product replaced from any library has its name there. */
   ImportDialog.prototype.hereName = function (libraryId, kind, id, record, after) {
+    if (ui.blank(id)) return this.nameFor(libraryId, kind, id);
     var entry = this.entryFor(libraryId, kind, id);
     var candidates = entry ? entry.row.candidates : [];
     var held = JSON.stringify(record);
