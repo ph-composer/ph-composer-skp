@@ -171,6 +171,14 @@ that pages or fragments what was left out. Fragments join and check exactly as a
   `ph_composer.zones.faces.assembly_usage.list` pages each Assembly's Face count and gross area, and
   `ph_composer.zones.faces.assembly_usage.faces` one Assembly's Faces. Use these rather than adding
   areas up yourself.
+- **Lites.** `ph_composer.windows.units.lites.list` pages one row per glazed element of each placed Window: its
+  `outline_m` in world metres, `area_m2`, `uw_w_m2k` at its real size without installation losses, `ug_w_m2k` and each
+  side's Frame `uf_w_m2k` and `frsi`. Empty and opaque elements are left out. A null `outline_m` or `uw_w_m2k` has its
+  reason in `findings`; `ph_composer.windows.units.lites.all` is the same rows in one read, for a check of the whole
+  Model.
+- **Floors.** `ph_composer.zones.faces.floors.list` pages the outline of each Face classified as Floor.
+  `ph_composer.spaces.floor_segments.all` reads the outline of every Space's Floor Segments at once, each with its Space
+  and Zone.
 - **Convert to Window Type.** `ph_composer.windows.units.convert_review` with `compact` true leaves out
   each group's `sources` and gives their count and `sources_digest`;
   `ph_composer.windows.units.convert_review.detail` with the same `paths` and `path`

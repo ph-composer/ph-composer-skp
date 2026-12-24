@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 192
+    MINOR = 193
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1143,7 +1143,15 @@ module PhComposer
                     "opaque_element_area_m2. The findings window_type.opaque_u_missing and " \
                     "window_type.opaque_panel_transmits block export, and window_type.equipment_u_low warns. A " \
                     "window_types library row may carry both fields. A Model with no opaque element exports the " \
-                    "same file." }
+                    "same file." },
+      { "minor" => 193, "date" => "2026-12-24",
+        "change" => "ph_composer.windows.units.lites.list and .all are new: each glazed element of each placed " \
+                    "Window with its world outline, area, Uw without installation losses, Ug and Frame values. " \
+                    "ph_composer.zones.faces.floors.list and .all are new: each Face classified as Floor with its " \
+                    "world outline. ph_composer.spaces.floor_segments.all is new: every Space's Floor Segments with " \
+                    "their outlines, Space and Zone. A Frame, and a frames library row, may hold frsi, its " \
+                    "temperature factor from 0 to 1. A Frame without one keeps its library fingerprint and may " \
+                    "replace one that has it." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

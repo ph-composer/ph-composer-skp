@@ -9,6 +9,7 @@ module PhComposer
     module ScopedReads
       VOLUMES = "#{FEATURE_ID}.volumes.list"
       FLOOR_SEGMENTS = "#{FEATURE_ID}.floor_segments.list"
+      FLOOR_SEGMENTS_ALL = "#{FEATURE_ID}.floor_segments.all"
       FINDINGS = "#{FEATURE_ID}.findings.list"
       CANDIDATE_FACES = "#{FEATURE_ID}.candidate_faces.list"
       DETAIL = "#{FEATURE_ID}.detail"
@@ -46,6 +47,26 @@ module PhComposer
         segments = with_loops(request.model, segments) if Array(params["fields"]).include?("loops_m")
         page(request, FLOOR_SEGMENTS, "floor_segments",
              segments.map { |segment| Summaries.segment(segment, params["fields"]) })
+      end
+
+      # Every Space's Floor Segments with their loops, for a feature that measures to floors. A row is the paged
+      # read's with `fields` loops_m, and names the Space it is in and that Space's Zone. It reads one scan and
+      # computes no metrics; a Volume outside every Space has no Zone and is left out, as `all` leaves it out.
+      def all_floor_segments(request)
+        zones = Membership.index(request.query("ph_composer.zones.occurrences").fetch("zones")
+                                        .map { |zone| zone.fetch("reference") })
+        rows = Occurrences.shared(request).spaces.flat_map do |space|
+          owner = { "space" => space.reference, "space_name" => space.record.fetch("name"),
+                    "zone" => Membership.zone_row(space.record, nil, :index => zones) }
+          space.volumes.flat_map(&:segments).map { |segment| segment_loops(segment).merge(owner) }
+        end
+        { "floor_segments" => rows.sort_by(&PATH) }
+      end
+
+      def segment_loops(segment)
+        { "id" => segment.record.fetch("id"), "schema_version" => segment.record.fetch("schema_version"),
+          "reference" => segment.reference,
+          "loops_m" => FaceCapture.measure(segment.entity, segment.transform).loops_m }
       end
 
       # One part of one Space's, Volume's or Floor Segment's row as `all` builds it, exactly, in fragments

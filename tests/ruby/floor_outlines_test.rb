@@ -1,0 +1,143 @@
+# frozen_string_literal: true
+
+require_relative "../test_helper"
+require_relative "../support/space_fixtures"
+
+# The two reads a check measures up from: every Space's Floor Segments, and every Zone Face classified as Floor,
+# each with its world outline.
+class FloorOutlinesTest < PhComposerTestCase
+  include SpaceFixtures
+
+  API = PhComposer::API
+  SEGMENTS = "ph_composer.spaces.floor_segments"
+  FLOORS = "ph_composer.zones.faces.floors"
+  # A quarter turn about z, mirrored, 10 m along x and 1 m up: [x, y, z] lands at [y + 10, x, z + 1].
+  TURNED = Geom::Transformation.new([0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 10 * INCHES, 0, INCHES, 1])
+
+  def setup
+    super
+    @model = Sketchup.active_model
+    @session = PhComposer::Sessions.for(@model)
+    @context = API.connect(:session_id => @session.id)
+    @sequence = 0
+  end
+
+  def query(name, params = {})
+    result = API.query(:context => @context, :name => name, :params => params)
+    assert_equal "completed", result.fetch("status"), result.inspect
+    result.fetch("value")
+  end
+
+  def invoke(name, params)
+    @sequence += 1
+    result = API.invoke(:context => @context, :name => name, :params => params,
+                        :request => { "sequence" => @sequence, "expected_revision" => @session.revision })
+    assert_equal "completed", result.fetch("status"), result.inspect
+    result.fetch("value")
+  end
+
+  def pages(name, key, params = {})
+    rows = []
+    cursor = nil
+    loop do
+      page = query(name, params.merge("limit" => 1).merge(cursor ? { "cursor" => cursor } : {}))
+      rows.concat(page.fetch(key))
+      return rows unless (cursor = page.fetch("next_cursor"))
+    end
+  end
+
+  def assert_points(expected, actual)
+    assert_equal expected.length, actual.length
+    expected.flatten.zip(actual.flatten).each { |left, right| assert_in_delta left, right, 1e-9 }
+  end
+
+  # A 3 m high Zone 4 m wide and 5 m deep, its floor at `level`, holding one Space whose floor is 0.2 m above it.
+  def storey(base, letter, level, transformation: nil)
+    space = space_group(base + 10, space_record(letter, :number => "1", :name => "Room #{letter}"),
+                        [volume_group(base + 20, volume_record(letter),
+                                      [floor_face(base + 30, rectangle(0, 0, 4, 5, level + 0.2),
+                                                  segment_record(letter))])])
+    zone_group(base, letter, [space, *zone_faces(base + 40, letter, level)], :transformation => transformation)
+  end
+
+  def zone_faces(base, letter, level)
+    [["Floor", level], ["RoofCeiling", level + 3]].each_with_index.map do |(type, height), index|
+      face = floor_face(base + index, rectangle(0, 0, 4, 5, height))
+      ZONES::Faces::FACE_STORE.write(face, "id" => "fac_#{letter * 11}#{index}", "schema_version" => 1,
+                                           "face_type" => type, "boundary_condition" => "Outdoors",
+                                           "user_data" => {}, "extension_data" => {})
+      face
+    end
+  end
+
+  def test_each_floor_segment_names_its_space_and_zone_and_equals_the_paged_reads
+    @model.entities << storey(1000, "A", 0) << storey(2000, "B", 3)
+    rows = query("#{SEGMENTS}.all").fetch("floor_segments")
+    assert_equal ["Room A", "Room B"], rows.map { |row| row.fetch("space_name") }
+    assert_equal [{ "zone_id" => "zon_AAAAAAAAAAAA", "zone_path" => [1000] },
+                  { "zone_id" => "zon_BBBBBBBBBBBB", "zone_path" => [2000] }], rows.map { |row| row.fetch("zone") }
+    assert_points rectangle(0, 0, 4, 5, 3.2), rows.last.fetch("loops_m").first
+    paged = rows.flat_map do |row|
+      pages("#{SEGMENTS}.list", "floor_segments", "space" => row.fetch("space"), "fields" => ["loops_m"])
+    end
+    assert_equal paged, rows.map { |row| row.except("space", "space_name", "zone") }
+  end
+
+  def test_a_space_in_no_zone_has_none_and_a_volume_outside_every_space_is_left_out
+    loose = space_group(3000, space_record("C", :number => "1", :name => "Loose"),
+                        [volume_group(3010, volume_record("C"), [floor_face(3020, rectangle(0, 0, 1, 1),
+                                                                            segment_record("C"))])])
+    orphan = volume_group(3100, volume_record("D"), [floor_face(3110, rectangle(5, 0, 1, 1), segment_record("D"))])
+    @model.entities << loose << orphan
+    rows = query("#{SEGMENTS}.all").fetch("floor_segments")
+    assert_equal [["Loose", nil]], rows.map { |row| row.values_at("space_name", "zone") }
+  end
+
+  def test_only_faces_classified_as_floor_are_read_and_the_pages_joined_are_the_whole_read
+    @model.entities << storey(1000, "A", 0) << storey(2000, "B", 3)
+    unclassified = floor_face(4001, rectangle(9, 0, 1, 1))
+    @model.entities << zone_group(4000, "E", [unclassified])
+    rows = query("#{FLOORS}.all").fetch("floors")
+    assert_equal %w[fac_AAAAAAAAAAA0 fac_BBBBBBBBBBB0], rows.map { |row| row.dig("reference", "entity_id") }
+    assert_points rectangle(0, 0, 4, 5, 3), rows.last.fetch("loops_m").first
+    assert_equal rows, pages("#{FLOORS}.list", "floors")
+  end
+
+  def test_a_copied_rotated_and_mirrored_zone_gives_each_occurrence_its_own_outline
+    first = storey(1000, "A", 0, :transformation => TURNED)
+    copy = Sketchup::Group.new(5000, first.entities,
+                               :transformation => Geom::Transformation.translation([0, 0, 3 * INCHES]) * TURNED)
+    ZONES::ZONE_STORE.write(copy, ZONES::ZONE_STORE.read(first))
+    @model.entities << first << copy
+    UI.run_timers # the copy watch gives the copy its own identity, as in SketchUp
+    [["#{SEGMENTS}.all", "floor_segments", "entity_path", 0.2],
+     ["#{FLOORS}.all", "floors", "zone_path", 0]].each do |name, key, path, height|
+      rows = query(name).fetch(key)
+      assert_equal [1000, 5000], rows.map { |row| row.dig("reference", path, 0) }
+      expected = rectangle(0, 0, 4, 5, height).map { |x, y, z| [y + 10, x, z + 1] }
+      assert_points expected, rows.first.fetch("loops_m").first
+      assert_points expected.map { |x, y, z| [x, y, z + 3] }, rows.last.fetch("loops_m").first
+    end
+  end
+
+  def test_only_the_active_building_versions_floors_are_read_and_a_locked_one_reads_the_same
+    versions = PhComposer::BuildingVersions
+    first = "bvr_111111111111"
+    dictionary = { versions::VERSION_DICTIONARY => { "record" => JSON.generate(
+      "id" => first, "schema_version" => 1, "name" => "Option A", "existing" => false, "locked" => false,
+      "copied_from_id" => nil
+    ) } }
+    @model.entities << Sketchup::Group.new(900, Sketchup::Entities.new([storey(1000, "A", 0)]), dictionary,
+                                           :name => "Option A")
+    versions.write_state(@model, :active_id => first, :order => [first])
+    version = invoke("ph_composer.building_versions.duplicate", "name" => "Option B").fetch("id")
+    active = PhComposer::Scope.active(@model).group
+    read = -> { [query("#{SEGMENTS}.all").fetch("floor_segments"), query("#{FLOORS}.all").fetch("floors")] }
+    before = read.call
+    assert_equal [1, 1], before.map(&:length)
+    assert_equal [active.persistent_id], [before[0][0].dig("reference", "entity_path", 0),
+                                          before[1][0].dig("reference", "zone_path", 0)].uniq
+    invoke("ph_composer.building_versions.set_locked", "version_id" => version, "locked" => true)
+    assert_equal before, read.call
+  end
+end

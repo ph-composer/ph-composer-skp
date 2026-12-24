@@ -764,7 +764,8 @@
           "color": "#eeeeee",
           "width_m": 0.08,
           "uf_w_m2k": 1.1,
-          "psi_g_w_mk": 0.03
+          "psi_g_w_mk": 0.03,
+          "frsi": 0.74
         },
         "user_data": {},
         "extension_data": {},

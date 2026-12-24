@@ -6,6 +6,9 @@ module PhComposer
     # Missing terms withhold the corresponding value; an incomplete element never contributes zero.
     module Thermal
       SIDES = Types::SIDES
+      # The findings that withhold an element's `uw_w_m2k`, which leaves installation losses out.
+      UW_FINDINGS = %w[window_type.frame_width_unresolved window_type.glazing_area_nonpositive
+                       window_type.construction_unresolved].freeze
       Totals = Data.define(:area_m2, :h_construction_w_k, :h_install_w_k, :u_w_m2k, :u_effective_w_m2k)
 
       module_function
@@ -22,6 +25,10 @@ module PhComposer
         value.to_f
       end
 
+      def dimensions_complete?(record)
+        (record.fetch("rows_m") + record.fetch("columns_m")).all? { |size| number(size, :positive => true) }
+      end
+
       # Each finding is coded where its condition is detected; a reworded message never changes its code.
       def finding(code, message, side: nil)
         row = { "code" => code, "message" => message }
@@ -31,7 +38,7 @@ module PhComposer
       # `default_id` is the Model's default Psi-Install Type; `default_psi_w_mk` is what an edge inherits when
       # there is none. A default Type no longer in the Model resolves to nothing, never to that value.
       def calculate(record, products, default_id, default_psi_w_mk: nil)
-        unless (record.fetch("rows_m") + record.fetch("columns_m")).all? { |n| number(n, :positive => true) }
+        unless dimensions_complete?(record)
           return { "elements" => [],
                    "findings" => [finding("window_type.dimensions_incomplete", "Enter all grid dimensions.")],
                    "uw_w_m2k" => nil, "u_effective_w_m2k" => nil,

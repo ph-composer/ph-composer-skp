@@ -41,6 +41,7 @@
         "width_m": 0.08,
         "uf_w_m2k": 1.0,
         "psi_g_w_mk": 0.03,
+        "frsi": 0.75,
         "color": "#d4e6ec",
         "notes": "Synthetic example, not a product specification.",
         "datasheet_links": []

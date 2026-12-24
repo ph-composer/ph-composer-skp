@@ -44,6 +44,30 @@ check({ name: "frames_row_actions", output: directory }, async ({ newPage, step 
   await foldedTitleFits(windows.locator(".window-install-editor .library-sidebar-root"), "Installs");
   await narrow.close();
 });
+check({ name: "frame_temperature_factor", output: directory }, async ({ newPage, step }) => {
+  step("a Frame's temperature factor in the Frames table");
+  const page = await newPage({ viewport: { width: 1900, height: 700 } });
+  await page.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=windows`);
+  await page.locator("[data-tab='library']").click();
+  const library = page.locator("[data-section='library']");
+  await library.getByRole("tab", { name: "Frames", exact: true }).click();
+  const table = library.getByRole("tabpanel", { name: "Frames", exact: true });
+  assert.match(await table.locator("th.col-frsi .phc-th-label").getAttribute("data-tooltip"), /^Temperature factor/);
+  const input = table.locator("td.col-frsi input").first();
+  assert.strictEqual(await input.inputValue(), "0.74");
+  await page.screenshot({ path: path.join(directory, "frames-frsi.png") });
+  const sent = () => page.evaluate(() => previewHost.sent.filter(item => item.type === "action.invoke" &&
+    item.payload.name === "ph_composer.windows.frames.update").map(item => item.payload.params.values));
+  await input.click(); await page.keyboard.type("1.2"); await page.keyboard.press("Enter");
+  await table.locator("td.col-frsi .cell-error").filter({ hasText: /./ }).first().waitFor({ state: "attached" });
+  assert.deepStrictEqual(await sent(), [], "a factor over 1 is not sent");
+  await page.keyboard.press("Escape");
+  await input.click(); await page.keyboard.type("0.8"); await page.keyboard.press("Enter");
+  await page.waitForFunction(() => previewHost.sent.some(item => item.type === "action.invoke" &&
+    item.payload.name === "ph_composer.windows.frames.update"));
+  assert.strictEqual((await sent())[0].frsi, 0.8);
+  await page.close();
+});
 check({ name: "new_frame_auto_name", output: directory }, async ({ newPage, step }) => {
   for (const width of [1280, 420, 360]) {
     step(`New Frame auto-name: ${width}px`);

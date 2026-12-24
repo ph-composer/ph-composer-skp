@@ -48,9 +48,11 @@ module PhComposer
           @collection == "psi_install_types" ? row.merge("is_default" => false) : row
         end
 
+        # A blank optional number is left out, so a product copied before the field existed keeps its fingerprint.
         def fingerprint(values)
           normalized = map(values)
-          CanonicalJson.digest(fields.map { |key| [key, normalized.fetch(key)] })
+          given = fields.reject { |key| normalized.fetch(key).nil? && Products.optional_number?(@collection, key) }
+          CanonicalJson.digest(given.map { |key| [key, normalized.fetch(key)] })
         end
 
         def schema

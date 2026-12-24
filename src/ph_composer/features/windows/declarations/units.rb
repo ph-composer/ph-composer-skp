@@ -2,6 +2,7 @@
 
 require_relative "../units/actions"
 require_relative "../units/host_extent"
+require_relative "../units/lites"
 require_relative "../units/move"
 require_relative "../units/outlines"
 require_relative "../units/repairs"
@@ -63,6 +64,7 @@ module PhComposer
         move(feature, reference)
         host_extent(feature, face, reference)
         outlines(feature, face, reference)
+        lites(feature, reference)
       end
 
       def return_to_host(feature, reference)
@@ -465,6 +467,62 @@ module PhComposer
                       :result => result, :examples => [{}, { "limit" => 20 }]) do |request|
           Units::Outlines.read(request)
         end
+      end
+
+      def lites(feature, reference)
+        row = lite_row(reference)
+        feature.query(Units::Lites::LIST,
+                      :description => "One bounded page of the lites of placed Windows, one row per glazed element " \
+                                      "of each: its world outline and its Type's thermal values. An Empty or opaque " \
+                                      "element is no lite, and a Window whose Type is missing has none.",
+                      :refuses => Refuses::UNIT_READ + Refuses::PAGE,
+                      :params => Shapes.object({ "limit" => Pages::LIMIT, "cursor" => Pages::CURSOR },
+                                               :optional => Pages::PAGE_KEYS),
+                      :result => Shapes.object({ "lites" => Shapes.list(row, :description => "In Window path order, " \
+                                                                                             "then the Type's " \
+                                                                                             "element order."),
+                                                 "next_cursor" => Pages::NEXT_CURSOR, "total" => Pages::TOTAL }),
+                      :examples => [{}, { "limit" => 20 }]) { |request| Units::Lites.list(request) }
+        feature.query(Units::Lites::ALL,
+                      :response => { "bounded" => false, "prefer" => Units::Lites::LIST },
+                      :description => "Every lite of every placed Window in one read, for a check of the whole " \
+                                      "Model. Scripts page #{Units::Lites::LIST} instead.",
+                      :refuses => Refuses::UNIT_READ, :params => Shapes::NONE,
+                      :result => Shapes.object({ "lites" => Shapes.list(row) }),
+                      :examples => [{}]) { |request| Units::Lites.all(request) }
+      end
+
+      def lite_row(reference)
+        u_value = { "type" => %w[number null], "minimum" => 0, "x-unit" => "W/m2K" }
+        point = { "type" => "array", "items" => { "type" => "number", "x-unit" => "m" }, "minItems" => 3,
+                  "maxItems" => 3 }
+        fraction = { "type" => %w[number null], "minimum" => 0, "maximum" => 1, "x-unit" => "fraction" }
+        frame = Shapes.object({ "uf_w_m2k" => u_value,
+                                "frsi" => Shapes.described(fraction, "The temperature factor entered on the Frame; " \
+                                                                     "null when none is.") })
+        Shapes.object({
+          "unit" => reference, "element_id" => Shapes::TEXT,
+          "zone_id" => { "type" => %w[string null],
+                         "description" => "The Zone whose Face the Window is glued to; null when it is on none." },
+          "type_name" => Shapes::TEXT,
+          "outline_m" => Shapes.list(point).merge(
+            "type" => %w[array null],
+            "description" => "The element's corners in world metres, from its bottom left as the Type is drawn, then " \
+                             "bottom right. A mirrored Window's run the other way round. Null when the Window no " \
+                             "longer holds its Type's panes or the Type lacks a dimension."
+          ),
+          "area_m2" => { "type" => %w[number null], "minimum" => 0, "x-unit" => "m2",
+                         "description" => "The whole element with its Frames, at the Type's size." },
+          "uw_w_m2k" => Shapes.described(u_value, "The element's own Uw at that size, without installation losses; " \
+                                                  "null when a finding withholds it."),
+          "ug_w_m2k" => u_value,
+          "frames" => Shapes.object(Types::SIDES.to_h { |side| [side, frame] },
+                                    :description => "Each side's Frame values; null where there is no Frame or it " \
+                                                    "has no value."),
+          "findings" => Shapes.list(Shapes::TEXT, :description => "Why the outline or Uw is missing, or that the " \
+                                                                  "Window is scaled or sheared, so its outline is " \
+                                                                  "not the Type's size.")
+        })
       end
 
       def place(feature, face)

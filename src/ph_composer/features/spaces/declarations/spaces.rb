@@ -228,6 +228,27 @@ module PhComposer
         end
       end
 
+      def install_all_floor_segments(feature)
+        # No `fields` leaves the loops out here, so they need not say when they come.
+        loops = LOOPS.merge("description" => "The Face's outer loop then its holes, each a list of [x, y, z] points " \
+                                             "in model space.")
+        row = Shapes.object({
+          "id" => Shapes::TEXT, "schema_version" => { "type" => "integer" }, "reference" => FLOOR_SEGMENT_REFERENCE,
+          "space" => SPACE_REFERENCE, "space_name" => { "type" => "string" },
+          "zone" => ZONE_REFERENCE.merge("type" => %w[object null],
+                                         "description" => "The Zone the Space is in; null when it is in none."),
+          "loops_m" => loops
+        })
+        feature.query(ScopedReads::FLOOR_SEGMENTS_ALL,
+                      :response => { "bounded" => false, "prefer" => ScopedReads::FLOOR_SEGMENTS },
+                      :description => "Every Space's Floor Segments with their outlines, in one read, for a check of " \
+                                      "the whole Model. Scripts page #{ScopedReads::FLOOR_SEGMENTS} instead.",
+                      :refuses => READ, :params => Shapes::NONE,
+                      :result => Shapes.object({ "floor_segments" => Shapes.list(row, :description => "In path " \
+                                                                                                      "order.") }),
+                      :examples => [{}]) { |request| ScopedReads.all_floor_segments(request) }
+      end
+
       def self.scope(reference, what)
         Shapes.described(reference, "The #{what} whose children to read, by the reference a read returned.")
       end
@@ -300,6 +321,7 @@ module PhComposer
                       :result => paged("floor_segments", SEGMENT_SUMMARY, "One page in path order.")) do |request|
           ScopedReads.floor_segments(request)
         end
+        install_all_floor_segments(feature)
         install_candidates(feature, refuses, example)
         install_detail(feature, refuses)
         feature.query(ScopedReads::FINDINGS,

@@ -8,7 +8,7 @@ PhComposerUI.define("features/windows/library", ["features/windows/editor_shared
       ["Position", "position"],
       ["Operation", "operation"],
       ["Width", "width_m", fields.WIDTH_M_AS_MM], ["Uf", "uf_w_m2k", fields.U_VALUE],
-      ["ψ-g", "psi_g_w_mk", fields.LINEAR_PSI]] },
+      ["ψ-g", "psi_g_w_mk", fields.LINEAR_PSI], ["fRsi", "frsi", fields.FRACTION]] },
     glazings: { title: "Glazing Library", localLabel: "Glazings in this file", wireKind: "glazings",
       properties: [["Manufacturer", "manufacturer"], ["Product code", "product_code"],
       ["Ug", "ug_w_m2k", fields.U_VALUE],

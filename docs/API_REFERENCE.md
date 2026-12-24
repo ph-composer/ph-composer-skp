@@ -7721,6 +7721,15 @@ Values:
               ],
               "x-unit": "W/mK"
             },
+            "frsi": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-unit": "fraction",
+              "minimum": 0,
+              "maximum": 1
+            },
             "color": {
               "type": "string"
             }
@@ -7775,6 +7784,15 @@ Values:
         "null"
       ],
       "x-unit": "W/mK"
+    },
+    "frsi": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "fraction",
+      "minimum": 0,
+      "maximum": 1
     },
     "color": {
       "type": "string"
@@ -51247,6 +51265,152 @@ Example params:
 }
 ```
 
+### `ph_composer.spaces.floor_segments.all`
+
+Every Space's Floor Segments with their outlines, in one read, for a check of the whole Model. Scripts page ph_composer.spaces.floor_segments.list instead. Owner: `ph_composer.spaces`.
+
+Unbounded: answers the whole Model in one result. A client with a reply budget reads `ph_composer.spaces.floor_segments.list` instead.
+
+Refuses: `geometry.invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "floor_segments"
+  ],
+  "properties": {
+    "floor_segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "schema_version",
+          "reference",
+          "space",
+          "space_name",
+          "zone",
+          "loops_m"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "schema_version": {
+            "type": "integer"
+          },
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "floor_segment_id",
+              "entity_path"
+            ],
+            "properties": {
+              "floor_segment_id": {
+                "type": "string"
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "description": "The root-to-entity persistent-id path."
+              }
+            }
+          },
+          "space": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "space_id",
+              "entity_path"
+            ],
+            "properties": {
+              "space_id": {
+                "type": "string"
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "description": "The root-to-entity persistent-id path."
+              }
+            }
+          },
+          "space_name": {
+            "type": "string"
+          },
+          "zone": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "zone_id",
+              "zone_path"
+            ],
+            "properties": {
+              "zone_id": {
+                "type": "string"
+              },
+              "zone_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "The Zone the Space is in; null when it is in none."
+          },
+          "loops_m": {
+            "type": "array",
+            "x-unit": "m",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            },
+            "description": "The Face's outer loop then its holes, each a list of [x, y, z] points in model space."
+          }
+        }
+      },
+      "description": "In path order."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.spaces.floor_segments.list`
 
 One page of the Floor Segments of one Space or one Volume: name exactly one. Owner: `ph_composer.spaces`.
@@ -58417,6 +58581,15 @@ Result:
                         ],
                         "x-unit": "W/mK"
                       },
+                      "frsi": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "x-unit": "fraction",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
                       "color": {
                         "type": "string"
                       }
@@ -58471,6 +58644,15 @@ Result:
                   "null"
                 ],
                 "x-unit": "W/mK"
+              },
+              "frsi": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "x-unit": "fraction",
+                "minimum": 0,
+                "maximum": 1
               },
               "color": {
                 "type": "string"
@@ -58793,6 +58975,15 @@ Result:
                         ],
                         "x-unit": "W/mK"
                       },
+                      "frsi": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "x-unit": "fraction",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
                       "color": {
                         "type": "string"
                       }
@@ -58847,6 +59038,15 @@ Result:
                   "null"
                 ],
                 "x-unit": "W/mK"
+              },
+              "frsi": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "x-unit": "fraction",
+                "minimum": 0,
+                "maximum": 1
               },
               "color": {
                 "type": "string"
@@ -66458,6 +66658,570 @@ Example params:
 }
 ```
 
+### `ph_composer.windows.units.lites.all`
+
+Every lite of every placed Window in one read, for a check of the whole Model. Scripts page ph_composer.windows.units.lites.list instead. Owner: `ph_composer.windows`.
+
+Unbounded: answers the whole Model in one result. A client with a reply budget reads `ph_composer.windows.units.lites.list` instead.
+
+Refuses: `geometry.invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "lites"
+  ],
+  "properties": {
+    "lites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unit",
+          "element_id",
+          "zone_id",
+          "type_name",
+          "outline_m",
+          "area_m2",
+          "uw_w_m2k",
+          "ug_w_m2k",
+          "frames",
+          "findings"
+        ],
+        "properties": {
+          "unit": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "unit_id",
+              "entity_path"
+            ],
+            "properties": {
+              "unit_id": {
+                "type": "string"
+              },
+              "entity_path": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "element_id": {
+            "type": "string"
+          },
+          "zone_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The Zone whose Face the Window is glued to; null when it is on none."
+          },
+          "type_name": {
+            "type": "string"
+          },
+          "outline_m": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-unit": "m"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "description": "The element's corners in world metres, from its bottom left as the Type is drawn, then bottom right. A mirrored Window's run the other way round. Null when the Window no longer holds its Type's panes or the Type lacks a dimension."
+          },
+          "area_m2": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "x-unit": "m2",
+            "description": "The whole element with its Frames, at the Type's size."
+          },
+          "uw_w_m2k": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "x-unit": "W/m2K",
+            "description": "The element's own Uw at that size, without installation losses; null when a finding withholds it."
+          },
+          "ug_w_m2k": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "x-unit": "W/m2K"
+          },
+          "frames": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "top",
+              "right",
+              "bottom",
+              "left"
+            ],
+            "properties": {
+              "top": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "uf_w_m2k",
+                  "frsi"
+                ],
+                "properties": {
+                  "uf_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "x-unit": "W/m2K"
+                  },
+                  "frsi": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1,
+                    "x-unit": "fraction",
+                    "description": "The temperature factor entered on the Frame; null when none is."
+                  }
+                }
+              },
+              "right": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "uf_w_m2k",
+                  "frsi"
+                ],
+                "properties": {
+                  "uf_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "x-unit": "W/m2K"
+                  },
+                  "frsi": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1,
+                    "x-unit": "fraction",
+                    "description": "The temperature factor entered on the Frame; null when none is."
+                  }
+                }
+              },
+              "bottom": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "uf_w_m2k",
+                  "frsi"
+                ],
+                "properties": {
+                  "uf_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "x-unit": "W/m2K"
+                  },
+                  "frsi": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1,
+                    "x-unit": "fraction",
+                    "description": "The temperature factor entered on the Frame; null when none is."
+                  }
+                }
+              },
+              "left": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "uf_w_m2k",
+                  "frsi"
+                ],
+                "properties": {
+                  "uf_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "x-unit": "W/m2K"
+                  },
+                  "frsi": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1,
+                    "x-unit": "fraction",
+                    "description": "The temperature factor entered on the Frame; null when none is."
+                  }
+                }
+              }
+            },
+            "description": "Each side's Frame values; null where there is no Frame or it has no value."
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Why the outline or Uw is missing, or that the Window is scaled or sheared, so its outline is not the Type's size."
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+### `ph_composer.windows.units.lites.list`
+
+One bounded page of the lites of placed Windows, one row per glazed element of each: its world outline and its Type's thermal values. An Empty or opaque element is no lite, and a Window whose Type is missing has none. Owner: `ph_composer.windows`.
+
+Refuses: `geometry.invalid`, `query.cursor_expired`, `query.limit_invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "limit": {
+      "type": "number",
+      "description": "Page size, 1 to 500; 100 when absent."
+    },
+    "cursor": {
+      "type": "string",
+      "description": "next_cursor from the previous page of the same query and filter."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "lites",
+    "next_cursor",
+    "total"
+  ],
+  "properties": {
+    "lites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unit",
+          "element_id",
+          "zone_id",
+          "type_name",
+          "outline_m",
+          "area_m2",
+          "uw_w_m2k",
+          "ug_w_m2k",
+          "frames",
+          "findings"
+        ],
+        "properties": {
+          "unit": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "unit_id",
+              "entity_path"
+            ],
+            "properties": {
+              "unit_id": {
+                "type": "string"
+              },
+              "entity_path": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "element_id": {
+            "type": "string"
+          },
+          "zone_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The Zone whose Face the Window is glued to; null when it is on none."
+          },
+          "type_name": {
+            "type": "string"
+          },
+          "outline_m": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-unit": "m"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "description": "The element's corners in world metres, from its bottom left as the Type is drawn, then bottom right. A mirrored Window's run the other way round. Null when the Window no longer holds its Type's panes or the Type lacks a dimension."
+          },
+          "area_m2": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "x-unit": "m2",
+            "description": "The whole element with its Frames, at the Type's size."
+          },
+          "uw_w_m2k": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "x-unit": "W/m2K",
+            "description": "The element's own Uw at that size, without installation losses; null when a finding withholds it."
+          },
+          "ug_w_m2k": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "x-unit": "W/m2K"
+          },
+          "frames": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "top",
+              "right",
+              "bottom",
+              "left"
+            ],
+            "properties": {
+              "top": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "uf_w_m2k",
+                  "frsi"
+                ],
+                "properties": {
+                  "uf_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "x-unit": "W/m2K"
+                  },
+                  "frsi": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1,
+                    "x-unit": "fraction",
+                    "description": "The temperature factor entered on the Frame; null when none is."
+                  }
+                }
+              },
+              "right": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "uf_w_m2k",
+                  "frsi"
+                ],
+                "properties": {
+                  "uf_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "x-unit": "W/m2K"
+                  },
+                  "frsi": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1,
+                    "x-unit": "fraction",
+                    "description": "The temperature factor entered on the Frame; null when none is."
+                  }
+                }
+              },
+              "bottom": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "uf_w_m2k",
+                  "frsi"
+                ],
+                "properties": {
+                  "uf_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "x-unit": "W/m2K"
+                  },
+                  "frsi": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1,
+                    "x-unit": "fraction",
+                    "description": "The temperature factor entered on the Frame; null when none is."
+                  }
+                }
+              },
+              "left": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "uf_w_m2k",
+                  "frsi"
+                ],
+                "properties": {
+                  "uf_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "x-unit": "W/m2K"
+                  },
+                  "frsi": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1,
+                    "x-unit": "fraction",
+                    "description": "The temperature factor entered on the Frame; null when none is."
+                  }
+                }
+              }
+            },
+            "description": "Each side's Frame values; null where there is no Frame or it has no value."
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Why the outline or Uw is missing, or that the Window is scaled or sheared, so its outline is not the Type's size."
+          }
+        }
+      },
+      "description": "In Window path order, then the Type's element order."
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Pass back as cursor for the next page; null on the last page."
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Rows matching the filter, on every page."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+Example params:
+
+```json
+{
+  "limit": 20
+}
+```
+
 ### `ph_composer.windows.units.outlines`
 
 Each placed Window's world outline in metres, with the Zone Face it is glued to. Owner: `ph_composer.windows`.
@@ -68906,6 +69670,238 @@ Example params:
 
 ```json
 {}
+```
+
+### `ph_composer.zones.faces.floors.all`
+
+Every Floor Face with its world outline in one read, for a check of the whole Model. Scripts page ph_composer.zones.faces.floors.list instead. Owner: `ph_composer.zones`.
+
+Unbounded: answers the whole Model in one result. A client with a reply budget reads `ph_composer.zones.faces.floors.list` instead.
+
+Refuses: `geometry.invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "floors"
+  ],
+  "properties": {
+    "floors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "loops_m"
+        ],
+        "properties": {
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "zone_id",
+              "zone_path",
+              "entity_path",
+              "entity_id"
+            ],
+            "properties": {
+              "zone_id": {
+                "type": "string"
+              },
+              "zone_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "loops_m": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "x-unit": "m"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "description": "The Face's outer loop, then its holes, each a list of [x, y, z] points in world metres."
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+### `ph_composer.zones.faces.floors.list`
+
+One bounded page of the Faces classified as Floor in authored Zones, each with its world outline. Owner: `ph_composer.zones`.
+
+Refuses: `geometry.invalid`, `query.cursor_expired`, `query.limit_invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "limit": {
+      "type": "number",
+      "description": "Page size, 1 to 500; 100 when absent."
+    },
+    "cursor": {
+      "type": "string",
+      "description": "next_cursor from the previous page of the same query and filter."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "floors",
+    "next_cursor",
+    "total"
+  ],
+  "properties": {
+    "floors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "loops_m"
+        ],
+        "properties": {
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "zone_id",
+              "zone_path",
+              "entity_path",
+              "entity_id"
+            ],
+            "properties": {
+              "zone_id": {
+                "type": "string"
+              },
+              "zone_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "loops_m": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "x-unit": "m"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "description": "The Face's outer loop, then its holes, each a list of [x, y, z] points in world metres."
+          }
+        }
+      },
+      "description": "In path order."
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Pass back as cursor for the next page; null on the last page."
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Rows matching the filter, on every page."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+Example params:
+
+```json
+{
+  "limit": 20
+}
 ```
 
 ### `ph_composer.zones.faces.geometry`
@@ -118208,6 +119204,15 @@ Params:
                   ],
                   "x-unit": "W/mK"
                 },
+                "frsi": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "x-unit": "fraction",
+                  "minimum": 0,
+                  "maximum": 1
+                },
                 "color": {
                   "type": "string"
                 }
@@ -118262,6 +119267,15 @@ Params:
             "null"
           ],
           "x-unit": "W/mK"
+        },
+        "frsi": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "fraction",
+          "minimum": 0,
+          "maximum": 1
         },
         "color": {
           "type": "string"
@@ -118457,6 +119471,15 @@ Params:
                   ],
                   "x-unit": "W/mK"
                 },
+                "frsi": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "x-unit": "fraction",
+                  "minimum": 0,
+                  "maximum": 1
+                },
                 "color": {
                   "type": "string"
                 }
@@ -118526,6 +119549,15 @@ Params:
             "null"
           ],
           "x-unit": "W/mK"
+        },
+        "frsi": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "fraction",
+          "minimum": 0,
+          "maximum": 1
         },
         "color": {
           "type": [
@@ -118783,6 +119815,15 @@ Params:
           ],
           "x-unit": "W/mK"
         },
+        "frsi": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "fraction",
+          "minimum": 0,
+          "maximum": 1
+        },
         "color": {
           "type": [
             "string",
@@ -118922,6 +119963,15 @@ Params:
                   ],
                   "x-unit": "W/mK"
                 },
+                "frsi": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "x-unit": "fraction",
+                  "minimum": 0,
+                  "maximum": 1
+                },
                 "color": {
                   "type": "string"
                 }
@@ -118991,6 +120041,15 @@ Params:
             "null"
           ],
           "x-unit": "W/mK"
+        },
+        "frsi": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "fraction",
+          "minimum": 0,
+          "maximum": 1
         },
         "color": {
           "type": [
@@ -150175,3 +151234,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.190 | 2026-12-24 | start_export and export_preflight take exporter wufi: the run also converts its HBJSON to a WUFI-Passive file, name.wufi.xml, beside the pair, as metr does for METr. Every finding that named metr in blocks or exporters names wufi as well: space.zone_without_spaces, space.empty, space.volume_empty, climate.site_not_set, climate.incomplete, climate.missing, certification.none_certified and mechanical.fan_quantity_not_in_metr. certification.program_not_in_wufi is new, a warning about the WUFI-Passive file alone: a Building Segment on Phius 2024 CORE or ZERO is written there as the 2021 program of the same level. |
 | 1.191 | 2026-12-24 | The export sections ph_composer.windows.export.doors and ph_composer.windows.export.opaque_installs are new, for Window Type elements that export as opaque Doors with their installation thermal bridges. No element can be opaque yet, so both are empty and the file is the same. |
 | 1.192 | 2026-12-24 | A Window Type element may hold export_as (window, opaque_door, through_wall_equipment or opaque_panel; absent is window) and opaque (u_source, rated_u_w_m2k, equipment_u_w_m2k), which ph_composer.windows.types.grid.set_element_export sets. An opaque element exports as an opaque honeybee Door, taken out of its host Face's area, with its installation psi-values as thermal bridges. A Type's thermal read totals its windows and its opaque elements apart (opaque_area_m2, h_opaque_w_k, h_opaque_install_w_k, u_opaque_w_m2k, u_opaque_effective_w_m2k), and an element's gives its export_as and u_source. The Face area reads give opaque_element_area_m2. The findings window_type.opaque_u_missing and window_type.opaque_panel_transmits block export, and window_type.equipment_u_low warns. A window_types library row may carry both fields. A Model with no opaque element exports the same file. |
+| 1.193 | 2026-12-24 | ph_composer.windows.units.lites.list and .all are new: each glazed element of each placed Window with its world outline, area, Uw without installation losses, Ug and Frame values. ph_composer.zones.faces.floors.list and .all are new: each Face classified as Floor with its world outline. ph_composer.spaces.floor_segments.all is new: every Space's Floor Segments with their outlines, Space and Zone. A Frame, and a frames library row, may hold frsi, its temperature factor from 0 to 1. A Frame without one keeps its library fingerprint and may replace one that has it. |

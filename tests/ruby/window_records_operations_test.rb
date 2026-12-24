@@ -22,7 +22,7 @@ class WindowRecordsOperationsTest < PhComposerTestCase
     assert_equal ["ph_composer.zones", "ph_composer.library"], registry.features.fetch(W::FEATURE_ID).requires
     declarations = (registry.queries.values + registry.actions.values + registry.view_commands.values)
                    .select { |entry| entry.owner == W::FEATURE_ID }
-    assert_equal 80, declarations.length
+    assert_equal 82, declarations.length
     declarations.each do |entry|
       assert_empty PhComposer::JsonSchema.schema_problems(entry.params), entry.name
       assert_empty PhComposer::JsonSchema.schema_problems(entry.result), entry.name
@@ -359,6 +359,20 @@ class WindowRecordsOperationsTest < PhComposerTestCase
       assert_equal [second], refs.flat_map { |reference| reference.ids(stored(W::Types::KIND, id)) }.uniq
       assert_equal({ "firm" => collection }, elements(id).first["user_data"], "replacement keeps the element map")
     end
+  end
+
+  def test_a_frame_without_frsi_reads_and_may_replace_one_that_has_it
+    thermal = { "width_m" => 0.1, "uf_w_m2k" => 1.0, "psi_g_w_mk" => 0.0 }
+    first = create("frames", thermal.merge("name" => "With frsi", "frsi" => 0.75))
+    second = create("frames", thermal.merge("name" => "Without frsi"))
+    assert_equal 0.75, row("frames", first)["values"]["frsi"]
+    assert_nil row("frames", second)["values"]["frsi"]
+    type = window_values("name" => "Uses it")
+    type.fetch("elements").first["frames"] = W::Types::SIDES.to_h { |side| [side, first] }
+    create("types", type)
+    assert_equal "committed", invoke("frames.delete", "id" => first, "replacement_id" => second)["effect"]
+    refused = invoke("frames.create", "values" => { "name" => "Over one", "frsi" => 1.2 })
+    assert_equal "none", refused["effect"], refused.inspect
   end
 
   def test_settings_stale_dangling_default_undo_and_type_override_are_separate

@@ -93,6 +93,46 @@ class WindowLibraryKindsTest < PhComposerTestCase
     refute W::Products::KINDS.fetch("glazings").values_schema["properties"].key?("brand")
   end
 
+  # The fingerprint is what a Frame copied before frsi existed stores, computed by that version.
+  def test_a_frame_copied_before_frsi_existed_still_reads_as_unchanged
+    older = { "name" => "Synthetic older frame", "manufacturer" => "Synthetic", "width_m" => 0.1, "uf_w_m2k" => 1.0,
+              "psi_g_w_mk" => 0.03 }
+    stored = "abb344f6634bb29c3dbad32e1e1e874814d847cda989539494451a18b0677d23"
+    frames = adapter("frames")
+    assert_equal stored, frames.fingerprint.call(older)
+    assert_equal stored, frames.fingerprint.call(older.merge("frsi" => nil))
+    refute_equal stored, frames.fingerprint.call(older.merge("frsi" => 0.75))
+    assert_nil frames.map.call(older).fetch("frsi")
+  end
+
+  def test_a_library_row_without_frsi_keeps_the_local_one_and_a_later_value_reads_as_a_library_change
+    row = @rows.fetch("frames")
+    row.delete("frsi")
+    reload_frames
+    id = invoke("#{L}.copy", copy_params("frames")).dig("value", "local_id")
+    W::Products::KINDS.fetch("frames").store.write(@model, stored("frames", id).merge("frsi" => 0.8))
+    candidate = resolution("frames").dig("candidates", 0)
+    assert_equal [false, []], candidate.values_at("source_changed", "differences")
+    replaced = invoke("#{L}.copy", copy_params("frames", "use_library")
+                                     .merge("expected_values" => candidate.fetch("expected_values")))
+    assert_equal "completed", replaced.fetch("status"), replaced.inspect
+    assert_equal 0.8, stored("frames", id).fetch("frsi")
+    row["frsi"] = 0.7
+    reload_frames
+    candidate = resolution("frames").dig("candidates", 0)
+    assert_equal true, candidate.fetch("source_changed")
+    assert_equal ["frsi"], candidate.fetch("differences").map { |difference| difference.fetch("field") }
+  end
+
+  def reload_frames
+    write_library(@path, envelope(:kinds => @rows.transform_values { |row| [row] }).merge(
+      "kind_schema_versions" => @rows.to_h { |kind, _row| [kind, 1] }
+    ))
+    loaded = API.setup(:context => @context, :name => "#{L}.load",
+                       :params => { "provider_id" => "synthetic.windows", "kind" => "frames" })
+    @generations["frames"] = loaded.dig("value", "generation")
+  end
+
   def test_shared_copy_create_retry_source_reuse_and_reviewed_replacement_for_every_kind
     @rows.each_key do |collection|
       input = copy_params(collection)

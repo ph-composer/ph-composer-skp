@@ -8,6 +8,7 @@ function (panel, inventories, forms, Form, shared, fields, request, snapshot, un
     width_m: fields.with(fields.WIDTH_M_AS_MM, { label: "Width", allowBlank: true }),
     uf_w_m2k: fields.with(fields.U_VALUE, { label: "Uf", allowBlank: true }),
     psi_g_w_mk: fields.with(fields.LINEAR_PSI, { label: "ψ-g", allowBlank: true }),
+    frsi: fields.with(fields.FRACTION, { label: "fRsi", max: 1, allowBlank: true }),
     ug_w_m2k: fields.with(fields.U_VALUE, { label: "Ug", allowBlank: true }),
     g_value: fields.with(fields.FRACTION, { label: "g-value", max: 1, allowBlank: true }),
     psi_w_mk: fields.with(fields.LINEAR_PSI, { label: "ψ-install", allowBlank: true })
@@ -16,8 +17,9 @@ function (panel, inventories, forms, Form, shared, fields, request, snapshot, un
   var definitions = {
     frames: { label: "Frame", title: "Frames", recordKind: "ph_composer.windows.frame",
       columns: common.slice(0, 2).concat([["brand", "Brand"]], common.slice(2), [["width_m", "Width"],
-      ["uf_w_m2k", "Uf"], ["psi_g_w_mk", "ψ-g"], ["position", "Position"], ["operation", "Operation"],
+      ["uf_w_m2k", "Uf"], ["psi_g_w_mk", "ψ-g"], ["frsi", "fRsi"], ["position", "Position"], ["operation", "Operation"],
       ["color", "Color"], ["notes", "Notes"]]),
+      headerHelp: { frsi: "Temperature factor, 0 to 1. Leave it blank if the maker gives none." },
       groups: [["manufacturer", "Manufacturer"], ["brand", "Brand"]],
       autoName: ["manufacturer", "brand", "position", "operation"] },
     glazings: { label: "Glazing", title: "Glazings", recordKind: "ph_composer.windows.glazing",
@@ -66,6 +68,10 @@ function (panel, inventories, forms, Form, shared, fields, request, snapshot, un
         return { label: record.values[field] || (field === "brand" ? "No brand" : "Manual") };
       },
       settings: this.defaults,
+      header: function (th, field) {
+        var help = spec.headerHelp && spec.headerHelp[field];
+        if (help) ui.tooltip(th.querySelector(".phc-th-label"), help);
+      },
       actions: function (row) { return [{ id: "duplicate", icon: "duplicate", label: "Duplicate " +
         row.record.values.name },
         { id: "delete", icon: "delete", label: "Delete " + row.record.values.name }]; },

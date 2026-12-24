@@ -105,6 +105,11 @@ module PhComposer
             "faces" => Shapes.list(GEOMETRY_ROW, :description => "Every Face occurrence geometry and classification.")
           )
         ).freeze
+        FLOOR_LOOPS = Shapes.list(
+          { "type" => "array", "items" => { "type" => "array", "items" => { "type" => "number", "x-unit" => "m" },
+                                            "minItems" => 3, "maxItems" => 3 } },
+          :description => "The Face's outer loop, then its holes, each a list of [x, y, z] points in world metres."
+        ).freeze
         # A row as `list` returns it: whole, or with `fields` only its reference and those values.
         PROJECTED_FACE_ROW = FACE_ROW.merge(
           "required" => %w[reference values],
@@ -265,6 +270,7 @@ module PhComposer
             Faces.all(request)
           end
           declare_geometry(feature)
+          declare_floors(feature)
           feature.query("#{PREFIX}.host_context",
                         :description => "The reference and values of the Faces at explicit native paths, for a " \
                                         "feature that hosts objects on Faces. Scans only each path, never the " \
@@ -431,6 +437,26 @@ module PhComposer
                                         "reading Assembly or Material catalogs.",
                         :refuses => Refuses::READ + %w[geometry.invalid], :params => Shapes::NONE,
                         :result => GEOMETRY_RESULT, :examples => [{}]) { |request| Faces.geometry(request) }
+        end
+
+        def declare_floors(feature)
+          row = Shapes.object({ "reference" => FACE_REFERENCE, "loops_m" => FLOOR_LOOPS })
+          feature.query(Floors::LIST,
+                        :description => "One bounded page of the Faces classified as Floor in authored Zones, each " \
+                                        "with its world outline.",
+                        :refuses => Refuses::READ + Refuses::PAGE + %w[geometry.invalid],
+                        :params => Shapes.object({ "limit" => Pages::LIMIT, "cursor" => Pages::CURSOR },
+                                                 :optional => Pages::PAGE_KEYS),
+                        :result => Shapes.object({ "floors" => Shapes.list(row, :description => "In path order."),
+                                                   "next_cursor" => Pages::NEXT_CURSOR, "total" => Pages::TOTAL }),
+                        :examples => [{}, { "limit" => 20 }]) { |request| Floors.list(request) }
+          feature.query(Floors::ALL,
+                        :response => { "bounded" => false, "prefer" => Floors::LIST },
+                        :description => "Every Floor Face with its world outline in one read, for a check of the " \
+                                        "whole Model. Scripts page #{Floors::LIST} instead.",
+                        :refuses => Refuses::READ + %w[geometry.invalid], :params => Shapes::NONE,
+                        :result => Shapes.object({ "floors" => Shapes.list(row) }),
+                        :examples => [{}]) { |request| Floors.all(request) }
         end
 
         # Attached zones are read through the foundation's own ph_composer.records.list, so this feature
