@@ -23,6 +23,20 @@ class CallerAndOutcomeTest < PhComposerTestCase
     assert_equal message, said.fetch("message")
   end
 
+  def test_a_failed_transaction_keeps_its_reason_without_the_reasons_own_write_assurance
+    outcome = PhComposer::Outcome
+    reason = PhComposer::CodedError.new("target.changed", "A new Volume was lost. Nothing was written.", "id" => "vol")
+    { "unknown" => outcome::UNVERIFIED, "rolled_back" => outcome::ROLLED_BACK }.each do |effect, certainty|
+      failed = outcome.failed(:effect => effect, :revision => 1, :reason => reason, :incident => "PHC-000000")
+      assert_equal "A new Volume was lost. #{certainty}", failed.fetch("message")
+      assert_equal({ "cause" => "target.changed", "detail" => { "id" => "vol" }, "incident" => "PHC-000000" },
+                   failed.fetch("detail"))
+
+      only = PhComposer::CodedError.new("target.changed", outcome::NOTHING_WRITTEN)
+      assert_equal certainty, outcome.failed(:effect => effect, :revision => 1, :reason => only).fetch("message")
+    end
+  end
+
   def test_a_retained_outcome_expires_after_its_lifetime
     now = 0.0
     store = PhComposer::OutcomeStore.new(:clock => -> { now })

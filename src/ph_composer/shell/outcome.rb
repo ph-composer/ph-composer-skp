@@ -85,7 +85,10 @@ module PhComposer
       detail = reason && { "cause" => reason.code, "detail" => DeepCopy.call(reason.detail) } #: Hash[String, untyped]?
       detail = (detail || {}).merge("incident" => incident) if incident
       detail = detail.merge("error_class" => error.class.name) if detail && incident && error && !reason
-      message = "#{reason.message} #{message}" if reason
+      # A step's reason may end by saying nothing was written. Once the operation has opened only the
+      # rollback check can say that, so `message` alone does.
+      cause = reason ? reason.message.delete_suffix(NOTHING_WRITTEN).rstrip : ""
+      message = "#{cause} #{message}" unless cause.empty?
       build("failed", code, message, effect, revision, :detail => detail)
     end
 

@@ -66,6 +66,31 @@ class SpacesOperationsTest < PhComposerTestCase
     assert_equal %w[1 2], spaces.map { |space| space.dig("values", "number") }
   end
 
+  # The step has already grouped the Faces when it finds a Volume missing, and its reason says nothing was written.
+  def test_a_create_that_fails_after_grouping_and_rolls_back_says_no_changes_were_retained
+    outcome = create_losing_a_volume
+    assert_equal %w[failed operation.failed rolled_back], outcome.values_at("status", "code", "effect")
+    assert_equal "target.changed", outcome.dig("detail", "cause")
+    assert_equal "A new Volume was lost. #{PhComposer::Outcome::ROLLED_BACK}", outcome.fetch("message")
+  end
+
+  def test_a_create_that_fails_after_grouping_and_does_not_roll_back_never_says_nothing_was_written
+    @model.define_singleton_method(:abort_operation) { true }
+    outcome = create_losing_a_volume
+    assert_equal %w[failed operation.rollback_unverified unknown], outcome.values_at("status", "code", "effect")
+    assert_equal "target.changed", outcome.dig("detail", "cause")
+    assert_equal "A new Volume was lost. #{PhComposer::Outcome::UNVERIFIED}", outcome.fetch("message")
+  end
+
+  # Grouping the new Volume into its Space leaves the Space empty, as if the host had dropped the Volume.
+  def create_losing_a_volume
+    zone_with_outlines
+    @zone_group.entities.define_singleton_method(:add_group) do |members = []|
+      super(members).tap { |group| group.entities.clear! if members.any?(Sketchup::Group) }
+    end
+    create([@living])
+  end
+
   def space_groups_in(container)
     container.entities.to_a.select { |entity| PhComposer::Spaces::SPACE_STORE.read(entity) }
   end
