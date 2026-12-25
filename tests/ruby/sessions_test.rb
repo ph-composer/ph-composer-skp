@@ -58,6 +58,8 @@ class SessionsTest < PhComposerTestCase
     created = []
     unsubscribe = Sessions.on_host_event(:session_created) { |session| created << session }
     Sessions.reset
+    assert_empty created
+    Sessions.open_active
     assert_equal [Sessions.for(Sketchup.active_model)], created
   ensure
     unsubscribe&.call

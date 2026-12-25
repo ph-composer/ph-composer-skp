@@ -118,6 +118,8 @@ module PhComposer
         Registry.restore(@baseline_registry)
         @baseline_boundaries.each { |name, block| EditContext.boundary(name, &block) }
       end
+      # Last, as at load: a session created over the last test's features would keep what it read from them.
+      on_reset("active_session") { Sessions.open_active }
       Sessions.open_active
       Panel.install
       Commands.install
