@@ -70,7 +70,7 @@ class LoaderTest < PhComposerTestCase
   def test_the_active_models_session_is_created_after_the_features_compose
     root = File.read(File.join(EXTENSION_ROOT, "extension.rb"))
     composed = root.index(/^ +compose$/)
-    opened = root.index("Sessions.open_active")
+    opened = root.index(/^ +Sessions\.open_active$/)
     assert composed && opened && opened > composed, "extension.rb must call Sessions.open_active after compose"
   end
 
@@ -99,6 +99,20 @@ class LoaderTest < PhComposerTestCase
     PhComposer.reset_for_test
 
     assert_equal [:reregistered], cleared
+  end
+
+  # A session reads the registry as it is created, so a reset that opened it first would build the next test's
+  # session from the features the last test left installed.
+  def test_reset_for_test_restores_the_features_before_it_opens_the_session
+    PhComposer::Registry.reset
+    PhComposer::Registry.install(PhComposer::FOUNDATION_FEATURES)
+
+    PhComposer.reset_for_test
+
+    # Sessions.all, because Sessions.for would open the session a broken reset left out.
+    sessions = PhComposer::Sessions.all
+    assert_equal [Sketchup.active_model], sessions.map(&:model)
+    assert_includes PhComposer::ColourBy.for(sessions.first).readouts_on, "ph_composer.spaces.show"
   end
 
   def test_reloading_the_composition_root_keeps_its_constants

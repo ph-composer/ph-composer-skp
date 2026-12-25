@@ -20,8 +20,8 @@ module PhComposer
 
     class << self
       def install
-        # Registered here rather than at load so it runs after every reset registered at load: the
-        # session it recreates reads their state.
+        # The composition root opens the active Model's session again once it has restored the features
+        # (extension.rb), as it does at load.
         PhComposer.on_reset("sessions") { reset }
         return if @installed
 
@@ -198,7 +198,6 @@ module PhComposer
         @frame_change_id = nil
         @installed = false
         install
-        open_active
       end
 
       private

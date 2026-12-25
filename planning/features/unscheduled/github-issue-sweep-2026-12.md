@@ -767,8 +767,8 @@ Not in this run: [#776](https://github.com/ph-composer/ph-composer-skp/issues/77
 
 Ed stopped the run once the two stages then in progress had merged. No stage is in progress. What is left, in order: RI-05 ([#791](https://github.com/ph-composer/ph-composer-skp/issues/791)),
 WC-03 and WC-04 ([#796](https://github.com/ph-composer/ph-composer-skp/issues/796)), [#914](https://github.com/ph-composer/ph-composer-skp/issues/914), CT-3 and CT-4 ([#949](https://github.com/ph-composer/ph-composer-skp/issues/949)), the [#678](https://github.com/ph-composer/ph-composer-skp/issues/678) fixture, the PHX and honeybee-ph pins, stage 0 of [#750](https://github.com/ph-composer/ph-composer-skp/issues/750)
-with [#950](https://github.com/ph-composer/ph-composer-skp/issues/950), then the SketchUp, METr and Windows checks. [#986](https://github.com/ph-composer/ph-composer-skp/issues/986), a Spaces test that fails in some orders, was filed on the way
-and can fail an unrelated gate.
+with [#950](https://github.com/ph-composer/ph-composer-skp/issues/950), then the SketchUp, METr and Windows checks. [#986](https://github.com/ph-composer/ph-composer-skp/issues/986), a Spaces test that failed in some orders, was filed on the way
+and is fixed: the test reset opened a session before it restored the features.
 
 ### Resume note for the conductor
 
