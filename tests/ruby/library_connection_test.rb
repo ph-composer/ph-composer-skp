@@ -213,6 +213,23 @@ class LibraryConnectionTest < PhComposerTestCase
     assert_nil PhComposer::Library::Connection::CredentialStore.read(PROVIDER_KIND, "connection-1")
   end
 
+  # A list that read the failing status first must not cost Remove the id either.
+  def test_remove_erases_the_credential_when_the_status_cannot_be_read
+    store = PhComposer::Library::Connection::CredentialStore
+    [0, 1].each do |earlier_reads|
+      connection.finish_sign_in
+      HostedLibraryFixtures.server.failures[:disconnect] = RuntimeError.new("revoke endpoint unreachable")
+      connection.define_singleton_method(:status) { raise "status unavailable" }
+      earlier_reads.times { connections }
+
+      refused = setup_call("#{PREFIX}.remove")
+
+      assert_equal %w[refused library.provider_failed], refused.values_at("status", "code")
+      assert_nil store.read(PROVIDER_KIND, "connection-1"), "after #{earlier_reads} earlier reads"
+      connection.singleton_class.send(:remove_method, :status)
+    end
+  end
+
   def test_an_abstract_stub_or_a_changed_call_inside_the_factory_is_handled
     stubbed = probe(:connection => lambda do |context|
       context.changed.call

@@ -89,10 +89,16 @@ module PhComposer
           return if finished?
           return drop unless current?
 
-          response = call(:poll_load) { @provider.poll_load(@operation) }
-          # The poll itself may have cancelled or replaced this load, or moved the connection on.
+          begin
+            response = call(:poll_load) { @provider.poll_load(@operation) }
+          rescue Error => error
+            failure = error
+          end
+          # The poll itself, whether it answered or raised, may have cancelled or replaced this load, or moved the
+          # connection on.
           return if finished?
           return drop unless current?
+          raise failure if failure
           # An answer after the deadline is not accepted, however complete.
           if Manager.clock.call - @started > TIMEOUT_SECONDS
             raise Error.new("library.load_timeout", "The library did not finish loading in time.")
