@@ -883,7 +883,8 @@ stays unread until the modal closes, so a call whose client has closed the conne
 the worker asks before it queues the call and the pump again before it runs it
 (`LoopbackHttp.peer_open?`), and the diagnostics record it as `abandoned`. A client that shuts down
 only its sending side after the request reads as gone too. Its key was never given a
-sequence, so the same invoke sent again runs once. A sheet such as Make Component stops no timer and
+sequence, so the same invoke sent again runs once. A call the pump has started is always answered, whatever
+its operation raised (API 1.196). A sheet such as Make Component stops no timer and
 is not a busy state. Changes to a Model SketchUp is not showing run and land on that Model's Undo
 stack; moving its edit path is refused `session.inactive` (measured in the AW09M run, 2026-11-10). With more
 than one Model open, a change no PH-Composer operation owns (the user's, another extension's, the Ruby

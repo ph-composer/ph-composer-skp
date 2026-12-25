@@ -204,6 +204,23 @@ class AgentAccessServerTest < PhComposerTestCase
     assert_equal 2, timers.blocks.length
   end
 
+  # Both would leave the worker waiting for ever, holding one of the listener's connections.
+  def test_a_call_that_raises_something_other_than_a_standard_error_is_answered
+    passing = Class.new(Exception) # stands for Interrupt
+    [[NotImplementedError, false], [passing, true]].each do |raised, reaches_the_pump|
+      @executor.define_singleton_method(:call) { |*_arguments| raise raised, "unfinished" }
+      request = queue_tool("discover", {})
+      if reaches_the_pump
+        assert_raises(raised) { @server.pump }
+      else
+        @server.pump
+      end
+
+      assert request.join(5), "#{raised} left the call unanswered"
+      assert_equal %w[failed unknown], result_of(request.value).fetch("structuredContent").values_at("status", "effect")
+    end
+  end
+
   def test_a_running_call_is_answered_with_its_result_and_unrun_calls_keep_counting
     @server.stop
     @server = server(:starvation_seconds => 0.3)

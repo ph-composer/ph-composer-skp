@@ -39,6 +39,20 @@ module PhComposer
       )
     end
 
+    # Runs an accepted request and retains the block's outcome, or what `unanswered` gives when the block
+    # raised or its outcome cannot be copied, so a retry never reads as still running and answers what the
+    # first call did. An exception such as Interrupt still continues to the caller.
+    def retaining(caller, sequence, digest, name:, unanswered:)
+      outcome = nil
+      self.begin(caller, sequence, digest, :name => name)
+      outcome = finish(caller, sequence, yield)
+    rescue *CONTRIBUTED_ERRORS => error
+      Diagnostics.exception("outcome_not_retained", error)
+      outcome = finish(caller, sequence, unanswered.call)
+    ensure
+      finish(caller, sequence, unanswered.call) unless outcome
+    end
+
     # Keeps its own copy, so nothing a caller does to the returned outcome reaches a later retry.
     def finish(caller, sequence, outcome)
       entry = @entries[[caller, sequence]]

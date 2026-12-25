@@ -167,6 +167,10 @@ versions. Every detail read names its value by a path into one public view (`Fra
 arbitrary dictionary. Discovery and descriptions are detached copies. A query or preview that fails
 unexpectedly answers `failed`, code `operation.failed`, effect `none`.
 
+An unexpected failure is any `StandardError`, `ScriptError` (an unimplemented method, a failed `require`) or
+`SystemStackError` a handler or step raises (`CONTRIBUTED_ERRORS`, `core/errors.rb`). Any other exception, such as
+`Interrupt`, reaches the caller once the operation is aborted and the request has its outcome.
+
 Dispatch presents nothing: it returns the outcome, and the calling client shows the message.
 Internal diagnostic details go to the log; an unexpected exception's message is never returned.
 An unexpected failure's outcome carries `detail.incident`, a short reference (`PHC-` and six hex
@@ -243,8 +247,9 @@ Fields are nested and named; a handler's value never merges into the envelope.
 
 A refused mutation's message ends with "Nothing was written." exactly once. Queries and action
 previews omit that sentence even when they share a handler with a mutation. A verified
-rollback says that no changes were retained. `effect: unknown` means an abort ran but the
-unchanged-data check failed or could not run, so the message cannot confirm that nothing changed.
+rollback says that no changes were retained. `effect: unknown` means the unchanged-data check after an
+abort failed or could not run, or an exception such as `Interrupt` ended the request before it, so the message
+cannot confirm that nothing changed.
 
 Codes are stable `noun.condition` strings, one per outcome:
 
@@ -360,7 +365,8 @@ clients have separate handles.
 
 The same sequence and payload returns the retained outcome without another transaction; the same
 sequence with a different payload is `request.sequence_conflict`, whether the first is running or
-complete. A retry of a running request with the same payload answers `pending`. An expired outcome
+complete. A retry of a running request with the same payload answers `pending`. Every accepted request ends
+with a retained outcome, whatever its handler or step raised. An expired outcome
 is `request.outcome_unavailable` and never becomes new work. The store returns detached copies, so a
 caller editing a returned outcome cannot change a later lookup. `outcome()` needs `model_write`.
 There is no exactly-once claim across a process failure: a lost handle requires fresh discovery

@@ -471,7 +471,9 @@ written for the user and may be shown verbatim, or an `InternalError`, whose mes
 log while the user sees a generic line. Feature code raises the most specific class once and never
 rescues one class to re-raise another. A `rescue StandardError` belongs only at a boundary that
 turns an exception into a message or a verdict: the panel callback, the command and context-menu
-dispatcher, an observer callback, a task tick, or the Export run. Input coercion goes through
+dispatcher, an observer callback, a task tick, or the Export run. A boundary that runs contributed
+handlers or steps rescues `CONTRIBUTED_ERRORS` (`core/errors.rb`) instead, because an unimplemented method or a
+failed `require` is not a `StandardError`; cleanup that must follow any exception goes in an `ensure`. Input coercion goes through
 `Coerce`, which raises a `UserError` naming the field.
 
 ## Help & Diagnostics

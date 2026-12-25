@@ -240,7 +240,7 @@ module PhComposer
       def notify_subscribers(subscribers, *arguments)
         subscribers.dup.each do |subscriber|
           subscriber.call(*arguments)
-        rescue StandardError => error
+        rescue *CONTRIBUTED_ERRORS => error
           Diagnostics.exception("session_subscriber", error)
         end
       end

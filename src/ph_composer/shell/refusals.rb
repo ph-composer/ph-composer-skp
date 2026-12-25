@@ -45,7 +45,8 @@ module PhComposer
       "request.outcome_unavailable" => "The outcome is too old to know; read the Model before acting again.",
       "revision.stale" => "The Model changed after expected_revision; read again and decide again.",
       "proposal.changed" => "The change is no longer the one the preview's proposal_digest described.",
-      "operation.rollback_unverified" => "An abort ran but the unchanged-data check failed or could not run.",
+      "operation.rollback_unverified" => "The unchanged-data check failed or could not run, so the Model may " \
+                                         "have changed; read it before acting again.",
       "operation.proposal_required" => "A participant was called outside an action's proposal.",
       "operation.participant_cycle" => "A participant was asked to call itself, directly or through another.",
       "proposal.foreign_write" => "A participant or library callback staged a write to a kind its owner does not own.",
