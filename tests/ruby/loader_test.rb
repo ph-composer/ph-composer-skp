@@ -109,8 +109,10 @@ class LoaderTest < PhComposerTestCase
 
     PhComposer.reset_for_test
 
-    session = PhComposer::Sessions.for(Sketchup.active_model)
-    assert_includes PhComposer::ColourBy.for(session).readouts_on, "ph_composer.spaces.show"
+    # Sessions.all, because Sessions.for would open the session a broken reset left out.
+    sessions = PhComposer::Sessions.all
+    assert_equal [Sketchup.active_model], sessions.map(&:model)
+    assert_includes PhComposer::ColourBy.for(sessions.first).readouts_on, "ph_composer.spaces.show"
   end
 
   def test_reloading_the_composition_root_keeps_its_constants

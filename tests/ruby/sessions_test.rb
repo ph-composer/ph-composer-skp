@@ -60,7 +60,7 @@ class SessionsTest < PhComposerTestCase
     Sessions.reset
     assert_empty created
     Sessions.open_active
-    assert_equal [Sessions.for(Sketchup.active_model)], created
+    assert_equal [Sketchup.active_model], created.map(&:model)
   ensure
     unsubscribe&.call
   end
