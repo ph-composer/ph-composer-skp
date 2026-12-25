@@ -3177,7 +3177,8 @@ snapshot publishes the next generation as `ready`, with or without rows, and nam
 failed load leaves the published generation and rows unchanged and reads `stale` with its failure, or
 `unavailable` when nothing was published; a cancelled one reads `cancelled`. A load that has not
 answered after 120 seconds fails with `library.load_timeout`. A poll that finds the session closed,
-the connection generation moved on or a newer load of the same catalog ends without publishing. The
+the connection generation moved on or a newer load of the same catalog ends without publishing, whether it
+answered or raised. The
 load command refuses `library.connection_required` or `library.reauthorization_required` unless the
 connection is connected; a refused `begin_load` also marks the catalog as a failed load. A snapshot whose source revisions do not name each row once with a positive
 integer fails whole with `library.source_revision_invalid`.

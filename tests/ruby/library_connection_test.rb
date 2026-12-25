@@ -213,6 +213,48 @@ class LibraryConnectionTest < PhComposerTestCase
     assert_nil PhComposer::Library::Connection::CredentialStore.read(PROVIDER_KIND, "connection-1")
   end
 
+  # A list that read the failing status first must not cost Remove the id either.
+  def test_remove_erases_the_credential_when_the_status_cannot_be_read
+    store = PhComposer::Library::Connection::CredentialStore
+    [0, 1].each do |earlier_reads|
+      connection.finish_sign_in
+      HostedLibraryFixtures.server.failures[:disconnect] = RuntimeError.new("revoke endpoint unreachable")
+      connection.define_singleton_method(:status) { raise "status unavailable" }
+      earlier_reads.times { connections }
+
+      refused = setup_call("#{PREFIX}.remove")
+
+      assert_equal %w[refused library.provider_failed], refused.values_at("status", "code")
+      assert_nil store.read(PROVIDER_KIND, "connection-1"), "after #{earlier_reads} earlier reads"
+      connection.singleton_class.send(:remove_method, :status)
+    end
+  end
+
+  # Only what the last readable status named, as it was then: never an earlier connection's credential, nor
+  # another's after the extension changed the String it answered.
+  def test_remove_with_an_unreadable_status_erases_only_the_last_connection_named
+    store = PhComposer::Library::Connection::CredentialStore
+    HostedLibraryFixtures.server.failures[:disconnect] = RuntimeError.new("revoke endpoint unreachable")
+    # The connection ids each readable status names in turn, and the credentials Remove must leave.
+    cases = { [] => %w[1 2 3], %w[connection-1 connection-2] => %w[1 3], ["connection-1", nil] => %w[1 2 3] }
+    cases.each do |ids, kept|
+      %w[1 2 3].each { |number| store.write(PROVIDER_KIND, "connection-#{number}", "kept") }
+      Manager.reset
+      ids.each do |id|
+        connection.instance_variable_set(:@connection_id, id.dup)
+        Manager.status(declaration)
+      end
+      connection.define_singleton_method(:status) do
+        @connection_id&.replace("connection-3")
+        raise "status unavailable"
+      end
+
+      setup_call("#{PREFIX}.remove")
+
+      assert_equal kept, %w[1 2 3].select { |number| store.read(PROVIDER_KIND, "connection-#{number}") }, ids.inspect
+    end
+  end
+
   def test_an_abstract_stub_or_a_changed_call_inside_the_factory_is_handled
     stubbed = probe(:connection => lambda do |context|
       context.changed.call

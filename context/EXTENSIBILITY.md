@@ -625,7 +625,9 @@ end
 - **Credentials.** `Library::Connection::CredentialStore.write(provider_id, connection_id, value)`,
   `read` and `delete` keep one OS item per declaration name and connection id, never keyed by a firm
   name or email. Values are at most 2,560 bytes and never leave the process. A failed write raises
-  `library.credential_store_failed`; the extension reports it as `reauthorization_required`.
+  `library.credential_store_failed`; the extension reports it as `reauthorization_required`. Remove erases the
+  item under the `connection_id` of the last status core could read, even when `status` now raises or
+  `disconnect` is refused. A status never readable since SketchUp started names nothing, so nothing is erased.
 
 The fake hosted library in `tests/support/hosted_library_fixtures.rb` exercises the whole seam with no
 network.

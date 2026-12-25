@@ -36,7 +36,9 @@ module PhComposer
       # `settings` and whenever the connection reports a different connection id; work started under
       # an older generation is dropped (Load, Use).
       module Manager
-        Record = Struct.new(:connection, :generation, :connection_id, :observed, keyword_init: true)
+        # `connection_id` is what the last status read named, nil when it could not be read; `readable_id` is what
+        # the last readable one named, so Remove can still name the credential to erase.
+        Record = Struct.new(:connection, :generation, :connection_id, :readable_id, :observed, keyword_init: true)
 
         module_function
 
@@ -91,7 +93,7 @@ module PhComposer
         # `unavailable`, under the declaration's name; a malformed pairing display is left out.
         def status(declaration)
           entry = record(declaration)
-          value = public_status(entry.connection, declaration.name)
+          value = read_status(declaration, entry)
           observe(declaration, entry, value.fetch("connection_id"))
           value.merge("generation" => entry.generation)
         rescue Error
@@ -119,10 +121,12 @@ module PhComposer
 
         # Disconnects (every version 2 connection declares it), erases the credential core can name, and
         # clears what the connection loaded. Local copies in any Model are untouched.
-        # A refused disconnect still erases the credential; the refusal is reported afterwards.
+        # A refused disconnect or a status that cannot be read still erases the credential; the refusal is
+        # reported afterwards.
         def remove(declaration)
           entry = record(declaration)
-          connection_id = public_status(entry.connection, declaration.name)["connection_id"]
+          read_status(declaration, entry)
+          connection_id = entry.readable_id
           refused = nil
           begin
             entry.connection.disconnect
@@ -158,25 +162,35 @@ module PhComposer
             end
             raise Error.new("library.provider_failed", "The library connection could not start.") if made.nil?
 
-            Record.new(:connection => made, :generation => 1, :connection_id => nil, :observed => false)
+            Record.new(:connection => made, :generation => 1, :observed => false)
           end
         end
 
-        def public_status(connection, fallback)
+        def read_status(declaration, entry)
+          value = public_status(entry.connection)
+          return { "state" => "unavailable", "label" => declaration.name, "connection_id" => nil } unless value
+
+          entry.readable_id = value.fetch("connection_id")
+          value
+        end
+
+        # The fields core shows of the connection's status, or nil when it raises or does not read as one.
+        def public_status(connection)
           value = connection.status
           valid = value.is_a?(Hash) && STATES.include?(value["state"]) &&
                   value["label"].is_a?(String) && !value["label"].strip.empty? && value["label"].length <= 200 &&
                   (value["connection_id"].nil? || (value["connection_id"].is_a?(String) &&
                                                    PUBLIC_ID.match?(value["connection_id"])))
-          return { "state" => "unavailable", "label" => fallback, "connection_id" => nil } unless valid
+          return nil unless valid
 
+          # The id is core's own copy: the extension may change its String later, and Remove erases by this one.
           public = { "state" => value["state"], "label" => value["label"].strip,
-                     "connection_id" => value["connection_id"] }
+                     "connection_id" => DeepCopy.frozen(value["connection_id"]) }
           pairing = pairing_display(value)
           public["pairing_display"] = pairing if pairing
           public
         rescue *CONTRIBUTED_ERRORS
-          { "state" => "unavailable", "label" => fallback, "connection_id" => nil }
+          nil
         end
 
         # The status's pairing display while authorizing, or nil. Checked on its own, so a value in an
@@ -204,7 +218,7 @@ module PhComposer
           entry.generation += 1
           Sessions.all.each { |session| State.for(session).connection_changed(declaration.name, :clear => clear) }
         end
-        private_class_method :record, :public_status, :pairing_display, :observe, :advance
+        private_class_method :record, :read_status, :public_status, :pairing_display, :observe, :advance
       end
 
       PhComposer.on_reset("connection manager") { Manager.reset }

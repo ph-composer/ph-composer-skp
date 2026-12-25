@@ -86,13 +86,17 @@ module PhComposer
         end
 
         def tick
-          return if finished?
-          return drop unless current?
+          return unless live?
 
-          response = call(:poll_load) { @provider.poll_load(@operation) }
-          # The poll itself may have cancelled or replaced this load, or moved the connection on.
-          return if finished?
-          return drop unless current?
+          begin
+            response = call(:poll_load) { @provider.poll_load(@operation) }
+          rescue Error => error
+            failure = error
+          end
+          # The poll itself, whether it answered or raised, may have cancelled or replaced this load, or moved the
+          # connection on.
+          return unless live?
+          raise failure if failure
           # An answer after the deadline is not accepted, however complete.
           if Manager.clock.call - @started > TIMEOUT_SECONDS
             raise Error.new("library.load_timeout", "The library did not finish loading in time.")
@@ -135,6 +139,15 @@ module PhComposer
           @provider.cancel_load(@operation)
         rescue *CONTRIBUTED_ERRORS
           nil
+        end
+
+        # Whether to go on; a load its session or connection moved on from is dropped. Asked again after `current?`,
+        # which reads the connection's status: extension code, which may itself cancel or replace this load.
+        def live?
+          return false if finished?
+
+          drop unless current?
+          !finished?
         end
 
         # The session that asked is still open on the same Model, and the connection is the one the load
