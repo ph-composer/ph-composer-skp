@@ -264,9 +264,30 @@ class LibraryHostedLoadTest < PhComposerTestCase
         move_on.call
         raise "late failure"
       end
-      UI.run_next_timer until @server.polled.length > polled
+      UI.run_next_timer || flunk("no poll was scheduled") until @server.polled.length > polled
       assert_equal [expected, nil], [catalog.fetch("state"), catalog.fetch("failure")]
       assert_equal stopped + 1, @server.cancelled.length, "the provider is told to stop once"
+    end
+  end
+
+  # The check after a poll reads the connection's status, which is the extension's code too.
+  def test_a_status_read_that_cancels_the_load_leaves_it_cancelled_whatever_the_poll_did
+    state = PhComposer::Library::State.for(@session)
+    answers = { "raised" => -> { raise "late failure" }, "answered" => -> { hosted_response } }
+    answers.each do |label, answer|
+      load
+      stopped = @server.cancelled.length
+      polled = @server.polled.length
+      server = @server
+      @server.define_singleton_method(:response) { answer.call }
+      connection.define_singleton_method(:status) do
+        state.cancel_load(PROVIDER_ID, "materials") if server.polled.length > polled
+        super()
+      end
+      UI.run_next_timer || flunk("no poll was scheduled") until @server.polled.length > polled
+      connection.singleton_class.send(:remove_method, :status)
+      assert_equal ["cancelled", nil, nil], catalog.values_at("state", "failure", "generation"), label
+      assert_equal stopped + 1, @server.cancelled.length, label
     end
   end
 

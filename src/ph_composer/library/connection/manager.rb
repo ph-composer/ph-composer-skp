@@ -183,8 +183,9 @@ module PhComposer
                                                    PUBLIC_ID.match?(value["connection_id"])))
           return nil unless valid
 
+          # The id is core's own copy: the extension may change its String later, and Remove erases by this one.
           public = { "state" => value["state"], "label" => value["label"].strip,
-                     "connection_id" => value["connection_id"] }
+                     "connection_id" => DeepCopy.frozen(value["connection_id"]) }
           pairing = pairing_display(value)
           public["pairing_display"] = pairing if pairing
           public
