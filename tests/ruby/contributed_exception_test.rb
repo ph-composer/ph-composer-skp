@@ -23,8 +23,15 @@ class ContributedExceptionTest < PhComposerTestCase
 
     def apply(model, _slots)
       model.entities.add_group.entities.add_line(Geom::Point3d.new(0, 0, 0), Geom::Point3d.new(1, 0, 0))
+      raise ContributedExceptionTest.cyclic_refusal if failure == "cyclic"
       raise RAISED.fetch(failure), "/Users/example/private" if failure
     end
+  end
+
+  # A refusal whose detail holds itself, so it cannot be copied into an outcome.
+  def self.cyclic_refusal
+    detail = {}
+    PhComposer::CodedError.new("validation.failed", "Refused.", detail.merge!("self" => detail))
   end
 
   # A scope whose check after the abort raises.
@@ -99,6 +106,19 @@ class ContributedExceptionTest < PhComposerTestCase
     assert_writable(2)
   end
 
+  # The effect is what the check after the abort found, whatever the step's own refusal carried.
+  def test_a_step_refusal_that_cannot_be_copied_keeps_the_rollback_effect
+    rolled_back = change({ "step" => "cyclic" }, 1)
+    assert_equal ["rolled_back", { "cause" => "validation.failed", "detail" => nil }],
+                 [rolled_back.fetch("effect"), rolled_back.fetch("detail").slice("cause", "detail")]
+    assert_equal rolled_back, change({ "step" => "cyclic" }, 1)
+
+    @model.define_singleton_method(:abort_operation) { true }
+    unknown = change({ "step" => "cyclic" }, 2)
+    assert_equal %w[operation.rollback_unverified unknown], unknown.values_at("code", "effect")
+    assert_equal unknown, change({ "step" => "cyclic" }, 2)
+  end
+
   # A detail that holds itself cannot be copied into the store, and must not leave the request pending.
   def test_an_outcome_that_cannot_be_retained_is_replaced_by_one_that_can
     failed = change({ "cyclic" => true }, 1)
@@ -148,10 +168,8 @@ class ContributedExceptionTest < PhComposerTestCase
                                                       :side_effects => "Adds a Group.") do |request, proposal|
           scope_class = request.params["unchecked"] ? UncheckedScope : PhComposer::Operations::EntityScope
           proposal.add_step(AddGroupStep.new(request.params["step"]), :scopes => [scope_class.new([])])
-          if request.params["cyclic"]
-            detail = {}
-            raise PhComposer::CodedError.new("validation.failed", "Refused.", detail.merge!("self" => detail))
-          end
+          raise ContributedExceptionTest.cyclic_refusal if request.params["cyclic"]
+
           raising.call(request)
         end
       end

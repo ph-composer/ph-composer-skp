@@ -49,6 +49,12 @@ module PhComposer
     #       ?incident: String?, ?error: Exception?) -> Hash[String, untyped]
     def self?.failed: (effect: String, revision: Integer?, ?reason: CodedError?, ?incident: String?, ?error: Exception?) -> Hash[String, untyped]
 
+    # The reason's detail, or nil when it cannot be copied, such as one that holds itself: what became of the
+    # Model is still reported.
+    #
+    # @rbs (CodedError reason) -> untyped
+    def self?.copied_detail: (CodedError reason) -> untyped
+
     # @rbs (String status, String code, String message, String effect, Integer? revision, ?value: untyped,
     #       ?affected: Array[Hash[String, untyped]], ?findings: Array[untyped],
     #       ?detail: Hash[String, untyped]?, ?proposal_digest: String?) -> Hash[String, untyped]

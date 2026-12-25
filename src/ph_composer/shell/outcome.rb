@@ -82,7 +82,7 @@ module PhComposer
       code = effect == "rolled_back" ? "operation.failed" : "operation.rollback_unverified"
       # A declared domain failure remains actionable even when it arose during a native cut.
       # Keep rollback certainty separate; never expose an unexpected exception's message.
-      detail = reason && { "cause" => reason.code, "detail" => DeepCopy.call(reason.detail) } #: Hash[String, untyped]?
+      detail = reason && { "cause" => reason.code, "detail" => copied_detail(reason) } #: Hash[String, untyped]?
       detail = (detail || {}).merge("incident" => incident) if incident
       detail = detail.merge("error_class" => error.class.name) if detail && incident && error && !reason
       # A step's reason may end by saying nothing was written. Once the operation has opened only the
@@ -90,6 +90,16 @@ module PhComposer
       cause = reason ? reason.message.delete_suffix(NOTHING_WRITTEN).rstrip : ""
       message = "#{cause} #{message}" unless cause.empty?
       build("failed", code, message, effect, revision, :detail => detail)
+    end
+
+    # The reason's detail, or nil when it cannot be copied, such as one that holds itself: what became of the
+    # Model is still reported.
+    #
+    # @rbs (CodedError reason) -> untyped
+    def copied_detail(reason)
+      DeepCopy.call(reason.detail)
+    rescue *CONTRIBUTED_ERRORS
+      nil
     end
 
     # @rbs (String status, String code, String message, String effect, Integer? revision, ?value: untyped,
