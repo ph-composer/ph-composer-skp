@@ -1,7 +1,7 @@
 # GitHub issue sweep, December 2026
 
 DATE: 2026-12-16
-STATUS: In progress. The first run stopped on 2026-12-17. The second run started on 2026-12-24; its order is at the end of this file.
+STATUS: Paused. The first run stopped on 2026-12-17 and the second on 2026-12-24; what is left is at the end of this file.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: one per row below
 
@@ -735,9 +735,9 @@ issue's plan comment is the brief for its stage. This table is the state of reco
 | 2 | CT-1, export passes by Groups with no record | [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) | Merged 2026-12-24, [PR #970](https://github.com/ph-composer/ph-composer-skp/pull/970); host row CT01 owed |
 | 3 | Byte-stable HBJSON | [#318](https://github.com/ph-composer/ph-composer-skp/issues/318) | Merged 2026-12-24, [PR #971](https://github.com/ph-composer/ph-composer-skp/pull/971); host row BE01 owed |
 | 4 | WUFI-Passive export | [#764](https://github.com/ph-composer/ph-composer-skp/issues/764) | Merged 2026-12-24, [PR #972](https://github.com/ph-composer/ph-composer-skp/pull/972); rows WX01 and WX02 owed |
-| 5 | OE-01, OE-02, OE-03 | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) | OE-01 [PR #973](https://github.com/ph-composer/ph-composer-skp/pull/973) and OE-02 [PR #975](https://github.com/ph-composer/ph-composer-skp/pull/975) merged; OE-03 in progress; rows OE01 to OE05 owed |
+| 5 | OE-01, OE-02, OE-03 | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) | Merged 2026-12-24, [PR #973](https://github.com/ph-composer/ph-composer-skp/pull/973), [PR #975](https://github.com/ph-composer/ph-composer-skp/pull/975), [PR #982](https://github.com/ph-composer/ph-composer-skp/pull/982); rows OE01 to OE05 owed |
 | 6 | RI-06, then RI-05 up to its host row | [#791](https://github.com/ph-composer/ph-composer-skp/issues/791) | RI-06 merged, [PR #974](https://github.com/ph-composer/ph-composer-skp/pull/974), rows RI03 to RI06 owed; RI-05 next, with the rule that an update keeps a door a door |
-| 7 | WC-01 to WC-04 | [#796](https://github.com/ph-composer/ph-composer-skp/issues/796) | WC-01 reviewed, auto-merge armed, [PR #976](https://github.com/ph-composer/ph-composer-skp/pull/976); WC-02 in progress |
+| 7 | WC-01 to WC-04 | [#796](https://github.com/ph-composer/ph-composer-skp/issues/796) | WC-01 and WC-02 merged 2026-12-24, [PR #976](https://github.com/ph-composer/ph-composer-skp/pull/976), [PR #984](https://github.com/ph-composer/ph-composer-skp/pull/984); WC-03 is next |
 | 8 | BV-S4, BV-S5, BV-S6 | [#740](https://github.com/ph-composer/ph-composer-skp/issues/740) | Deferred by Ed, 2026-12-24. Not part of this run |
 | 9 | Schemas, the standards repository, then S2 | [#914](https://github.com/ph-composer/ph-composer-skp/issues/914) | Not started |
 | 10 | CT-3, CT-4, from the [approved mockup](cad-tag-exclusion/README.md) | [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) | Not started; CT-2 approved 2026-12-24 |
@@ -762,6 +762,13 @@ Not in this run: [#776](https://github.com/ph-composer/ph-composer-skp/issues/77
 - No release until BV-S5 has merged, or Ed decides otherwise. BV-S3 is on `main` and not in 0.2.0a5, and with no screens a native
   copy of the building becomes a hidden, locked version the user cannot reach. [#740](https://github.com/ph-composer/ph-composer-skp/issues/740) is deferred, so a release before it
   resumes needs a way to keep versions out.
+
+### Stopped 2026-12-24
+
+Ed stopped the run once the two stages then in progress had merged. No stage is in progress. What is left, in order: RI-05 ([#791](https://github.com/ph-composer/ph-composer-skp/issues/791)),
+WC-03 and WC-04 ([#796](https://github.com/ph-composer/ph-composer-skp/issues/796)), [#914](https://github.com/ph-composer/ph-composer-skp/issues/914), CT-3 and CT-4 ([#949](https://github.com/ph-composer/ph-composer-skp/issues/949)), the [#678](https://github.com/ph-composer/ph-composer-skp/issues/678) fixture, the PHX and honeybee-ph pins, stage 0 of [#750](https://github.com/ph-composer/ph-composer-skp/issues/750)
+with [#950](https://github.com/ph-composer/ph-composer-skp/issues/950), then the SketchUp, METr and Windows checks. [#986](https://github.com/ph-composer/ph-composer-skp/issues/986), a Spaces test that fails in some orders, was filed on the way
+and can fail an unrelated gate.
 
 ### Resume note for the conductor
 
