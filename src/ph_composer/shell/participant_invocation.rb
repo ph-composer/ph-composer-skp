@@ -35,7 +35,7 @@ module PhComposer
       end
 
       run(request, declaration, params)
-    rescue StandardError => error
+    rescue *CONTRIBUTED_ERRORS => error
       request.proposal&.refuse(error)
       raise
     end

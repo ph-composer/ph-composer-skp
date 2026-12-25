@@ -44,9 +44,9 @@ module PhComposer
 
       @guards: Array[[ Array[String], String ]]?
 
-      @refusal: StandardError?
+      @refusal: Exception?
 
-      attr_reader refusal: StandardError?
+      attr_reader refusal: Exception?
 
       # @rbs () -> void
       def initialize: () -> void
@@ -60,8 +60,8 @@ module PhComposer
       # Marks the set as refused. The engine calls this when a proposal raises, so a handler that
       # rescues the refusal cannot commit what was staged before it.
       #
-      # @rbs (StandardError error) -> StandardError
-      def refuse: (StandardError error) -> StandardError
+      # @rbs (Exception error) -> Exception
+      def refuse: (Exception error) -> Exception
 
       # While the block runs, every write must be to one of `kinds`; any other refuses the whole set
       # with `code`. The foundation confines a contributor that shares another's proposal this way

@@ -34,7 +34,7 @@ class ColourByReadoutTest < PhComposerTestCase
         feature = registry.feature("outside.readout", :contract_version => 1)
         feature.colour_readout(READOUT, :label => "Labels") do |_read|
           calls[READOUT] += 1
-          raise "the Model could not be read" if raising
+          raise(raising == true ? RuntimeError : raising) if raising
 
           ColourBy::Readout.new(:anchors => anchors, :hud => [["Total ", ["area", 30.0]]])
         end
@@ -302,6 +302,13 @@ class ColourByReadoutTest < PhComposerTestCase
 
   def test_a_readout_that_raises_is_turned_off_with_a_notice
     install_readouts(:raising => true)
+    toggle(READOUT, true)
+    refute ColourBy.for(@session).readouts_on.include?(READOUT)
+    assert_equal :warning, @notices.last.first
+  end
+
+  def test_a_readout_that_raises_a_script_error_is_turned_off_with_a_notice
+    install_readouts(:raising => NotImplementedError)
     toggle(READOUT, true)
     refute ColourBy.for(@session).readouts_on.include?(READOUT)
     assert_equal :warning, @notices.last.first

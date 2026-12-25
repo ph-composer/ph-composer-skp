@@ -260,7 +260,7 @@ module PhComposer
           copies.each { |copy| check_references!(kind, copy, change_set) }
           mapping
         end
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         change_set.refuse(error)
         raise
       end
@@ -505,7 +505,7 @@ module PhComposer
 
         message = "#{extension.namespace} data on #{id} is not valid after migration: #{problems.first}."
         raise CodedError.new("extension.migration_failed", message, "findings" => problems)
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         raise if error.is_a?(CodedError)
 
         message = "#{extension.namespace} data on #{id} could not be migrated (#{error.class})."

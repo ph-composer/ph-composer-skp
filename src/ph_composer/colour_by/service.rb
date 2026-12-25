@@ -330,7 +330,7 @@ module PhComposer
         @built_key = [@session.revision, view_state.key]
         @rebuilds += 1
         invalidate_view
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         # Projection, colour assignment, tessellation and ordering are all contributor/host reads.
         # A failure anywhere in that pipeline must not abort later host-event subscribers or leave
         # a partial drawing active. The next snapshot reports Off alongside the warning.
@@ -435,7 +435,7 @@ module PhComposer
           visibility.clip_segments(Array(outline.points), outline.path)
         end
         [anchors, lines, Array(result.hud)]
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         Diagnostics.log("colour_readout_failed", "operation" => name, "error_class" => error.class.name)
         @readouts_on -= [name]
         @session.notice("#{declaration&.label || name} could not be drawn, so it is off.", :tone => :warning)

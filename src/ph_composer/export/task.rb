@@ -64,7 +64,7 @@ module PhComposer
         @watchdog = UI.start_timer(0.2, true) { traced { watch } }
         schedule
         self
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         failed(error)
         self
       end
@@ -155,7 +155,7 @@ module PhComposer
           @count = @builder.count
           schedule
         end
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         failed(error)
       end
 
@@ -188,7 +188,7 @@ module PhComposer
 
         # Writing is a separate tick, so cancellation and queued host mutations are admitted after Python.
         @timer.schedule { traced { commit } }
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         failed(error)
       end
 
@@ -198,7 +198,7 @@ module PhComposer
         coherent!
         @exporter.received(payload["exporter"])
         @timer.schedule { traced { commit } }
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         failed(error)
       end
 
@@ -233,7 +233,7 @@ module PhComposer
         value["exporter"] = @exporter.summary if @exporter
         code, message = @exporter&.completed(placed) || ["export.complete", "HBJSON and Export report created."]
         finish(Outcome.build("completed", code, message, "none", @session.revision, :value => value))
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         failed(error)
       ensure
         ExporterOutput.discard(staged)
@@ -248,7 +248,7 @@ module PhComposer
       def blocked_report(result)
         shown = compact_result(result).tap { |document| document.delete("canonical_model") }
         { "report_html" => Report.render(shown, :display_units => @units, :published => false) }
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         Diagnostics.exception("export_blocked_report", error)
         {}
       end
@@ -278,7 +278,7 @@ module PhComposer
 
         coherent!
         responsive! if %w[translating converting].include?(@stage)
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         failed(error) unless terminal?
       end
 

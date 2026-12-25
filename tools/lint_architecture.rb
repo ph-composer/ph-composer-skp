@@ -17,6 +17,8 @@ require "set"
 #   8. Errors: no string, `StandardError` or `RuntimeError` raise, and no bare `Error` outside `library/`, where the
 #      name is the coded `Library::Error`
 #   9. Ruby syntax newer than 2.7: no endless method, pattern matching or hash shorthand
+#  10. Contributed errors: no `rescue StandardError` around a contributed call, since an unimplemented method or a
+#      failed `require` is not one
 #
 # Usage:
 #   ruby tools/lint_architecture.rb [path ...]
@@ -71,6 +73,17 @@ module ArchitectureLint
   MAGIC_COMMENT = /\A#\s*(?:frozen_string_literal|encoding|coding|warn_indent|shareable_constant_value)\s*:/i
 
   UNTYPED_ERRORS = Set.new(%w[StandardError RuntimeError Exception]).freeze
+  # Files whose every rescue guards contributed code, some of it reached through a `yield` or another object, where
+  # `check_contributed_rescues` cannot see the call.
+  CONTRIBUTED_BOUNDARIES = Set.new(%w[
+    core/model_settings.rb core/records/engine.rb core/records/extension.rb
+    export/task.rb features/building_versions/copy_watch.rb
+    library/callback_invoker.rb library/catalog.rb library/coordinator.rb library/import.rb library/state.rb
+    library/connection/load.rb library/connection/manager.rb library/connection/use.rb
+    session/container_watch.rb session/outcome_store.rb session/sessions.rb
+    shell/commands.rb shell/dispatch.rb shell/handler_request.rb shell/host_follow_up.rb shell/outcome.rb shell/panel.rb
+    shell/participant_invocation.rb shell/registry.rb shell/registry_validation.rb shell/setup_entries.rb
+  ].map { |name| "src/ph_composer/#{name}" }).freeze
 
   Config = Struct.new(
     :root, :foundation_dirs, :feature_modules, :dir_to_module, :module_to_id,
@@ -254,6 +267,7 @@ module ArchitectureLint
       findings.concat(check_feature_shortcuts(config, rel_path, sig))
       findings.concat(check_escape_hatches(rel_path, tokens))
       findings.concat(check_error_taxonomy(rel_path, sig))
+      findings.concat(check_contributed_rescues(rel_path, text))
       findings.concat(check_newer_syntax(rel_path, text))
     end
     findings
@@ -718,6 +732,79 @@ module ArchitectureLint
     return false unless tok[1] == :on_const && sig[index + 1]&.[](2) != "::"
 
     UNTYPED_ERRORS.include?(tok[2]) || (tok[2] == "Error" && !rel_path.start_with?("src/ph_composer/library/"))
+  end
+
+  def check_contributed_rescues(rel_path, text)
+    return [] unless text.include?("StandardError")
+
+    lines = []
+    boundary = CONTRIBUTED_BOUNDARIES.include?(rel_path)
+    each_guarded_body(Ripper.sexp(text)) do |body, rescued|
+      line = rescued["StandardError"]
+      lines << line if line && (boundary || contributed_call?(body))
+    end
+    lines.sort.map do |line|
+      Finding.new(
+        :file => rel_path, :line => line, :check => "contributed-rescue",
+        :message => "`rescue StandardError` around contributed code misses an unimplemented method or a failed " \
+                    "`require`. Rescue `*CONTRIBUTED_ERRORS` (src/ph_composer/core/errors.rb; " \
+                    "context/TECH_STACK.md, \"Errors\")."
+      )
+    end
+  end
+
+  # Every body that has a rescue, with the constants its clauses name and the line of each.
+  def each_guarded_body(node, &block)
+    return unless node.is_a?(Array)
+
+    yield(node[1], rescued_constants(node[2])) if node[0] == :bodystmt && node[2]
+    node.each { |child| each_guarded_body(child, &block) }
+  end
+
+  def rescued_constants(clause)
+    found = {}
+    while clause
+      each_node(clause[1]) { |node| found[node[1]] = node[2][0] if node[0] == :@const }
+      clause = clause[4]
+    end
+    found
+  end
+
+  # Whether `node` calls a declaration's callable (`item.summary.call`) or a host follow-up. The statements of a
+  # nested body that rescues `CONTRIBUTED_ERRORS` answer for themselves; its rescue, else and ensure do not.
+  def contributed_call?(node)
+    return false unless node.is_a?(Array)
+    return true if declared_callable?(node) || follow_up?(node)
+
+    guarded = node[0] == :bodystmt && node[2] && rescued_constants(node[2]).key?("CONTRIBUTED_ERRORS")
+    (guarded ? node.drop(2) : node).any? { |child| contributed_call?(child) }
+  end
+
+  # `.call` or `.()` on what another object's method answered, so not on a local, an instance variable or a constant.
+  def declared_callable?(node)
+    return false unless called_method(node) == "call"
+
+    receiver = node[1]
+    receiver = receiver[1] if receiver[0] == :method_add_arg
+    receiver[0] == :call
+  end
+
+  def follow_up?(node)
+    called_method(node) == "run" && node[1].flatten.include?("HostFollowUp")
+  end
+
+  # The method a call names, with or without parentheses. Ripper gives `.()` the bare symbol `:call`.
+  def called_method(node)
+    return unless %i[call command_call].include?(node[0])
+
+    node[3].is_a?(Array) ? node[3][1] : node[3].to_s
+  end
+
+  def each_node(node, &block)
+    return unless node.is_a?(Array)
+
+    yield(node) if node[0].is_a?(Symbol)
+    node.each { |child| each_node(child, &block) }
   end
 
   def check_newer_syntax(rel_path, text)

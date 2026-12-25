@@ -214,7 +214,7 @@ module PhComposer
         when "preferences.set" then set_preference(page, payload)
         when *EXPORT_TYPES then export(page, type, payload)
         end
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         detail = { "detail" => Outcome.failure_detail(Diagnostics.incident("panel_message", error), error) }
         case type
         when "action.invoke", "action.status"
@@ -342,7 +342,7 @@ module PhComposer
         else
           reply_result(page, type, payload, outcome)
         end
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         raise if page.current?(session, load)
 
         Diagnostics.exception("panel_message", error)
@@ -409,7 +409,7 @@ module PhComposer
 
       def run_development_script(path)
         @dialog.execute_script(File.read(path))
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         Diagnostics.exception("panel_development_script", error)
       end
 

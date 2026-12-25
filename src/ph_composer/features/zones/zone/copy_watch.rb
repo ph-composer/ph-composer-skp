@@ -172,7 +172,7 @@ module PhComposer
           @session.changed(:zones, :copy_watch) if result.fetch("status") != "refused"
           remember(paths, result)
           announce(paths, result)
-        rescue StandardError => error
+        rescue *CONTRIBUTED_ERRORS => error
           Diagnostics.exception("zone_copy_watch", error)
           @session.notice("The copied Zone could not be made independent. Use Make Zone independent on " \
                           "its row.", :tone => :warning)

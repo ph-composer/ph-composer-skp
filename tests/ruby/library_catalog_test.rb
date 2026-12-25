@@ -54,6 +54,12 @@ class LibraryCatalogTest < PhComposerTestCase
                  @catalog.fetch(@provider.id, "materials", :generation => first.fetch("generation")).fetch("rows")
   end
 
+  def test_a_provider_that_raises_a_script_error_is_a_failed_refresh
+    @provider.failure = NotImplementedError.new("private path /Users/private/library.json")
+    failed = @catalog.refresh(@provider, :kind => "materials")
+    assert_equal ["failed", "library.provider_failed"], [failed.fetch("state"), failed.dig("failure", "code")]
+  end
+
   def test_empty_success_differs_from_unloaded_and_failure_and_advances_generation
     assert_equal "unloaded", @catalog.fetch(@provider.id, "materials").fetch("state")
     first = @catalog.refresh(@provider, :kind => "materials")

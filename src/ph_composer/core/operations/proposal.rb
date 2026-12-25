@@ -92,12 +92,12 @@ module PhComposer
         record_changes.empty? && steps.empty?
       end
 
-      # @rbs () -> StandardError?
+      # @rbs () -> Exception?
       def refusal
         record_changes.refusal
       end
 
-      # @rbs (StandardError error) -> StandardError
+      # @rbs (Exception error) -> Exception
       def refuse(error)
         record_changes.refuse(error)
       end

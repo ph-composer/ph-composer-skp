@@ -71,7 +71,7 @@ module PhComposer
             @tracked_wrappers[wpid] = (@tracked_wrappers[wpid] || []) | [id]
           end
           @work.queue(:added, job) { |queued, more| merge_jobs(queued, more) }
-        rescue StandardError => error
+        rescue *CONTRIBUTED_ERRORS => error
           Diagnostics.exception("building_versions_copy_watch_added", error) unless
             ContainerWatch.deleted_reference?(error)
         end
@@ -172,7 +172,7 @@ module PhComposer
 
             process_entry(model, safe_state(model), live_entries, copy_paths, copy_entry, job)
           end
-        rescue StandardError => error
+        rescue *CONTRIBUTED_ERRORS => error
           Diagnostics.exception("building_versions_copy_watch", error)
           @session.notice("A copied Building Group could not be finished. Use Duplicate in PH-Composer.",
                           :tone => :warning)
@@ -297,7 +297,7 @@ module PhComposer
           begin
             BuildingVersions.erase_group(target)
             erased = true
-          rescue StandardError => error
+          rescue *CONTRIBUTED_ERRORS => error
             Diagnostics.exception("building_versions_copy_watch_remove", error)
             restore_target_lock(target, was_locked)
           ensure

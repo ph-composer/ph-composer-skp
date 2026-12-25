@@ -77,7 +77,7 @@ module PhComposer
       after = validate!(values)
       proposal.add_step(step(before, after), :scopes => [scope]) unless before == after
       after
-    rescue StandardError => error
+    rescue *CONTRIBUTED_ERRORS => error
       proposal.refuse(error)
       raise
     end
@@ -133,7 +133,7 @@ module PhComposer
 
       def unchanged?(model, before)
         capture(model) == before
-      rescue StandardError
+      rescue *CONTRIBUTED_ERRORS
         false
       end
     end

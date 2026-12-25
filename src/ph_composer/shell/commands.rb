@@ -77,7 +77,7 @@ module PhComposer
         @toolbar.add_item(command)
         @toolbar_commands[declaration.name] = command
         @toolbar.add_separator if declaration.separator_after
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         Diagnostics.log("toolbar_failed", "operation" => declaration.name, "error_class" => error.class.name)
       end
 
@@ -249,7 +249,7 @@ module PhComposer
       # above still raises, because an invalid shape is a contract violation the suite must catch.
       def contributed(item, omitted)
         yield
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         Diagnostics.log("menu_failed", "operation" => item.name, "error_class" => error.class.name)
         omitted
       end

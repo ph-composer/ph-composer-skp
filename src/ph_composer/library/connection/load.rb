@@ -102,7 +102,7 @@ module PhComposer
           schedule
         rescue Error => error
           fail_load(error)
-        rescue *EXTENSION_ERRORS
+        rescue *CONTRIBUTED_ERRORS
           # An adapter or admission fault: the load ends `stale` or `unavailable`, never stuck `loading`.
           fail_load(Error.new("library.provider_failed", "The library could not be loaded."))
         end
@@ -133,7 +133,7 @@ module PhComposer
         # Best effort: the provider's own failure to stop changes nothing here.
         def stop_provider
           @provider.cancel_load(@operation)
-        rescue *EXTENSION_ERRORS
+        rescue *CONTRIBUTED_ERRORS
           nil
         end
 
@@ -147,7 +147,7 @@ module PhComposer
         # A provider failure keeps its code only when the callback declares it.
         def call(callback)
           yield
-        rescue *EXTENSION_ERRORS => error
+        rescue *CONTRIBUTED_ERRORS => error
           raise Connection.refusal(error, @declaration, callback), :cause => nil
         end
       end

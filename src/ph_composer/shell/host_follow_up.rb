@@ -62,22 +62,36 @@ module PhComposer
 
     private
 
-    # Applies the proposal in one transparent operation and always closes it by committing. Answers
-    # nil, or the failure and whether every applied step restored what it wrote.
+    # Applies the proposal in one transparent operation and always closes it by committing, whatever a step
+    # raised. Answers nil, or the failure and whether every applied step restored what it wrote.
     def join(model, name, proposal, engine)
       # Transparent: the follow-up joins the operation the user's gesture just committed.
       started = model.start_operation(name.to_s, true, false, true)
       raise ModelOperation::OperationError, "SketchUp refused to start #{name}" unless started
 
-      failure = nil
       begin
-        proposal.apply(model, engine)
-      rescue StandardError => error
-        failure = { :error => error, :restored => restore_steps(proposal) }
+        failure = apply_or_restore(model, proposal, engine)
+      ensure
+        committed = model.commit_operation
       end
-      raise ModelOperation::OperationError, "SketchUp refused to commit #{name}" unless model.commit_operation
+      raise ModelOperation::OperationError, "SketchUp refused to commit #{name}" unless committed
 
       failure
+    end
+
+    # The steps restore whatever was raised; what `CONTRIBUTED_ERRORS` leaves out, such as Interrupt, then
+    # reaches the caller.
+    def apply_or_restore(model, proposal, engine)
+      applied = false
+      begin
+        proposal.apply(model, engine)
+        applied = true
+      rescue *CONTRIBUTED_ERRORS => error
+        failure = error
+      ensure
+        restored = restore_steps(proposal) unless applied
+      end
+      failure && { :error => failure, :restored => restored }
     end
 
     # Every step is asked to restore, in reverse, even after one fails, so one owner's failure never
@@ -86,7 +100,7 @@ module PhComposer
       proposal.steps.reverse.map do |step|
         step.restore
         true
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         Diagnostics.exception("follow_up_restore", error)
         false
       end.all?

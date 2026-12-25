@@ -158,7 +158,7 @@ module PhComposer
 
       def factory_instances(declaration, registry)
         declaration.factory.call(registry)
-      rescue StandardError
+      rescue *CONTRIBUTED_ERRORS
         raise Error.new("library.provider_failed", "Provider metadata is unavailable."), :cause => nil
       end
 
@@ -173,7 +173,7 @@ module PhComposer
         served = declaration.kinds == ["*"] ? known : declaration.kinds
         kinds = provider.kinds
         kinds.is_a?(Array) && !kinds.empty? && kinds.uniq == kinds && (kinds - served).empty?
-      rescue StandardError
+      rescue *CONTRIBUTED_ERRORS
         false
       end
     end

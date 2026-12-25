@@ -666,7 +666,7 @@ module PhComposer
           kind.store.dictionary
         rescue InternalError
           raise
-        rescue StandardError => error
+        rescue *CONTRIBUTED_ERRORS => error
           return store_problem(owner, kind, "dictionary raised #{error.class}")
         end
         return @staging.admitted_dictionaries[kind] = DeepCopy.frozen(name) if Dictionaries.valid_name?(name)
