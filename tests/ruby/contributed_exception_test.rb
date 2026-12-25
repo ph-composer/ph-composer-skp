@@ -27,6 +27,13 @@ class ContributedExceptionTest < PhComposerTestCase
     end
   end
 
+  # A scope whose check after the abort raises.
+  class UncheckedScope < PhComposer::Operations::EntityScope
+    def unchanged?(_model, _before)
+      raise LoadError
+    end
+  end
+
   def setup
     super
     PhComposer::Registry.install([probe])
@@ -74,12 +81,31 @@ class ContributedExceptionTest < PhComposerTestCase
 
   # The change is already committed and retained, so the answer still says so.
   def test_a_subscriber_that_raises_one_does_not_change_the_outcome
-    PhComposer::Sessions.on_change { |*_change| raise NotImplementedError }
+    unsubscribe = PhComposer::Sessions.on_change { |*_change| raise NotImplementedError }
 
     committed = change({}, 1)
 
     assert_equal %w[completed committed], committed.values_at("status", "effect")
     assert_equal committed, API.outcome(:context => @context, :request => { "sequence" => 1 })
+  ensure
+    unsubscribe&.call
+  end
+
+  def test_a_rollback_check_that_raises_one_is_reported_as_unknown
+    failed = change({ "step" => "load", "unchecked" => true }, 1)
+
+    assert_equal %w[failed operation.rollback_unverified unknown], failed.values_at("status", "code", "effect")
+    assert_equal failed, change({ "step" => "load", "unchecked" => true }, 1)
+    assert_writable(2)
+  end
+
+  # A detail that holds itself cannot be copied into the store, and must not leave the request pending.
+  def test_an_outcome_that_cannot_be_retained_is_replaced_by_one_that_can
+    failed = change({ "cyclic" => true }, 1)
+
+    assert_equal %w[failed operation.rollback_unverified unknown], failed.values_at("status", "code", "effect")
+    assert_equal failed, change({ "cyclic" => true }, 1)
+    assert_writable(2)
   end
 
   def test_a_read_or_a_preview_that_raises_one_is_a_failed_outcome
@@ -120,8 +146,12 @@ class ContributedExceptionTest < PhComposerTestCase
         scope.query("test.raising.read", **common, &raising)
         scope.action("test.raising.change", **common, :undo_name => "Add Group",
                                                       :side_effects => "Adds a Group.") do |request, proposal|
-          proposal.add_step(AddGroupStep.new(request.params["step"]),
-                            :scopes => [PhComposer::Operations::EntityScope.new([])])
+          scope_class = request.params["unchecked"] ? UncheckedScope : PhComposer::Operations::EntityScope
+          proposal.add_step(AddGroupStep.new(request.params["step"]), :scopes => [scope_class.new([])])
+          if request.params["cyclic"]
+            detail = {}
+            raise PhComposer::CodedError.new("validation.failed", "Refused.", detail.merge!("self" => detail))
+          end
           raising.call(request)
         end
       end

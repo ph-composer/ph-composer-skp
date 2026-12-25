@@ -189,8 +189,8 @@ module PhComposer
       # the caller's sequence free.
       digest = request_digest(name, params, expected_revision, proposal_digest)
       caller.highest_sequence = sequence
-      # What an exception `run` does not answer for, such as Interrupt, leaves behind: an operation aborted but
-      # not checked against its pre-image.
+      # For what `run` does not answer itself, such as an Interrupt or contributed data that cannot be copied:
+      # nothing checked what the Model kept.
       unchecked = -> { Outcome.failed(:effect => "unknown", :revision => session.revision) }
       outcome = session.exclusive do
         session.outcomes.retaining(caller.handle, sequence, digest, :name => action.name, :unanswered => unchecked) do

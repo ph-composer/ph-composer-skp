@@ -11765,7 +11765,7 @@ What each common code means, as the agent connection's discover section `refusal
 | `operation.failed` | An unexpected error; the outcome's effect says whether anything was kept. |
 | `operation.participant_cycle` | A participant was asked to call itself, directly or through another. |
 | `operation.proposal_required` | A participant was called outside an action's proposal. |
-| `operation.rollback_unverified` | An abort ran but the unchanged-data check failed or could not run. |
+| `operation.rollback_unverified` | The unchanged-data check failed or could not run, so the Model may have changed; read it before acting again. |
 | `params.invalid` | The params do not meet the operation's params schema or a rule it states. |
 | `proposal.changed` | The change is no longer the one the preview's proposal_digest described. |
 | `proposal.contribution_replaced` | A contributor removed or changed what an earlier one proposed. |
