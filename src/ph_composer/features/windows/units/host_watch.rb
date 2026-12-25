@@ -134,7 +134,7 @@ module PhComposer
           # HostFollowUp answers a refusal; anything else is this Window's own and must not hold back the others.
           def return_unit(unit)
             HostFollowUp.run(@session, ACTION, [{ "unit" => unit }])
-          rescue StandardError => error
+          rescue *CONTRIBUTED_ERRORS => error
             Diagnostics.exception("window_host_watch", error)
             { "status" => "failed", "message" => "PH-Composer could not return it." }
           end

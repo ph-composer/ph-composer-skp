@@ -21,10 +21,6 @@ module PhComposer
       # status changed outside a lifecycle action (a finished browser sign-in, a lost refresh).
       Context = Struct.new(:provider_kind, :credentials, :changed, keyword_init: true)
 
-      # What extension code may raise that core turns into a coded refusal: an abstract stub's
-      # NotImplementedError is a ScriptError, not a StandardError.
-      EXTENSION_ERRORS = [StandardError, NotImplementedError].freeze
-
       # A provider failure as the refusal it may become: its own code when the callback declared it,
       # `library.provider_failed` otherwise. Text, details and the cause are never kept.
       def self.refusal(error, declaration, callback)
@@ -113,7 +109,7 @@ module PhComposer
           entry = record(declaration)
           begin
             entry.connection.public_send(action)
-          rescue *EXTENSION_ERRORS => error
+          rescue *CONTRIBUTED_ERRORS => error
             raise Connection.refusal(error, declaration, action), :cause => nil
           ensure
             advance(declaration, entry, :clear => action == :disconnect) unless action == :settings
@@ -130,7 +126,7 @@ module PhComposer
           refused = nil
           begin
             entry.connection.disconnect
-          rescue *EXTENSION_ERRORS => error
+          rescue *CONTRIBUTED_ERRORS => error
             refused = Connection.refusal(error, declaration, :disconnect)
           end
           begin
@@ -156,7 +152,7 @@ module PhComposer
                                   :changed => -> { changed(declaration) if records.key?(declaration.name) })
             made = begin
               declaration.connection.call(context)
-            rescue *EXTENSION_ERRORS
+            rescue *CONTRIBUTED_ERRORS
               # Even a coded error keeps nothing: its code, text and details are the extension's.
               nil
             end
@@ -179,7 +175,7 @@ module PhComposer
           pairing = pairing_display(value)
           public["pairing_display"] = pairing if pairing
           public
-        rescue *EXTENSION_ERRORS
+        rescue *CONTRIBUTED_ERRORS
           { "state" => "unavailable", "label" => fallback, "connection_id" => nil }
         end
 

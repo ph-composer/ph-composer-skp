@@ -38,9 +38,9 @@ module PhComposer
       #   @kinds: Hash[String, Array[Integer]]
       #   @restages: Hash[String, Integer]
       #   @guards: Array[[Array[String], String]]?
-      #   @refusal: StandardError?
+      #   @refusal: Exception?
 
-      attr_reader :refusal #: StandardError?
+      attr_reader :refusal #: Exception?
 
       # @rbs () -> void
       def initialize
@@ -67,7 +67,7 @@ module PhComposer
       # Marks the set as refused. The engine calls this when a proposal raises, so a handler that
       # rescues the refusal cannot commit what was staged before it.
       #
-      # @rbs (StandardError error) -> StandardError
+      # @rbs (Exception error) -> Exception
       def refuse(error)
         @refusal ||= error
       end

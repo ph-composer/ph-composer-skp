@@ -172,7 +172,7 @@ module PhComposer
 
             process_entry(model, safe_state(model), live_entries, copy_paths, copy_entry, job)
           end
-        rescue StandardError => error
+        rescue *CONTRIBUTED_ERRORS => error
           Diagnostics.exception("building_versions_copy_watch", error)
           @session.notice("A copied Building Group could not be finished. Use Duplicate in PH-Composer.",
                           :tone => :warning)

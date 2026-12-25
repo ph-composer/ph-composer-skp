@@ -27,7 +27,7 @@ module PhComposer
         end
 
         publish(provider.id, kind, batch, batch.rows.empty? ? "empty" : "loaded")
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         # A third-party provider exception may include its transport address. Neither its text,
         # details nor cause is copied into session state or an outcome.
         key = [provider.id, kind]

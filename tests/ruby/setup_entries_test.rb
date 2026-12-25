@@ -61,6 +61,20 @@ class SetupEntriesTest < PhComposerTestCase
     assert_equal 1, messages(dialog, "panel.failure").length
   end
 
+  def test_an_entry_that_raises_a_script_error_is_answered_as_a_failure
+    Registry.install([feature do |registry|
+      registry.feature("outside.probe", :contract_version => 1)
+              .menu_item("outside.probe.open", :label => "Probe…", :menu => "Probe", :in_setup => true) do |_session|
+        raise NotImplementedError
+      end
+    end])
+    dialog = Panel.show
+
+    dialog.fire("ph_composer_message", envelope("panel.setup_open", "name" => "outside.probe.open"))
+
+    assert_equal 1, messages(dialog, "panel.failure").length
+  end
+
   def test_a_setup_entry_is_no_api_operation
     install_probe([])
     names = PhComposer::API.discover.values.select { |value| value.is_a?(Array) }.flatten

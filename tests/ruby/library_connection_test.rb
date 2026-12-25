@@ -132,6 +132,8 @@ class LibraryConnectionTest < PhComposerTestCase
     refute_includes JSON.generate(refused), "token"
     HostedLibraryFixtures.server.failures[:connect] = RuntimeError.new("https://example.invalid/?token=abc")
     assert_equal "library.provider_failed", setup_call("#{PREFIX}.connect").fetch("code")
+    HostedLibraryFixtures.server.failures[:connect] = LoadError.new("cannot load such file")
+    assert_equal "library.provider_failed", setup_call("#{PREFIX}.connect").fetch("code")
     Registry.install([probe])
     unavailable = setup_call("#{PREFIX}.reauthorize", "provider_kind" => "test.probe.hosted")
     assert_equal "library.lifecycle_unavailable", unavailable.fetch("code")

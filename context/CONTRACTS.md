@@ -2791,7 +2791,7 @@ one it cannot return gets a notice in SketchUp and keeps its finding.
 it where the panel or the API can reach it. It runs the registered action's handler once per params
 into one proposal, so any refusal declines the whole gesture before a write. It accepts only steps
 that answer `restore` and no record changes, applies them in one transparent operation, and never
-aborts: on a failure the applied steps restore in reverse and the operation commits. It answers an
+aborts: whatever a step raised, the applied steps restore in reverse and the operation commits. It answers an
 internal result (`completed`, `refused` with the code and message, or `failed` with whether every
 step restored) for the caller's notice, not a public outcome, because storage isolation done before
 the failure remains.

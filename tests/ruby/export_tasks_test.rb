@@ -281,6 +281,27 @@ class ExportTasksTest < PhComposerTestCase
     assert_empty Dir.children(@directory)
   end
 
+  # Neither is a StandardError, and nothing else would end the task: the timer that raised has already fired.
+  def test_a_tick_or_a_report_that_raises_a_script_error_fails_the_run_and_writes_nothing
+    findings = -> { { "findings" => [], "repairs" => [] } }
+    outside_contributor { findings.call }
+    findings = -> { raise LoadError, "/Users/example/private" }
+    task = start
+    drain
+    assert_failed_without_a_pair(task)
+    assert_nil @runtime
+
+    findings = -> { { "findings" => [], "repairs" => [] } }
+    task = start
+    drain
+    PhComposer::Export::Report.stub(:render, ->(*_args, **_options) { raise NotImplementedError }) do
+      @runtime.success
+      drain
+    end
+    assert_failed_without_a_pair(task)
+    assert @runtime.stopped
+  end
+
   def test_blocking_results_keep_findings_and_write_no_pair
     task = start
     drain
@@ -1229,6 +1250,13 @@ class ExportTasksTest < PhComposerTestCase
     approval = PhComposer::NativeApproval::Granted.new(:path => @destination, :replace => replace)
     @tasks.start(:owner => OWNER, :approval => approval, :runtime_factory => @factory,
                  :expected_revision => expected_revision, :exporter => exporter)
+  end
+
+  def assert_failed_without_a_pair(task)
+    outcome = status(task).fetch("outcome")
+    assert_equal %w[failed export.failed none], outcome.values_at("status", "code", "effect")
+    refute_includes JSON.generate(outcome), "/Users/"
+    assert_empty Dir.children(@directory)
   end
 
   # A METr run past its preflight, whose findings stand in for a Model METr can take, waiting on translation.

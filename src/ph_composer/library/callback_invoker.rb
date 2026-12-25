@@ -23,7 +23,7 @@ module PhComposer
         validate!(value, callback.result, "library.callback_invalid", "Library callback returned an invalid result.")
         Operations::Contributions.preserved!(request.proposal, before) if before
         DeepCopy.call(value)
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         request.proposal&.refuse(error)
         raise
       end

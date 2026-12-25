@@ -337,6 +337,64 @@ class ArchitectureLintTest < PhComposerTestCase
     end
   end
 
+  def test_a_standard_error_rescue_around_a_contributed_call_is_refused_and_names_the_shared_list
+    with_synthetic_tree do |root|
+      write(root, "src/ph_composer/shell/bad.rb", <<~RUBY)
+        # frozen_string_literal: true
+        def summary(item)
+          item.summary.call(1)
+        rescue UserError
+        rescue StandardError, LoadError
+        end
+        def migrate(extension)
+          extension.migrations.fetch(1).call(1)
+        rescue StandardError => error
+        end
+        def follow
+          HostFollowUp.run(session, "name", [])
+        rescue StandardError
+        end
+      RUBY
+      write(root, "src/ph_composer/shell/good.rb", <<~RUBY)
+        # frozen_string_literal: true
+        def summary(item)
+          begin
+            item.summary.call(1)
+          rescue *CONTRIBUTED_ERRORS
+          end
+          block.call(@clock.call, DeepCopy.call(item))
+        rescue StandardError
+        end
+      RUBY
+
+      findings = ArchitectureLint.scan(root)
+      assert_equal [5, 9, 13], findings.map(&:line)
+      assert_equal ["src/ph_composer/shell/bad.rb"], findings.map(&:file).uniq
+      assert_equal ["contributed-rescue"], findings.map(&:check).uniq
+      assert_includes findings.first.message, "*CONTRIBUTED_ERRORS"
+    end
+  end
+
+  # A helper that yields holds no contributed call of its own, so its file is named as a boundary.
+  def test_a_boundary_file_rescues_no_standard_error_and_every_listed_file_exists
+    helper = <<~RUBY
+      # frozen_string_literal: true
+      def contributed
+        yield
+      rescue StandardError
+        nil
+      end
+    RUBY
+    with_synthetic_tree do |root|
+      write(root, "src/ph_composer/shell/commands.rb", helper)
+      write(root, "src/ph_composer/shell/pages.rb", helper)
+
+      assert_equal [["src/ph_composer/shell/commands.rb", 4, "contributed-rescue"]],
+                   ArchitectureLint.scan(root).map { |found| [found.file, found.line, found.check] }
+    end
+    assert_empty(ArchitectureLint::CONTRIBUTED_BOUNDARIES.reject { |path| File.file?(File.join(ROOT, path)) })
+  end
+
   def test_newer_syntax_flags_what_ruby_2_7_lacks_and_keeps_ordinary_methods
     with_synthetic_tree do |root|
       write(root, "src/ph_composer/features/zones/bad.rb", <<~RUBY)

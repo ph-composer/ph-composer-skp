@@ -97,7 +97,7 @@ module PhComposer
         apply(request, proposal, inspect_row(request, :locals => call.locals),
               :choice => params.fetch("choice"), :local_id => params["local_id"],
               :expected_values => params["expected_values"], :assignment => params["assignment"], :call => call)
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         proposal.refuse(error)
         raise
       end
@@ -144,7 +144,7 @@ module PhComposer
         hold_until_commit(use, proposal, call.named)
         result["local_id"] = id
         result
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         proposal.refuse(error)
         raise
       end

@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 196
+    MINOR = 197
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1170,7 +1170,14 @@ module PhComposer
         "change" => "A handler or step that raises a ScriptError, such as NotImplementedError or LoadError, or a " \
                     "SystemStackError answers failed with operation.failed, or operation.rollback_unverified when " \
                     "the rollback could not be checked, as any other unexpected error does. The exception reached " \
-                    "the caller before, the operation stayed open and a retry answered request.pending." }
+                    "the caller before, the operation stayed open and a retry answered request.pending." },
+      { "minor" => 197, "date" => "2026-12-25",
+        "change" => "A library provider or connection that raises a ScriptError, such as LoadError, or a " \
+                    "SystemStackError fails with library.provider_failed, as any other failure of it does; it could " \
+                    "answer operation.failed before. An action whose handler rescues such an exception from a " \
+                    "participant, a reference retargeter, a transition contributor or a library callback answers " \
+                    "operation.failed and commits nothing; it committed an incomplete change before. An export " \
+                    "whose contributor raises one ends with export.failed; its task never ended before." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

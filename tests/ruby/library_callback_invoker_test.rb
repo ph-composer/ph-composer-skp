@@ -112,6 +112,16 @@ class LibraryCallbackInvokerTest < PhComposerTestCase
     assert_empty @engine.ids(KIND)
   end
 
+  def test_a_callback_that_raises_a_script_error_refuses_the_proposal
+    assert_raises(NotImplementedError) do
+      invoke do |request, changes|
+        create(request, changes)
+        raise NotImplementedError
+      end
+    end
+    assert_kind_of NotImplementedError, @proposal.refusal
+  end
+
   def test_invalid_input_never_calls_owner_and_poison_is_retained
     called = false
     assert_raises(PhComposer::CodedError) {

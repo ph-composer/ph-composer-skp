@@ -221,7 +221,7 @@ module PhComposer
       staging = Staging.new(self)
       features.each do |feature|
         feature.install(staging)
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         staging.fail(feature.name, "registration.schema_invalid", "#{feature.name} could not install: #{error.message}")
       end
       staging
@@ -261,7 +261,7 @@ module PhComposer
       staging.owners.each { |name, owner| owners[DeepCopy.frozen(name)] = DeepCopy.frozen(owner) }
       Prepared.new(:dictionaries => staging.declared_record_kinds.map { |kind| admitted_dictionary(staging, kind) },
                    :owners => owners)
-    rescue StandardError => error
+    rescue *CONTRIBUTED_ERRORS => error
       raise InternalError, "Registration could not prepare the batch: #{error.class}: #{error.message}"
     end
 

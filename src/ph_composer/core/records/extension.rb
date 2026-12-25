@@ -102,7 +102,7 @@ module PhComposer
           "references differ from the installed declaration"
         ]
         found + stored_problems(envelope.fetch("payload"))
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         ["the installed validator failed (#{error.class})"]
       end
 

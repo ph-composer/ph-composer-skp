@@ -99,7 +99,7 @@ module PhComposer
       return if !@doubted.key?(container_key) || @session.mutating? || !carries_record?(entity)
 
       @arrival.schedule { @session.host_event(:record_added) }
-    rescue StandardError => error
+    rescue *CONTRIBUTED_ERRORS => error
       Diagnostics.exception("record_added", error) unless self.class.deleted_reference?(error)
     end
 
@@ -110,7 +110,7 @@ module PhComposer
 
       observe_within(key(entity), contents(entity), {})
       @session.host_event(:container_added, entity)
-    rescue StandardError => error
+    rescue *CONTRIBUTED_ERRORS => error
       # An observer callback must not raise into SketchUp; a subscriber's failure is its own.
       Diagnostics.exception("container_added", error) unless self.class.deleted_reference?(error)
     end
@@ -120,7 +120,7 @@ module PhComposer
       return unless entity.is_a?(Sketchup::ComponentInstance)
 
       @session.host_event(:instance_modified, entity)
-    rescue StandardError => error
+    rescue *CONTRIBUTED_ERRORS => error
       Diagnostics.exception("instance_modified", error) unless self.class.deleted_reference?(error)
     end
 

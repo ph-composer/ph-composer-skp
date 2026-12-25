@@ -163,7 +163,7 @@ module PhComposer
           @session.changed(:spaces, :copy_watch) if result.fetch("status") != "refused"
           remember(repairable, result)
           announce(repairable.length, result)
-        rescue StandardError => error
+        rescue *CONTRIBUTED_ERRORS => error
           Diagnostics.exception("space_copy_watch", error)
           @session.notice("The copied Space could not be made independent. Use Make independent on its row.",
                           :tone => :warning)

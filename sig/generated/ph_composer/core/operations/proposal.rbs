@@ -54,11 +54,11 @@ module PhComposer
       # @rbs () -> bool
       def empty?: () -> bool
 
-      # @rbs () -> StandardError?
-      def refusal: () -> StandardError?
+      # @rbs () -> Exception?
+      def refusal: () -> Exception?
 
-      # @rbs (StandardError error) -> StandardError
-      def refuse: (StandardError error) -> StandardError
+      # @rbs (Exception error) -> Exception
+      def refuse: (Exception error) -> Exception
 
       # Confines record writes while the block runs (Records::ChangeSet#guarded).
       #

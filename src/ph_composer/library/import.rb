@@ -211,7 +211,7 @@ module PhComposer
         locals = kinds.to_h { |kind| [kind.wire_kind, kind.locals] }
         results = ordered.map { |item, row| imported(request, proposal, kinds, item, row, copying, locals) }
         summary(results)
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         proposal.refuse(error)
         raise
       end

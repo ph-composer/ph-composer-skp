@@ -214,7 +214,7 @@ module PhComposer
         when "preferences.set" then set_preference(page, payload)
         when *EXPORT_TYPES then export(page, type, payload)
         end
-      rescue StandardError => error
+      rescue *CONTRIBUTED_ERRORS => error
         detail = { "detail" => Outcome.failure_detail(Diagnostics.incident("panel_message", error), error) }
         case type
         when "action.invoke", "action.status"

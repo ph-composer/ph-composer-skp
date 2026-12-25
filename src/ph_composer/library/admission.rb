@@ -126,7 +126,7 @@ module PhComposer
         return unless label.is_a?(String) && JsonValue.problems(label).empty?
 
         label.strip.empty? ? nil : label.strip
-      rescue StandardError
+      rescue *CONTRIBUTED_ERRORS
         nil
       end
 

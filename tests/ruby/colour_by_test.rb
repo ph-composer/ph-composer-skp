@@ -1032,6 +1032,12 @@ class ColourByTest < PhComposerTestCase
     assert_equal 0, @model.overlays.to_a.length
   end
 
+  def test_a_projection_that_raises_a_script_error_turns_its_own_mode_off
+    install_raising_mode(NotImplementedError)
+
+    refute ColourBy.for(@session).activate("outside.probe.broken").active?
+  end
+
   def test_failed_tessellation_returns_off_warns_and_preserves_the_last_successful_preference
     group = zone_group(2010, ["Wall"])
     activate("ph_composer.zones.by_zone")
@@ -1214,14 +1220,14 @@ class ColourByTest < PhComposerTestCase
     ColourBy.for(@session).activate(name)
   end
 
-  def install_raising_mode
+  def install_raising_mode(error = RuntimeError)
     probe = Module.new do
       define_singleton_method(:name) { "Probe" }
       define_singleton_method(:install) do |registry|
         registry.feature("outside.probe", :contract_version => 1)
                 .colour_mode("outside.probe.broken", :label => "Broken", :entity_kind => "side",
                                                      :colours => PhComposer::ColourBy::Palette.ramp) do |_model|
-          raise "the Model could not be read"
+          raise error, "the Model could not be read"
         end
       end
     end

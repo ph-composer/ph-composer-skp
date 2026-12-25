@@ -28,7 +28,7 @@ module PhComposer
 
       text = item.summary.call(session)
       text.is_a?(String) && !text.strip.empty? ? text : nil
-    rescue StandardError => error
+    rescue *CONTRIBUTED_ERRORS => error
       Diagnostics.log("setup_summary_failed", "severity" => "warning", "operation" => item.name,
                                               "error_class" => error.class.name)
       nil

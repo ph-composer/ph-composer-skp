@@ -56,7 +56,7 @@ module PhComposer
       # A format that raises while detecting does not match.
       def detected?(format, parsed)
         format.detect.call(DeepCopy.call(parsed)) == true
-      rescue StandardError
+      rescue *CONTRIBUTED_ERRORS
         false
       end
 
@@ -74,7 +74,7 @@ module PhComposer
         unreadable = !Declarations::LIBRARY_CODE.match?(error.code.to_s)
         raise Error.new(unreadable ? "library.format_invalid" : error.code,
                         unreadable ? "The file could not be read as #{format.label}." : error.message), :cause => nil
-      rescue StandardError
+      rescue *CONTRIBUTED_ERRORS
         raise Error.new("library.format_invalid", "The file could not be read as #{format.label}."), :cause => nil
       end
 

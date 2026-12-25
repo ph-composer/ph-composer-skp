@@ -471,9 +471,12 @@ written for the user and may be shown verbatim, or an `InternalError`, whose mes
 log while the user sees a generic line. Feature code raises the most specific class once and never
 rescues one class to re-raise another. A `rescue StandardError` belongs only at a boundary that
 turns an exception into a message or a verdict: the panel callback, the command and context-menu
-dispatcher, an observer callback, a task tick, or the Export run. A boundary that runs contributed
-handlers or steps rescues `CONTRIBUTED_ERRORS` (`core/errors.rb`) instead, because an unimplemented method or a
-failed `require` is not a `StandardError`; cleanup that must follow any exception goes in an `ensure`. Input coercion goes through
+dispatcher, an observer callback, a task tick, or the Export run. A boundary that runs contributed code, whether
+a handler, a step, a menu test, `install`, a provider or a host follow-up, rescues `CONTRIBUTED_ERRORS`
+(`core/errors.rb`) instead, because an unimplemented method or a failed `require` is not a `StandardError`; cleanup
+that must follow any exception goes in an `ensure`. `make lint-architecture` refuses `rescue StandardError` around a
+call to a declaration's callable, and anywhere in the files it lists as `CONTRIBUTED_BOUNDARIES`: add a file there
+when it reaches contributed code through a `yield` or another object. Input coercion goes through
 `Coerce`, which raises a `UserError` naming the field.
 
 ## Help & Diagnostics

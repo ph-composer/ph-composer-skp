@@ -172,7 +172,7 @@ module PhComposer
         plan
       end
       Records::ReferencePlan.new(:entries => plans.flat_map(&:entries), :removals => plans.flat_map(&:removals))
-    rescue StandardError => error
+    rescue *CONTRIBUTED_ERRORS => error
       proposal&.refuse(error)
       raise
     end
@@ -191,7 +191,7 @@ module PhComposer
 
       rows = registry.transition_contributors.values.select { |item| item.transition == transition }.sort_by(&:name)
       rows.flat_map { |declaration| contribution(declaration, description) }
-    rescue StandardError => error
+    rescue *CONTRIBUTED_ERRORS => error
       proposal&.refuse(error)
       raise
     end

@@ -58,6 +58,24 @@ class ZoneCopyWatchTest < PhComposerTestCase
     assert_equal 1, @notices.length
   end
 
+  # An outside feature's contributor fails while the repair is planned, before any operation opens.
+  def test_a_contributor_that_raises_a_script_error_leaves_the_copy_and_says_so
+    PhComposer::Registry.install([Module.new do
+      define_singleton_method(:install) do |registry|
+        registry.feature("test.fault", :contract_version => 1, :requires => ["ph_composer.zones"])
+                .transition_contributor("test.fault.follow", :transition => PhComposer::Zones::TRANSITION) do |*_args|
+          raise NotImplementedError
+        end
+      end
+    end])
+    copy = native_copy(@original, 400)
+    UI.run_timers
+
+    assert_equal ZONE_STORE.read(@original).fetch("id"), ZONE_STORE.read(copy).fetch("id")
+    assert_match(/could not be made independent/, @notices.last.first)
+    refute watcher.pending?
+  end
+
   # An unrelated operation committed before the deferred pass is the transaction the repair joins, so
   # undoing it takes the repair back too. The copy is left consistent and recoverable, and is told so.
   def test_undoing_a_change_the_repair_joined_says_the_copy_is_read_only_again
