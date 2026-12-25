@@ -375,6 +375,16 @@ class ArchitectureLintTest < PhComposerTestCase
     end
   end
 
+  def test_the_contributed_rescue_check_sees_every_call_form_and_an_inner_handler
+    calls = ["item.summary.call 1", "item.summary.(1)", "item&.summary&.call(1)", "HostFollowUp.run session, name, []",
+             "begin\n x\n rescue *CONTRIBUTED_ERRORS\n item.summary.call(1)\n end",
+             "begin\n x\n rescue *CONTRIBUTED_ERRORS\n nil\n ensure\n item.summary.call(1)\n end"]
+    calls.each do |call|
+      text = "def answer(item)\n #{call}\nrescue StandardError\n nil\nend\n"
+      assert_equal 1, ArchitectureLint.check_contributed_rescues("src/ph_composer/shell/bad.rb", text).length, call
+    end
+  end
+
   # A helper that yields holds no contributed call of its own, so its file is named as a boundary.
   def test_a_boundary_file_rescues_no_standard_error_and_every_listed_file_exists
     helper = <<~RUBY

@@ -1173,8 +1173,8 @@ module PhComposer
                     "the caller before, the operation stayed open and a retry answered request.pending." },
       { "minor" => 197, "date" => "2026-12-25",
         "change" => "A library provider or connection that raises a ScriptError, such as LoadError, or a " \
-                    "SystemStackError fails with library.provider_failed, as any other failure of it does; it could " \
-                    "answer operation.failed before. An action whose handler rescues such an exception from a " \
+                    "SystemStackError answers the same library code or state as when it raises any other error; it " \
+                    "could answer operation.failed before. An action whose handler rescues such an exception from a " \
                     "participant, a reference retargeter, a transition contributor or a library callback answers " \
                     "operation.failed and commits nothing; it committed an incomplete change before. An export " \
                     "whose contributor raises one ends with export.failed; its task never ended before." }

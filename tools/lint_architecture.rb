@@ -76,12 +76,12 @@ module ArchitectureLint
   # Files whose every rescue guards contributed code, some of it reached through a `yield` or another object, where
   # `check_contributed_rescues` cannot see the call.
   CONTRIBUTED_BOUNDARIES = Set.new(%w[
-    core/records/engine.rb core/records/extension.rb
-    export/task.rb
+    core/model_settings.rb core/records/engine.rb core/records/extension.rb
+    export/task.rb features/building_versions/copy_watch.rb
     library/callback_invoker.rb library/catalog.rb library/coordinator.rb library/import.rb library/state.rb
     library/connection/load.rb library/connection/manager.rb library/connection/use.rb
-    session/container_watch.rb
-    shell/commands.rb shell/dispatch.rb shell/handler_request.rb shell/host_follow_up.rb
+    session/container_watch.rb session/outcome_store.rb session/sessions.rb
+    shell/commands.rb shell/dispatch.rb shell/handler_request.rb shell/host_follow_up.rb shell/outcome.rb shell/panel.rb
     shell/participant_invocation.rb shell/registry.rb shell/registry_validation.rb shell/setup_entries.rb
   ].map { |name| "src/ph_composer/#{name}" }).freeze
 
@@ -770,21 +770,19 @@ module ArchitectureLint
     found
   end
 
-  # Whether `body` itself calls a declaration's callable (`item.summary.call`) or a host follow-up. A nested body
-  # that already rescues `CONTRIBUTED_ERRORS` answers for its own calls.
-  def contributed_call?(body)
-    found = false
-    each_node(body, method(:contributed_guard?)) { |node| found ||= declared_callable?(node) || follow_up?(node) }
-    found
+  # Whether `node` calls a declaration's callable (`item.summary.call`) or a host follow-up. The statements of a
+  # nested body that rescues `CONTRIBUTED_ERRORS` answer for themselves; its rescue, else and ensure do not.
+  def contributed_call?(node)
+    return false unless node.is_a?(Array)
+    return true if declared_callable?(node) || follow_up?(node)
+
+    guarded = node[0] == :bodystmt && node[2] && rescued_constants(node[2]).key?("CONTRIBUTED_ERRORS")
+    (guarded ? node.drop(2) : node).any? { |child| contributed_call?(child) }
   end
 
-  def contributed_guard?(node)
-    node[0] == :bodystmt && node[2] && rescued_constants(node[2]).key?("CONTRIBUTED_ERRORS")
-  end
-
-  # `.call` on what another object's method answered, so not on a local, an instance variable or a constant.
+  # `.call` or `.()` on what another object's method answered, so not on a local, an instance variable or a constant.
   def declared_callable?(node)
-    return false unless node[0] == :call && node[3].is_a?(Array) && node[3][1] == "call"
+    return false unless called_method(node) == "call"
 
     receiver = node[1]
     receiver = receiver[1] if receiver[0] == :method_add_arg
@@ -792,15 +790,21 @@ module ArchitectureLint
   end
 
   def follow_up?(node)
-    node[0] == :call && node[3].is_a?(Array) && node[3][1] == "run" && node[1].flatten.include?("HostFollowUp")
+    called_method(node) == "run" && node[1].flatten.include?("HostFollowUp")
   end
 
-  def each_node(node, skip = nil, &block)
+  # The method a call names, with or without parentheses. Ripper gives `.()` the bare symbol `:call`.
+  def called_method(node)
+    return unless %i[call command_call].include?(node[0])
+
+    node[3].is_a?(Array) ? node[3][1] : node[3].to_s
+  end
+
+  def each_node(node, &block)
     return unless node.is_a?(Array)
-    return if skip&.call(node)
 
     yield(node) if node[0].is_a?(Symbol)
-    node.each { |child| each_node(child, skip, &block) }
+    node.each { |child| each_node(child, &block) }
   end
 
   def check_newer_syntax(rel_path, text)

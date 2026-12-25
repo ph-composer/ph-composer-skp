@@ -133,7 +133,7 @@ module PhComposer
 
       def unchanged?(model, before)
         capture(model) == before
-      rescue StandardError
+      rescue *CONTRIBUTED_ERRORS
         false
       end
     end
