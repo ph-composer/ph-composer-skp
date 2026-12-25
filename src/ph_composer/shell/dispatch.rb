@@ -42,7 +42,7 @@ module PhComposer
       coded_outcome(error, session)
     rescue UserError => error
       Outcome.refused("export.refused", error.message, :revision => session&.revision)
-    rescue StandardError => error
+    rescue *CONTRIBUTED_ERRORS => error
       unexpected_outcome(error, session, "export.#{operation}")
     end
 
@@ -69,7 +69,7 @@ module PhComposer
       Outcome.completed(:revision => session.revision, :value => DeepCopy.call(value))
     rescue CodedError => error
       coded_outcome(error, session)
-    rescue StandardError => error
+    rescue *CONTRIBUTED_ERRORS => error
       unexpected_outcome(error, session, "export.preflight")
     end
 
@@ -171,7 +171,7 @@ module PhComposer
       return coded_outcome(error, session) if error.is_a?(CodedError)
 
       Outcome.refused("validation.failed", error.message, :revision => session&.revision)
-    rescue StandardError => error
+    rescue *CONTRIBUTED_ERRORS => error
       unexpected_outcome(error, session, name)
     end
 
@@ -189,10 +189,13 @@ module PhComposer
       # the caller's sequence free.
       digest = request_digest(name, params, expected_revision, proposal_digest)
       caller.highest_sequence = sequence
-      session.outcomes.begin(caller.handle, sequence, digest, :name => action.name)
+      # What an exception `run` does not answer for, such as Interrupt, leaves behind: an operation aborted but
+      # not checked against its pre-image.
+      unchecked = -> { Outcome.failed(:effect => "unknown", :revision => session.revision) }
       outcome = session.exclusive do
-        result = run(session, action, params, expected_revision, proposal_digest)
-        session.outcomes.finish(caller.handle, sequence, result)
+        session.outcomes.retaining(caller.handle, sequence, digest, :name => action.name, :unanswered => unchecked) do
+          run(session, action, params, expected_revision, proposal_digest)
+        end
       end
       # Subscribers may use public queries. Publish only after the request is retained and the
       # mutation lock is released, so those reads see the committed Model rather than session.busy.
@@ -200,7 +203,7 @@ module PhComposer
       outcome
     rescue CodedError => error
       coded_outcome(error, session, :mutation => true)
-    rescue StandardError => error
+    rescue *CONTRIBUTED_ERRORS => error
       unexpected_outcome(error, session, name)
     end
 
@@ -234,7 +237,7 @@ module PhComposer
         snapshot_reads ? snapshot_reads.read(request.query_stack, key, &run) : run.call
       end
       Outcome.completed(:revision => session.revision, :value => value)
-    rescue StandardError => error
+    rescue *CONTRIBUTED_ERRORS => error
       snapshot_reads&.checkpoint
       outcome = answer_failure(error, session, name)
       snapshot_reads.remember_section_failure(key, outcome) if key
@@ -261,7 +264,7 @@ module PhComposer
       nil
     rescue CodedError => error
       coded_outcome(error, session)
-    rescue StandardError => error
+    rescue *CONTRIBUTED_ERRORS => error
       unexpected_outcome(error, session, name)
     end
 
@@ -374,7 +377,7 @@ module PhComposer
       coded_outcome(error, session, :mutation => true)
     rescue UserError => error
       Outcome.refused("validation.failed", error.message, :revision => session.revision, :mutation => true)
-    rescue StandardError => error
+    rescue *CONTRIBUTED_ERRORS => error
       incident = Diagnostics.incident("operation_failed", error, "operation" => action.name,
                                                                  "code" => "operation.failed", "effect" => "none")
       Outcome.refused("operation.failed", "The change could not be prepared.",
@@ -395,7 +398,7 @@ module PhComposer
       Outcome.completed(:revision => session.revision, :value => value, :effect => "committed",
                         :affected => proposal.affected, :findings => proposal.findings,
                         :proposal_digest => proposal.digest, :message => "Done: #{action.undo_name}.")
-    rescue StandardError => error
+    rescue *CONTRIBUTED_ERRORS => error
       effect = verified_unchanged?(session.model, engine, proposal) ? "rolled_back" : "unknown"
       reason = error.is_a?(CodedError) ? error : nil
       incident = Diagnostics.incident("operation_failed", error, "operation" => action.name, "effect" => effect,
@@ -406,7 +409,7 @@ module PhComposer
 
     def verified_unchanged?(model, engine, proposal)
       proposal.unchanged?(model, engine)
-    rescue StandardError
+    rescue *CONTRIBUTED_ERRORS
       false
     end
 

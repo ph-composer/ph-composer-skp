@@ -39,6 +39,16 @@ module PhComposer
       )
     end
 
+    # Runs an accepted request and retains the block's outcome, or what `unanswered` gives when the block
+    # raised, so its retry never reads as still running. The exception continues to the caller.
+    def retaining(caller, sequence, digest, name:, unanswered:)
+      outcome = nil
+      self.begin(caller, sequence, digest, :name => name)
+      outcome = yield
+    ensure
+      finish(caller, sequence, outcome || unanswered.call)
+    end
+
     # Keeps its own copy, so nothing a caller does to the returned outcome reaches a later retry.
     def finish(caller, sequence, outcome)
       entry = @entries[[caller, sequence]]

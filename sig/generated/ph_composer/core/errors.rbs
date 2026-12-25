@@ -4,6 +4,11 @@ module PhComposer
   class Error < StandardError
   end
 
+  # What a boundary that runs contributed code answers as an unexpected failure. An unimplemented method or a
+  # failed `require` raises a ScriptError and unbounded recursion a SystemStackError; neither is a
+  # StandardError. Anything else, such as Interrupt or SystemExit, is left to reach the caller.
+  CONTRIBUTED_ERRORS: Array[singleton(Exception)]
+
   # The message is written for the user and may be shown verbatim.
   class UserError < Error
   end

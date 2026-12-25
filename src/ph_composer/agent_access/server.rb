@@ -428,19 +428,23 @@ module PhComposer
       end
 
       # On the main thread. An entry the worker gave up on, or that expired in the queue, never runs.
+      # The worker waits out a running entry, so it is answered whatever the call raised.
       def run(entry)
         started = @clock.call
-        result = begin
-          @executor.call(entry.token, entry.tool, entry.arguments)
-        rescue StandardError => error
-          Diagnostics.exception("agent_access_call", error)
-          @executor.failed
-        end
+        result = nil
+        result = @executor.call(entry.token, entry.tool, entry.arguments)
+      rescue *CONTRIBUTED_ERRORS => error
+        Diagnostics.exception("agent_access_call", error)
+      ensure
+        finish(entry, result || @executor.failed, started)
+      end
+
+      def finish(entry, result, started)
         @lock.synchronize do
-          record(entry, result, started)
           entry.result = result
           entry.state = :done
           @answered.broadcast
+          record(entry, result, started)
         end
       end
 
