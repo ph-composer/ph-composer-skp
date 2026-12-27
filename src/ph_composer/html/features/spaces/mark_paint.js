@@ -14,12 +14,18 @@ function (ui, requests, snapshot) {
   function MarkPaint(host) {
     this.host = host;
     this.view = requests.channel(host.session, host.send, "mark-tool", "view.invoke");
+    // Apart from the starts, so a refused stop is known for one and can be sent again.
+    this.stops = requests.channel(host.session, host.send, "mark-tool-stop", "view.invoke");
     this.state = { active: false, weighting_factor: 1 };
   }
 
   MarkPaint.prototype.consume = function (state) {
-    this.state = snapshot.value(state, SECTION) || { active: false, weighting_factor: 1 };
-    if (!this.state.active) this.stopping = false;
+    var value = snapshot.value(state, SECTION);
+    this.state = value || { active: false, weighting_factor: 1 };
+    if (value && !value.active) this.left = false;
+    var stopped = this.stops.consume(state);
+    var kept = stopped && snapshot.complaint(stopped, "The Mark floor tool did not stop.");
+    if (kept) this.host.refuse(kept);
     var outcome = this.view.consume(state);
     if (outcome && outcome.status !== "completed") {
       this.starting = this.cancelled = false;
@@ -44,24 +50,32 @@ function (ui, requests, snapshot) {
 
   /* A start chosen while another is in flight is sent too; the host applies the last. */
   MarkPaint.prototype.start = function (factor) {
-    this.stopping = this.cancelled = false;
+    this.stops.reset();
+    this.left = this.cancelled = false;
     this.starting = true;
     if (this.view.busy()) this.view.send(PREFIX + ".start", { weighting_factor: factor });
     else this.view.run(PREFIX + ".start", { weighting_factor: factor });
   };
 
-  /* Answers whether the tool was running or starting. One stop is sent per run, however many routes ask for
-     it; a start still in flight is stopped once it lands. */
+  /* Answers whether the tool was running or starting. One stop is on its way at a time, however many routes ask
+     for it, and a refused one can be sent again; a start still in flight is stopped once it lands. */
   MarkPaint.prototype.stop = function () {
     if (!this.state.active) {
       if (this.starting) this.cancelled = true;
       return Boolean(this.starting);
     }
-    if (this.stopping) return true;
-    this.stopping = true;
-    if (this.view.busy()) this.view.send(PREFIX + ".stop", {});
-    else this.view.run(PREFIX + ".stop", {});
+    this.stops.run(PREFIX + ".stop", {});
     return true;
+  };
+
+  /* The user leaves the view the tool is run from. */
+  MarkPaint.prototype.leave = function () { this.left = this.stop(); };
+
+  /* Each snapshot: whether that view is shown. A tool running while it is not is stopped once, so a refusal is
+     never answered with another stop; the view shown again, or another run, allows the next. */
+  MarkPaint.prototype.shown = function (visible) {
+    if (visible) this.left = false;
+    else if (!this.left) this.leave();
   };
 
   /* The pressed glyph in the Weighting factor header while the tool runs, built once and repainted. */
@@ -76,7 +90,7 @@ function (ui, requests, snapshot) {
     return active ? { node: this.glyph, persistent: true } : null;
   };
 
-  MarkPaint.prototype.dispose = function () { this.view.reset(); };
+  MarkPaint.prototype.dispose = function () { this.view.reset(); this.stops.reset(); };
 
   return MarkPaint;
 });

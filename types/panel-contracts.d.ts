@@ -328,7 +328,12 @@ type PanelRequestMessage =
   | "view.invoke"
   | "query.invoke"
   | "setup.invoke"
-  | "file_export.invoke";
+  | "file_export.invoke"
+  | "export.start"
+  | "export.preflight"
+  | "export.status"
+  | "export.cancel"
+  | "export.latest";
 
 type PanelSendFn = <K extends keyof PanelInboundMessages>(
   type: K,

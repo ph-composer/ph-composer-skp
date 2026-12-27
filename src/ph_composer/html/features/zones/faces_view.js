@@ -82,7 +82,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     classify.refresh(state, send);
     // The paint tool runs only while this view or the Assemblies table shows it: a choose that lands after a switch
     // away is stopped.
-    if (vs.host.activeView() !== VIEW.id && !assemblies.paintShown(state)) classify.stop();
+    classify.shown(vs.host.activeView() === VIEW.id || assemblies.paintShown(state));
     var tool = snapshot.value(state, "ph_composer.zones.faces.palette") || {};
     vs.faces = (snapshot.value(state, "ph_composer.zones.faces.faces") || { faces: [] }).faces;
     vs.assemblyEnabled = Boolean(snapshot.value(state, "ph_composer.zones.faces.assemblies") &&
@@ -555,7 +555,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
   /* Leaving this view turns the paint tool off and hides the checked-Face bar; the checked set and Locate's
      outline stay. An open Attached zone draft holds the view until it is saved or cancelled. */
   function leave(vs) {
-    classify.stop();
+    classify.leave();
     if (vs.bar) vs.bar.hide();
     vs.settings.bubble.close(false);
   }

@@ -407,6 +407,37 @@ check({ name: "spaces", output }, async ({ newPage, step }) => {
         if (label === "a selection bar field") await checkedFactor.press("Escape");
       }
     }
+    step("a refused Mark floor stop");
+    // A refused stop leaves the tool running: Escape sends another, and a view that is left sends only one (#981).
+    // The host's own record, which leaves out a request `answer` took.
+    const stops = async () => (await sent(`${P}mark_tool.stop`)).length;
+    const marking = page.getByRole("button", { name: /Click to stop marking$/ });
+    const refusal = said.filter({ hasText: REFUSED.message });
+    await markFloor(page);
+    await marking.waitFor();
+    const before = await stops();
+    await answer(`${P}mark_tool.stop`, REFUSED);
+    await page.keyboard.press("Escape");
+    await refusal.waitFor();
+    assert.equal(await marking.isVisible(), true, "the tool is still running");
+    await page.screenshot({ path: path.join(output, "spaces-mark-stop-refused.png") });
+    // The warning takes one Escape to close, as every notice does; the next is the tool's.
+    await page.keyboard.press("Escape");
+    await refusal.waitFor({ state: "hidden" });
+    await page.keyboard.press("Escape");
+    await marking.waitFor({ state: "hidden" });
+    assert.equal(await stops(), before + 1, "Escape sends the stop again");
+    await markFloor(page);
+    await marking.waitFor();
+    await answer(`${P}mark_tool.stop`, REFUSED);
+    await page.getByRole("tab", { name: "Geometry", exact: true }).click();
+    await refusal.waitFor();
+    for (let publication = 0; publication < 3; publication += 1) await page.evaluate(() => previewHost.snapshot());
+    await settle(page);
+    assert.equal(await stops(), before + 1, "a hidden view does not repeat a refused stop");
+    await page.getByRole("tab", { name: "Spaces", exact: true }).click();
+    await marking.click();
+    await marking.waitFor({ state: "hidden" });
     // A request the user stops waiting for has no notice of the panel's own, so the view says so.
     const patient = await newPage({ viewport: { width: 1280, height: 900 } });
     await patient.clock.install();
