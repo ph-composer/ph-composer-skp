@@ -49,6 +49,8 @@
     // until `finishLibraryLoad` publishes them.
     this.libraryLoads = {}; this.holdLibraryLoads = false;
     this.librarySetupState = settings.librarySetupState || "readable";
+    // Hosted libraries' connection rows for Library setup, as `ph_composer.library.connection_states` lists them.
+    this.libraryConnections = settings.libraryConnections || null;
     this.approvedLocations = JSON.parse(JSON.stringify(settings.approvedLocations || [
       { id: "location_PreviewDest01", kind: "save_file", label: "Library export", use: "reusable",
         approved_at: "2026-10-01T09:00:00Z", last_used_at: "2026-10-02T15:30:00Z", available: true },
@@ -216,6 +218,8 @@
       sections: Object.assign({
         ["ph_composer.library.provider_catalogs"]: { status: "completed", value: this.libraryMetadata() },
         ["ph_composer.library.provider_setup"]: { status: "completed", value: { state: this.librarySetupState } },
+        ["ph_composer.library.connection_states"]: this.libraryConnections ? { status: "completed",
+          value: JSON.parse(JSON.stringify(this.libraryConnections)) } : undefined,
         ["ph_composer.locations.approved"]: { status: "completed",
           value: { state: "readable", locations: JSON.parse(JSON.stringify(this.approvedLocations)) } },
         [SETTINGS]: { status: "completed", code: "ok", revision: this.revision,

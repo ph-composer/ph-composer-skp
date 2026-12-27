@@ -451,9 +451,9 @@
       "sha256": "95a6182ace76c5ec99c6ca99e10727cd5df5bbe9346008d5ea3def90c8dd146b"
     },
     "html/features/programs/schedule_editor.js": {
-      "bytes": 18983,
+      "bytes": 18965,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "808a62533c5ec9b9dbdd3511b1349208e99581a39ca881a37724b4f4ca7c58eb"
+      "sha256": "f7dc671f99a42d7af93e6d103cc6207937ce7b62581d31c24811ec8cfa03b2ec"
     },
     "html/features/programs/tab.js": {
       "bytes": 12070,
@@ -896,9 +896,9 @@
       "sha256": "e16674711e1c208f7d0aca972299242a63b9718aaba300bf4b0c147bc1e03e5d"
     },
     "html/library/setup.js": {
-      "bytes": 12661,
+      "bytes": 12651,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "ce1615975f594f5e8eaf83f7a4f74aecac9340cc461257ce15411145deb120f7"
+      "sha256": "83a59f714ff8efd25a4fb53129cb3e06d580a2f705e10f0920971f3d31cdfca8"
     },
     "html/library/sidebar.js": {
       "bytes": 16732,

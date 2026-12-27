@@ -127,12 +127,8 @@ export default [
     },
   },
   {
-    // An iframe is named by its title. The other two predate the rule and still need the panel's tooltip.
-    files: [
-      "src/ph_composer/html/sections/export.js",
-      "src/ph_composer/html/library/setup.js",
-      "src/ph_composer/html/features/programs/schedule_editor.js",
-    ],
+    // An iframe is named by its title.
+    files: ["src/ph_composer/html/sections/export.js"],
     rules: { "panel/no-native-title": "off" },
   },
   {

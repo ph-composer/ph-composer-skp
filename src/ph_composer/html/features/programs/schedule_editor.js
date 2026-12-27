@@ -319,8 +319,8 @@ function (ui, fields, loads) {
         var bar = Math.max(0, Math.min(1, value / top)) * (height - 4);
         var rect = svg("rect", { x: left + 1 + hour * width, y: height - bar, width: width - 2, height: bar,
           "class": "sch-bar" });
-        rect.appendChild(svg("title", {}, hour + ":00, " + loads.number(fractional ? PERIOD_FRACTION :
-          FORMS.activity[2], value) + (type === "activity" ? " W per person" : "")));
+        ui.tooltip(rect, hour + ":00, " + loads.number(fractional ? PERIOD_FRACTION : FORMS.activity[2], value) +
+          (type === "activity" ? " W per person" : ""));
         node.appendChild(rect);
         if (hour % 3 === 0) node.appendChild(svg("text", { x: left + 1 + hour * width, y: height + 14 }, String(hour)));
       });
