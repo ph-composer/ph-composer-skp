@@ -3013,11 +3013,12 @@ same inputs and refuses if the revision, edit path, resolution or expected value
 supplied preview digest no longer matches (`proposal.changed`). The order is fixed: request,
 session, capability and revision; resolve the whole scope and refuse non-unique targets;
 participants add their changes; steps validate projected records, references and geometry
-feasibility; capture the scoped pre-image; then open one operation, apply the steps in order,
-resolve created slots and commit. Each step validates its own writes. A step whose final references exist only
-after an earlier part of it runs (Make Unique creating a copy's Faces) binds the logical change
-instead: preview and digest cover its id mapping and record contents, keyed without those
-references; apply rebuilds the plan from the live entities with the same mapping, refuses
+feasibility; compute the digest and capture the scoped pre-image; then open one operation, apply the
+steps in order, resolve created slots, read `affected` and commit. No step or scope is called after the
+commit, so nothing one raises can replace a committed answer. Each step validates its own writes. A
+step whose final references exist only after an earlier part of it runs (Make Unique creating a copy's
+Faces) binds the logical change instead: preview and digest cover its id mapping and record contents,
+keyed without those references; apply rebuilds the plan from the live entities with the same mapping, refuses
 `target.changed` if any record differs, and completes `affected` with the final references.
 
 The pre-image fingerprints the declared containers: kind, persistent id, parent path,
@@ -3039,9 +3040,11 @@ record. Loose Edges at the Model root keep their full fingerprint even outside t
 can [take bounding Edges with grouped Faces](SKETCHUP_HOST_BEHAVIOR.md), and a count would miss a
 displaced or replaced Edge.
 
-An error before the operation is `effect: none`. After an abort, a matching fingerprint is `rolled_back`. Any mismatch
-or unreadable target is `unknown` with `operation.rollback_unverified`. Dispatch never attempts a
-best-effort repair after an abort.
+An error before the operation, a step's `descriptor` or a scope's `capture` included, is
+`effect: none`: a coded refusal answers `refused` with its own code, which the operation declares in
+`refuses:`, and anything else answers `operation.failed`. After an abort, a matching fingerprint is
+`rolled_back`. Any mismatch or unreadable target is `unknown` with `operation.rollback_unverified`.
+Dispatch never attempts a best-effort repair after an abort.
 
 **A definition delete handler** calls `request.retarget_references(kind, from: old_id, to: replacement_id)`
 inside an action or preview. `to: nil` requests explicit clearing. Both non-null identities must

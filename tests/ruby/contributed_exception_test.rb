@@ -12,13 +12,18 @@ class ContributedExceptionTest < PhComposerTestCase
              "passing" => PASSING }.freeze
 
   # Adds a Group holding an Edge, since SketchUp erases one left empty, then raises what `failure` names, or nothing.
-  AddGroupStep = Struct.new(:failure) do
+  # `unread` names the method that raises when dispatch reads it, "cyclic" an `affected` that cannot be copied.
+  AddGroupStep = Struct.new(:failure, :unread) do
     def descriptor
+      raise NotImplementedError if unread == "descriptor"
+
       { "name" => "add_group" }
     end
 
     def affected
-      []
+      raise NotImplementedError if unread == "affected"
+
+      [].tap { |rows| rows << rows if unread == "cyclic" }
     end
 
     def apply(model, _slots)
@@ -34,10 +39,30 @@ class ContributedExceptionTest < PhComposerTestCase
     PhComposer::CodedError.new("validation.failed", "Refused.", detail.merge!("self" => detail))
   end
 
+  def self.scope(params)
+    case params["capture"]
+    when "load" then UnreadableScope.new([], LoadError)
+    when "coded" then UnreadableScope.new([], PhComposer::CodedError.new("target.not_found", "It is gone."))
+    else (params["unchecked"] ? UncheckedScope : PhComposer::Operations::EntityScope).new([])
+    end
+  end
+
   # A scope whose check after the abort raises.
   class UncheckedScope < PhComposer::Operations::EntityScope
     def unchanged?(_model, _before)
       raise LoadError
+    end
+  end
+
+  # A scope that cannot be read before the operation: unfinished, or refusing with a code.
+  class UnreadableScope < PhComposer::Operations::EntityScope
+    def initialize(path, error)
+      super(path)
+      @error = error
+    end
+
+    def capture(_model)
+      raise @error
     end
   end
 
@@ -96,6 +121,33 @@ class ContributedExceptionTest < PhComposerTestCase
     assert_equal committed, API.outcome(:context => @context, :request => { "sequence" => 1 })
   ensure
     unsubscribe&.call
+  end
+
+  # `affected` is read while the operation can still be aborted, so what cannot be answered is never committed.
+  def test_a_step_whose_affected_cannot_be_read_rolls_back
+    %w[affected cyclic].each.with_index(1) do |unread, sequence|
+      revision = @session.revision
+      failed = change({ "unread" => unread }, sequence)
+
+      assert_equal %w[failed operation.failed rolled_back], failed.values_at("status", "code", "effect"), unread
+      assert_equal [revision, []], [@session.revision, @model.entities.to_a]
+      assert_equal failed, change({ "unread" => unread }, sequence)
+    end
+    assert_writable(3)
+  end
+
+  def test_what_raises_before_the_operation_opens_has_no_effect
+    refused = %w[refused target.not_found none]
+    { { "unread" => "descriptor" } => %w[failed operation.failed none],
+      { "capture" => "load" } => %w[failed operation.failed none],
+      { "capture" => "coded" } => refused }.each.with_index(1) do |(params, expected), sequence|
+      failed = change(params, sequence)
+
+      assert_equal expected, failed.values_at("status", "code", "effect"), params.inspect
+      assert_empty @model.operations
+      assert_equal failed, change(params, sequence)
+    end
+    assert_writable(4)
   end
 
   def test_a_rollback_check_that_raises_one_is_reported_as_unknown
@@ -162,12 +214,13 @@ class ContributedExceptionTest < PhComposerTestCase
       define_singleton_method(:name) { "RaisingProbe" }
       define_singleton_method(:install) do |registry|
         scope = registry.feature("test.raising", :contract_version => 1)
-        common = { :description => "Raise as asked.", :params => OBJECT, :result => OBJECT, :refuses => [] }
+        common = { :description => "Raise as asked.", :params => OBJECT, :result => OBJECT,
+                   :refuses => %w[target.not_found] }
         scope.query("test.raising.read", **common, &raising)
         scope.action("test.raising.change", **common, :undo_name => "Add Group",
                                                       :side_effects => "Adds a Group.") do |request, proposal|
-          scope_class = request.params["unchecked"] ? UncheckedScope : PhComposer::Operations::EntityScope
-          proposal.add_step(AddGroupStep.new(request.params["step"]), :scopes => [scope_class.new([])])
+          step = AddGroupStep.new(*request.params.values_at("step", "unread"))
+          proposal.add_step(step, :scopes => [ContributedExceptionTest.scope(request.params)])
           raise ContributedExceptionTest.cyclic_refusal if request.params["cyclic"]
 
           raising.call(request)

@@ -103,8 +103,8 @@ commit is not available locally, the result reads `needs_recheck`.
 
 A case names the foundation files its feature reaches, not the foundation folders. Its `core/`,
 `session/` and `shell/` files are the ones its feature, walkthrough and test files name by constant,
-followed through those folders. Feature code reaches `session/model_session.rb`, `shell/dispatch.rb`
-and `shell/panel.rb` through objects it is handed, and a foundation query or action by its id
+followed through those folders. Feature code reaches `session/model_session.rb`, `shell/dispatch.rb`,
+its `shell/commit.rb` and `shell/panel.rb` through objects it is handed, and a foundation query or action by its id
 (`ph_composer.records.`, `.context.`, `.view.`, `.locations.`), so a case that reaches them names their
 files; a case that lists `core/records/engine.rb` lists `core/records/catalog.rb`, since an engine is
 handed its catalog. Its `html/` files are its features' panel modules and their declared dependencies,

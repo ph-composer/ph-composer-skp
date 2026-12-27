@@ -5,7 +5,7 @@ module PhComposer
     # Reads records and proposes changes to them for one Model. It owns identity, reference checks,
     # metadata and extension-data rules (context/CONTRACTS.md, "Records and extension data"). Reads
     # never repair or write. Proposals add writes to a ChangeSet and never write; `apply` writes a
-    # validated set and is called only inside the dispatcher's operation (shell/dispatch.rb).
+    # validated set and is called only inside the dispatcher's operation (shell/commit.rb).
     #
     # Refusals raise CodedError with a code from context/CONTRACTS.md, "Outcomes and codes".
     #
