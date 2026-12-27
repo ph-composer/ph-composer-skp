@@ -118,6 +118,12 @@ module PhComposer
         sessions.values
       end
 
+      # Every open session, read without pruning: detaching a closed one runs contributed subscribers, which a
+      # host callback or a finished install must not set off. `all` detaches it on the next ordinary read.
+      def open_sessions
+        sessions.values.select(&:valid?)
+      end
+
       def current
         Sketchup.active_model ? self.for(Sketchup.active_model) : nil
       end
@@ -208,12 +214,6 @@ module PhComposer
         return own if own&.valid? && own.operating?
 
         open_sessions.find(&:operating?)
-      end
-
-      # Inside a host callback the registry is read without pruning: detaching there is what `Sessions.all`
-      # does on the next ordinary read.
-      def open_sessions
-        sessions.values.select(&:valid?)
       end
 
       def remove_observers(model, observers)

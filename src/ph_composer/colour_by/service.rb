@@ -109,8 +109,11 @@ module PhComposer
         @session = session
         @rebuilds = 0
         @filter_paths = nil
-        # A readout declared on by default starts on in every Model session; #open_session draws it.
-        @readouts_on = Registry.current.colour_readouts.values.select(&:on_by_default).map(&:name)
+        # A readout declared on by default starts on in every Model session; #open_session draws it, and
+        # #start_readouts starts one installed later. A readout is decided once it has started or the user has
+        # turned it on or off, and no later install starts it again.
+        @decided_readouts = Registry.current.colour_readouts.values.select(&:on_by_default).map(&:name)
+        @readouts_on = @decided_readouts.dup
         @readout_drawings = {}
         @readout_keys = {}
         @selection_generation = 0
@@ -183,6 +186,20 @@ module PhComposer
         self
       end
 
+      # A feature installed while this Model is open: starts and draws those of its readouts that are on by
+      # default. One already decided keeps its state when its feature is installed again. The overlay's
+      # tick is left alone, as this is not the user's choice.
+      def start_readouts(declarations)
+        added = declarations.select(&:on_by_default).map(&:name) - @decided_readouts
+        return self if added.empty?
+
+        @decided_readouts += added
+        @readouts_on += added
+        rebuild_readouts(added)
+        @session.request_refresh
+        self
+      end
+
       # Turns a readout on or off for this Model session, whatever mode is on. Nothing is remembered
       # across sessions and nothing about the Model changes.
       def readout(name, on:)
@@ -190,6 +207,7 @@ module PhComposer
         raise UserError, "There is no Colour-by readout named #{name}." unless known
 
         previous = @readouts_on
+        @decided_readouts |= [name]
         @readouts_on = on ? (@readouts_on | [name]) : (@readouts_on - [name])
         @readout_drawings = @readout_drawings.slice(*@readouts_on)
         rebuild_readouts
@@ -227,13 +245,7 @@ module PhComposer
           "mode" => @mode_name, "label" => mode&.label, "entity_kind" => mode&.entity_kind,
           "isolated" => @isolated && { "value" => @isolated.first, "state" => @isolated.last.to_s },
           "filter_paths" => @filter_paths && @filter_paths.map(&:dup),
-          "rows" => rows.map do |row|
-            text = { "value" => row.value, "label" => ReadoutOutput.text(row.label, system),
-                     "colour" => row.colour.dup, "count" => row.count, "state" => row.state.to_s,
-                     "isolated" => @isolated == [row.value, row.state] }
-            # Only a row whose entries give a figure has one, formatted in the display units.
-            row.figure ? text.merge("figure" => Legend.figure_text(row.figure, system)) : text
-          end
+          "rows" => rows.map { |row| Legend.row_text(row, @isolated == [row.value, row.state], system) }
         }
       end
 

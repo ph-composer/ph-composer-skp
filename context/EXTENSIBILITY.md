@@ -881,9 +881,11 @@ end
   anchor, and section planes cut them.
 - **State.** Readouts are on or off per Model session, independently of the active mode, and are not
   remembered across sessions as the last mode is. A readout registered with `on_by_default: true` starts
-  on in every Model session, drawn when the session is created and again when its file has loaded. The
-  overlay is attached while a mode is on or a readout has something to draw. `ph_composer.colour_by.state` lists the registered
-  readouts and which are on; the view command `ph_composer.colour_by.readout` turns one on or off; the
+  on in every Model session, drawn when the session is created and again when its file has loaded. When
+  its extension installs while Models are open, it starts on in each of them too. It starts once per
+  session, so one the user turned off stays off when its feature is installed again. The overlay is
+  attached while a mode is on or a readout has something to draw. `ph_composer.colour_by.state` lists
+  the registered readouts and which are on; the view command `ph_composer.colour_by.readout` turns one on or off; the
   native Colour by menu lists them under the modes. A readout that raises is turned off with a notice,
   as a mode is.
 - **Registration.** `colour_readout` takes the same diagnostics as `colour_mode`: a duplicate name or
