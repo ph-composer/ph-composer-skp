@@ -53,17 +53,20 @@ const REPORT = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><
   `<td>Zone &quot;Level 2 East&quot;</td></tr></tbody></table><pre>${TRACE.replace(/</g, "&lt;")}</pre></section></main></body></html>`;
 
 check({ name: "export_metr", output }, async ({ newPage, step }) => {
-  const page = await newPage({ viewport: { width: 1280, height: 800 } });
-  await page.route("**/favicon.ico", route => route.fulfill({ status: 204 }));
-  await page.addInitScript(() => {
-    window.sent = [];
-    window.sketchup = { ph_composer_message: message => window.sent.push(JSON.parse(message)) };
-  });
+  let page, pane;
+  const usePage = async () => {
+    page = await newPage({ viewport: { width: 1280, height: 800 } });
+    pane = page.locator("[data-section='export']");
+    await page.route("**/favicon.ico", route => route.fulfill({ status: 204 }));
+    await page.addInitScript(() => {
+      window.sent = [];
+      window.sketchup = { ph_composer_message: message => window.sent.push(JSON.parse(message)) };
+    });
+  };
   const deliver = (type, payload) => page.evaluate(([kind, body]) => {
     PhComposerUI.get("panel").receive({ type: kind, payload: body });
   }, [type, payload]);
   const sent = type => page.evaluate(kind => window.sent.filter(message => message.type === kind), type);
-  const pane = page.locator("[data-section='export']");
   // `controls`, the accessible names of the actions row's controls in order, each present at every panel size.
   const shoot = async (name, controls) => {
     for (const [width, height] of PANEL_SIZES) {
@@ -115,6 +118,9 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
   };
 
   step("leaving before the first check answers finds Export ready on return; a lost check can be run again");
+  // The fake clock runs its script in every new frame of its page, and the report's sandboxed frame refuses one
+  // with a console error, so this step has a page of its own (#1024).
+  await usePage();
   await page.clock.install();
   const visit = async () => {
     await page.goto(`${BASE}index.html`);
@@ -148,9 +154,9 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
   assert.equal(await readiness.innerText(), "Checking the Model…");
   await answerLast("export.preflight", READY);
   assert.equal(await readiness.innerText(), "Ready to export.");
-  await page.clock.resume();
 
   step("METr blockers disable Export METr with its reason, Export HBJSON stays enabled");
+  await usePage();
   await open(BLOCKERS.concat(WARNINGS));
   const hbjson = pane.getByRole("button", { name: "Export HBJSON…" });
   const metr = pane.getByRole("button", { name: "Export METr…" });
