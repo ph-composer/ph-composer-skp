@@ -150,8 +150,12 @@ def test_every_active_packet_names_its_issue(repo: Path, capsys: pytest.CaptureF
     assert ["`grade` names no issue" in error for error in problems(capsys)] == [True]
     write(plan.as_posix(), f"# Plan\n\n{ISSUE}")
     assert problems(capsys) == []
-    write(notes.as_posix(), "# Notes\n\nISSUE: none (local planning draft)\n")
-    assert [error.partition(": ")[0] for error in problems(capsys)] == [f"{notes.as_posix()}:3"]
+    write((folder / "bugs/slow.md").as_posix(), "# Slow\n")
+    assert ["`slow` names no issue" in error for error in problems(capsys)] == [True]
+    write((folder / "bugs/slow.md").as_posix(), f"# Slow\n\n{ISSUE}")
+    for value in ("none (local planning draft)", "none ([#7](https://example.org/issues/7) asked)", "TBD", ""):
+        write(notes.as_posix(), f"# Notes\n\nISSUE: {value}\n")
+        assert [error.partition(": ")[0] for error in problems(capsys)] == [f"{notes.as_posix()}:3"], value
 
 
 def test_instructions_stay_inside_their_budget(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
