@@ -3040,9 +3040,9 @@ record. Loose Edges at the Model root keep their full fingerprint even outside t
 can [take bounding Edges with grouped Faces](SKETCHUP_HOST_BEHAVIOR.md), and a count would miss a
 displaced or replaced Edge.
 
-An error before the operation, a step's `descriptor` or a scope's `capture` included, is
-`effect: none` and answers as one the handler raises does: a `CodedError` is `refused` with its own
-code, a plain `UserError` is `refused` with `validation.failed`, and anything else is `failed` with
+An error before the operation opens, a step's `descriptor`, a scope's `capture` or a start SketchUp refuses
+included, is `effect: none` and answers as one the handler raises does: a `CodedError` is `refused` with its
+own code, a plain `UserError` is `refused` with `validation.failed`, and anything else is `failed` with
 `operation.failed`. After an abort, a matching fingerprint is `rolled_back`. Any mismatch or unreadable
 target is `unknown` with `operation.rollback_unverified`. Dispatch never attempts a best-effort repair
 after an abort.

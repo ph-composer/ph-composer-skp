@@ -8,7 +8,7 @@ module PhComposer
   #
   # Steps and scopes are called before the operation opens, where an error reaches the caller with nothing
   # written, or inside it, where an error rolls the change back. None is called after the commit, so nothing one
-  # raises can replace the committed answer.
+  # raises can replace the committed answer. SketchUp refusing to open the operation is an error before it.
   module Commit
     module_function
 
@@ -18,9 +18,13 @@ module PhComposer
       proposal.capture(session.model)
       # Last, since a permission it checks can lapse while the digest and the pre-image are read.
       proposal.run_commit_checks!
+      # Not read from the error's class: a step whose own operation is refused raises the same one.
+      opened = false
       begin
-        affected = write(session, action, engine, proposal, changes)
+        affected = write(session, action, engine, proposal, changes) { opened = true }
       rescue *CONTRIBUTED_ERRORS => error
+        raise unless opened
+
         return failed(session, action, engine, proposal, error)
       end
       # The message names what completed, by the same words the Undo menu shows, so a confirmation reads
@@ -31,11 +35,13 @@ module PhComposer
     end
 
     # Applies the proposal in one operation and answers its affected references. Some steps complete theirs as
-    # they apply, so they are read last; copied there too, so one that cannot be copied rolls back.
+    # they apply, so they are read last; copied there too, so one that cannot be copied rolls back. Yields once
+    # the operation is open, before anything is written.
     def write(session, action, engine, proposal, changes)
       affected = nil
       session.mutate(:record_kinds => changes) do
         ModelOperation.perform(session.model, action.undo_name) do
+          yield
           proposal.apply(session.model, engine)
           affected = DeepCopy.call(proposal.affected)
         end
