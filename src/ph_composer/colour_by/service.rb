@@ -110,9 +110,10 @@ module PhComposer
         @rebuilds = 0
         @filter_paths = nil
         # A readout declared on by default starts on in every Model session; #open_session draws it, and
-        # #start_readouts starts one installed later.
-        @started_readouts = Registry.current.colour_readouts.values.select(&:on_by_default).map(&:name)
-        @readouts_on = @started_readouts.dup
+        # #start_readouts starts one installed later. A readout is decided once it has started or the user has
+        # turned it on or off, and no later install starts it again.
+        @decided_readouts = Registry.current.colour_readouts.values.select(&:on_by_default).map(&:name)
+        @readouts_on = @decided_readouts.dup
         @readout_drawings = {}
         @readout_keys = {}
         @selection_generation = 0
@@ -186,13 +187,13 @@ module PhComposer
       end
 
       # A feature installed while this Model is open: starts and draws those of its readouts that are on by
-      # default. Each starts once per session, so one the user turned off, or that failed, stays off when its
-      # feature is installed again. The overlay's tick is left alone, as this is not the user's choice.
+      # default. One already decided keeps its state when its feature is installed again. The overlay's
+      # tick is left alone, as this is not the user's choice.
       def start_readouts(declarations)
-        added = declarations.select(&:on_by_default).map(&:name) - @started_readouts
+        added = declarations.select(&:on_by_default).map(&:name) - @decided_readouts
         return self if added.empty?
 
-        @started_readouts += added
+        @decided_readouts += added
         @readouts_on += added
         rebuild_readouts(added)
         @session.request_refresh
@@ -206,6 +207,7 @@ module PhComposer
         raise UserError, "There is no Colour-by readout named #{name}." unless known
 
         previous = @readouts_on
+        @decided_readouts |= [name]
         @readouts_on = on ? (@readouts_on | [name]) : (@readouts_on - [name])
         @readout_drawings = @readout_drawings.slice(*@readouts_on)
         rebuild_readouts

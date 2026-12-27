@@ -163,6 +163,7 @@ class ColourByReadoutTest < PhComposerTestCase
 
     [[@model, service], [other, other_service]].each do |model, open_service|
       assert_includes open_service.readouts_on, "outside.default.show"
+      assert model.overlays.to_a.first.enabled?
       assert_equal 1, line_points(model).length
     end
     assert_equal 1, refreshes
@@ -182,6 +183,31 @@ class ColourByReadoutTest < PhComposerTestCase
 
     assert Registry.current.colour_readouts.key?("outside.default.show")
     assert_empty service.readouts_on
+  end
+
+  # An extension reloaded with a changed declaration: the user's choice made under the old one stands.
+  def test_a_readout_that_becomes_on_by_default_keeps_the_choice_already_made
+    default = false
+    probe = Module.new do
+      define_singleton_method(:install) do |registry|
+        registry.feature("outside.changed", :contract_version => 1)
+                .colour_readout("outside.changed.show", :label => "Changed", :on_by_default => default) do |_read|
+          ColourBy::Readout.new(:anchors => [], :hud => [])
+        end
+      end
+    end
+    Registry.install([probe])
+    _model, other_service = new_session_service
+    service = ColourBy.for(@session)
+    service.readout("outside.changed.show", :on => true).readout("outside.changed.show", :on => false)
+    other_service.readout("outside.changed.show", :on => true)
+
+    default = true
+    PhComposer.compose
+
+    assert Registry.current.colour_readouts.fetch("outside.changed.show").on_by_default
+    refute_includes service.readouts_on, "outside.changed.show"
+    assert_equal 1, other_service.readouts_on.count("outside.changed.show")
   end
 
   def test_a_later_readout_on_by_default_leaves_an_unticked_overlay_unticked
@@ -214,6 +240,19 @@ class ColourByReadoutTest < PhComposerTestCase
 
     assert Registry.installed?("outside.default")
     assert_includes other_service.readouts_on, "outside.default.show"
+  end
+
+  # Dropping a closed Model's session runs contributed subscribers, which can raise.
+  def test_a_closed_model_does_not_stop_a_later_install_or_another_models_readout
+    closed, = new_session_service
+    closed.define_singleton_method(:valid?) { false }
+    unsubscribe = PhComposer::Sessions.on_host_event(:session_detached) { |_session| raise "cannot detach" }
+
+    install_default_readout([])
+
+    assert_includes ColourBy.for(@session).readouts_on, "outside.default.show"
+  ensure
+    unsubscribe&.call
   end
 
   def test_an_outline_on_a_hidden_occurrence_is_not_drawn

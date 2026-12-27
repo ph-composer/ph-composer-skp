@@ -195,7 +195,7 @@ module PhComposer
     def start_readouts(declarations)
       return if declarations.none?(&:on_by_default)
 
-      Sessions.all.each do |session|
+      Sessions.open_sessions.each do |session|
         self.for(session).start_readouts(declarations)
       rescue *CONTRIBUTED_ERRORS => error
         Diagnostics.exception("colour_readout_start", error)
