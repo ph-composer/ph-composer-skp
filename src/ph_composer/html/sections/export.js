@@ -1,13 +1,14 @@
 /* Export uses public preflight, native destination selection and Model-owned task handles.
-   Closing this page stops polling; the host task continues and can be retrieved when reopened. The preflight
+   Closing this page stops polling; the host task continues and can be retrieved when reopened. A
+   reply that arrives while another tab is shown is settled then, and painted when this one is. The preflight
    answer names the declared exporters (`exporters`: name, label, format and, for some, a note); each gets its own
    Export button beside Export HBJSON. The findings that block exporters, or are about their files alone, are listed
    once under a heading that names those exporters. */
 PhComposerUI.define("sections/export", ["panel", "request", "workspace"], function (panel, requests, ui) {
   "use strict";
   var element = ui.element;
-  var sequence = 0, session = null, revision = null, last = null, seen = null, timer = null;
-  var pending = {}, checks = null, selected = {}, task = null, message = "", findings = [], retrieved = false;
+  var sequence = 0, session = null, revision = null, last = null, timer = null;
+  var checks = null, selected = {}, task = null, message = "", findings = [], retrieved = false;
   var blockedReport = null;
   // Which collapsible lists the user left open, by list: "" for Worth checking, the exporters' names for theirs.
   var openLists = {};
@@ -19,14 +20,20 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
   var APPROVE = "ph_composer.locations.approve_destination", approvals = null;
   var stages = { queued: "Preparing export…", reading: "Reading Model…", translating: "Translating Model…",
     checking: "Checking export…", writing: "Writing HBJSON and report…" };
+  // The host message each operation sends. Each has a request channel of its own (request.js), so a request the
+  // host never answers gets the panel's Stop waiting; `channels` holds them for the shown Model.
   var CHANNELS = { start: "export.start", preflight: "export.preflight", status: "export.status",
     cancel: "export.cancel", latest: "export.latest", report: "export.status", exporter: "export.status" };
+  var channels = {};
   // The outcomes of a run whose pair was written and whose exporter's file was not.
   var EXPORTER_FAILED = { "export.exporter_failed": true, "export.exporter_not_written": true };
 
   function active() { return task && !task.outcome; }
   function waiting(operation) {
-    return Object.keys(pending).some(function (id) { return pending[id] === operation; });
+    return Boolean(channels[operation]) && channels[operation].busy();
+  }
+  function unsettled() {
+    return Object.keys(channels).some(waiting) || Boolean(approvals && approvals.busy());
   }
   function allowAgents() {
     if (!approvals || approvals.busy()) return;
@@ -39,10 +46,9 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       "access can now use it by its id, until you revoke it in the Libraries dialog." :
       outcome.message || "The destination was not approved.";
   }
+  // Sends unless this operation is still unanswered; answers whether it was sent.
   function request(operation, payload) {
-    var id = "export:" + String(sequence += 1);
-    pending[id] = operation;
-    last.send(CHANNELS[operation], Object.assign({ request_id: id, session: session }, payload || {}));
+    return Boolean(channels[operation].run(CHANNELS[operation], payload || {}));
   }
   function repaint() { panel.repaint(); }
   function declared() { return checks && Array.isArray(checks.exporters) ? checks.exporters : []; }
@@ -145,29 +151,42 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       if (current === session && active()) request("status", { task_id: task.task_id });
     }, 200);
   }
-  function accept(result) {
-    if (!result || result === seen || result.session !== session) return;
-    seen = result;
-    var operation = pending[result.request_id];
-    if (!operation) return;
-    delete pending[result.request_id];
-    var outcome = result.outcome || {};
+  function settle(state) {
+    Object.keys(channels).forEach(function (operation) {
+      var outcome = channels[operation].consume(state);
+      if (outcome) accept(operation, outcome);
+    });
+    if (approvals) approved(approvals.consume(state));
+  }
+  /* Forgets the requests the shown task no longer needs, so none can ask the user to stop waiting: another
+     task's report, failure, status and cancel, and the status and cancel of one that has finished. */
+  function show(next) {
+    var other = (task && task.task_id) !== (next && next.task_id);
+    if (other) { channels.report.reset(); channels.exporter.reset(); reads = {}; }
+    if (other || (next && next.outcome)) { channels.status.reset(); channels.cancel.reset(); }
+    task = next;
+  }
+  function accept(operation, outcome) {
     if (operation === "report" || operation === "exporter") { partRead(operation, outcome); return; }
     if (operation === "preflight") {
       checks = outcome.status === "completed" ? outcome.value : {
-        failed: true, findings: [{ message: outcome.message, blocks_export: true }], repairs: [] };
+        failed: true, findings: [{ message: outcome.code === "request.abandoned" ?
+          "PH-Composer did not answer the check." : outcome.message, blocks_export: true }], repairs: [] };
       checks.repairs.forEach(function (repair) {
         if (!Object.prototype.hasOwnProperty.call(selected, repair.id)) selected[repair.id] = repair.checked === true;
       });
-      if (outcome.status !== "completed") { message = outcome.message; findings = outcome.findings || []; }
+      // The reason is in the list under the readiness line, so the status line does not repeat it.
+      if (outcome.status !== "completed") { message = ""; findings = outcome.findings || []; }
     } else if (outcome.status === "completed") {
       var next = outcome.value;
-      if (!(task && task.outcome && next && next.task_id === task.task_id && !next.outcome)) task = next;
+      if (!(task && task.outcome && next && next.task_id === task.task_id && !next.outcome)) show(next);
       if (operation !== "latest") { message = ""; findings = []; }
     } else {
       message = outcome.message || "The export request could not complete.";
       findings = outcome.findings || [];
-      if (operation === "status") task = null;
+      if (operation === "status") show(null);
+      // The host may hold a run this tab stopped waiting to hear about, so the latest one is read again.
+      if (outcome.code === "request.abandoned" && operation !== "latest") retrieved = false;
     }
   }
   // A record id inside a finding's sentence: three letters, an underscore and twelve characters, such as
@@ -261,9 +280,14 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
   // A finding about an exporter's file alone (`exporters`) is not about the HBJSON export.
   function aboutHbjson(finding) { return !finding.exporters; }
   function things(count) { return count + (count === 1 ? " thing" : " things"); }
+  function checkAgain() {
+    checks = null; revision = null; message = ""; findings = [];
+    repaint();
+  }
   /* The export buttons, centred under the readiness line or the list attached to it: Export HBJSON first and
-     primary, then one per declared exporter, with the reason mark beside one that findings block. While a
-     run is going, Cancel export takes their place. */
+     primary, then one per declared exporter, with the reason mark beside one that findings block. A check that
+     failed offers Check again, since otherwise only an edit repeats it. While a run is going, Cancel export takes
+     their place. */
   function actionsRow() {
     var row = element("div", "phc-export-actions");
     if (active()) {
@@ -294,6 +318,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       }
       row.appendChild(action);
     });
+    if (checks && checks.failed) row.appendChild(ui.button("Check again", checkAgain));
     return row;
   }
   /* A run whose pair was written and whose exporter's file was not: the host's sentence, and for a failed
@@ -494,31 +519,37 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
   function render(root, state, send) {
     last = { root: root, state: state, send: send };
     if (state.session !== session) {
-      window.clearTimeout(timer); timer = null; session = state.session; revision = null; seen = null;
-      pending = {}; checks = null; selected = {}; task = null; message = ""; findings = []; retrieved = false;
+      window.clearTimeout(timer); timer = null; session = state.session; revision = null;
+      Object.keys(channels).forEach(function (operation) { channels[operation].reset(); });
+      channels = {};
+      Object.keys(CHANNELS).forEach(function (operation) {
+        channels[operation] = requests.channel(session, send, "export-" + operation, CHANNELS[operation]);
+      });
+      checks = null; selected = {}; task = null; message = ""; findings = []; retrieved = false;
       blockedReport = null; approvals = state.session ? requests.channel(state.session, send, "export-approve",
         "setup.invoke") : null;
       openLists = {}; requested = null; reads = {};
     }
-    accept(state.ui.exportResult);
-    if (approvals) approved(approvals.consume(state));
-    if (state.ui.activeTab === "export") {
-      if (revision !== state.revision && !active() && !waiting("start") && !waiting("preflight")) {
-        revision = state.revision; request("preflight");
-      }
-      if (!retrieved) { retrieved = true; request("latest"); }
+    settle(state);
+    // Behind another tab the section only settles what it asked for; showing the tab renders the rest.
+    if (state.ui.activeTab !== "export") return;
+    if (revision !== state.revision && !active() && !waiting("start") && !waiting("preflight")) {
+      revision = state.revision; request("preflight");
     }
+    // Marked first: a host that answers at once renders again before this returns.
+    if (!retrieved && !waiting("latest")) { retrieved = true; request("latest"); }
     poll();
     var terminal = task && task.outcome;
     if (terminal && terminal.code === "export.exporter_failed") fetchPart("exporter");
-    ui.memoPaint(root, "export", [session, Boolean(waiting("start")), Boolean(waiting("cancel")),
+    ui.memoPaint(root, "export", [session, waiting("start"), waiting("cancel"), waiting("preflight"),
       Boolean(approvals && approvals.busy()), checks, task, message, findings, requested,
       partState("exporter"), partState("report")], function () { paint(root); });
   }
+  // A run found while another tab is shown holds nothing: only leaving this tab would hide its progress.
   panel.navigationGuard("export", function () {
-    return active() || waiting("start") ?
+    return panel.state.ui.activeTab === "export" && (active() || waiting("start")) ?
       "Export is running. Cancel it or wait for it to finish before changing tabs." : null;
   });
   window.addEventListener("beforeunload", function () { window.clearTimeout(timer); });
-  panel.section("export", render, { pane: "export" });
+  panel.section("export", render, { pane: "export", renderWhenHidden: unsettled });
 });

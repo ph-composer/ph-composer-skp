@@ -114,6 +114,42 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
       outcome: { status: "completed", value: null } });
   };
 
+  step("leaving before the first check answers finds Export ready on return; a lost check can be run again");
+  await page.clock.install();
+  const visit = async () => {
+    await page.goto(`${BASE}index.html`);
+    await deliver("panel.snapshot", SNAPSHOT);
+    await page.getByRole("button", { name: "Export", exact: true }).click();
+  };
+  const answerLast = async (type, value) => {
+    const request = (await sent(type)).pop();
+    await deliver("export.result", { request_id: request.payload.request_id, session: "session-a",
+      outcome: { status: "completed", value } });
+  };
+  const readiness = pane.locator(".phc-export-readiness");
+  const READY = { findings: [], exporters: [METR, WUFI], repairs: [] };
+  await visit();
+  await page.getByRole("button", { name: "Climate", exact: true }).click();
+  await answerLast("export.preflight", READY);
+  await answerLast("export.latest", null);
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  assert.equal(await readiness.innerText(), "Ready to export.");
+  assert.equal(await pane.getByRole("button", { name: "Export HBJSON…" }).isEnabled(), true);
+  await shoot("returned", ["Export HBJSON…", "Export METr…", "Export WUFI-Passive…"]);
+  await visit();
+  await answerLast("export.latest", null);
+  await page.clock.runFor(21000);
+  await page.screenshot({ path: path.join(output, "check-unanswered.png") });
+  await page.getByRole("button", { name: "Stop waiting" }).click();
+  assert.equal(await readiness.innerText(), "The Model could not be checked.");
+  assert.equal(await pane.getByText("PH-Composer did not answer the check.").count(), 1, "the reason is given once");
+  await shoot("check-failed", ["Export HBJSON…", "Check again"]);
+  await pane.getByRole("button", { name: "Check again" }).click();
+  assert.equal(await readiness.innerText(), "Checking the Model…");
+  await answerLast("export.preflight", READY);
+  assert.equal(await readiness.innerText(), "Ready to export.");
+  await page.clock.resume();
+
   step("METr blockers disable Export METr with its reason, Export HBJSON stays enabled");
   await open(BLOCKERS.concat(WARNINGS));
   const hbjson = pane.getByRole("button", { name: "Export HBJSON…" });

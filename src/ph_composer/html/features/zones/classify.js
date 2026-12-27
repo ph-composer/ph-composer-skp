@@ -22,7 +22,7 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
     if (screen) { screen.disposed = true; screen.view.reset(); screen.edits.reset(); closeMenus(screen); }
     if (screen && screen.draft) screen.draft.close();
     screen = { session: session, chooseWhenFree: null, draft: null, headers: {}, contexts: {},
-      view: requests.channel(session, send, "palette", "view.invoke"),
+      view: requests.channel(session, send, "palette", "view.invoke"), left: false,
       edits: requests.channel(session, send, "attached_zone") };
     return screen;
   }
@@ -33,6 +33,7 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
     if (!value || state.view.busy()) return;
     closeMenus(state);
     if (state.focusTarget && state.focusTarget.isConnected) state.focusTarget.focus();
+    state.left = false;
     state.view.run("ph_composer.zones.faces.choose", { field: field, value: value, reset: true });
   }
 
@@ -163,8 +164,8 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
       { active: false, palette: {}, face_types: [], boundary_conditions: [] };
     current.records = (snapshot.value(state, "ph_composer.zones.faces.attached_zone.list") || { records: [] }).records;
     current.active = Boolean(current.tool.active);
-    if (!current.active) current.stopping = false;
     current.available = Boolean(snapshot.value(state, "ph_composer.zones.faces.palette"));
+    if (current.available && !current.active) current.left = false;
     current.view.consume(state); current.edits.consume(state); sendPending(current);
     if (state.ui.activeTab !== "overview") closeMenus(current);
     if (current.returnFocus && !current.view.busy()) {
@@ -266,18 +267,27 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
     return screen && screen.draft ? "Save or cancel the Attached zone first." : null;
   }
 
-  /* Turns the paint tool off, as its header button does; nothing when it is not on, and once until a
-     snapshot shows it off. */
-  function stop() {
-    if (!screen || screen.disposed || !screen.active || screen.stopping) return;
-    screen.stopping = true;
+  /* The user leaves the table that shows the paint tool: the tool is turned off, as its header button does.
+     Marked before the stop is sent, since a host that answers at once renders again before the send returns. */
+  function leave() {
+    if (!screen || screen.disposed || !screen.active || screen.left) return;
+    screen.left = true;
     if (screen.view.busy()) screen.view.send("ph_composer.zones.faces.stop_classifying", {});
     else screen.view.run("ph_composer.zones.faces.stop_classifying", {});
+  }
+
+  /* Each snapshot: whether a table that shows the tool is shown. A tool running while none is shown is stopped
+     once, so a refusal is never answered with another stop; such a table shown again, or another run, allows the
+     next. */
+  function shown(visible) {
+    if (!screen) return;
+    if (visible) screen.left = false;
+    else leave();
   }
 
   panel.navigationGuard("ph_composer.zones.paint", function (tab) {
     return tab !== "overview" ? draftReason() : null;
   });
   return { refresh: refresh, values: values, paint: paint, extra: extra, header: header, showing: showing,
-    draftReason: draftReason, stop: stop };
+    draftReason: draftReason, leave: leave, shown: shown };
 });

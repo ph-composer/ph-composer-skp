@@ -605,6 +605,10 @@ settles; the host's late answer is ignored. These ways out sit in their own
 bar, one row per unanswered request, apart from the single notice slot, so no other notice and no
 dismissal removes them; each acts only on the request that raised it and goes when that request
 settles. The bar shows inside an open modal form, where the page behind cannot be reached.
+The Export tab sends each `export.*` message on a channel of its own, so a lost reply there has the
+same way out: Check again repeats a check that was not answered, and a start, status or cancel that
+was not answered makes the tab read the latest task again. While one is unanswered the section renders
+behind another tab (`renderWhenHidden`), only to settle it.
 
 Features add no transport types. A feature's panel request is `action.invoke` naming a registered
 action, a viewport-state request is `view.invoke` naming a registered view command, a session- or

@@ -124,7 +124,7 @@ function (panel, ui, snapshot, units, preferences, fields, tableViews, SpaceCell
     vs.review.consume(state);
     // Mark floor runs only while this view is shown on the Zones tab: a start that lands after a switch away
     // is stopped.
-    if (state.ui && state.ui.activeTab !== "overview" || vs.host.activeView() !== VIEW.id) vs.paint.stop();
+    vs.paint.shown(!(state.ui && state.ui.activeTab !== "overview") && vs.host.activeView() === VIEW.id);
   }
 
   /* One line per Space outside every Building Version, under the table that cannot list it. Its buttons wait
@@ -500,7 +500,7 @@ function (panel, ui, snapshot, units, preferences, fields, tableViews, SpaceCell
     checkedZones: function (vs) { return vs.selection.checkedZones(); },
     checkZones: function (vs, keys) { vs.selection.pendingZones = keys; },
     // Leaving the view stops the Mark floor tool; the checked rows and their bar stay with the view.
-    leave: function (vs) { vs.selection.hideBar(); vs.paint.stop(); },
+    leave: function (vs) { vs.selection.hideBar(); vs.paint.leave(); },
     // Escape stops a running Mark floor tool first, then clears the checked rows.
     escape: function (vs) {
       if (vs.paint.stop()) return true;

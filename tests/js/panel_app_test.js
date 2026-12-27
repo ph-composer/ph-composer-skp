@@ -1020,6 +1020,143 @@ test("an Export report renders inside a fully sandboxed srcdoc iframe", function
   assert.strictEqual(frame.getAttribute("sandbox"), "");
 });
 
+/* The Export tab: a reply is settled whichever tab is shown, and one that never comes has a way out. */
+function exportPage() {
+  var p = timedPage();
+  p.asked = function (type) { return p.sent.filter(function (message) { return message.type === type; }); };
+  p.answer = function (type, value) {
+    var asked = p.asked(type), request = asked[asked.length - 1].payload;
+    // Parsed afresh, as the host's script delivers it.
+    p.receive("export.result", JSON.parse(JSON.stringify({ request_id: request.request_id, session: "session-a",
+      outcome: { status: "completed", value: value } })));
+  };
+  p.button = function (text) {
+    return p.query("[data-section='export']").querySelectorAll("button").filter(function (button) {
+      return button.textContent === text;
+    })[0];
+  };
+  p.readiness = function () {
+    return p.query("[data-section='export']").querySelector(".phc-export-readiness").textContent;
+  };
+  // Runs the newest timer: the recovery timer of the request sent last.
+  p.expire = function () { p.timers[p.timers.length - 1](); };
+  p.panel.showTab("export");
+  return p;
+}
+var READY = { findings: [], repairs: [], exporters: [] };
+var RUNNING = { task_id: "task-1", stage: "reading", cancellable: true, outcome: null };
+
+test("leaving Export before its replies arrive finds it ready on return", function () {
+  var p = exportPage();
+  p.panel.showTab("overview");
+  p.answer("export.preflight", READY);
+  p.answer("export.latest", null);
+  p.panel.showTab("export");
+  assert.strictEqual(p.readiness(), "Ready to export.");
+  assert.strictEqual(p.button("Export HBJSON…").disabled, false);
+  assert.strictEqual(p.asked("export.preflight").length, 1, "the check it left is the one it shows");
+
+  p.panel.showTab("overview");
+  p.receive("panel.snapshot", snapshot("session-a", 5));
+  assert.strictEqual(p.asked("export.preflight").length, 1, "a hidden tab checks nothing");
+  p.panel.showTab("export");
+  assert.strictEqual(p.asked("export.preflight").length, 2, "an edited Model is checked again");
+  assert.strictEqual(p.button("Export HBJSON…").disabled, true);
+  p.answer("export.preflight", READY);
+  assert.strictEqual(p.button("Export HBJSON…").disabled, false, "a check that finds the same enables it again");
+});
+
+test("an Export check that is never answered can be given up and run again", function () {
+  var p = exportPage();
+  p.answer("export.latest", null);
+  p.timers[0]();
+  assert.strictEqual(recoveryButton(p).textContent, "Stop waiting");
+  recoveryButton(p).listeners.click({});
+  assert.strictEqual(p.recovery().hidden, true);
+  assert.strictEqual(p.readiness(), "The Model could not be checked.");
+  assert.strictEqual(p.button("Export HBJSON…").disabled, true);
+
+  p.button("Check again").listeners.click({});
+  assert.strictEqual(p.readiness(), "Checking the Model…");
+  p.answer("export.preflight", READY);
+  assert.strictEqual(p.button("Export HBJSON…").disabled, false);
+  assert.strictEqual(p.button("Check again"), undefined);
+});
+
+test("an export whose start is never answered is found again once the user stops waiting", function () {
+  var p = exportPage();
+  p.answer("export.preflight", READY);
+  p.answer("export.latest", null);
+  p.button("Export HBJSON…").listeners.click({});
+  p.expire();
+  p.panel.showTab("overview");
+  assert.strictEqual(p.panel.state.ui.activeTab, "export", "a start still awaited holds the tab");
+  recoveryButton(p).listeners.click({});
+  assert.strictEqual(p.asked("export.start").length, 1, "the export is never started twice");
+  assert.strictEqual(p.asked("export.latest").length, 2);
+  p.answer("export.latest", RUNNING);
+  assert.strictEqual(p.button("Cancel export").disabled, false);
+});
+
+test("an export status that is never answered frees the tab and reads the task again", function () {
+  var p = exportPage();
+  p.answer("export.preflight", READY);
+  p.answer("export.latest", RUNNING);
+  p.expire();
+  assert.strictEqual(p.asked("export.status").length, 1);
+  p.expire();
+  recoveryButton(p).listeners.click({});
+  assert.strictEqual(p.asked("export.latest").length, 2);
+  p.panel.showTab("overview");
+  assert.strictEqual(p.panel.state.ui.activeTab, "overview");
+});
+
+test("a report read of an earlier export asks nothing of the user once another export runs", function () {
+  var p = exportPage();
+  p.answer("export.preflight", READY);
+  p.answer("export.latest", { task_id: "task-0", diagnostics: { report: { bytes: 10 } },
+    outcome: { status: "completed", code: "export.complete", message: "Exported.", value: {} } });
+  var report = p.query("[data-section='export']").querySelector(".phc-export-blocked-report");
+  report.open = true;
+  report.listeners.toggle({});
+  assert.strictEqual(p.asked("export.status")[0].payload.part, "report");
+  var expireRead = p.timers[p.timers.length - 1];
+  p.button("Export HBJSON…").listeners.click({});
+  p.answer("export.start", RUNNING);
+  expireRead();
+  assert.strictEqual(p.recovery().hidden, true);
+});
+
+test("a status never answered is forgotten once Cancel answers with the finished export", function () {
+  var p = exportPage();
+  p.answer("export.preflight", READY);
+  p.answer("export.latest", RUNNING);
+  p.expire();
+  var expireStatus = p.timers[p.timers.length - 1];
+  p.button("Cancel export").listeners.click({});
+  p.answer("export.cancel", { task_id: "task-1", diagnostics: { report: { bytes: 10 } },
+    outcome: { status: "completed", code: "export.complete", message: "Exported.", value: {} } });
+  var report = p.query("[data-section='export']").querySelector(".phc-export-blocked-report");
+  report.open = true;
+  report.listeners.toggle({});
+  expireStatus();
+  assert.strictEqual(p.recovery().hidden, true, "nothing is left to wait for");
+  p.answer("export.status", { fragment: { text: JSON.stringify("<p>Report</p>"), total_bytes: 15 } });
+  assert.strictEqual(report.querySelector("iframe").srcdoc, "<p>Report</p>");
+});
+
+test("a running export found while another tab is shown does not hold that tab", function () {
+  var p = exportPage();
+  p.panel.showTab("overview");
+  p.answer("export.latest", RUNNING);
+  p.panel.showTab("windows");
+  assert.strictEqual(p.panel.state.ui.activeTab, "windows");
+  assert.strictEqual(p.asked("export.status").length, 0, "a hidden tab polls nothing");
+  p.panel.showTab("export");
+  p.panel.showTab("windows");
+  assert.strictEqual(p.panel.state.ui.activeTab, "export", "Export holds its own tab while it runs");
+});
+
 /* panel.outcomeText: a contributor translator never stands between a result and its requester. */
 var results = {
   completed: function (id, session) {

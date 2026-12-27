@@ -17,7 +17,9 @@
    in a pending state it could never settle out of. Read-only `query.invoke` results use the same keyed
    correlation in `state.ui.queryResults` and never republish a snapshot or open a Model operation.
    `setup.invoke` carries session- and machine-state commands, such as adding a library on this machine,
-   keyed in `state.ui.setupResults` for the same reason as viewport commands.
+   keyed in `state.ui.setupResults` for the same reason as viewport commands. The shell's Export messages
+   (`export.*`) name their own operation, so `run` puts its params beside the request id with no `name`; their
+   results share the single `state.ui.exportResult` slot, which the Export section settles as each arrives.
 
    Two shapes: `run` is single flight (refuses while a request is pending, and `consume` settles it once);
    `send` never refuses and returns the id, for callers that keep several requests in flight, which match
@@ -42,7 +44,10 @@ PhComposerUI.define("request", [], function () {
   var SLOTS = { "action.invoke": { slot: "actionResult", keyed: false },
     "view.invoke": { slot: "viewResults", keyed: true }, "query.invoke": { slot: "queryResults", keyed: true },
     "setup.invoke": { slot: "setupResults", keyed: true },
-    "file_export.invoke": { slot: "fileExportResults", keyed: true } };
+    "file_export.invoke": { slot: "fileExportResults", keyed: true },
+    "export.start": { slot: "exportResult", keyed: false }, "export.preflight": { slot: "exportResult", keyed: false },
+    "export.status": { slot: "exportResult", keyed: false }, "export.cancel": { slot: "exportResult", keyed: false },
+    "export.latest": { slot: "exportResult", keyed: false } };
 
   /** @class */
   var Channel = (function () {
@@ -86,6 +91,11 @@ PhComposerUI.define("request", [], function () {
    * @param {Record<string, any>=} params
    */
   Channel.prototype.dispatch = function (id, action, params) {
+    if (this.message.indexOf("export.") === 0) {
+      this.transport(this.message, /** @type {any} */ (
+        Object.assign({ request_id: id, session: this.session }, params || {})));
+      return id;
+    }
     var payload = { request_id: id, session: this.session, name: action, params: params || {} };
     if (this.message === "action.invoke") this.transport("action.invoke", payload);
     else if (this.message === "view.invoke") this.transport("view.invoke", payload);
