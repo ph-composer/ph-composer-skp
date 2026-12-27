@@ -53,12 +53,14 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     }, host.refuse, function () { return vs.barTargets || []; }, function (faces) {
       return gatedReason(vs, faces, true);
     }, { // A native handoff is presented in this view, shown through the tab's and the view row's guards.
-      shown: function (state) {
-        return (!state.ui || state.ui.activeTab === "overview") && host.activeView() === VIEW.id;
-      },
+      shown: function (state) { return onShow(host, state); },
       show: function () { host.show(VIEW.id); }
     });
     return vs;
+  }
+
+  function onShow(host, state) {
+    return (!state.ui || state.ui.activeTab === "overview") && host.activeView() === VIEW.id;
   }
 
   function dispose(vs) {
@@ -80,9 +82,8 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
      the checked set, and the host has already cleared Locate's outline. */
   function consume(vs, state, send) {
     classify.refresh(state, send);
-    // The paint tool runs only while this view or the Assemblies table shows it: a choose that lands after a switch
-    // away is stopped.
-    classify.shown(vs.host.activeView() === VIEW.id || assemblies.paintShown(state));
+    // The paint tool runs only while this view or the Assemblies tab shows it.
+    classify.shown(onShow(vs.host, state) || assemblies.paintShown(state));
     var tool = snapshot.value(state, "ph_composer.zones.faces.palette") || {};
     vs.faces = (snapshot.value(state, "ph_composer.zones.faces.faces") || { faces: [] }).faces;
     vs.assemblyEnabled = Boolean(snapshot.value(state, "ph_composer.zones.faces.assemblies") &&
@@ -555,7 +556,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
   /* Leaving this view turns the paint tool off and hides the checked-Face bar; the checked set and Locate's
      outline stay. An open Attached zone draft holds the view until it is saved or cancelled. */
   function leave(vs) {
-    classify.leave();
+    classify.shown(false);
     if (vs.bar) vs.bar.hide();
     vs.settings.bubble.close(false);
   }

@@ -1,7 +1,8 @@
 /* Column-scoped configuration for the native Face paint tool. Choosing a value resets hidden intent. */
 PhComposerUI.define("features/zones/classify", ["panel", "workspace", "request", "snapshot",
-  "face_words", "features/zones/attached_zone_fields", "features/zones/assembly_assignment"],
-function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
+  "face_words", "features/zones/attached_zone_fields", "features/zones/assembly_assignment",
+  "features/zones/paint_run"],
+function (panel, ui, requests, snapshot, words, attachedFields, assemblies, paintRun) {
   "use strict";
   var KEEP = "";
   var screen = null;
@@ -11,18 +12,18 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
   // Column menus consume Escape before it reaches the native tool.
   document.addEventListener("keydown", function (event) {
     if (event.key !== "Escape" || event.defaultPrevented || !screen || !showing() ||
-        screen.view.busy()) return;
+        screen.run.busy()) return;
     if (Array.from(document.querySelectorAll("dialog")).some(function (dialog) { return dialog.open; })) return;
     event.preventDefault();
-    if (screen.active) screen.view.run("ph_composer.zones.faces.stop_classifying", {});
+    screen.run.stop();
   });
 
   function forSession(session, send) {
     if (screen && screen.session === session) return screen;
-    if (screen) { screen.disposed = true; screen.view.reset(); screen.edits.reset(); closeMenus(screen); }
+    if (screen) { screen.disposed = true; screen.edits.reset(); closeMenus(screen); }
     if (screen && screen.draft) screen.draft.close();
     screen = { session: session, chooseWhenFree: null, draft: null, headers: {}, contexts: {},
-      view: requests.channel(session, send, "palette", "view.invoke"), left: false,
+      run: paintRun.forSession(session, send), send: send,
       edits: requests.channel(session, send, "attached_zone") };
     return screen;
   }
@@ -30,11 +31,10 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
   function choose(state, field, value) {
     if (state !== screen || state.disposed || !state.available ||
         (field === "assembly_id" && !snapshot.value(state.snapshot, "ph_composer.zones.faces.assemblies"))) return;
-    if (!value || state.view.busy()) return;
+    if (!value || state.run.busy()) return;
     closeMenus(state);
     if (state.focusTarget && state.focusTarget.isConnected) state.focusTarget.focus();
-    state.left = false;
-    state.view.run("ph_composer.zones.faces.choose", { field: field, value: value, reset: true });
+    paintRun.choose(state.session, state.send, field, value);
   }
 
   function field(title, body) {
@@ -59,7 +59,7 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
       picker.appendChild(option);
     });
     picker.value = palette.attached_zone_id || KEEP;
-    picker.disabled = state.view.busy() || state.edits.busy();
+    picker.disabled = state.run.busy() || state.edits.busy();
     picker.setAttribute("aria-label", "Attached zone");
     picker.addEventListener("change", function () {
       choose(state, "attached_zone_id", picker.value === KEEP ? null : picker.value);
@@ -73,7 +73,7 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
      the next paint gesture. Cancelling the draft changes neither definitions nor the palette. */
   function newAttachedZone(state, records) {
     var create = ui.element("button", "", "New attached zone");
-    create.disabled = state.edits.busy() || state.view.busy();
+    create.disabled = state.edits.busy() || state.run.busy();
     create.addEventListener("click", function () { openAttachedZone(state, records); });
     state.createButton = create;
     return create;
@@ -147,7 +147,7 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
 
   /* A choice the create route could not send yet, sent as soon as the channel is free. */
   function sendPending(state) {
-    if (!state.chooseWhenFree || state.view.busy()) return;
+    if (!state.chooseWhenFree || state.run.busy()) return;
     var id = state.chooseWhenFree;
     state.chooseWhenFree = null;
     choose(state, "attached_zone_id", id);
@@ -165,10 +165,10 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
     current.records = (snapshot.value(state, "ph_composer.zones.faces.attached_zone.list") || { records: [] }).records;
     current.active = Boolean(current.tool.active);
     current.available = Boolean(snapshot.value(state, "ph_composer.zones.faces.palette"));
-    if (current.available && !current.active) current.left = false;
-    current.view.consume(state); current.edits.consume(state); sendPending(current);
+    current.run.consume(state, snapshot.value(state, "ph_composer.zones.faces.palette"));
+    current.edits.consume(state); sendPending(current);
     if (state.ui.activeTab !== "overview") closeMenus(current);
-    if (current.returnFocus && !current.view.busy()) {
+    if (current.returnFocus && !current.run.busy()) {
       current.returnFocus = false;
       var boundary = current.headers.boundary_condition;
       if (boundary && current.active && valueLabel(current, "boundary_condition")) {
@@ -220,7 +220,7 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
         !values(fieldName).some(function (entry) { return entry.value === value; })) return null;
     var state = screen;
     return { label: "Paint " + label, icon: "paint_bucket", pressed: Boolean(state.active &&
-      state.tool.palette[fieldName] === value), disabled: !state.available || state.view.busy(),
+      state.tool.palette[fieldName] === value), disabled: !state.available || state.run.busy(),
       run: function (anchor) {
         state.focusTarget = anchor;
         choose(state, fieldName, value);
@@ -244,16 +244,16 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
     var state = screen, node = state.headers[fieldName];
     if (!node) {
       node = state.headers[fieldName] = ui.iconButton("Paint " + label, "paint_bucket", function () {
-        if (state !== screen || state.disposed || !state.active || state.view.busy()) return;
+        if (state !== screen || state.disposed || !state.active || state.run.busy()) return;
         closeMenus(state);
-        state.view.run("ph_composer.zones.faces.stop_classifying", {});
+        state.run.stop();
       });
     }
     var value = valueLabel(state, fieldName), active = Boolean(state.active && value);
     ui.paintIconButton(node, "Paint " + label + (active ? ": " + value + ". Click to stop painting" : ""),
       "paint_bucket");
     node.setAttribute("aria-pressed", String(active));
-    node.disabled = !state.available || state.view.busy();
+    node.disabled = !state.available || state.run.busy();
     node.hidden = !active;
     return { node: node, persistent: active };
   }
@@ -267,27 +267,22 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
     return screen && screen.draft ? "Save or cancel the Attached zone first." : null;
   }
 
-  /* The user leaves the table that shows the paint tool: the tool is turned off, as its header button does.
-     Marked before the stop is sent, since a host that answers at once renders again before the send returns. */
-  function leave() {
-    if (!screen || screen.disposed || !screen.active || screen.left) return;
-    screen.left = true;
-    if (screen.view.busy()) screen.view.send("ph_composer.zones.faces.stop_classifying", {});
-    else screen.view.run("ph_composer.zones.faces.stop_classifying", {});
-  }
+  /* Whether a table that shows the paint tool is shown, on each snapshot and when the user leaves one: a run whose
+     table goes out of view is stopped (tool_run.js). */
+  function shown(visible) { if (screen) screen.run.shown(visible); }
 
-  /* Each snapshot: whether a table that shows the tool is shown. A tool running while none is shown is stopped
-     once, so a refusal is never answered with another stop; such a table shown again, or another run, allows the
-     next. */
-  function shown(visible) {
-    if (!screen) return;
-    if (visible) screen.left = false;
-    else leave();
-  }
+  function unsettled(state) { return assemblies.paintShown(state) || paintRun.unsettled(state.session); }
+  // Paints nothing: the Zones tab does not render behind another tab, so this section reads the tool for it.
+  panel.section("ph_composer.zones.paint", function (root, state, send) {
+    root.hidden = true;
+    if (state.ui.activeTab === "overview" || !unsettled(state)) return;
+    refresh(state, send);
+    shown(assemblies.paintShown(state));
+  }, { pane: "overview", renderWhenHidden: unsettled });
 
   panel.navigationGuard("ph_composer.zones.paint", function (tab) {
     return tab !== "overview" ? draftReason() : null;
   });
   return { refresh: refresh, values: values, paint: paint, extra: extra, header: header, showing: showing,
-    draftReason: draftReason, leave: leave, shown: shown };
+    draftReason: draftReason, shown: shown };
 });

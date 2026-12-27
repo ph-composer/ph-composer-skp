@@ -1,10 +1,11 @@
 /* Zones owns Assembly assignment, its selection review, and the usage it contributes to other tables. */
 PhComposerUI.define("features/zones/assembly_assignment", ["panel", "snapshot", "request", "workspace", "units",
-  "fields", "inventory_forms", "face_words"], function (panel, snapshot, requests, ui, units, fields, forms, words) {
+  "fields", "inventory_forms", "face_words", "features/zones/paint_run"],
+function (panel, snapshot, requests, ui, units, fields, forms, words, paintRun) {
   "use strict";
   var PREFIX = "ph_composer.zones.faces", TABLE = "ph_composer.assemblies.assemblies";
   var FACES_NAMED = 20;
-  var usageView = null, replacement = null, contributionSession = null;
+  var replacement = null, contributionSession = null;
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
   function choices(state, types) {
     var records = (snapshot.value(state, PREFIX + ".assemblies") || {}).assemblies || [];
@@ -192,14 +193,12 @@ PhComposerUI.define("features/zones/assembly_assignment", ["panel", "snapshot", 
   function settleContributions(state) {
     var available = Boolean(snapshot.value(state, PREFIX + ".faces"));
     if (contributionSession !== state.session || !available) {
-      if (usageView) usageView.reset();
       if (replacement) {
         replacement.dispose();
         if (replacement.root.parentNode) replacement.root.parentNode.removeChild(replacement.root);
       }
-      replacement = null; usageView = null; contributionSession = state.session;
+      replacement = null; contributionSession = state.session;
     }
-    if (usageView) usageView.consume(state);
     if (replacement) replacement.refresh(state);
     return available;
   }
@@ -243,8 +242,8 @@ PhComposerUI.define("features/zones/assembly_assignment", ["panel", "snapshot", 
         if (record) replacement.open(record, records);
         return;
       }
-      if (usageView && usageView.busy()) return;
-      if (!usageView) usageView = requests.channel(state.session, send, "assembly-usage", "view.invoke");
+      var run = paintRun.forSession(state.session, send);
+      if (run.busy()) return;
       if (action.id === "select_assembly_faces") {
         // The Faces are checked in the Zones tab's Faces view, ready for a bulk assignment, and framed there, so the
         // outline is that screen's to clear; SketchUp's selection is left alone.
@@ -254,8 +253,8 @@ PhComposerUI.define("features/zones/assembly_assignment", ["panel", "snapshot", 
         }
       } else if (action.id === "paint_assembly") {
         // Painting happens in the viewport and the row shows it, so the panel stays where the tool was started.
-        if (painting(live) === id) usageView.run(PREFIX + ".stop_classifying", {});
-        else usageView.run(PREFIX + ".choose", { field: "assembly_id", value: id, reset: true });
+        if (painting(live) !== id) paintRun.choose(state.session, send, "assembly_id", id);
+        else run.stop();
       }
     }
   });

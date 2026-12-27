@@ -190,6 +190,7 @@
         "features/zones/checked_faces.pure.js",
         "features/zones/classify.js",
         "features/zones/assembly_assignment.js",
+        "features/zones/paint_run.js",
         "features/zones/attached_zone_assignment.js",
         "features/zones/attached_zone_fields.js",
         "features/zones/selection_assignment.js",
@@ -205,6 +206,7 @@
         "features/spaces/cells.js",
         "features/spaces/create_review.js",
         "features/spaces/mark_paint.js",
+        "tool_run.js",
         "features/spaces/selection.js",
         "features/programs/zones_view.js",
         "features/programs/zones_cells.js",
@@ -290,6 +292,7 @@
             "features/zones/checked_faces.pure.js",
             "features/zones/classify.js",
             "features/zones/assembly_assignment.js",
+            "features/zones/paint_run.js",
             "features/zones/attached_zone_assignment.js",
             "features/zones/selection_assignment.js",
             "features/zones/grade_split.js"
@@ -327,6 +330,7 @@
             "features/spaces/cells.js",
             "features/spaces/create_review.js",
             "features/spaces/mark_paint.js",
+            "tool_run.js",
             "features/spaces/selection.js"
           ],
           "ruby_features": [

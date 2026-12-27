@@ -438,6 +438,17 @@ check({ name: "spaces", output }, async ({ newPage, step }) => {
     await page.getByRole("tab", { name: "Spaces", exact: true }).click();
     await marking.click();
     await marking.waitFor({ state: "hidden" });
+    // Leaving the Zones tab stops the tool as leaving the view does (#1018).
+    await markFloor(page);
+    await marking.waitFor();
+    const running = await stops();
+    await page.getByRole("button", { name: "Climate", exact: true }).click();
+    await page.waitForFunction(() => !previewHost.markTool.active);
+    await page.evaluate(() => previewHost.snapshot());
+    assert.equal(await stops(), running + 1, "one stop on leaving the Zones tab");
+    await page.getByRole("button", { name: "Zones", exact: true }).click();
+    assert.equal(await marking.isVisible(), false, "nothing is marking on return");
+    await page.screenshot({ path: path.join(output, "spaces-mark-left.png") });
     // A request the user stops waiting for has no notice of the panel's own, so the view says so.
     const patient = await newPage({ viewport: { width: 1280, height: 900 } });
     await patient.clock.install();
