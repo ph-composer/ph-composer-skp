@@ -64,5 +64,31 @@ check({ name: "tooltip", output }, async ({ newPage, step }) => {
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
     assert.equal(await tip.isVisible(), false);
     assert.equal(await page.locator(".row-tooltip").count(), 1, "the dialog did not create a second layer");
+
+    step("a sign-in code in the Library setup dialog");
+    await page.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=libraries`);
+    await page.locator("[data-tab='library']").click();
+    await page.evaluate(() => {
+      previewHost.libraryConnections = [{ provider_kind: "example.library.hosted", label: "Example hosted library",
+        state: "authorizing", pairing_display: "ABCD-1234", lifecycle: ["connect", "disconnect"] }];
+      previewHost.snapshot();
+    });
+    await page.locator("[data-section='library']").getByRole("tabpanel", { name: "Materials", exact: true })
+      .getByRole("button", { name: "Library setup…", exact: true }).click();
+    const setup = page.getByRole("dialog", { name: "Libraries", exact: true });
+    await hint(setup.getByText("ABCD-1234", { exact: true }), "Check that the sign-in page shows the same code.");
+    assert.equal(await tip.evaluate(node => node.closest("dialog").open), true, "the code's tooltip is in its dialog");
+    await page.screenshot({ path: path.join(output, "tooltip-sign-in-code.png") });
+
+    step("a bar of a Schedule's 24-hour strip, an SVG node");
+    await page.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=programs`);
+    await page.locator("[data-tab='programs']").click();
+    await page.getByRole("tab", { name: "Schedules" }).click();
+    const programs = page.locator("[data-pane='programs'] .pgm-layout:not([hidden])");
+    await programs.locator(".library-sidebar-row-button", { hasText: "Office hours" }).click();
+    // Operating hours are 7 to 19 at 0.8; an hour at 0 draws no bar to point at.
+    await hint(programs.locator(".sch-bar").nth(9), "9:00, 0.8");
+    assert.equal(await programs.locator(".sch-strip svg title").count(), 0, "no native title in the strip");
+    await page.screenshot({ path: path.join(output, "tooltip-schedule-bar.png") });
     return `Shared tooltip checks passed; evidence in ${output}`;
 });
