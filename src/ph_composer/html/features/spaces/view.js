@@ -500,7 +500,7 @@ function (panel, ui, snapshot, units, preferences, fields, tableViews, SpaceCell
     checkedZones: function (vs) { return vs.selection.checkedZones(); },
     checkZones: function (vs, keys) { vs.selection.pendingZones = keys; },
     // Leaving the view stops the Mark floor tool; the checked rows and their bar stay with the view.
-    leave: function (vs) { vs.selection.hideBar(); vs.paint.leave(); },
+    leave: function (vs) { vs.selection.hideBar(); vs.paint.shown(false); },
     // Escape stops a running Mark floor tool first, then clears the checked rows.
     escape: function (vs) {
       if (vs.paint.stop()) return true;

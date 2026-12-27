@@ -82,8 +82,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
      the checked set, and the host has already cleared Locate's outline. */
   function consume(vs, state, send) {
     classify.refresh(state, send);
-    // The paint tool runs only while this view or the Assemblies table shows it: a choose that lands after a switch
-    // away is stopped.
+    // The paint tool runs only while this view or the Assemblies tab shows it.
     classify.shown(onShow(vs.host, state) || assemblies.paintShown(state));
     var tool = snapshot.value(state, "ph_composer.zones.faces.palette") || {};
     vs.faces = (snapshot.value(state, "ph_composer.zones.faces.faces") || { faces: [] }).faces;
@@ -557,7 +556,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
   /* Leaving this view turns the paint tool off and hides the checked-Face bar; the checked set and Locate's
      outline stay. An open Attached zone draft holds the view until it is saved or cancelled. */
   function leave(vs) {
-    classify.leave();
+    classify.shown(false);
     if (vs.bar) vs.bar.hide();
     vs.settings.bubble.close(false);
   }

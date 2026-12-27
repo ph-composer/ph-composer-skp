@@ -69,30 +69,29 @@ function driver(sent, section, stopName, consume, owner) {
     var tool = entry[1]();
     tool.render(true);
     assert.strictEqual(tool.stops(), 0);
-    tool.owner.leave();
+    tool.owner.shown(false);
     tool.render(false);
     assert.strictEqual(tool.stops(), 1);
     tool.refuseStop();
     tool.render(false); tool.render(false); tool.render(false);
     assert.strictEqual(tool.stops(), 1, "a refusal is not answered with another stop");
     tool.render(true);
-    tool.owner.leave();
+    tool.owner.shown(false);
     assert.strictEqual(tool.stops(), 2, "leaving again asks again");
   });
 
-  test(entry[0] + ": each run that starts out of view is stopped", function () {
+  test(entry[0] + ": a run is stopped when it goes out of view, unless it never was in view", function () {
     var tool = entry[1]();
-    tool.render(false); tool.render(false);
+    tool.render(true); tool.render(false); tool.render(false);
     assert.strictEqual(tool.stops(), 1);
+    // The run ends and another starts out of view, before the stop is answered and after.
     tool.tool(false); tool.render(false);
+    tool.tool(true); tool.render(false);
     tool.answer(tool.sent[tool.sent.length - 1], { status: "completed" });
     tool.render(false);
-    tool.tool(true); tool.render(false); tool.render(false);
-    assert.strictEqual(tool.stops(), 2);
-    // The run ends and another starts before the last stop is answered.
-    tool.tool(false); tool.render(false);
-    tool.tool(true); tool.render(false); tool.render(false);
-    assert.strictEqual(tool.stops(), 3);
+    assert.strictEqual(tool.stops(), 1);
+    tool.render(true); tool.render(false);
+    assert.strictEqual(tool.stops(), 2, "shown since, it is stopped like any other");
   });
 
   test(entry[0] + ": a host that refuses at once is asked once", function () {
@@ -103,7 +102,7 @@ function driver(sent, section, stopName, consume, owner) {
       tool.refuseStop();
       tool.render(false);
     };
-    tool.owner.leave();
+    tool.owner.shown(false);
     assert.strictEqual(tool.stops(), 1);
 
     // A view that its section's withdrawal closes is left again by the render the answer starts.
@@ -112,9 +111,9 @@ function driver(sent, section, stopName, consume, owner) {
     tool.sending = function () {
       if (tool.stops() > 5) return;
       tool.refuseStop();
-      tool.owner.leave();
+      tool.owner.shown(false);
     };
-    tool.owner.leave();
+    tool.owner.shown(false);
     assert.strictEqual(tool.stops(), 2);
   });
 });
@@ -122,7 +121,7 @@ function driver(sent, section, stopName, consume, owner) {
 test("Classify: Escape sends nothing while the stop of leaving is on its way", function () {
   var tool = classify();
   tool.render(true);
-  tool.owner.leave();
+  tool.owner.shown(false);
   tool.render(false);
   tool.document.dispatchEvent({ type: "keydown", key: "Escape", preventDefault: function () {} });
   assert.strictEqual(tool.stops(), 1);
@@ -150,7 +149,7 @@ test("Mark floor: a start left before it landed is stopped once when it lands, r
   tool.tool(false);
   tool.render(true);
   tool.paint.start(1);
-  tool.owner.leave();
+  tool.owner.shown(false);
   tool.render(false);
   assert.strictEqual(tool.stops(), 0, "nothing runs yet");
   tool.tool(true);
@@ -164,6 +163,7 @@ test("Mark floor: a start left before it landed is stopped once when it lands, r
 
 /* The shipped panel with its Zones views, driven by what the host sends. `zones(view)` opens the Zones tab on a view
    with both tools off; `mark` and `palette` set what the next publication says of each tool. */
+var ASSEMBLIES = "ph_composer.assemblies.assemblies";
 var FACES = "ph_composer.zones.faces", MARK = "ph_composer.spaces.mark_tool";
 function zones(view) {
   var sent = [], revision = 0, marks = [];
@@ -177,7 +177,8 @@ function zones(view) {
   var modules = source.start(context, ["features/spaces/view", "features/zones/faces_view", "features/zones/overview"]);
   var MarkPaint = modules["features/spaces/mark_paint"], consume = MarkPaint.prototype.consume;
   MarkPaint.prototype.consume = function (state) { marks[0] = this; consume.call(this, state); };
-  var p = { panel: modules.panel, classify: modules["features/zones/classify"],
+  var p = { panel: modules.panel, classify: modules["features/zones/classify"], session: "s",
+    document: context.document, workspace: modules.workspace,
     mark: { active: false, weighting_factor: 1 }, palette: { active: false, palette: {} },
     markPaint: function () { return marks[0]; } };
   function asked(name) {
@@ -188,11 +189,13 @@ function zones(view) {
     function done(value) { return { status: "completed", value: value }; }
     var sections = { "ph_composer.zones.overview": done({ zones: [], findings: [] }) };
     sections[FACES + ".faces"] = done({ faces: [] });
+    sections[FACES + ".assemblies"] = done({ assemblies: [{ id: "asm_1", name: "Wall", type: "Wall" }] });
+    sections[ASSEMBLIES] = done({ records: [{ id: "asm_1", values: { name: "Wall" } }] });
     sections[FACES + ".palette"] = done(Object.assign({ face_types: ["Wall"], boundary_conditions: [] }, p.palette));
     sections["ph_composer.spaces.spaces"] = done({ spaces: [], zones: [] });
     sections[MARK] = done(p.mark);
     p.panel.receive({ type: "panel.snapshot", payload: { product: "PH-Composer", version: "0.1.0-dev",
-      build: { build: "development", commit: null }, session: "s", revision: revision += 1, file_name: "house.skp",
+      build: { build: "development", commit: null }, session: p.session, revision: revision += 1, file_name: "a.skp",
       edit_path: [], sections: JSON.parse(JSON.stringify(sections)),
       preferences: { unit_system: "SI", dimension_formats: {}, number_format: { decimal: ".", locale: "en-US" } } } });
   };
@@ -260,7 +263,91 @@ TOOLS.forEach(function (tool) {
   });
 });
 
-test("Classify: painting an Assembly goes on while the Assemblies tab shows it, and stops after it", function () {
+/* The paint button of an Assembly's row, as the Assemblies table and the Builder press it. */
+function pressRow(p) {
+  p.workspace.composeTable(ASSEMBLIES, { columns: [] }, p.panel.state, p.panel.send)
+    .action({ record: { id: "asm_1", values: { name: "Wall" } } },
+      { id: "paint_assembly", tableContributor: FACES + ".assembly_usage" }, null);
+}
+var PAINT = TOOLS[1];
+
+TOOLS.forEach(function (tool) {
+  test(tool.name + ": a run started elsewhere survives a hidden Zones render and another Model", function () {
+    var p = zones(tool.view);
+    p.panel.send("action.invoke", { request_id: "late", session: "s", name: "example.edit", params: {} });
+    p.panel.showTab("windows");
+    tool.running(p, true); p.publish();
+    p.panel.receive({ type: "action.result", payload: { request_id: "late", session: "s", outcome: DONE } });
+    p.session = "s2"; p.publish();
+    assert.strictEqual(p.stops(tool.stop), 0);
+  });
+
+  test(tool.name + ": a start answered after its run has ended leaves nothing to stop", function () {
+    var p = zones(tool.view);
+    tool.begin(p);
+    p.panel.showTab("windows");
+    p.publish();
+    p.answer(tool.start, DONE);
+    tool.running(p, true); p.publish(); p.publish();
+    assert.strictEqual(p.stops(tool.stop), 0, "this run is another's");
+  });
+});
+
+test("Classify: an Assembly chosen while painting a Face Type goes on when the Assemblies tab shows it", function () {
+  var p = zones(FACES);
+  PAINT.running(p, true); p.publish();
+  p.classify.paint("assembly_id", "asm_1", "Wall").run(null);
+  p.panel.showTab("assemblies");
+  p.palette = { active: true, palette: { assembly_id: "asm_1" } };
+  p.publish();
+  p.answer(PAINT.start, DONE);
+  p.publish();
+  assert.strictEqual(p.stops(PAINT.stop), 0);
+});
+
+test("Classify: leaving sends nothing while a stop is on its way, from Escape or from an Assembly's row", function () {
+  var p = zones(FACES);
+  PAINT.running(p, true); p.publish();
+  p.document.dispatchEvent({ type: "keydown", key: "Escape", preventDefault: function () {} });
+  p.panel.showTab("windows");
+  assert.strictEqual(p.stops(PAINT.stop), 1);
+
+  p = zones(FACES);
+  p.panel.showTab("assemblies");
+  p.palette = { active: true, palette: { assembly_id: "asm_1" } };
+  p.publish();
+  pressRow(p);
+  p.panel.showTab("windows");
+  assert.strictEqual(p.stops(PAINT.stop), 1);
+});
+
+test("Classify: a late start that was stopped leaves Escape to the tab shown", function () {
+  var p = zones(FACES), used = false;
+  PAINT.begin(p);
+  p.panel.showTab("windows");
+  PAINT.running(p, true); p.publish();
+  p.answer(PAINT.start, DONE);
+  PAINT.running(p, false); p.publish();
+  p.answer(PAINT.stop, DONE);
+  p.document.dispatchEvent({ type: "keydown", key: "Escape", preventDefault: function () { used = true; } });
+  assert.strictEqual(used, false);
+  assert.strictEqual(p.stops(PAINT.stop), 1);
+});
+
+test("Classify: painting started from an Assembly's row is stopped when its tab is left before it lands", function () {
+  var p = zones(FACES);
+  p.panel.showTab("assemblies");
+  pressRow(p);
+  assert.strictEqual(p.stops(PAINT.start), 1);
+  p.panel.showTab("windows");
+  p.palette = { active: true, palette: { assembly_id: "asm_1" } };
+  p.publish();
+  p.answer(PAINT.start, DONE);
+  p.publish();
+  assert.strictEqual(p.stops(PAINT.stop), 1);
+});
+
+test("Classify: painting an Assembly goes on only while the Assemblies tab shows it", function () {
   var p = zones(FACES);
   p.palette = { active: true, palette: { assembly_id: "asm_1" } };
   p.publish();
