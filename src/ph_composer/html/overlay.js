@@ -5,12 +5,13 @@ PhComposerUI.define("overlay", ["dom", "icons"], function (dom, icons) {
   var element = dom.element, button = dom.button, glyph = icons.glyph, iconButton = icons.iconButton;
 
   /* A scroll's event comes on the next frame, so a scroll made just before a surface opens is reported just after.
-     Call this as the surface opens: the test it returns is true until that frame has passed. A scroll event heard
-     while it is true re-places the surface beside its control; a later one is a new scroll, which closes it. */
-  function openingFrame() {
+     Call this as the surface opens: the test it returns is true until that frame has passed, while `control` is
+     still on the page. A scroll event heard while it is true re-places the surface beside its control; a later one
+     is a new scroll, which closes it, and so does one heard after a repaint replaced the control. */
+  function openingFrame(control) {
     var opening = Boolean(window.requestAnimationFrame);
     if (opening) window.requestAnimationFrame(function () { opening = false; });
-    return function () { return opening; };
+    return function () { return opening && control.isConnected; };
   }
   /* Shared non-modal, anchored editor. Only one bubble is open across the workspace. */
   var activeBubble = null, bubbleSequence = 0;
@@ -86,7 +87,7 @@ PhComposerUI.define("overlay", ["dom", "icons"], function (dom, icons) {
     }
     if (!this.options.parent && activeBubble && activeBubble !== this && activeBubble.close(false) === false) return;
     if (!this.options.parent) activeBubble = this;
-    if (this.panel.hidden) this.opening = openingFrame();
+    if (this.panel.hidden) this.opening = openingFrame(this.trigger);
     this.panel.hidden = false;
     var cell = this.root.closest("th, td");
     if (cell) cell.classList.add("has-open-bubble");
@@ -485,7 +486,7 @@ PhComposerUI.define("overlay", ["dom", "icons"], function (dom, icons) {
       if (!node || node === root) { hide(); return; }
       clearTimeout(timer);
       unlink();
-      if (owner !== node) opening = openingFrame();
+      if (owner !== node) opening = openingFrame(node);
       owner = node;
       // A native modal's top layer covers body overlays, so its tooltip must live inside that dialog.
       var layer = node.closest("dialog[open]") || root;

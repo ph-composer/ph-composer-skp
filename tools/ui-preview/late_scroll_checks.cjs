@@ -13,8 +13,9 @@ const output = process.env.PH_COMPOSER_PREVIEW_EVIDENCE || fs.mkdtempSync(path.j
 fs.mkdirSync(output, { recursive: true });
 
 /* Scrolls the control's own scroller by `distance`, then runs `then` ("click", "focus" or nothing) on the control
-   in the same task. Returns how far the scroller moved. */
-async function scroll(page, control, distance, then) {
+   in the same task. After that, still in the task, `next` scrolls it further ("scroll") or takes the control off
+   the page as a repaint that replaces it does ("replace"). Returns how far the scroller moved. */
+async function scroll(page, control, distance, then, next) {
   const moved = await control.evaluate((node, request) => {
     let scroller = node.parentElement;
     while (scroller && !(scroller.scrollHeight > scroller.clientHeight &&
@@ -22,8 +23,10 @@ async function scroll(page, control, distance, then) {
     const before = scroller.scrollTop;
     scroller.scrollTop += request.distance;
     if (request.then) node[request.then]();
+    if (request.next === "scroll") scroller.scrollTop += 15;
+    if (request.next === "replace") node.replaceWith(node.cloneNode(true));
     return scroller.scrollTop - before;
-  }, { distance, then });
+  }, { distance, then, next });
   await settle(page);
   return moved;
 }
@@ -39,13 +42,16 @@ check({ name: "late_scroll", output }, async ({ newPage, step }) => {
   page.setDefaultTimeout(5000);
 
   async function survives(control, surface, then, name) {
-    assert.notEqual(await scroll(page, control, 20, then), 0, `the pane scrolled before the ${name} opened`);
+    assert.equal(await scroll(page, control, 20, then, "scroll"), 35, `the pane scrolled before and after the ${name} opened`);
     assert.equal(await surface.isVisible(), true, `the late scroll leaves the ${name} open`);
     const distance = await gap(control, surface);
     assert(distance >= 0 && distance <= 16, `the ${name} sits beside its control, ${distance} px away`);
     await page.screenshot({ path: path.join(output, `late-scroll-${name.replace(" ", "-")}.png`) });
     assert.notEqual(await scroll(page, control, -10), 0, `the pane scrolled with the ${name} open`);
     assert.equal(await surface.isVisible(), false, `a scroll made with the ${name} open closes it`);
+    await page.evaluate(() => document.activeElement.blur());
+    await scroll(page, control, -10, then, "replace");
+    assert.equal(await surface.isVisible(), false, `the ${name} of a replaced control closes on the late scroll`);
   }
 
   await page.goto(`${BASE}?fixture=inventories`);
@@ -68,5 +74,5 @@ check({ name: "late_scroll", output }, async ({ newPage, step }) => {
   const hinted = page.locator(".panel-panes button[data-tooltip]:visible").first();
   await survives(hinted, page.getByRole("tooltip"), "focus", "tooltip");
 
-  return "late_scroll: a scroll made before a surface opened leaves it open, and one made after closes it";
+  return "late_scroll: a scroll made before a surface opened moves it with its control, and one made after closes it";
 });

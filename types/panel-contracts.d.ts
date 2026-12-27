@@ -705,7 +705,7 @@ interface PhComposerUITypedModules {
     helpButton(topic: string, label?: string): HTMLButtonElement;
     reasonButton(reason: string): HTMLButtonElement;
     attachTooltip(root: HTMLElement): void;
-    openingFrame(): () => boolean;
+    openingFrame(control: Element): () => boolean;
     placeNear(node: HTMLElement, target: HTMLElement): void;
     placeCellError(td: HTMLElement): void;
     BUBBLE: Record<string, any>;

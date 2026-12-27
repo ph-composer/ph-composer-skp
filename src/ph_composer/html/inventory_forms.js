@@ -464,7 +464,7 @@ function (RecordForm, request, snapshot, ui) {
     this.error.textContent = "";
     this.root.setAttribute("aria-label", this.title.textContent);
     this.trigger.setAttribute("aria-expanded", "true");
-    this.opening = ui.openingFrame();
+    this.opening = ui.openingFrame(trigger);
     this.root.hidden = false;
     this.paint();
     this.position();

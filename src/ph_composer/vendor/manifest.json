@@ -816,9 +816,9 @@
       "sha256": "b11dd695d904049c221b1d8f1a29c01d296a293be6434fd24d4a997fbf71c75c"
     },
     "html/inventory_forms.js": {
-      "bytes": 31033,
+      "bytes": 31040,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "57bb033d1bbfba34c6978f4c372d401156009c8fb9048db54ac292fbb8ae7aeb"
+      "sha256": "19fd779d9c074d81dc653530708d83c5d8da0635489f603021701c0b2221f6a7"
     },
     "html/inventory_grid.js": {
       "bytes": 16784,
@@ -976,9 +976,9 @@
       "sha256": "80444e4bb15293cb3e8af5604b7b157dba54aa4cabf4a79ea4ffbaa0b1e89ede"
     },
     "html/overlay.js": {
-      "bytes": 29152,
+      "bytes": 29301,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "71f138a992b9bfe294628bbca85fb99c4ee832b2156dd7ad255222febd142fc9"
+      "sha256": "59dee7bcd140766cfe8e6ccb6fc4b442f530d714b471c2d5c976eabd77e9a0c6"
     },
     "html/page_header.js": {
       "bytes": 1807,
