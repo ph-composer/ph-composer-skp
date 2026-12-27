@@ -124,28 +124,55 @@ module PhComposer
       # these are menu items rather than registered actions.
       def install_colour_by(submenu)
         @colour_by_menu = submenu.add_submenu(COLOUR_BY)
-        Registry.current.colour_modes.each_value do |mode|
-          item = @colour_by_menu.add_item(mode.label) { colour_by { |service| service.activate(mode.name) } }
-          @colour_by_menu.set_validation_proc(item) { colour_by_check(mode.name) }
-        end
+        @colour_by_names = []
+        @colour_by_section = :modes
+        append_colour_modes(Registry.current.colour_modes.values)
         off = @colour_by_menu.add_item(COLOUR_BY_OFF) { colour_by(&:deactivate) }
         @colour_by_menu.set_validation_proc(off) { colour_by_check(nil) }
-        install_readouts
+        append_colour_readouts(Registry.current.colour_readouts.values)
       end
 
-      # Readouts are listed under the modes, each checked while it is on; they are independent of the
-      # mode, so choosing one never turns a mode on or off.
-      def install_readouts
-        readouts = Registry.current.colour_readouts.values
-        return if readouts.empty?
+      # Adds newly published modes and readouts to the live menu, so an extension that calls
+      # `Registry.install` after PH-Composer starts gets its items. SketchUp adds only at a menu's end
+      # (context/SKETCHUP_HOST_BEHAVIOR.md, "Menus"), so they follow what is already there.
+      def append_colour_by(modes, readouts)
+        return unless @colour_by_menu
 
-        @colour_by_menu.add_separator
+        append_colour_modes(modes)
+        append_colour_readouts(readouts)
+      end
+
+      def append_colour_modes(modes)
+        modes.each do |mode|
+          attach_colour_by_item(:modes, mode, -> { colour_by_check(mode.name) }) do
+            colour_by { |service| service.activate(mode.name) }
+          end
+        end
+      end
+
+      # Each readout is checked while it is on; they are independent of the mode, so choosing one never
+      # turns a mode on or off.
+      def append_colour_readouts(readouts)
         readouts.each do |readout|
-          item = @colour_by_menu.add_item(readout.label) do
+          attach_colour_by_item(:readouts, readout, -> { readout_check(readout.name) }) do
             colour_by { |service| service.readout(readout.name, :on => !service.readouts_on.include?(readout.name)) }
           end
-          @colour_by_menu.set_validation_proc(item) { readout_check(readout.name) }
         end
+      end
+
+      # One mode or readout, added once however often its feature is installed, after a separator where
+      # modes and readouts meet. The menu cannot be read back, so what it holds is kept here. The feature
+      # is already published, so an item SketchUp refuses is logged and costs only itself.
+      def attach_colour_by_item(section, declaration, check, &choose)
+        return if @colour_by_names.include?(declaration.name)
+
+        @colour_by_menu.add_separator unless @colour_by_section == section
+        @colour_by_section = section
+        item = @colour_by_menu.add_item(declaration.label, &choose)
+        @colour_by_names << declaration.name
+        @colour_by_menu.set_validation_proc(item, &check)
+      rescue *CONTRIBUTED_ERRORS => error
+        Diagnostics.log("menu_failed", "operation" => declaration.name, "error_class" => error.class.name)
       end
 
       # One submenu per declared `menu` name, its items in registration order; a menu named EXTENSION_NAME
@@ -294,6 +321,8 @@ module PhComposer
         @installed = false
         @open_panel = nil
         @colour_by_menu = nil
+        @colour_by_names = nil
+        @colour_by_section = nil
         @feature_menus = nil
         @toolbar = nil
         @toolbar_commands = nil
