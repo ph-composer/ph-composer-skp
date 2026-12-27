@@ -1,9 +1,9 @@
 # Assembly Editor performance
 
 DATE: 2026-12-18
-STATUS: In progress — AE-01..AE-03 planned
+STATUS: Merged; the SketchUp check is owed
 AUTHOR: Ed May, BLDGTYP, with Antigravity
-ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/891
+ISSUE: [#1016](https://github.com/ph-composer/ph-composer-skp/issues/1016) for the SketchUp check; [#891](https://github.com/ph-composer/ph-composer-skp/issues/891) for the work, closed
 
 ## Defect
 

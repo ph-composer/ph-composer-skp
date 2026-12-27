@@ -10,6 +10,7 @@ import pytest
 import lint_docs
 
 CITED = "context/CONTRACTS.md"
+ISSUE = "ISSUE: [#7](https://github.com/ph-composer/ph-composer-skp/issues/7)\n"
 
 
 @pytest.fixture
@@ -114,10 +115,10 @@ def test_every_packet_has_its_index_row(repo: Path, capsys: pytest.CaptureFixtur
     folder = Path("planning")
     write((folder / "STATUS.md").as_posix(), "| [grade](features/unscheduled/grade/) |\n")
     write((folder / "archive/README.md").as_posix(), "| [old](old.md) |\n")
-    write((folder / "features/unscheduled/grade/PLAN.md").as_posix(), "# Plan\n")
+    write((folder / "features/unscheduled/grade/PLAN.md").as_posix(), f"# Plan\n\n{ISSUE}")
     write((folder / "archive/old.md").as_posix(), "# Old\n")
     assert problems(capsys) == []
-    write((folder / "features/unscheduled/lost.md").as_posix(), "# Lost\n")
+    write((folder / "features/unscheduled/lost.md").as_posix(), f"# Lost\n\n{ISSUE}")
     assert problems(capsys) == [f"{(folder / 'STATUS.md').as_posix()}: add a row that links the packet `lost`"]
 
 
@@ -131,8 +132,34 @@ def test_a_longer_name_is_not_the_packets_row_and_a_phase_packet_needs_none(
     write((folder / "features/phase-08-post/ACCEPTANCE.md").as_posix(), "# Acceptance\n")
     write((folder / "features/phase-08-post/evidence/run.md").as_posix(), "# Run\n")
     assert problems(capsys) == []
-    write((folder / "features/unscheduled/grade/README.md").as_posix(), "# Grade\n")
+    write((folder / "features/unscheduled/grade/README.md").as_posix(), f"# Grade\n\n{ISSUE}")
     assert ["`grade`" in error for error in problems(capsys)] == [True]
+
+
+def test_every_active_packet_names_its_issue(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    folder = Path("planning")
+    write((folder / "STATUS.md").as_posix(), "| [grade](features/unscheduled/grade/) | [slow](bugs/slow.md) |\n")
+    write((folder / "archive/README.md").as_posix(), "| [old](old.md) |\n")
+    write((folder / "archive/old.md").as_posix(), "# Old\n\nISSUE: none (closed before it had one)\n")
+    write((folder / "features/unscheduled/README.md").as_posix(), "# Unscheduled\n\nISSUE: none (an index)\n")
+    write((folder / "bugs/slow.md").as_posix(), f"# Slow\n\n{ISSUE}")
+    plan, notes = folder / "features/unscheduled/grade/PLAN.md", folder / "features/unscheduled/grade/NOTES.md"
+    write(notes.as_posix(), "# Notes\n")
+    write(plan.as_posix(), "# Plan\n")
+    # One file of a packet has to name the issue, not each of them.
+    assert ["`grade` names no issue" in error for error in problems(capsys)] == [True]
+    write(plan.as_posix(), f"# Plan\n\n{ISSUE}")
+    assert problems(capsys) == []
+    write((folder / "bugs/slow.md").as_posix(), "# Slow\n")
+    assert ["`slow` names no issue" in error for error in problems(capsys)] == [True]
+    write((folder / "bugs/slow.md").as_posix(), f"# Slow\n\n{ISSUE}")
+    # A line below the header block is an example, whatever it says.
+    write(plan.as_posix(), "# Plan\n" + "\n" * lint_docs.HEADER_LINES + ISSUE)
+    assert ["`grade` names no issue" in error for error in problems(capsys)] == [True]
+    write(plan.as_posix(), f"# Plan\n\n{ISSUE}")
+    for value in ("none (local planning draft)", "none ([#7](https://example.org/issues/7) asked)", "TBD", ""):
+        write(notes.as_posix(), f"# Notes\n\nISSUE: {value}\n")
+        assert [error.partition(": ")[0] for error in problems(capsys)] == [f"{notes.as_posix()}:3"], value
 
 
 def test_instructions_stay_inside_their_budget(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:

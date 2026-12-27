@@ -19,7 +19,7 @@ HBJSON is the canonical export.
 | One feature's contracts, operations and user guide (climate, Programs, shading, CAD underlays, export) | [Contracts by feature](context/.index.md#frequently-used-contracts) |
 | Panel look, tokens, kit-part guidelines and brand assets | [PH-Composer Design System](https://github.com/ph-composer/ph-composer-design-system) (start at its `AGENTS.md`), then the [UI polish skill](.agents/skills/ph-composer-ui-polish/SKILL.md) |
 | Host and preview tools | [Host kit](tools/hostkit/.index.md), [UI preview](tools/ui-preview/.index.md), [UI feature map](tools/ui-preview/feature_map.json) and [outline map data](tools/map_data/README.md) |
-| Active work and acceptance | [Planning status](planning/STATUS.md), then the owning packet and [native case ledger](planning/native-acceptance/README.md) |
+| Active work and acceptance | The [open issue](https://github.com/ph-composer/ph-composer-skp/issues), then the packet it links, [planning status](planning/STATUS.md) and [native case ledger](planning/native-acceptance/README.md) |
 
 Shipping code lives in `src/ph_composer/`. Development tools live in `tools/`. Use
 `PhComposer` in Ruby and `ph_composer` for machine identifiers. Use [project terms](context/UBIQUITOUS_LANGUAGE.md)

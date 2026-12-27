@@ -60,6 +60,7 @@ PH-Composer authors models. Simulation and compliance verification take place ou
 
 ## Contribute and extend
 
+- **Find something to work on:** Planned features and known bugs are [GitHub issues](https://github.com/ph-composer/ph-composer-skp/issues). Most planned features link their plan and the code to start from. Comment on the issue before you start.
 - **Codebase and architecture:** Start with the [development guide](docs/DEVELOPMENT.md) and the [engineering context](context/.index.md). Coding agents start at [AGENTS.md](AGENTS.md).
 - **Design system and brand:** Panel tokens, kit-part guidelines, and the Open Floorplan brand kit live in [`ph-composer-design-system`](https://github.com/ph-composer/ph-composer-design-system) ([live gallery](https://ph-composer.com/ph-composer-design-system/)).
 - **Third-party extensions:** Use [`ph-composer-library-provider-example`](https://github.com/ph-composer/ph-composer-library-provider-example) as a starting point for registering a custom Library provider.
@@ -78,7 +79,7 @@ Only `src/` ships inside `dist/ph_composer.rbz`.
 | [`sig/`](sig/README.md) · [`types/`](types/README.md) | Dev-only Ruby RBS signatures ([`Steepfile`](Steepfile)) and JS ambient declarations ([`tsconfig.json`](tsconfig.json)) |
 | [`tools/`](tools/.index.md) | Build/release scripts, CI linters, standalone browser [UI preview](tools/ui-preview/.index.md), SketchUp [host kit](tools/hostkit/.index.md), and contributor examples |
 | [`docs/`](docs/.index.md) · [`context/`](context/.index.md) | User/scripting guides (`docs/`) and engineering contracts and measured host behavior (`context/`) |
-| [`planning/`](planning/README.md) | Internal roadmap, feature/bug packets, native-acceptance ledger, and archive |
+| [`planning/`](planning/README.md) | Roadmap, the detailed plans behind the open issues, native-acceptance ledger, and archive |
 | [`vendor/`](vendor/README.md) | Local gitignored Bundler cache (`vendor/bundle/`) for dev-only Ruby linters |
 
 ## License and independence

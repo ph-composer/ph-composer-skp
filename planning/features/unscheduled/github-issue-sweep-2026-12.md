@@ -3,7 +3,7 @@
 DATE: 2026-12-16
 STATUS: Paused. The first run stopped on 2026-12-17 and the second on 2026-12-24; what is left is at the end of this file.
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: one per row below
+ISSUE: one per row below; the first run's start at [#765](https://github.com/ph-composer/ph-composer-skp/issues/765)
 
 The first 27-Zone, 15-unit multifamily model built in PH-Composer 0.2.0a5 produced 34 issues on
 2026-12-15 and 2026-12-16 (#765 to #777, #779 to #799). On 2026-12-16 Ed asked for all of them that
