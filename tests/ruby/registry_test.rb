@@ -701,6 +701,70 @@ class RegistryTest < PhComposerTestCase
     assert_equal ["Go", :separator, "Add Library File…"], labels
   end
 
+  # SketchUp can only add at a menu's end (context/SKETCHUP_HOST_BEHAVIOR.md, "Menus"), so a later extension's
+  # items end the submenus they name, and its new submenus and own items follow Send Feedback.
+  def test_extensions_menu_items_installed_later_are_added_to_the_live_menu
+    PhComposer::Commands.install
+    before = extensions_menu
+    UI.build_context_menu
+    reached = []
+
+    without_menu_reader do
+      install_menu_items("outside.late", reached, ["Mine", "Late menu", true], ["Snap", "Place Windows", true],
+                         ["Here", "Late menu", false], ["Direct", PhComposer::EXTENSION_NAME, true],
+                         ["Data", "Late setup", :setup], ["Keys", "Other setup", :setup],
+                         ["Folder", "Late setup", :setup])
+      install_menu_items("outside.later", reached, ["Ours", "Late menu", true], ["More", "Other setup", :setup],
+                         ["Tidy", "Setup", true])
+    end
+
+    after = extensions_menu
+    assert_equal before.fetch(:root) + [:separator, "Late menu", "Direct"], after.fetch(:root)
+    assert_equal %w[Mine Ours], after.fetch("Late menu")
+    assert_equal before.fetch("Place Windows") + ["Snap"], after.fetch("Place Windows")
+    assert_equal before.fetch("Setup") + [:separator, "Data", "Folder", :separator, "Keys", "More", :separator, "Tidy"],
+                 after.fetch("Setup")
+    menu = PhComposer::Commands.feature_menus.fetch("Late menu")
+    menu.entries.first.last.call
+    assert_equal ["Mine"], reached
+    assert_equal MF_CHECKED, menu.validation_procs.fetch(0).call
+  end
+
+  # `compose` publishes every feature again into a new registry while the menu stays as it was built.
+  def test_installing_the_features_again_adds_nothing_to_the_extensions_menu
+    PhComposer::Commands.install
+    install_menu_items("outside.late", [], ["Mine", "Late menu", true], ["Data", "Late setup", :setup])
+    before = extensions_menu
+
+    PhComposer.compose
+
+    assert Registry.current.menu_items.key?("outside.late.mine")
+    assert_equal before, extensions_menu
+  end
+
+  # The feature is already published when the menu is updated, so a refused item reaches the log alone, and
+  # the submenu made for it is the one its siblings use.
+  def test_a_late_extensions_menu_item_sketchup_refuses_costs_only_itself
+    PhComposer::Commands.install
+    root = UI.menu("Extensions").entries.grep(UI::Menu).first
+    root.define_singleton_method(:add_submenu) do |name|
+      super(name).tap do |menu|
+        menu.define_singleton_method(:add_item) do |label, &block|
+          raise NotImplementedError if label == "Broken"
+
+          super(label, &block)
+        end
+      end
+    end
+
+    install_menu_items("outside.late", [], ["Broken", "Late menu", true], ["Mine", "Late menu", true])
+
+    assert Registry.installed?("outside.late")
+    assert_equal 1, extensions_menu.fetch(:root).count("Late menu")
+    assert_equal ["Mine"], extensions_menu.fetch("Late menu")
+    assert_includes PhComposer::Diagnostics.tail.join, "outside.late.broken"
+  end
+
   # A view command is registered, described and dispatched like a query, and an outside feature
   # declares one the same way a built-in does.
   def test_an_outside_feature_registers_a_view_command_and_it_is_described_as_one
@@ -970,6 +1034,34 @@ class RegistryTest < PhComposerTestCase
   end
 
   # Hides the stub's `entries` reader, which SketchUp's UI::Menu does not have, while the menus are built.
+  # What Extensions > PH-Composer holds: its own entries under :root, and each submenu's under its name.
+  def extensions_menu
+    labels = lambda do |menu|
+      menu.entries.map do |entry|
+        case entry
+        when UI::Menu then entry.name
+        when UI::Command then entry.menu_text
+        when Array then entry.first
+        else entry
+        end
+      end
+    end
+    root = UI.menu("Extensions").entries.grep(UI::Menu).first
+    root.entries.grep(UI::Menu).to_h { |menu| [menu.name, labels.call(menu)] }.merge(:root => labels.call(root))
+  end
+
+  # An outside feature with one checked item per [label, menu, placement], and an entries provider.
+  def install_menu_items(id, reached, *items)
+    Registry.install([feature do |registry|
+      scope = registry.feature(id, :contract_version => 1)
+      items.each do |label, menu, placement|
+        scope.menu_item("#{id}.#{label.downcase}", :label => label, :menu => menu, :extensions_menu => placement,
+                                                   :state => ->(_session) { MF_CHECKED }) { |_s| reached << label }
+      end
+      scope.menu_entries("#{id}.entries", :menu => "Late menu") { |_read| [] }
+    end])
+  end
+
   def without_menu_reader
     UI::Menu.send(:alias_method, :recorded_entries, :entries)
     UI::Menu.send(:undef_method, :entries)
