@@ -22,8 +22,9 @@ function (ui, requests, snapshot) {
   MarkPaint.prototype.consume = function (state) {
     var value = snapshot.value(state, SECTION);
     this.state = value || { active: false, weighting_factor: 1 };
-    if (value && !value.active) this.left = false;
     var stopped = this.stops.consume(state);
+    // The run is over, and so is any stop still on its way to it: the next run gets its own.
+    if (value && !value.active) { this.left = false; this.stops.reset(); }
     var kept = stopped && snapshot.complaint(stopped, "The Mark floor tool did not stop.");
     if (kept) this.host.refuse(kept);
     var outcome = this.view.consume(state);
@@ -68,8 +69,12 @@ function (ui, requests, snapshot) {
     return true;
   };
 
-  /* The user leaves the view the tool is run from. */
-  MarkPaint.prototype.leave = function () { this.left = this.stop(); };
+  /* The user leaves the view the tool is run from. Marked before the stop is sent, since a host that answers at
+     once renders again before the send returns. */
+  MarkPaint.prototype.leave = function () {
+    this.left = Boolean(this.state.active || this.starting);
+    this.stop();
+  };
 
   /* Each snapshot: whether that view is shown. A tool running while it is not is stopped once, so a refusal is
      never answered with another stop; the view shown again, or another run, allows the next. */

@@ -15,25 +15,29 @@ function start(entries) {
   };
   context.window = context;
   dom.attachEvents(context);
-  return source.start(context, entries);
+  var modules = source.start(context, entries);
+  modules.document = context.document;
+  return modules;
 }
 
 /* One tool's panel half, driven by snapshots: `stops()` is how many stops it has sent. */
 function markFloor() {
   var sent = [], refusals = [];
   var MarkPaint = start(["features/spaces/mark_paint"])["features/spaces/mark_paint"];
-  var paint = new MarkPaint({ session: "s", refuse: function (message) { refusals.push(message); },
-    send: function (type, payload) { sent.push(payload); } });
-  var tool = driver(sent, "ph_composer.spaces.mark_tool", "ph_composer.spaces.mark_tool.stop",
+  var tool, paint = new MarkPaint({ session: "s", refuse: function (message) { refusals.push(message); },
+    send: function (type, payload) { sent.push(payload); tool.sending(payload); } });
+  tool = driver(sent, "ph_composer.spaces.mark_tool", "ph_composer.spaces.mark_tool.stop",
     function (state) { paint.consume(state); }, paint);
   tool.paint = paint; tool.refusals = refusals;
   return tool;
 }
 function classify() {
-  var sent = [], module = start(["features/zones/classify"])["features/zones/classify"];
-  function send(type, payload) { sent.push(payload); }
-  return driver(sent, "ph_composer.zones.faces.palette", "ph_composer.zones.faces.stop_classifying",
+  var sent = [], tool, modules = start(["features/zones/classify"]), module = modules["features/zones/classify"];
+  function send(type, payload) { sent.push(payload); tool.sending(payload); }
+  tool = driver(sent, "ph_composer.zones.faces.palette", "ph_composer.zones.faces.stop_classifying",
     function (state) { module.refresh(state, send); }, module);
+  tool.document = modules.document;
+  return tool;
 }
 function driver(sent, section, stopName, consume, owner) {
   var results = {}, active = true;
@@ -46,6 +50,7 @@ function driver(sent, section, stopName, consume, owner) {
     owner.shown(shown);
   }
   return {
+    sending: function () {},
     sent: sent, owner: owner, render: render, stops: function () { return stops().length; },
     tool: function (on) { active = on; },
     answer: function (payload, outcome) {
@@ -84,7 +89,36 @@ function driver(sent, section, stopName, consume, owner) {
     tool.render(false);
     tool.tool(true); tool.render(false); tool.render(false);
     assert.strictEqual(tool.stops(), 2);
+    // The run ends and another starts before the last stop is answered.
+    tool.tool(false); tool.render(false);
+    tool.tool(true); tool.render(false); tool.render(false);
+    assert.strictEqual(tool.stops(), 3);
   });
+
+  test(entry[0] + ": a host that refuses at once is asked once", function () {
+    var tool = entry[1]();
+    tool.render(true);
+    tool.sending = function () {
+      if (tool.stops() > 5) return;
+      tool.refuseStop();
+      tool.render(false);
+    };
+    tool.owner.leave();
+    assert.strictEqual(tool.stops(), 1);
+  });
+});
+
+test("Classify: Escape sends nothing while the stop of leaving is on its way", function () {
+  var tool = classify();
+  tool.render(true);
+  tool.owner.leave();
+  tool.render(false);
+  tool.document.dispatchEvent({ type: "keydown", key: "Escape", preventDefault: function () {} });
+  assert.strictEqual(tool.stops(), 1);
+  tool.refuseStop();
+  tool.render(false);
+  tool.document.dispatchEvent({ type: "keydown", key: "Escape", preventDefault: function () {} });
+  assert.strictEqual(tool.stops(), 2, "and can stop it once that is refused");
 });
 
 test("Mark floor: Escape sends one stop at a time, and another once the first is refused", function () {

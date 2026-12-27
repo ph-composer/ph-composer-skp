@@ -1026,8 +1026,9 @@ function exportPage() {
   p.asked = function (type) { return p.sent.filter(function (message) { return message.type === type; }); };
   p.answer = function (type, value) {
     var asked = p.asked(type), request = asked[asked.length - 1].payload;
-    p.receive("export.result", { request_id: request.request_id, session: "session-a",
-      outcome: { status: "completed", value: value } });
+    // Parsed afresh, as the host's script delivers it.
+    p.receive("export.result", JSON.parse(JSON.stringify({ request_id: request.request_id, session: "session-a",
+      outcome: { status: "completed", value: value } })));
   };
   p.button = function (text) {
     return p.query("[data-section='export']").querySelectorAll("button").filter(function (button) {
@@ -1060,6 +1061,9 @@ test("leaving Export before its replies arrive finds it ready on return", functi
   assert.strictEqual(p.asked("export.preflight").length, 1, "a hidden tab checks nothing");
   p.panel.showTab("export");
   assert.strictEqual(p.asked("export.preflight").length, 2, "an edited Model is checked again");
+  assert.strictEqual(p.button("Export HBJSON…").disabled, true);
+  p.answer("export.preflight", READY);
+  assert.strictEqual(p.button("Export HBJSON…").disabled, false, "a check that finds the same enables it again");
 });
 
 test("an Export check that is never answered can be given up and run again", function () {
@@ -1105,6 +1109,22 @@ test("an export status that is never answered frees the tab and reads the task a
   assert.strictEqual(p.asked("export.latest").length, 2);
   p.panel.showTab("overview");
   assert.strictEqual(p.panel.state.ui.activeTab, "overview");
+});
+
+test("a report read of an earlier export asks nothing of the user once another export runs", function () {
+  var p = exportPage();
+  p.answer("export.preflight", READY);
+  p.answer("export.latest", { task_id: "task-0", diagnostics: { report: { bytes: 10 } },
+    outcome: { status: "completed", code: "export.complete", message: "Exported.", value: {} } });
+  var report = p.query("[data-section='export']").querySelector(".phc-export-blocked-report");
+  report.open = true;
+  report.listeners.toggle({});
+  assert.strictEqual(p.asked("export.status")[0].payload.part, "report");
+  var expireRead = p.timers[p.timers.length - 1];
+  p.button("Export HBJSON…").listeners.click({});
+  p.answer("export.start", RUNNING);
+  expireRead();
+  assert.strictEqual(p.recovery().hidden, true);
 });
 
 test("a running export found while another tab is shown does not hold that tab", function () {

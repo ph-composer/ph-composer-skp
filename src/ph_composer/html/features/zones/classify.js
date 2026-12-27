@@ -19,15 +19,10 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
 
   function forSession(session, send) {
     if (screen && screen.session === session) return screen;
-    if (screen) {
-      screen.disposed = true;
-      screen.view.reset(); screen.stops.reset(); screen.edits.reset();
-      closeMenus(screen);
-    }
+    if (screen) { screen.disposed = true; screen.view.reset(); screen.edits.reset(); closeMenus(screen); }
     if (screen && screen.draft) screen.draft.close();
     screen = { session: session, chooseWhenFree: null, draft: null, headers: {}, contexts: {},
-      view: requests.channel(session, send, "palette", "view.invoke"),
-      stops: requests.channel(session, send, "palette-stop", "view.invoke"), left: false,
+      view: requests.channel(session, send, "palette", "view.invoke"), left: false,
       edits: requests.channel(session, send, "attached_zone") };
     return screen;
   }
@@ -38,7 +33,6 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
     if (!value || state.view.busy()) return;
     closeMenus(state);
     if (state.focusTarget && state.focusTarget.isConnected) state.focusTarget.focus();
-    state.stops.reset();
     state.left = false;
     state.view.run("ph_composer.zones.faces.choose", { field: field, value: value, reset: true });
   }
@@ -172,7 +166,7 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
     current.active = Boolean(current.tool.active);
     current.available = Boolean(snapshot.value(state, "ph_composer.zones.faces.palette"));
     if (current.available && !current.active) current.left = false;
-    current.view.consume(state); current.stops.consume(state); current.edits.consume(state); sendPending(current);
+    current.view.consume(state); current.edits.consume(state); sendPending(current);
     if (state.ui.activeTab !== "overview") closeMenus(current);
     if (current.returnFocus && !current.view.busy()) {
       current.returnFocus = false;
@@ -273,12 +267,13 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
     return screen && screen.draft ? "Save or cancel the Attached zone first." : null;
   }
 
-  /* The user leaves the table that shows the paint tool: the tool is turned off, as its header button does. One
-     stop is on its way at a time. */
+  /* The user leaves the table that shows the paint tool: the tool is turned off, as its header button does.
+     Marked before the stop is sent, since a host that answers at once renders again before the send returns. */
   function leave() {
     if (!screen || screen.disposed || !screen.active) return;
     screen.left = true;
-    screen.stops.run("ph_composer.zones.faces.stop_classifying", {});
+    if (screen.view.busy()) screen.view.send("ph_composer.zones.faces.stop_classifying", {});
+    else screen.view.run("ph_composer.zones.faces.stop_classifying", {});
   }
 
   /* Each snapshot: whether a table that shows the tool is shown. A tool running while none is shown is stopped

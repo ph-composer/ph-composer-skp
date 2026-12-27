@@ -120,7 +120,6 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     var read = reads[part];
     if (!task || !task.outcome || (read && read.taskId === task.task_id)) return;
     reads[part] = { taskId: task.task_id, text: "", value: null, failed: false };
-    channels[part].reset(); // a read of an earlier task is no longer wanted
     readPart(part, null);
   }
   function partRead(part, outcome) {
@@ -159,6 +158,13 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     });
     if (approvals) approved(approvals.consume(state));
   }
+  // Another task's kept report and failure are no longer read, so neither read may ask anything of the user.
+  function show(next) {
+    if ((task && task.task_id) !== (next && next.task_id)) {
+      channels.report.reset(); channels.exporter.reset(); reads = {};
+    }
+    task = next;
+  }
   function accept(operation, outcome) {
     if (operation === "report" || operation === "exporter") { partRead(operation, outcome); return; }
     if (operation === "preflight") {
@@ -172,12 +178,12 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       if (outcome.status !== "completed") { message = ""; findings = outcome.findings || []; }
     } else if (outcome.status === "completed") {
       var next = outcome.value;
-      if (!(task && task.outcome && next && next.task_id === task.task_id && !next.outcome)) task = next;
+      if (!(task && task.outcome && next && next.task_id === task.task_id && !next.outcome)) show(next);
       if (operation !== "latest") { message = ""; findings = []; }
     } else {
       message = outcome.message || "The export request could not complete.";
       findings = outcome.findings || [];
-      if (operation === "status") task = null;
+      if (operation === "status") show(null);
       // The host may hold a run this tab stopped waiting to hear about, so the latest one is read again.
       if (outcome.code === "request.abandoned" && operation !== "latest") retrieved = false;
     }
@@ -534,7 +540,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     poll();
     var terminal = task && task.outcome;
     if (terminal && terminal.code === "export.exporter_failed") fetchPart("exporter");
-    ui.memoPaint(root, "export", [session, Boolean(waiting("start")), Boolean(waiting("cancel")),
+    ui.memoPaint(root, "export", [session, waiting("start"), waiting("cancel"), waiting("preflight"),
       Boolean(approvals && approvals.busy()), checks, task, message, findings, requested,
       partState("exporter"), partState("report")], function () { paint(root); });
   }
