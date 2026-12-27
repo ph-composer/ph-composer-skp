@@ -888,6 +888,10 @@ end
   the registered readouts and which are on; the view command `ph_composer.colour_by.readout` turns one on or off; the
   native Colour by menu lists them under the modes. A readout that raises is turned off with a notice,
   as a mode is.
+- **Menu.** The native Colour by menu lists every registered mode, then Off, then every readout. SketchUp
+  adds only at a menu's end, so modes and readouts from an extension that installs after PH-Composer has
+  started follow those, in the order they install, with a separator wherever modes and readouts meet. An
+  item stays, under its first label, until SketchUp restarts: installing its feature again adds no second one.
 - **Registration.** `colour_readout` takes the same diagnostics as `colour_mode`: a duplicate name or
   an owner that is not installed refuses the install.
 

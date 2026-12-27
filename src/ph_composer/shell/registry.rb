@@ -128,7 +128,10 @@ module PhComposer
 
           current.publish(staged)
           batches = (current.installed_batches << features.dup.freeze)
-          Commands.append_toolbar_items(staged.declared_toolbar_items) if defined?(Commands)
+          if defined?(Commands)
+            Commands.append_toolbar_items(staged.declared_toolbar_items)
+            Commands.append_colour_by(staged.declared_colour_modes, staged.declared_colour_readouts)
+          end
           ColourBy.start_readouts(staged.declared_colour_readouts) if defined?(ColourBy)
           batches
         ensure

@@ -1214,10 +1214,96 @@ class ColourByTest < PhComposerTestCase
     assert_equal ColourBy.modes.map { |mode| mode.fetch("label") } + ["Off"], modes
   end
 
+  # SketchUp can only add at a menu's end (context/SKETCHUP_HOST_BEHAVIOR.md, "Menus"), so what an extension
+  # installs later follows the readouts, its modes and its readouts each after a separator.
+  def test_a_mode_and_a_readout_installed_later_are_added_to_the_menu_and_work
+    PhComposer::Commands.install
+    menu = PhComposer::Commands.colour_by_menu
+    built = menu_labels(menu)
+
+    install_late("outside.late", :modes => ["Late mode"], :readouts => ["Late readout"])
+    install_late("outside.later", :modes => [], :readouts => ["Later readout"])
+
+    assert_equal [:separator, "Late mode", :separator, "Late readout", "Later readout"],
+                 menu_labels(menu).drop(built.length)
+    service = ColourBy.for(@session)
+    choose(menu, "Late mode")
+    assert_equal "outside.late.late_mode", service.mode_name
+    assert_equal MF_CHECKED, check(menu, "Late mode")
+    assert_equal MF_UNCHECKED, check(menu, "Off")
+    choose(menu, "Late readout")
+    assert_includes service.readouts_on, "outside.late.late_readout"
+    assert_equal MF_CHECKED, check(menu, "Late readout")
+    choose(menu, "Late readout")
+    refute_includes service.readouts_on, "outside.late.late_readout"
+  end
+
+  # `compose` publishes every feature again into a new registry while the menu stays as it was built.
+  def test_installing_the_features_again_adds_no_second_menu_item
+    PhComposer::Commands.install
+    menu = PhComposer::Commands.colour_by_menu
+    install_late("outside.late", :modes => ["Late mode"], :readouts => ["Late readout"])
+    before = menu_labels(menu)
+
+    PhComposer.compose
+
+    assert Registry.current.colour_modes.key?("outside.late.late_mode")
+    assert_equal before, menu_labels(menu)
+  end
+
+  # The feature is already published when the menu is updated, so a refused item reaches the log alone.
+  def test_a_late_menu_item_sketchup_refuses_costs_only_itself
+    PhComposer::Commands.install
+    menu = PhComposer::Commands.colour_by_menu
+    menu.define_singleton_method(:add_item) do |label, &block|
+      raise NotImplementedError if label == "Broken"
+
+      super(label, &block)
+    end
+
+    install_late("outside.late", :modes => ["Broken", "Late mode"], :readouts => ["Late readout"])
+
+    assert Registry.installed?("outside.late")
+    assert_equal ["Late mode", :separator, "Late readout"], menu_labels(menu).last(3)
+    assert_includes PhComposer::Diagnostics.tail.join, "outside.late.broken"
+  end
+
   private
 
   def activate(name)
     ColourBy.for(@session).activate(name)
+  end
+
+  def menu_labels(menu)
+    menu.entries.map { |entry| entry.is_a?(Array) ? entry.first : entry }
+  end
+
+  def choose(menu, label)
+    menu.entries.fetch(menu_labels(menu).index(label)).last.call
+  end
+
+  def check(menu, label)
+    menu.validation_procs.fetch(menu_labels(menu).index(label)).call
+  end
+
+  # An outside feature whose modes and readouts are named after their labels, and draw nothing.
+  def install_late(id, modes:, readouts:)
+    name = ->(label) { "#{id}.#{label.downcase.tr(' ', '_')}" }
+    probe = Module.new do
+      define_singleton_method(:install) do |registry|
+        feature = registry.feature(id, :contract_version => 1)
+        modes.each do |label|
+          feature.colour_mode(name.call(label), :label => label, :entity_kind => "side",
+                                                :colours => PhComposer::ColourBy::Palette.ramp) { |_read| [] }
+        end
+        readouts.each do |label|
+          feature.colour_readout(name.call(label), :label => label) do |_read|
+            PhComposer::ColourBy::Readout.new(:anchors => [], :hud => [])
+          end
+        end
+      end
+    end
+    Registry.install([probe])
   end
 
   def install_raising_mode(error = RuntimeError)

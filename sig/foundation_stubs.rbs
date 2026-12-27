@@ -114,6 +114,7 @@ module PhComposer
 
   module Commands
     def self.append_toolbar_items: (Array[untyped] items) -> void
+    def self.append_colour_by: (Array[untyped] modes, Array[untyped] readouts) -> void
   end
 
   module ColourBy
