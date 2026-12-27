@@ -477,6 +477,7 @@ settings. None of the warnings blocks the export.
    on a Volume. Use **Height from solid** when you want to derive height from the volume of a
    separate closed solid and the net floor area.
 4. Set weighting factors in the table or use **Mark floor** from the Weighting factor column menu.
+   The tool stops when you leave the Spaces view or the Zones tab.
    To edit a protected floor surface, use **Edit Floor Surface** and leave the Volume when finished.
 5. Leave the airflows empty to use each Zone's Program ventilation: its cells read **By Program**.
    Typing any rate on a Space switches that Zone to detailed airflows: every Space in it then exports

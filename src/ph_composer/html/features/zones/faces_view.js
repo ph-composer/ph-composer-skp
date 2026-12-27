@@ -53,12 +53,14 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     }, host.refuse, function () { return vs.barTargets || []; }, function (faces) {
       return gatedReason(vs, faces, true);
     }, { // A native handoff is presented in this view, shown through the tab's and the view row's guards.
-      shown: function (state) {
-        return (!state.ui || state.ui.activeTab === "overview") && host.activeView() === VIEW.id;
-      },
+      shown: function (state) { return onShow(host, state); },
       show: function () { host.show(VIEW.id); }
     });
     return vs;
+  }
+
+  function onShow(host, state) {
+    return (!state.ui || state.ui.activeTab === "overview") && host.activeView() === VIEW.id;
   }
 
   function dispose(vs) {
@@ -82,7 +84,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     classify.refresh(state, send);
     // The paint tool runs only while this view or the Assemblies table shows it: a choose that lands after a switch
     // away is stopped.
-    classify.shown(vs.host.activeView() === VIEW.id || assemblies.paintShown(state));
+    classify.shown(onShow(vs.host, state) || assemblies.paintShown(state));
     var tool = snapshot.value(state, "ph_composer.zones.faces.palette") || {};
     vs.faces = (snapshot.value(state, "ph_composer.zones.faces.faces") || { faces: [] }).faces;
     vs.assemblyEnabled = Boolean(snapshot.value(state, "ph_composer.zones.faces.assemblies") &&

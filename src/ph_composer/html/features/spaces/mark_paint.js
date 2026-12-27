@@ -1,17 +1,22 @@
 /* The Weighting factor column's paint: a paint icon beside each factor in its menu starts the Mark floor tool
  * with that factor, and while the tool runs the column header shows a pressed paint glyph that stops it. The
  * tool's state comes from the `ph_composer.spaces.mark_tool` snapshot section, so a tool stopped in SketchUp
- * releases the glyph. The icons state the Phius iCFA rule and enforce nothing.
+ * releases the glyph. The tool runs only while the Spaces view shows it: leaving the view, or the Zones tab, stops
+ * it. The icons state the Phius iCFA rule and enforce nothing.
  */
-PhComposerUI.define("features/spaces/mark_paint", ["workspace", "request", "snapshot"],
-function (ui, requests, snapshot) {
+PhComposerUI.define("features/spaces/mark_paint", ["panel", "workspace", "request", "snapshot"],
+function (panel, ui, requests, snapshot) {
   "use strict";
   var SECTION = "ph_composer.spaces.mark_tool", PREFIX = "ph_composer.spaces.mark_tool";
   var RULE = "What counts toward iCFA (Phius guidebook 4.4.1.4): drywall to drywall of the thermal boundary, " +
     "including interior walls, stairs once per floor, cabinets, mechanical and storage; at least 7 ft clear " +
     "height; open to below excluded. The tool marks what you choose and checks none of this.";
 
+  // The shown Model's, for the section that watches the tool while another tab is shown.
+  var current = null;
+
   function MarkPaint(host) {
+    current = this;
     this.host = host;
     this.view = requests.channel(host.session, host.send, "mark-tool", "view.invoke");
     // Apart from the starts, so a refused stop is known for one and can be sent again.
@@ -96,7 +101,27 @@ function (ui, requests, snapshot) {
     return active ? { node: this.glyph, persistent: true } : null;
   };
 
-  MarkPaint.prototype.dispose = function () { this.view.reset(); this.stops.reset(); };
+  /* Whether a hidden Zones tab still has this tool to settle: a run or a start that was on show when it was left, or
+     a stop on its way. A run started elsewhere since is not this view's to stop. */
+  MarkPaint.prototype.unsettled = function () {
+    return Boolean(this.state.active && !this.left || this.starting || this.stops.busy());
+  };
+
+  MarkPaint.prototype.dispose = function () {
+    this.view.reset(); this.stops.reset();
+    if (current === this) current = null;
+  };
+
+  function unsettled(state) {
+    return Boolean(current && current.host.session === state.session && current.unsettled());
+  }
+  // Paints nothing: the Zones tab does not render behind another tab, so this section reads the tool for it.
+  panel.section("ph_composer.spaces.mark_paint", function (root, state) {
+    root.hidden = true;
+    if (state.ui.activeTab === "overview" || !unsettled(state)) return;
+    current.consume(state);
+    current.shown(false);
+  }, { pane: "overview", renderWhenHidden: unsettled });
 
   return MarkPaint;
 });

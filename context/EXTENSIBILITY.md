@@ -216,9 +216,11 @@ The panel renders the active pane and routes results to their originating pane. 
 session changes can also render hidden sections. A section that must respond to a viewport
 command before its pane opens can register a cheap, side-effect-free `renderWhenHidden(state)`
 predicate. Windows uses this for a pending Convert review, and Export while a request is
-unanswered. Consume results even when hidden, and defer table projections and painting until
-the surface is visible. Inspector `when` runs after the render pass, so it may read what its
-section just worked out.
+unanswered. A viewport tool that runs only while its tab shows it registers a section of its own
+that paints nothing, to stop the tool when that tab is left (`features/spaces/mark_paint.js`).
+Consume results even when hidden, and defer table projections and painting until the surface is
+visible. Inspector `when` runs after the render pass, so it may read what its section just worked
+out.
 
 `tools` holds view controls for the work surface's control row. The work surface places them
 with `panel.region(pane, "tools")`, taking the pane from its own root. `actions` holds authoring

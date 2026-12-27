@@ -285,6 +285,21 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
     else leave();
   }
 
+  /* Whether a hidden Zones tab still has the tool to settle: the Assemblies tab shows it, or a run that was on show
+     when its tab was left goes on, or a request is on its way. A run started elsewhere since is not the panel's to
+     stop. */
+  function unsettled(state) {
+    return Boolean(screen && screen.session === state.session &&
+      (assemblies.paintShown(state) || screen.active && !screen.left || screen.view.busy()));
+  }
+  // Paints nothing: the Zones tab does not render behind another tab, so this section reads the tool for it.
+  panel.section("ph_composer.zones.paint", function (root, state, send) {
+    root.hidden = true;
+    if (state.ui.activeTab === "overview" || !unsettled(state)) return;
+    refresh(state, send);
+    shown(assemblies.paintShown(state));
+  }, { pane: "overview", renderWhenHidden: unsettled });
+
   panel.navigationGuard("ph_composer.zones.paint", function (tab) {
     return tab !== "overview" ? draftReason() : null;
   });

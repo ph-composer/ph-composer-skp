@@ -113,6 +113,23 @@ check({ name: "paint", output }, async ({ newPage, step }) => {
     }).click();
     assert.equal(await page.evaluate(() => window.previewHost.palette.active), false);
     assert(await page.evaluate(() => Boolean(window.previewHost.colourBy.mode)), "Stop keeps Colour by active");
+    step("leaving the tab that shows the paint tool stops it");
+    const painting = () => page.evaluate(() => window.previewHost.palette.active);
+    const tab = name => page.getByRole("button", { name, exact: true }).click();
+    popup = await open("Assembly");
+    await popup.getByRole("button", { name: "Paint Unused local Assembly", exact: true }).click();
+    await tab("Assemblies");
+    assert.equal(await painting(), true, "the Assembly's row shows the tool");
+    await page.getByRole("button", { name: "Stop painting Unused local Assembly", exact: true }).first().waitFor();
+    await page.screenshot({ path: path.join(output, "paint-on-assemblies.png") });
+    await tab("Climate");
+    assert.equal(await painting(), false, "nothing on Climate shows the tool");
+    await tab("Zones");
+    popup = await open("Type");
+    await popup.getByRole("button", { name: "Paint Wall", exact: true }).click();
+    await tab("Assemblies");
+    assert.equal(await painting(), false, "the Assemblies tab does not show a Face Type");
+    await tab("Zones");
     await page.evaluate(() => { window.previewHost.palette = { ...window.previewHost.palette,
       active: true, palette: { face_type: "Wall", boundary_condition: "Ground", assembly_id: "asm_unused" } };
     window.previewHost.snapshot(); });
