@@ -1,6 +1,6 @@
 # Assembly Editor performance — Status
 
-ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/891
+ISSUE: [#1016](https://github.com/ph-composer/ph-composer-skp/issues/1016) for the SketchUp check; [#891](https://github.com/ph-composer/ph-composer-skp/issues/891) for the work, closed
 
 ## Stages
 
@@ -62,6 +62,6 @@ Ruby (`tests/support/sketchup_stub`, 40 Zones, 240 Faces, 50 Materials, 20 Assem
 - **Table row-action icon regression**: Tracked separately in [#895](https://github.com/ph-composer/ph-composer-skp/issues/895) (`src/ph_composer/html/table.js`).
 - **App-wide performance audit follow-up**: Read-only `gpt-6.3-astra` audit findings across Windows, Mechanical, Spaces, `AttachedZone`, Library, Programs, and Settings/no-op actions filed in [#898](https://github.com/ph-composer/ph-composer-skp/issues/898).
 - **Offline verification**: `make ci`, `tests/panel_record_invalidation_test.rb`, `tests/assembly_editor_test.js`, `tests/library_sidebar_test.js`, and all 10 Playwright checks (`assembly_center`, `assembly_hover`, `assembly_layer_drag`, `assembly_layer_tools`, `assembly_perimeter`, `builder`, `dimension`, `inventories`, `panel_policy`, `library`) passed.
-- **Native SketchUp host acceptance**: Not yet run in this offline session.
+- **Native SketchUp host acceptance**: Not run. Owed under [#1016](https://github.com/ph-composer/ph-composer-skp/issues/1016).
 - **Pre-existing preview fixture gap (not modified)**: `make ui-fuzz UI_FUZZ_FIXTURES=builder UI_FUZZ_STEPS=60` hit `tools/ui-preview/host.js:1799` reading `host.windows.settings.default_install_depth_m` on the `builder` fixture (unrelated to Assemblies).
 - **Review tooling note**: `agy` (`gemini-4-neon-high`) inside `codex_pr_review.py` hit `auto-denied tool use: Bash` and stalled on PRs `#892` and `#894`; both reviews ran on `gpt-6.3-astra` with Claude Sonnet cross-family verification (0 dropped).

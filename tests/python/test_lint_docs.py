@@ -153,6 +153,10 @@ def test_every_active_packet_names_its_issue(repo: Path, capsys: pytest.CaptureF
     write((folder / "bugs/slow.md").as_posix(), "# Slow\n")
     assert ["`slow` names no issue" in error for error in problems(capsys)] == [True]
     write((folder / "bugs/slow.md").as_posix(), f"# Slow\n\n{ISSUE}")
+    # A line below the header block is an example, whatever it says.
+    write(plan.as_posix(), "# Plan\n" + "\n" * lint_docs.HEADER_LINES + ISSUE)
+    assert ["`grade` names no issue" in error for error in problems(capsys)] == [True]
+    write(plan.as_posix(), f"# Plan\n\n{ISSUE}")
     for value in ("none (local planning draft)", "none ([#7](https://example.org/issues/7) asked)", "TBD", ""):
         write(notes.as_posix(), f"# Notes\n\nISSUE: {value}\n")
         assert [error.partition(": ")[0] for error in problems(capsys)] == [f"{notes.as_posix()}:3"], value
