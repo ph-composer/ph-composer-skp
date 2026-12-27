@@ -190,6 +190,18 @@ module PhComposer
       session.feature_state(:colour_by) { Service.new(session) }
     end
 
+    # Starts a newly published batch's default-on readouts in every open Model (Registry.install). The batch is
+    # already live, so a Model that cannot start them is logged and never fails the install.
+    def start_readouts(declarations)
+      return if declarations.none?(&:on_by_default)
+
+      Sessions.all.each do |session|
+        self.for(session).start_readouts(declarations)
+      rescue *CONTRIBUTED_ERRORS => error
+        Diagnostics.exception("colour_readout_start", error)
+      end
+    end
+
     # The panel's route to the mode switch, and the answer it renders the legend from. A name the
     # registry does not hold refuses through the service, naming what was asked for.
     def activate(session, name)

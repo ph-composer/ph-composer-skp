@@ -129,6 +129,7 @@ module PhComposer
           current.publish(staged)
           batches = (current.installed_batches << features.dup.freeze)
           Commands.append_toolbar_items(staged.declared_toolbar_items) if defined?(Commands)
+          ColourBy.start_readouts(staged.declared_colour_readouts) if defined?(ColourBy)
           batches
         ensure
           @installing = false
@@ -703,7 +704,8 @@ module PhComposer
       # One Colour-by readout: a pure projection returning ColourBy::Readout text for the viewport, on or
       # off per Model session and shown with any mode or none. `selection: true` gives the projection
       # `read.selection` and rebuilds it when the selection changes. `on_by_default: true` starts it on in
-      # every Model session. Only supply record_kinds when every record dependency is known.
+      # every Model session, those already open included. Only supply record_kinds when every record
+      # dependency is known.
       #
       # @rbs (String name, label: String, ?selection: bool, ?on_by_default: bool,
       #       ?record_kinds: Array[String]?) ?{ (*untyped) -> untyped } -> String

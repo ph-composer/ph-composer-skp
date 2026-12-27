@@ -116,6 +116,10 @@ module PhComposer
     def self.append_toolbar_items: (Array[untyped] items) -> void
   end
 
+  module ColourBy
+    def self.start_readouts: (Array[untyped] declarations) -> void
+  end
+
   class Registry
     class Validation
       def initialize: (Registry live, Staging staging) -> void
