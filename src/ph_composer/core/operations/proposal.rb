@@ -58,10 +58,16 @@ module PhComposer
         @captures = captures
       end
 
-      # @rbs (Sketchup::Model model, Records::Engine engine) -> untyped
+      # Stops at the first step that raises. A caller that restores the steps itself passes a block, which is
+      # given each step just before it applies.
+      #
+      # @rbs (Sketchup::Model model, Records::Engine engine) ?{ (untyped step) -> void } -> untyped
       def apply(model, engine)
         slots = {} #: Hash[untyped, untyped]
-        @steps.each { |step| step.apply(model, slots) }
+        @steps.each do |step|
+          yield step if block_given?
+          step.apply(model, slots)
+        end
         engine.apply(record_changes)
       end
 

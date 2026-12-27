@@ -39,8 +39,11 @@ module PhComposer
       # @rbs (Sketchup::Model model) -> Hash[untyped, untyped]
       def capture: (Sketchup::Model model) -> Hash[untyped, untyped]
 
-      # @rbs (Sketchup::Model model, Records::Engine engine) -> untyped
-      def apply: (Sketchup::Model model, Records::Engine engine) -> untyped
+      # Stops at the first step that raises. A caller that restores the steps itself passes a block, which is
+      # given each step just before it applies.
+      #
+      # @rbs (Sketchup::Model model, Records::Engine engine) ?{ (untyped step) -> void } -> untyped
+      def apply: (Sketchup::Model model, Records::Engine engine) ?{ (untyped step) -> void } -> untyped
 
       # @rbs (Sketchup::Model model, Records::Engine engine) -> bool
       def unchanged?: (Sketchup::Model model, Records::Engine engine) -> bool

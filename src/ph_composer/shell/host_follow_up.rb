@@ -21,7 +21,7 @@ module PhComposer
     #
     # It never aborts: aborting a transparent operation undoes the native step it joined (measured,
     # context/SKETCHUP_HOST_BEHAVIOR.md). So every step must answer `restore`, writing back what its
-    # apply wrote; on a failure the applied steps restore in reverse and the operation commits. Record
+    # apply wrote; on a failure the steps that started restore in reverse and the operation commits. Record
     # changes cannot be restored this way and are not accepted. The answer is an internal hash for the
     # caller's notice, not a public outcome: after a restore, work such as storage isolation remains.
     def run_follow_up(session, name, params_list)
@@ -63,7 +63,7 @@ module PhComposer
     private
 
     # Applies the proposal in one transparent operation and always closes it by committing, whatever a step
-    # raised. Answers nil, or the failure and whether every applied step restored what it wrote.
+    # raised. Answers nil, or the failure and whether every step that started restored what it wrote.
     def join(model, name, proposal, engine)
       # Transparent: the follow-up joins the operation the user's gesture just committed.
       started = model.start_operation(name.to_s, true, false, true)
@@ -79,25 +79,26 @@ module PhComposer
       failure
     end
 
-    # The steps restore whatever was raised; what `CONTRIBUTED_ERRORS` leaves out, such as Interrupt, then
-    # reaches the caller.
+    # The steps that started, the failing one included, restore whatever was raised; a later step has nothing to
+    # restore. What `CONTRIBUTED_ERRORS` leaves out, such as Interrupt, then reaches the caller.
     def apply_or_restore(model, proposal, engine)
       applied = false
+      started = []
       begin
-        proposal.apply(model, engine)
+        proposal.apply(model, engine) { |step| started << step }
         applied = true
       rescue *CONTRIBUTED_ERRORS => error
         failure = error
       ensure
-        restored = restore_steps(proposal) unless applied
+        restored = restore_steps(started) unless applied
       end
       failure && { :error => failure, :restored => restored }
     end
 
-    # Every step is asked to restore, in reverse, even after one fails, so one owner's failure never
+    # Every given step is asked to restore, in reverse, even after one fails, so one owner's failure never
     # leaves another owner's writes in place. True only when all of them restored.
-    def restore_steps(proposal)
-      proposal.steps.reverse.map do |step|
+    def restore_steps(steps)
+      steps.reverse.map do |step|
         step.restore
         true
       rescue *CONTRIBUTED_ERRORS => error

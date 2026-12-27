@@ -17,7 +17,8 @@ class ContributedBoundaryTest < PhComposerTestCase
   PASSING = Class.new(Exception) # stands for Interrupt, which ends Minitest
   ERRORS = [NotImplementedError, LoadError, SystemStackError].freeze
 
-  # Writes one Model attribute, restorable, and raises what it is given while applying or restoring.
+  # Writes one Model attribute, restorable, and raises what it is given while applying or restoring. It keeps the
+  # Model from `apply`, so it cannot restore what it never applied. The Model holds the order of the restores.
   Step = Struct.new(:key, :on_apply, :on_restore, keyword_init: true) do
     def descriptor
       { "name" => "write", "key" => key }
@@ -35,8 +36,10 @@ class ContributedBoundaryTest < PhComposerTestCase
 
     def restore
       raise on_restore if on_restore
+      raise "#{key} was asked to restore and never applied" unless @model
 
-      @model&.set_attribute(DICTIONARY, key, "restored")
+      @model.set_attribute(DICTIONARY, key, "restored")
+      @model.set_attribute(DICTIONARY, "order", [*@model.get_attribute(DICTIONARY, "order"), key])
     end
   end
 
@@ -69,13 +72,26 @@ class ContributedBoundaryTest < PhComposerTestCase
     assert_joined_and_writable
   end
 
+  def test_a_follow_up_restores_only_the_steps_it_started_last_first
+    install([Step.new(:key => "first"), Step.new(:key => "second", :on_apply => IOError), Step.new(:key => "third")])
+
+    result = PhComposer::HostFollowUp.run(@session, FOLLOW, [{}])
+
+    assert_equal ["failed", true], result.values_at("status", "restored")
+    assert_equal ["restored", "restored", nil], written("first", "second", "third")
+    assert_equal [%w[second first]], written("order")
+    refute_includes PhComposer::Diagnostics.tail.join, "follow_up_restore"
+    assert_joined_and_writable
+  end
+
   # Interrupt and SystemExit are not answered for, but the operation still closes with nothing half written.
   def test_any_other_exception_in_a_follow_up_reaches_the_caller_after_the_steps_restore
-    install([Step.new(:key => "first"), Step.new(:key => "second", :on_apply => PASSING)])
+    install([Step.new(:key => "first"), Step.new(:key => "second", :on_apply => PASSING), Step.new(:key => "third")])
 
     assert_raises(PASSING) { PhComposer::HostFollowUp.run(@session, FOLLOW, [{}]) }
 
-    assert_equal %w[restored restored], written("first", "second")
+    assert_equal ["restored", "restored", nil], written("first", "second", "third")
+    refute_includes PhComposer::Diagnostics.tail.join, "follow_up_restore"
     assert_joined_and_writable
   end
 
