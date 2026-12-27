@@ -201,7 +201,10 @@ def issue_errors(packet: str, names: list[str]) -> list[str]:
                 errors.append(f"{name}:{number}: open a GitHub issue for the packet `{packet}` and link it here")
             break
     if not named:
-        errors.append(f"{min(names)}: the packet `{packet}` names no issue; open one and add `ISSUE: [#N](url)`")
+        errors.append(
+            f"{min(names)}: the packet `{packet}` names no issue; open one and add `ISSUE: [#N](url)` "
+            f"in the first {HEADER_LINES} lines"
+        )
     return errors
 
 
