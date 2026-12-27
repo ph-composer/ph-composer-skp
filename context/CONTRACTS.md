@@ -2791,9 +2791,10 @@ one it cannot return gets a notice in SketchUp and keeps its finding.
 it where the panel or the API can reach it. It runs the registered action's handler once per params
 into one proposal, so any refusal declines the whole gesture before a write. It accepts only steps
 that answer `restore` and no record changes, applies them in one transparent operation, and never
-aborts: whatever a step raised, the applied steps restore in reverse and the operation commits. It answers an
-internal result (`completed`, `refused` with the code and message, or `failed` with whether every
-step restored) for the caller's notice, not a public outcome, because storage isolation done before
+aborts: whatever a step raised, the steps that started, the failing one included, restore in reverse and the
+operation commits. A step that never applied is not asked. It answers an
+internal result (`completed`, `refused` with the code and message, or `failed` with whether every step asked
+restored) for the caller's notice, not a public outcome, because storage isolation done before
 the failure remains.
 
 ### Grade
@@ -3067,8 +3068,8 @@ confinement as a participant: an engine and change set that write only its owner
 earlier write, step and finding unchanged afterwards (`proposal.foreign_write`,
 `proposal.contribution_replaced`). It returns the references it affects, each `{"kind", "id"}` of a kind
 it owns. Every step it adds must answer `restore`, since a transition can run inside a host follow-up
-that cannot abort; there the follow-up asks every applied step to restore, in reverse, even after one
-fails. Any failure refuses the whole proposal. An emitting action's published refusals add each
+that cannot abort; there the follow-up asks every step that started to restore, the failing one included, in reverse,
+even after one restore fails. Any failure refuses the whole proposal. An emitting action's published refusals add each
 contributor's `refuses` and the two guard codes. A contributor's step usually cannot hold entity
 references from preview, because the owner's step replaces them; it binds logically and re-resolves at
 apply, as the paragraph above describes.
