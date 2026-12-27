@@ -1186,8 +1186,9 @@ module PhComposer
                     "operation.rollback_unverified and effect unknown before. A refusal whose detail cannot be " \
                     "copied keeps its code, with detail null." },
       { "minor" => 199, "date" => "2026-12-27",
-        "change" => "A change whose operation SketchUp refuses to start answers effect none, still as " \
-                    "operation.failed; it answered effect rolled_back before, though nothing had opened." }
+        "change" => "A change whose operation SketchUp refuses to start answers operation.failed with effect " \
+                    "none. It answered effect rolled_back before, or operation.rollback_unverified with effect " \
+                    "unknown when the Model could not be checked, though nothing had opened." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
