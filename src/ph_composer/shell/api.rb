@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 198
+    MINOR = 199
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1184,7 +1184,10 @@ module PhComposer
                     "description, or a scope whose unchanged-data reading, raises before the operation opens " \
                     "answers effect none, as a handler that raises does; it answered " \
                     "operation.rollback_unverified and effect unknown before. A refusal whose detail cannot be " \
-                    "copied keeps its code, with detail null." }
+                    "copied keeps its code, with detail null." },
+      { "minor" => 199, "date" => "2026-12-27",
+        "change" => "A change whose operation SketchUp refuses to start answers effect none, still as " \
+                    "operation.failed; it answered effect rolled_back before, though nothing had opened." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

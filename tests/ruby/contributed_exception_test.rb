@@ -34,6 +34,8 @@ class ContributedExceptionTest < PhComposerTestCase
     def apply(model, _slots)
       model.entities.add_group.entities.add_line(Geom::Point3d.new(0, 0, 0), Geom::Point3d.new(1, 0, 0))
       raise ContributedExceptionTest.cyclic_refusal if failure == "cyclic"
+      return PhComposer::ModelOperation.perform(model, "Nested") { true } if failure == "nested"
+
       raise RAISED.fetch(failure), "/Users/example/private" if failure
     end
   end
@@ -177,6 +179,49 @@ class ContributedExceptionTest < PhComposerTestCase
       assert_equal failed, change(params, sequence)
     end
     assert_writable(6)
+  end
+
+  # Nothing opened, so there is nothing to abort or check.
+  def test_an_operation_that_does_not_open_has_no_effect
+    aborts = 0
+    @model.define_singleton_method(:abort_operation) { aborts += 1 }
+    revision = @session.revision
+    [-> { false }, -> { raise "broken" }].each.with_index(1) do |start, sequence|
+      @model.define_singleton_method(:start_operation) { |*_args| start.call }
+      failed = change({}, sequence)
+
+      assert_equal %w[failed operation.failed none], failed.values_at("status", "code", "effect")
+      assert_equal [revision, [], 0], [@session.revision, @model.entities.to_a, aborts]
+      assert_equal failed, change({}, sequence)
+    end
+    %i[start_operation abort_operation].each { |name| @model.singleton_class.remove_method(name) }
+    assert_writable(3)
+  end
+
+  def test_a_refused_commit_answers_what_the_check_after_the_abort_found
+    @model.define_singleton_method(:commit_operation) { false }
+    { {} => %w[failed operation.failed rolled_back],
+      { "unchecked" => true } => %w[failed operation.rollback_unverified unknown] }
+      .each.with_index(1) do |(params, expected), sequence|
+      failed = change(params, sequence)
+
+      assert_equal expected, failed.values_at("status", "code", "effect")
+      assert_empty @model.entities.to_a
+      assert_equal failed, change(params, sequence)
+    end
+    @model.singleton_class.remove_method(:commit_operation)
+    assert_writable(3)
+  end
+
+  # The step's own start is refused with the error a refused outer start raises, but the change had opened.
+  def test_a_step_whose_own_operation_is_refused_rolls_back
+    failed = change({ "step" => "nested" }, 1)
+
+    assert_equal %w[failed operation.failed rolled_back], failed.values_at("status", "code", "effect")
+    assert_equal "PhComposer::ModelOperation::OperationError", failed.dig("detail", "error_class")
+    assert_empty @model.entities.to_a
+    assert_equal failed, change({ "step" => "nested" }, 1)
+    assert_writable(2)
   end
 
   # A time-bound permission can lapse while the digest or the pre-image is read, so its check follows both.
