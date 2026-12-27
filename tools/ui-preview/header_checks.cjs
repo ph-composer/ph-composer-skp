@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { check } = require("./support/browser_evidence.cjs");
+const { setPanelSize } = require("./support/pane_fit.cjs");
 const output = process.env.PH_COMPOSER_PREVIEW_EVIDENCE ||
   fs.mkdtempSync(path.join(os.tmpdir(), "ph-composer-headers-"));
 const port = process.env.UI_PREVIEW_PORT || "8765";
@@ -19,7 +20,7 @@ check({ name: "header", output }, async ({ newPage, step }) => {
     await table.waitFor();
     step("headers at panel widths");
     for (const width of [1559, 1280, 900, 420, 280]) {
-      await page.setViewportSize({ width, height: 900 });
+      await setPanelSize(page, width, 900);
       const geometry = await table.locator("th").evaluateAll(headers => headers.filter(h => !h.hidden).map(h => {
         const label = h.querySelector(".phc-th-label");
         const band = h.querySelector(".phc-header-actions");
@@ -33,7 +34,7 @@ check({ name: "header", output }, async ({ newPage, step }) => {
       assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth), `no page overflow at ${width}`);
       await page.screenshot({ path: path.join(output, `headers-${width}.png`) });
     }
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await setPanelSize(page, 1280, 900);
     const level = table.locator("th.col-level");
     const type = table.locator("th.col-face_type");
     const palette = type.getByRole("button", { name: "Colour by Face type", exact: true });
@@ -81,7 +82,7 @@ check({ name: "header", output }, async ({ newPage, step }) => {
     await resize.press("Enter");
     const mount = page.locator(".phc-overview .phc-zone-view:not([hidden]) .phc-table-mount");
     step("no heading shows a piece of itself as the table scrolls");
-    await page.setViewportSize({ width: 800, height: 900 });
+    await setPanelSize(page, 800, 900);
     for (const left of [40, 90, 150, 230]) {
       const cut = await mount.evaluate(async (node, scrollTo) => {
         node.scrollLeft = scrollTo;
@@ -102,7 +103,7 @@ check({ name: "header", output }, async ({ newPage, step }) => {
     }
     await page.screenshot({ path: path.join(output, "headers-scrolled.png") });
     await mount.evaluate(node => { node.scrollLeft = 0; });
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await setPanelSize(page, 1280, 900);
     const before = await table.locator("th.col-name").boundingBox();
     await mount.evaluate(node => { node.style.maxHeight = "100px"; node.scrollTop = 100; });
     const after = await table.locator("th.col-name").boundingBox();
