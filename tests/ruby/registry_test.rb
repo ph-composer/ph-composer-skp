@@ -730,6 +730,16 @@ class RegistryTest < PhComposerTestCase
     assert_equal MF_CHECKED, menu.validation_procs.fetch(0).call
   end
 
+  # A name first declared by another item puts its Setup group earlier than its own order would.
+  def test_a_late_setup_group_is_separated_from_the_group_the_menu_really_ends_with
+    install_menu_items("outside.early", [], ["Early", "Place Windows", :setup])
+    PhComposer::Commands.install
+
+    install_menu_items("outside.late", [], ["Next", "Place Windows", :setup])
+
+    assert_equal ["Climate Data on This Computer…", :separator, "Next"], extensions_menu.fetch("Setup").last(3)
+  end
+
   # `compose` publishes every feature again into a new registry while the menu stays as it was built.
   def test_installing_the_features_again_adds_nothing_to_the_extensions_menu
     PhComposer::Commands.install
@@ -1033,7 +1043,6 @@ class RegistryTest < PhComposerTestCase
      current.subscriptions.length]
   end
 
-  # Hides the stub's `entries` reader, which SketchUp's UI::Menu does not have, while the menus are built.
   # What Extensions > PH-Composer holds: its own entries under :root, and each submenu's under its name.
   def extensions_menu
     labels = lambda do |menu|
@@ -1062,6 +1071,7 @@ class RegistryTest < PhComposerTestCase
     end])
   end
 
+  # Hides the stub's `entries` reader, which SketchUp's UI::Menu does not have, while the menus are built.
   def without_menu_reader
     UI::Menu.send(:alias_method, :recorded_entries, :entries)
     UI::Menu.send(:undef_method, :entries)

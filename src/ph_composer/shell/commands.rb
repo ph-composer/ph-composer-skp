@@ -232,10 +232,9 @@ module PhComposer
       # What the live Extensions menu holds, kept here because a UI::Menu cannot be read back: the names of
       # the items placed at startup, and the last group in Setup.
       def track_extensions_menu(submenu)
-        placed = Registry.current.menu_items.values.select(&:extensions_menu)
         @extensions_menu = submenu
-        @extensions_names = placed.map(&:name)
-        @setup_group = placed.select { |item| item.extensions_menu == :setup }.map(&:menu).uniq.last
+        @extensions_names = Registry.current.menu_items.values.select(&:extensions_menu).map(&:name)
+        @setup_group = feature_groups(nil, false) { |item| item.extensions_menu == :setup }.last&.first
         @setup_group ||= SETUP if @feature_menus.key?(SETUP)
         @extensions_menu_extended = false
       end
