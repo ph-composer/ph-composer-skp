@@ -1106,9 +1106,9 @@
       "sha256": "0922bb1a4a0b77cb36f4418b0302b4cf8fbca715319a46031c0f75fd0fb5a1ff"
     },
     "html/tool_run.js": {
-      "bytes": 4104,
+      "bytes": 4413,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "c04ef39ddd3a76b6080b88281c58c8a7bec3bf739670f04835dfdc444f6cb58b"
+      "sha256": "0ec111487610c31e17536cfe9bd0f215147018c6a6dc167106fa9912085f39b3"
     },
     "html/unit_field.js": {
       "bytes": 13619,

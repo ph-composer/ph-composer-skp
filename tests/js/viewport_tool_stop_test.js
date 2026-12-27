@@ -144,6 +144,24 @@ test("Mark floor: Escape sends one stop at a time, and another once the first is
   assert.strictEqual(tool.stops(), 2);
 });
 
+test("Mark floor: a start cancelled and then left is stopped once, also when the host refuses at once", function () {
+  var tool = markFloor();
+  tool.tool(false);
+  tool.render(true);
+  tool.paint.start(1);
+  assert.strictEqual(tool.paint.stop(), true);
+  tool.render(false);
+  tool.tool(true);
+  tool.answer(tool.sent[0], { status: "completed" });
+  tool.sending = function () {
+    if (tool.stops() > 5) return;
+    tool.refuseStop();
+    tool.render(false);
+  };
+  tool.render(false);
+  assert.strictEqual(tool.stops(), 1);
+});
+
 test("Mark floor: a start left before it landed is stopped once when it lands, refused or not", function () {
   var tool = markFloor();
   tool.tool(false);
@@ -291,6 +309,30 @@ TOOLS.forEach(function (tool) {
     tool.running(p, true); p.publish(); p.publish();
     assert.strictEqual(p.stops(tool.stop), 0, "this run is another's");
   });
+});
+
+TOOLS.forEach(function (tool) {
+  test(tool.name + ": a refused start does not claim a run that began elsewhere meanwhile", function () {
+    var p = zones(tool.view);
+    tool.begin(p);
+    p.panel.showTab("windows");
+    tool.running(p, true); p.publish();
+    p.answer(tool.start, BUSY);
+    p.publish();
+    assert.strictEqual(p.stops(tool.stop), 0);
+  });
+});
+
+test("Classify: Escape is the shown tab's once a tool whose stop was refused has ended", function () {
+  var p = zones(FACES), used = false;
+  PAINT.running(p, true); p.publish();
+  p.panel.showTab("windows");
+  p.answer(PAINT.stop, BUSY);
+  p.panel.withdraw(BUSY.message);
+  PAINT.running(p, false); p.publish();
+  p.document.dispatchEvent({ type: "keydown", key: "Escape", preventDefault: function () { used = true; } });
+  assert.strictEqual(used, false);
+  assert.strictEqual(p.stops(PAINT.stop), 1);
 });
 
 test("Classify: an Assembly chosen while painting a Face Type goes on when the Assemblies tab shows it", function () {

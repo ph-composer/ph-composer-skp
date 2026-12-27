@@ -20,12 +20,14 @@ PhComposerUI.define("tool_run", ["request"], function (requests) {
     // `known`: the last snapshot could say whether the tool runs. `mine`: this run, or its start, was on show here.
     // `asked`: it was told to stop when it went out of view. `cancelled`: Escape came before its start landed.
     this.active = false; this.known = false;
-    this.mine = false; this.asked = false; this.cancelled = false;
+    // `wasMine`: what `mine` was before the start on its way.
+    this.mine = false; this.asked = false; this.cancelled = false; this.wasMine = false;
   }
 
   /* Starts the tool, or gives the running one its next choice. Only the last start's answer counts, since the host
      applies them in order. */
   ToolRun.prototype.start = function (name, params) {
+    if (!this.starts.busy()) this.wasMine = this.mine;
     this.starts.reset(); this.stops.reset();
     this.mine = true;
     this.asked = this.cancelled = false;
@@ -49,7 +51,9 @@ PhComposerUI.define("tool_run", ["request"], function (requests) {
     if (started) {
       var cancelled = this.cancelled;
       this.cancelled = false;
-      if (cancelled && this.active) this.stop();
+      // A refused start began nothing, so a tool that runs now is whoever's it was.
+      if (started.status === "refused") this.mine = this.wasMine;
+      if (cancelled && this.mine && this.active) { this.asked = true; this.stop(); }
     }
     return { started: started, stopped: stopped };
   };
@@ -58,8 +62,7 @@ PhComposerUI.define("tool_run", ["request"], function (requests) {
      chose may be on show where the last choice was not. `asked` is set before the stop is sent, since a host that
      answers at once renders again before the send returns. */
   ToolRun.prototype.shown = function (visible) {
-    if (this.starts.busy()) { this.mine = true; return; }
-    if (!this.known) return;
+    if (this.starts.busy() || !this.known) return;
     if (visible || !this.active) { this.mine = this.active; this.asked = false; return; }
     if (!this.mine || this.asked) return;
     this.asked = true;
@@ -68,12 +71,13 @@ PhComposerUI.define("tool_run", ["request"], function (requests) {
 
   ToolRun.prototype.busy = function () { return this.starts.busy() || this.stops.busy(); };
 
-  /* Whether a hidden owner still has something to read: a request on its way, or a run that was on show. */
-  ToolRun.prototype.unsettled = function () { return this.busy() || (this.mine && !this.asked); };
+  /* Whether a hidden owner still has something to read: a request on its way, or a run that was on show, until it
+     ends. */
+  ToolRun.prototype.unsettled = function () { return this.busy() || this.mine; };
 
   ToolRun.prototype.reset = function () {
     this.starts.reset(); this.stops.reset();
-    this.active = this.known = this.mine = this.asked = this.cancelled = false;
+    this.active = this.known = this.mine = this.asked = this.cancelled = this.wasMine = false;
   };
 
   return ToolRun;
