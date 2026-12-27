@@ -976,7 +976,9 @@ this foundation when their feature lands.
   `outlineMap` (`outline_map`'s) for a place on a map, which fetches nothing and leaves placing by keyboard to its owner's typed fields
   ([EXTENSIBILITY](EXTENSIBILITY.md#organization-and-dependencies)).
 - `ui.Bubble` for non-modal editors anchored to a control: shared surface and pointer, viewport
-  positioning, one active bubble, Escape and outside-click dismissal, focus return.
+  positioning, one active bubble, Escape, outside-click and scroll dismissal, focus return. A scroll event is
+  delivered on the next frame, so a surface that closes on scroll calls `ui.openingFrame()` as it opens and
+  re-places itself, instead of closing, while the test it returns is true (`late_scroll_checks.cjs`).
 - `ui.actionRow(cancel, primary, destructive)` for confirmation rows. Cancel on the left with an x;
   the primary action on the right with a check, or a trash icon and red treatment for deletion.
   Action-specific text (Apply, Create, Delete), never OK.

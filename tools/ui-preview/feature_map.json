@@ -1540,6 +1540,10 @@
       "purpose": "Verifies column-header layout, action baselines, and unit switching."
     },
     {
+      "path": "tools/ui-preview/late_scroll_checks.cjs",
+      "purpose": "Verifies a scroll made just before a bubble, the color form or the tooltip opens leaves it open."
+    },
+    {
       "path": "tools/ui-preview/mockup_kit_checks.cjs",
       "purpose": "Verifies the planning mockup kit starter page."
     },

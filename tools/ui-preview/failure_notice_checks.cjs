@@ -14,19 +14,12 @@ const output = process.env.PH_COMPOSER_PREVIEW_EVIDENCE ||
 const port = process.env.UI_PREVIEW_PORT || "8765";
 fs.mkdirSync(output, { recursive: true });
 
-/* A press on a control a table scrolls to: the scroll settles first, since a scroll closes an open bubble. */
-async function press(page, locator) {
-  await locator.scrollIntoViewIfNeeded();
-  await settle(page);
-  await locator.click();
-}
-
 /* Each call site: its name, the fixture and tab, the command it sends, the tone of its refusal, and how a user
    sends the command. `view` marks a view command, the kind the user can stop waiting for. */
 const SITES = [
   { label: "an inventory's row action", fixture: "builder", tab: "assemblies",
     name: "ph_composer.assemblies.assemblies.duplicate", refusal: "info",
-    send: page => press(page, page.getByRole("button", { name: "Duplicate Wall", exact: true })) },
+    send: page => page.getByRole("button", { name: "Duplicate Wall", exact: true }).click() },
   { label: "an inventory's range edit", fixture: "inventories", tab: "library",
     name: "ph_composer.assemblies.materials.update", refusal: "info",
     send: async page => {
@@ -49,7 +42,7 @@ const SITES = [
     name: "ph_composer.windows.settings.update", refusal: "warning",
     send: async page => {
       await page.getByRole("tab", { name: "Psi-Install Types", exact: true }).click();
-      await press(page, page.getByRole("button", { name: /^Default Psi-Install: / }));
+      await page.getByRole("button", { name: /^Default Psi-Install: / }).click();
       await page.getByRole("dialog", { name: "Default Psi-Install", exact: true })
         .locator("button[aria-pressed=false]").first().click();
     } },
@@ -57,12 +50,12 @@ const SITES = [
     name: "ph_composer.climate.climate.restore_original", refusal: "error",
     send: async page => {
       await page.locator("[data-pane='climate'] [data-card='phius']").click();
-      await press(page, page.getByRole("button", { name: "Restore Original Values" }));
+      await page.getByRole("button", { name: "Restore Original Values" }).click();
     } },
   { label: "the viewport filter", fixture: "authoring", tab: "overview", view: true,
     name: "ph_composer.colour_by.filter", refusal: "warning",
     send: async page => {
-      await press(page, page.locator(".phc-overview th.col-level").getByRole("button", { name: /column menu/i }));
+      await page.locator(".phc-overview th.col-level").getByRole("button", { name: /column menu/i }).click();
       await page.locator(".phc-column-menu:visible .phc-column-filter-value").filter({ hasText: /^Upper$/ })
         .locator("input").uncheck();
     } },

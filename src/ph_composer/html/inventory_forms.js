@@ -316,7 +316,7 @@ function (RecordForm, request, snapshot, ui) {
     };
     this.dismissScroll = function (event) {
       if (self.root.contains(event.target)) return;
-      if (!self.dirty() && !self.requests.busy()) self.hide(false);
+      if (!self.dirty() && !self.requests.busy() && !self.opening()) self.hide(false);
       else self.position();
     };
     this.resize = function () { self.position(); };
@@ -464,6 +464,7 @@ function (RecordForm, request, snapshot, ui) {
     this.error.textContent = "";
     this.root.setAttribute("aria-label", this.title.textContent);
     this.trigger.setAttribute("aria-expanded", "true");
+    this.opening = ui.openingFrame();
     this.root.hidden = false;
     this.paint();
     this.position();
