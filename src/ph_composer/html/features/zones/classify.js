@@ -270,7 +270,7 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
   /* The user leaves the table that shows the paint tool: the tool is turned off, as its header button does.
      Marked before the stop is sent, since a host that answers at once renders again before the send returns. */
   function leave() {
-    if (!screen || screen.disposed || !screen.active) return;
+    if (!screen || screen.disposed || !screen.active || screen.left) return;
     screen.left = true;
     if (screen.view.busy()) screen.view.send("ph_composer.zones.faces.stop_classifying", {});
     else screen.view.run("ph_composer.zones.faces.stop_classifying", {});
@@ -282,7 +282,7 @@ function (panel, ui, requests, snapshot, words, attachedFields, assemblies) {
   function shown(visible) {
     if (!screen) return;
     if (visible) screen.left = false;
-    else if (!screen.left) leave();
+    else leave();
   }
 
   panel.navigationGuard("ph_composer.zones.paint", function (tab) {

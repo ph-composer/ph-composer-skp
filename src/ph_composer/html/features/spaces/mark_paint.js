@@ -72,6 +72,7 @@ function (ui, requests, snapshot) {
   /* The user leaves the view the tool is run from. Marked before the stop is sent, since a host that answers at
      once renders again before the send returns. */
   MarkPaint.prototype.leave = function () {
+    if (this.left) return;
     this.left = Boolean(this.state.active || this.starting);
     this.stop();
   };
@@ -80,7 +81,7 @@ function (ui, requests, snapshot) {
      never answered with another stop; the view shown again, or another run, allows the next. */
   MarkPaint.prototype.shown = function (visible) {
     if (visible) this.left = false;
-    else if (!this.left) this.leave();
+    else this.leave();
   };
 
   /* The pressed glyph in the Weighting factor header while the tool runs, built once and repainted. */

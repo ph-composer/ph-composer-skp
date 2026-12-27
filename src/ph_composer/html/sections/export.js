@@ -158,11 +158,12 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     });
     if (approvals) approved(approvals.consume(state));
   }
-  // Another task's kept report and failure are no longer read, so neither read may ask anything of the user.
+  /* Forgets the requests the shown task no longer needs, so none can ask the user to stop waiting: another
+     task's report, failure, status and cancel, and the status and cancel of one that has finished. */
   function show(next) {
-    if ((task && task.task_id) !== (next && next.task_id)) {
-      channels.report.reset(); channels.exporter.reset(); reads = {};
-    }
+    var other = (task && task.task_id) !== (next && next.task_id);
+    if (other) { channels.report.reset(); channels.exporter.reset(); reads = {}; }
+    if (other || (next && next.outcome)) { channels.status.reset(); channels.cancel.reset(); }
     task = next;
   }
   function accept(operation, outcome) {

@@ -1127,6 +1127,24 @@ test("a report read of an earlier export asks nothing of the user once another e
   assert.strictEqual(p.recovery().hidden, true);
 });
 
+test("a status never answered is forgotten once Cancel answers with the finished export", function () {
+  var p = exportPage();
+  p.answer("export.preflight", READY);
+  p.answer("export.latest", RUNNING);
+  p.expire();
+  var expireStatus = p.timers[p.timers.length - 1];
+  p.button("Cancel export").listeners.click({});
+  p.answer("export.cancel", { task_id: "task-1", diagnostics: { report: { bytes: 10 } },
+    outcome: { status: "completed", code: "export.complete", message: "Exported.", value: {} } });
+  var report = p.query("[data-section='export']").querySelector(".phc-export-blocked-report");
+  report.open = true;
+  report.listeners.toggle({});
+  expireStatus();
+  assert.strictEqual(p.recovery().hidden, true, "nothing is left to wait for");
+  p.answer("export.status", { fragment: { text: JSON.stringify("<p>Report</p>"), total_bytes: 15 } });
+  assert.strictEqual(report.querySelector("iframe").srcdoc, "<p>Report</p>");
+});
+
 test("a running export found while another tab is shown does not hold that tab", function () {
   var p = exportPage();
   p.panel.showTab("overview");

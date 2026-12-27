@@ -105,6 +105,17 @@ function driver(sent, section, stopName, consume, owner) {
     };
     tool.owner.leave();
     assert.strictEqual(tool.stops(), 1);
+
+    // A view that its section's withdrawal closes is left again by the render the answer starts.
+    tool.sending = function () {};
+    tool.render(true);
+    tool.sending = function () {
+      if (tool.stops() > 5) return;
+      tool.refuseStop();
+      tool.owner.leave();
+    };
+    tool.owner.leave();
+    assert.strictEqual(tool.stops(), 2);
   });
 });
 

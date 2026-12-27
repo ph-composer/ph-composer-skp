@@ -501,9 +501,9 @@
       "sha256": "337393c5c0457c158ced938aa91664130c1e7177cc2868c3cb76993dd1d59129"
     },
     "html/features/spaces/mark_paint.js": {
-      "bytes": 5231,
+      "bytes": 5242,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "c6d0d95699abe986d09d29473a57e1c82138bed4930eafd06435b7388fb145d5"
+      "sha256": "7fb4a2f0e23d8b44023cb80eacf7ed23b9d8eb4caf738800fdac21fee266234e"
     },
     "html/features/spaces/selection.js": {
       "bytes": 15597,
@@ -721,9 +721,9 @@
       "sha256": "62d05a85919928febb7a4f6a32bd4cf961e73b36f0f2b73c0355cbf5014fe93c"
     },
     "html/features/zones/classify.js": {
-      "bytes": 13098,
+      "bytes": 13095,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "638d78f8f3a5683617501870babd401dee6b3d2b497d4cdb745322a16f9e69e1"
+      "sha256": "b3783f45c90d8d62722a2f4464615bacb7954f33aeb243afc6a8b05d49732e18"
     },
     "html/features/zones/faces_view.js": {
       "bytes": 43433,
@@ -1021,9 +1021,9 @@
       "sha256": "82aa1df5ded191fbca2876be93dd6660438e63a7a56d40c9f23a6135e4f1c296"
     },
     "html/sections/export.js": {
-      "bytes": 31552,
+      "bytes": 31761,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "bbf708e7dfab3735000994adf7795a6b7b69d3cd6433ec07dceb3b0ed27fe1de"
+      "sha256": "2a04f33619a3bc19c45d046ade21658969c454b00f0908cbf8bd051d4027cc41"
     },
     "html/sections/setup.js": {
       "bytes": 2677,
