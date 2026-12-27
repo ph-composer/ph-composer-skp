@@ -81,8 +81,9 @@ module ArchitectureLint
     library/callback_invoker.rb library/catalog.rb library/coordinator.rb library/import.rb library/state.rb
     library/connection/load.rb library/connection/manager.rb library/connection/use.rb
     session/container_watch.rb session/outcome_store.rb session/sessions.rb
-    shell/commands.rb shell/dispatch.rb shell/handler_request.rb shell/host_follow_up.rb shell/outcome.rb shell/panel.rb
-    shell/participant_invocation.rb shell/registry.rb shell/registry_validation.rb shell/setup_entries.rb
+    shell/commands.rb shell/commit.rb shell/dispatch.rb shell/handler_request.rb shell/host_follow_up.rb
+    shell/outcome.rb shell/panel.rb shell/participant_invocation.rb shell/registry.rb
+    shell/registry_validation.rb shell/setup_entries.rb
   ].map { |name| "src/ph_composer/#{name}" }).freeze
 
   Config = Struct.new(

@@ -6,7 +6,7 @@ module PhComposer
     class OperationError < InternalError; end
 
     # Commits the block's changes, or aborts them, whatever the block raised, and re-raises. The caller
-    # that needs to know the abort left the Model unchanged verifies that itself (shell/dispatch.rb),
+    # that needs to know the abort left the Model unchanged verifies that itself (shell/commit.rb),
     # because only it knows which data the operation could have touched.
     def self.perform(model, name, transparent: false)
       committed = false

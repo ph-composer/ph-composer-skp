@@ -11,14 +11,24 @@ class ContributedExceptionTest < PhComposerTestCase
   RAISED = { "not_implemented" => NotImplementedError, "load" => LoadError, "stack" => SystemStackError,
              "passing" => PASSING }.freeze
 
+  KIND = PhComposer::Records::RecordKind.new(
+    :id => "test.raising.record", :label => "Test record", :schema_version => 1, :id_prefix => "trr", :fields => [],
+    :store => PhComposer::Records::DictionaryStore.new("test.raising.record")
+  )
+
   # Adds a Group holding an Edge, since SketchUp erases one left empty, then raises what `failure` names, or nothing.
-  AddGroupStep = Struct.new(:failure) do
+  # `unread` names the method that raises when dispatch reads it, "cyclic" an `affected` that cannot be copied.
+  AddGroupStep = Struct.new(:failure, :unread) do
     def descriptor
+      raise NotImplementedError if unread == "descriptor"
+
       { "name" => "add_group" }
     end
 
     def affected
-      []
+      raise NotImplementedError if unread == "affected"
+
+      [].tap { |rows| rows << rows if unread == "cyclic" }
     end
 
     def apply(model, _slots)
@@ -34,10 +44,42 @@ class ContributedExceptionTest < PhComposerTestCase
     PhComposer::CodedError.new("validation.failed", "Refused.", detail.merge!("self" => detail))
   end
 
+  def self.scope(params)
+    case params["capture"]
+    when "load" then UnreadableScope.new([], LoadError)
+    when "coded" then UnreadableScope.new([], PhComposer::CodedError.new("target.not_found", "It is gone."))
+    when "user" then UnreadableScope.new([], PhComposer::UserError.new("It is gone."))
+    when "slow" then SlowScope.new([])
+    when "cyclic" then UnreadableScope.new([], cyclic_refusal)
+    else (params["unchecked"] ? UncheckedScope : PhComposer::Operations::EntityScope).new([])
+    end
+  end
+
+  # A scope during whose capture a permission lapses.
+  class SlowScope < PhComposer::Operations::EntityScope
+    attr_reader :lapsed
+
+    def capture(_model)
+      super.tap { @lapsed = true }
+    end
+  end
+
   # A scope whose check after the abort raises.
   class UncheckedScope < PhComposer::Operations::EntityScope
     def unchanged?(_model, _before)
       raise LoadError
+    end
+  end
+
+  # A scope that cannot be read before the operation: unfinished, or refusing with a code.
+  class UnreadableScope < PhComposer::Operations::EntityScope
+    def initialize(path, error)
+      super(path)
+      @error = error
+    end
+
+    def capture(_model)
+      raise @error
     end
   end
 
@@ -98,6 +140,55 @@ class ContributedExceptionTest < PhComposerTestCase
     unsubscribe&.call
   end
 
+  # `affected` is read while the operation can still be aborted, so what cannot be answered is never committed.
+  def test_a_step_whose_affected_cannot_be_read_rolls_back
+    %w[affected cyclic].each.with_index(1) do |unread, sequence|
+      revision = @session.revision
+      failed = change({ "unread" => unread }, sequence)
+
+      assert_equal %w[failed operation.failed rolled_back], failed.values_at("status", "code", "effect"), unread
+      assert_equal [revision, []], [@session.revision, @model.entities.to_a]
+      assert_equal failed, change({ "unread" => unread }, sequence)
+    end
+    assert_writable(3)
+  end
+
+  # Records are written after every step, so both kinds of write are undone.
+  def test_a_step_whose_affected_cannot_be_read_rolls_back_a_record_written_beside_it
+    failed = change({ "unread" => "affected", "record" => true }, 1)
+
+    assert_equal %w[failed operation.failed rolled_back], failed.values_at("status", "code", "effect")
+    assert_equal [[], []], [KIND.store.ids(@model), @model.entities.to_a]
+    assert_equal "completed", change({ "record" => true }, 2).fetch("status")
+    assert_equal 1, KIND.store.ids(@model).length
+  end
+
+  def test_what_raises_before_the_operation_opens_has_no_effect
+    refused = %w[refused validation.failed none]
+    { { "unread" => "descriptor" } => %w[failed operation.failed none],
+      { "capture" => "load" } => %w[failed operation.failed none],
+      { "capture" => "coded" } => %w[refused target.not_found none],
+      { "capture" => "user" } => refused,
+      { "capture" => "cyclic" } => refused }.each.with_index(1) do |(params, expected), sequence|
+      failed = change(params, sequence)
+
+      assert_equal expected, failed.values_at("status", "code", "effect"), params.inspect
+      assert_empty @model.operations
+      assert_equal failed, change(params, sequence)
+    end
+    assert_writable(6)
+  end
+
+  # A time-bound permission can lapse while the digest or the pre-image is read, so its check follows both.
+  def test_a_commit_check_runs_after_the_last_step_or_scope_call_before_the_operation
+    refused = change({ "capture" => "slow" }, 1)
+
+    assert_equal %w[refused target.not_found none], refused.values_at("status", "code", "effect")
+    assert_empty @model.operations
+    assert_equal refused, change({ "capture" => "slow" }, 1)
+    assert_writable(2)
+  end
+
   def test_a_rollback_check_that_raises_one_is_reported_as_unknown
     failed = change({ "step" => "load", "unchecked" => true }, 1)
 
@@ -119,13 +210,26 @@ class ContributedExceptionTest < PhComposerTestCase
     assert_equal unknown, change({ "step" => "cyclic" }, 2)
   end
 
-  # A detail that holds itself cannot be copied into the store, and must not leave the request pending.
-  def test_an_outcome_that_cannot_be_retained_is_replaced_by_one_that_can
-    failed = change({ "cyclic" => true }, 1)
+  # Nothing was written, whatever the refusal carried, so the answer keeps its code and leaves the detail out.
+  def test_a_handler_refusal_that_cannot_be_copied_keeps_its_code_and_effect
+    refused = change({ "cyclic" => true }, 1)
 
-    assert_equal %w[failed operation.rollback_unverified unknown], failed.values_at("status", "code", "effect")
-    assert_equal failed, change({ "cyclic" => true }, 1)
+    assert_equal ["refused", "validation.failed", "none", nil], refused.values_at("status", "code", "effect", "detail")
+    assert_equal refused, change({ "cyclic" => true }, 1)
     assert_writable(2)
+  end
+
+  # An outcome the store cannot copy must not leave the request pending.
+  def test_an_outcome_that_cannot_be_retained_is_replaced_by_one_that_can
+    cyclic = {}
+    cyclic["self"] = cyclic
+    unknown = { "effect" => "unknown" }
+
+    answered = @session.outcomes.retaining("caller", 1, "digest", :name => "probe", :unanswered => -> { unknown }) do
+      cyclic
+    end
+
+    assert_equal [unknown, unknown], [answered, @session.outcomes.retained("caller", 1)]
   end
 
   def test_a_read_or_a_preview_that_raises_one_is_a_failed_outcome
@@ -162,12 +266,20 @@ class ContributedExceptionTest < PhComposerTestCase
       define_singleton_method(:name) { "RaisingProbe" }
       define_singleton_method(:install) do |registry|
         scope = registry.feature("test.raising", :contract_version => 1)
-        common = { :description => "Raise as asked.", :params => OBJECT, :result => OBJECT, :refuses => [] }
+        scope.record_kind(KIND)
+        common = { :description => "Raise as asked.", :params => OBJECT, :result => OBJECT,
+                   :refuses => %w[target.not_found validation.failed] }
         scope.query("test.raising.read", **common, &raising)
         scope.action("test.raising.change", **common, :undo_name => "Add Group",
                                                       :side_effects => "Adds a Group.") do |request, proposal|
-          scope_class = request.params["unchecked"] ? UncheckedScope : PhComposer::Operations::EntityScope
-          proposal.add_step(AddGroupStep.new(request.params["step"]), :scopes => [scope_class.new([])])
+          step = AddGroupStep.new(*request.params.values_at("step", "unread"))
+          touched = ContributedExceptionTest.scope(request.params)
+          proposal.add_step(step, :scopes => [touched])
+          proposal.add_commit_check do
+            lapsed = touched.is_a?(SlowScope) && touched.lapsed
+            raise PhComposer::CodedError.new("target.not_found", "It is gone.") if lapsed
+          end
+          request.engine.propose_create(KIND.id, proposal, :values => {}) if request.params["record"]
           raise ContributedExceptionTest.cyclic_refusal if request.params["cyclic"]
 
           raising.call(request)

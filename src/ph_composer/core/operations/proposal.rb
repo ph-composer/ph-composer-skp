@@ -26,7 +26,7 @@ module PhComposer
       end
 
       # A check that must still pass when the proposal is applied, not only when it was staged: a
-      # time-bound permission such as a library use check. Dispatch runs every one immediately before
+      # time-bound permission such as a library use check. `Commit` runs every one immediately before
       # the native transaction opens (`run_commit_checks!`); one that raises refuses the whole proposal.
       #
       # @rbs () { () -> void } -> Array[Proc]

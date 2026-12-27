@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 197
+    MINOR = 198
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1177,7 +1177,14 @@ module PhComposer
                     "could answer operation.failed before. An action whose handler rescues such an exception from a " \
                     "participant, a reference retargeter, a transition contributor or a library callback answers " \
                     "operation.failed and commits nothing; it committed an incomplete change before. An export " \
-                    "whose contributor raises one ends with export.failed; its task never ended before." }
+                    "whose contributor raises one ends with export.failed; its task never ended before." },
+      { "minor" => 198, "date" => "2026-12-27",
+        "change" => "A change whose step raises while its affected references are read is rolled back and answers " \
+                    "operation.failed; it was committed before and answered effect unknown. A step whose " \
+                    "description, or a scope whose unchanged-data reading, raises before the operation opens " \
+                    "answers effect none, as a handler that raises does; it answered " \
+                    "operation.rollback_unverified and effect unknown before. A refusal whose detail cannot be " \
+                    "copied keeps its code, with detail null." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

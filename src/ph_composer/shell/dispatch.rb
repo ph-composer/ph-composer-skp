@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../core/model_settings"
+require_relative "commit"
 require_relative "handler_request"
 require_relative "request_checks"
 require_relative "snapshot_reads"
@@ -371,8 +371,7 @@ module PhComposer
                                  :findings => proposal.findings, :message => "Nothing to change.")
       end
 
-      proposal.run_commit_checks!
-      commit(session, action, request.engine, proposal, value)
+      Commit.perform(session, action, request.engine, proposal, value)
     rescue CodedError => error
       coded_outcome(error, session, :mutation => true)
     rescue UserError => error
@@ -383,34 +382,8 @@ module PhComposer
       Outcome.refused("operation.failed", "The change could not be prepared.",
                       :status => "failed", :mutation => true, :revision => session.revision,
                       :detail => Outcome.failure_detail(incident, error))
-      # `failed` with effect `none`: the error came before any operation opened.
-    end
-
-    def commit(session, action, engine, proposal, value)
-      proposal.capture(session.model)
-      changes = proposal.steps.empty? ? proposal.writes.map(&:kind).uniq : ModelSettings.panel_tags(proposal)
-      session.mutate(:record_kinds => changes) do
-        ModelOperation.perform(session.model, action.undo_name) { proposal.apply(session.model, engine) }
-        true
-      end
-      # The message names what completed, by the same words the Undo menu shows, so a confirmation reads
-      # "Done: Make Zone." rather than a bare "Done.".
-      Outcome.completed(:revision => session.revision, :value => value, :effect => "committed",
-                        :affected => proposal.affected, :findings => proposal.findings,
-                        :proposal_digest => proposal.digest, :message => "Done: #{action.undo_name}.")
-    rescue *CONTRIBUTED_ERRORS => error
-      effect = verified_unchanged?(session.model, engine, proposal) ? "rolled_back" : "unknown"
-      reason = error.is_a?(CodedError) ? error : nil
-      incident = Diagnostics.incident("operation_failed", error, "operation" => action.name, "effect" => effect,
-                                                                 "code" => reason&.code || "operation.failed")
-      Outcome.failed(:effect => effect, :revision => session.revision, :reason => reason, :incident => incident,
-                     :error => error)
-    end
-
-    def verified_unchanged?(model, engine, proposal)
-      proposal.unchanged?(model, engine)
-    rescue *CONTRIBUTED_ERRORS
-      false
+      # `failed` with effect `none`: `Commit` answers for an error once the operation has opened, so any that
+      # reaches here came before.
     end
 
     # A read or a view command that failed unexpectedly (a handler bug, a result outside its schema)
@@ -426,11 +399,12 @@ module PhComposer
     end
 
     def coded_outcome(error, session, mutation: false)
-      revision = session&.revision || (error.detail.is_a?(Hash) ? error.detail["revision"] : nil)
+      detail = Outcome.copied_detail(error)
+      revision = session&.revision || (detail.is_a?(Hash) ? detail["revision"] : nil)
       status = { "session.busy" => "busy", "request.pending" => "pending" }.fetch(error.code, "refused")
-      findings = error.detail.is_a?(Hash) ? Array(error.detail["findings"]) : []
+      findings = detail.is_a?(Hash) ? Array(detail["findings"]) : []
       Outcome.refused(error.code, error.message, :status => status, :revision => revision,
-                                                 :mutation => mutation, :findings => findings, :detail => error.detail)
+                                                 :mutation => mutation, :findings => findings, :detail => detail)
     end
   end
 end
