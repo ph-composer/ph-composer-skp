@@ -79,7 +79,7 @@ Paths are relative to `src/ph_composer/`.
 6. **Documents.** `docs/PRODUCT.md` ("Draw ERV ducting": groups, drawing the two cold runs, assigning, the schedule,
    the Ventilators columns, Colour-by), `docs/AGENT_GUIDE.md` and the shipped guide, `context/UBIQUITOUS_LANGUAGE.md`
    (the Mechanical tab row), the [ui-baseline](../../ui-baseline.md) row, the units packet's ducting row
-   (`planning/features/cross-phase/units/STATUS.md`) as delivered, the packet CONTRACTS (section 3's colour modes).
+   (`planning/archive/units/STATUS.md`) as delivered, the packet CONTRACTS (section 3's colour modes).
 
 ## Source
 

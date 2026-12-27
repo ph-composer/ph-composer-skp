@@ -8,21 +8,27 @@ ISSUE: none (local planning draft)
 Packets with no phase in [ROADMAP.md](../../ROADMAP.md): deferred work, host gates and small
 requests. A packet moves into a phase directory when it is scheduled.
 
-| Packet | Kind | State |
+The issue holds the state. This table only points to it.
+
+| Packet | Kind | Issue |
 | --- | --- | --- |
-| [building-versions](building-versions/README.md) | feature | Requested; PRD, plan and mockup rewritten 2026-12-11 for Ed's review decisions; mockup click-through and four open rows owed |
-| [sketchup-2027-migration](sketchup-2027-migration/README.md) | refactor | Scoped 2026-12-10 (Option B + complexity gate D-SU27-2; held pending SU 2027 purchase, #735) |
-| [windows-support](windows-support/README.md) | host gate | Requested |
-| [legend-hover-highlight](legend-hover-highlight/README.md) | feature | Requested |
-| [zones-entry-points](zones-entry-points/README.md) | feature | Requested |
-| [panel-keyboard-focus](panel-keyboard-focus/README.md) | feature | Requested |
-| [agent-text](agent-text/README.md) | workflow | AT-01 and AT-02 implemented 2026-12-24 ([#977](https://github.com/ph-composer/ph-composer-skp/issues/977)) |
-| [ph-composer-standards](ph-composer-standards/README.md) | workflow | Scoped 2026-11-15: PRD and stages S1 to S4; repository needs Ed's go |
-| [zone-shading](zone-shading.md) | feature | Requested; brief only (2026-11-15); SH-3 and SH-4 closed by Phase 5 (2026-11-19) |
-| [brand-and-docs](brand-and-docs/README.md) | workflow | Scoped (Tracks 1–2, all gates resolved) / Requested (Track 3); restructured 2026-11-28 (`BR-D13`–`BR-D19`): Track 1 app re-skin (`BR-01`–`BR-04`) and Track 2 landing site + custom domain (`BR-05`–`BR-07`) ready for authorization; Track 3 docs & tutorials (`BR-08`) held for dedicated planning pass |
-| [release-notes-metr-results](release-notes-metr-results.md) | release note | Drafted 2026-12-23; goes into the next release |
-| [opaque-wall-elements](opaque-wall-elements/README.md) | feature | Design approved 2026-12-22; OE-U1 released in honeybee-ph 1.33.85; OE-U2 merged in PHX#345 after a METr check; OE-01 to OE-03 follow PR #942 ([#786](https://github.com/ph-composer/ph-composer-skp/issues/786)) |
-| [multifamily-loads](multifamily-loads/README.md) | feature | Scoped 2026-12-16; MF-01 to MF-03 not started, nothing upstream ([#785](https://github.com/ph-composer/ph-composer-skp/issues/785)) |
-| [photovoltaics](photovoltaics/README.md) | feature | Implemented, **on hold** since 2026-12-24, waiting on METr's developers. PV01 to PV03 passed and PV04 and PV05 failed on 2026-12-24 because of five problems in METr v.1.98/2.75. Ed decided against a workaround (PV-D28); the [report](photovoltaics/metr-report/report.md) went to C3RRO on 2026-12-24. PV-U1 and PV-U2 released; PV-01 and PV-02 merged ([PR #843](https://github.com/ph-composer/ph-composer-skp/pull/843), [PR #844](https://github.com/ph-composer/ph-composer-skp/pull/844)); PV-03 implemented ([PR #846](https://github.com/ph-composer/ph-composer-skp/pull/846)) ([#776](https://github.com/ph-composer/ph-composer-skp/issues/776)) |
-| [grade-split](grade-split/README.md) | feature | Scoped 2026-12-16; GS-01 to GS-04 not started; only GS-01 can merge without SketchUp ([#792](https://github.com/ph-composer/ph-composer-skp/issues/792)) |
-| [ph-navigator-reimport](ph-navigator-reimport/README.md) | feature | Scoped 2026-12-16; RI-01 to RI-06 not started; RI-01 to RI-04 can merge without SketchUp ([#791](https://github.com/ph-composer/ph-composer-skp/issues/791)) |
+| [building-versions](building-versions/README.md) | feature | [#740](https://github.com/ph-composer/ph-composer-skp/issues/740), [#967](https://github.com/ph-composer/ph-composer-skp/issues/967) |
+| [cad-tag-exclusion](cad-tag-exclusion/README.md) | feature | [#949](https://github.com/ph-composer/ph-composer-skp/issues/949) |
+| [deciduous-shading](deciduous-shading.md) | feature | [#797](https://github.com/ph-composer/ph-composer-skp/issues/797) |
+| [grade-split](grade-split/README.md) | feature | [#792](https://github.com/ph-composer/ph-composer-skp/issues/792) |
+| [legend-hover-highlight](legend-hover-highlight/README.md) | feature | [#1011](https://github.com/ph-composer/ph-composer-skp/issues/1011) |
+| [multifamily-loads](multifamily-loads/README.md) | feature | [#785](https://github.com/ph-composer/ph-composer-skp/issues/785) |
+| [opaque-wall-elements](opaque-wall-elements/README.md) | feature | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) |
+| [panel-keyboard-focus](panel-keyboard-focus/README.md) | feature | [#1008](https://github.com/ph-composer/ph-composer-skp/issues/1008) |
+| [ph-navigator-reimport](ph-navigator-reimport/README.md) | feature | [#791](https://github.com/ph-composer/ph-composer-skp/issues/791) |
+| [photovoltaics](photovoltaics/README.md) | feature | [#776](https://github.com/ph-composer/ph-composer-skp/issues/776) |
+| [window-comfort](window-comfort/README.md) | feature | [#796](https://github.com/ph-composer/ph-composer-skp/issues/796) |
+| [zone-shading](zone-shading.md) | feature | [#1010](https://github.com/ph-composer/ph-composer-skp/issues/1010) |
+| [zones-entry-points](zones-entry-points/README.md) | feature | [#1009](https://github.com/ph-composer/ph-composer-skp/issues/1009) |
+| [sketchup-2027-migration](sketchup-2027-migration/README.md) | refactor | [#735](https://github.com/ph-composer/ph-composer-skp/issues/735) |
+| [windows-support](windows-support/README.md) | host gate | [#1007](https://github.com/ph-composer/ph-composer-skp/issues/1007) |
+| [ph-composer-standards](ph-composer-standards/README.md) | workflow | [#914](https://github.com/ph-composer/ph-composer-skp/issues/914), [#968](https://github.com/ph-composer/ph-composer-skp/issues/968) |
+| [brand-and-docs](brand-and-docs/README.md) | workflow | [#613](https://github.com/ph-composer/ph-composer-skp/issues/613), [#1014](https://github.com/ph-composer/ph-composer-skp/issues/1014) |
+| [agent-text](agent-text/README.md) | workflow | [#977](https://github.com/ph-composer/ph-composer-skp/issues/977) |
+| [github-issue-sweep-2026-12](github-issue-sweep-2026-12.md) | workflow | one per row in the file |
+| [release-notes-metr-results](release-notes-metr-results.md) | release note | [#941](https://github.com/ph-composer/ph-composer-skp/issues/941) |

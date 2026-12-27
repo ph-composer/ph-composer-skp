@@ -4,7 +4,7 @@ DATE: 2026-11-15, amended 2026-11-19
 STATUS: Requested. Brief only; to be fleshed out before it is scheduled. SH-3 and SH-4 closed by
 [Phase 5: shading](../../archive/phase-05-shading/README.md) on 2026-11-19.
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#1010](https://github.com/ph-composer/ph-composer-skp/issues/1010)
 
 ## Why
 
@@ -12,6 +12,14 @@ A Zone may sit outside every Building Segment
 ([Building Segments PRD](../../archive/phase-06-program/building-segments/PRD.md)). Until this packet lands, export leaves such
 a Zone out. Ed wants it to reach WUFI-Passive and METr as shading instead: an accessory structure,
 an adjoining building, a neighbouring wing that is not part of the certified envelope but shades it.
+
+## A route that already ships
+
+Checked against `main` at `829173a8` on 2026-12-27. Put the neighbour's Zone in a Building Segment of its own and mark that Segment not certified. PHX makes no case for
+it, and its exterior Faces shade every certified Segment ([#767](https://github.com/ph-composer/ph-composer-skp/issues/767), [#934](https://github.com/ph-composer/ph-composer-skp/issues/934), [#941](https://github.com/ph-composer/ph-composer-skp/issues/941)). The cost is that export
+checks every Zone in a Segment, so each Face of the neighbour needs a type, a boundary and an Assembly. What this packet
+adds is the shading without that work. Decide first whether it is still wanted, or whether `zone.left_out` should
+name this route instead.
 
 ## Likely route, to verify
 

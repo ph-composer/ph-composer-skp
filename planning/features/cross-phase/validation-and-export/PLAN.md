@@ -2,7 +2,7 @@
 
 DATE: 2026-10-07
 STATUS: Phase 1 and Phase 2 scope merged and accepted; later scope remains and METr is deferred.
-ISSUE: none (local planning draft)
+ISSUE: [#1006](https://github.com/ph-composer/ph-composer-skp/issues/1006)
 
 The [PRD](PRD.md) owns the proposed workflow and the accepted D2 failure policy. The
 [Phase 1 plan](../../../archive/phase-01-faces-and-zones/PLAN.md) coordinates feature delivery. Open interview answers and

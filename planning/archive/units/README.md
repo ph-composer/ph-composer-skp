@@ -1,5 +1,7 @@
 # Units: SI and IP display
 
+**Complete and archived 2026-12-27.** See the closure in [STATUS.md](STATUS.md#closure-2026-12-27). What follows is the record.
+
 A cross-phase packet. The shared SI/IP parser, fields and preferences are implemented and merged,
 as are the Assembly and Window dimension-editor follow-ups. Remaining work belongs to Spaces,
 mechanical features and post-MVP climate data. See [STATUS.md](STATUS.md) for the 2026-10-07
@@ -15,8 +17,8 @@ record is prior evidence, not a blanket acceptance award for PH-Composer.
 2. [PRD.md](PRD.md): the inherited contract, historical port disposition and provisional
    feature quantities. Q1/Q4 are settled; Q2/Q3 remain with their owners.
 
-The shared portion landed with [Phase 0](../../../archive/phase-00-foundation/phases/phase-04-panel-units.md).
-U1-F3 and U1-F4 landed with [Phase 2](../../../archive/phase-02-envelope/ACCEPTANCE.md).
+The shared portion landed with [Phase 0](../phase-00-foundation/phases/phase-04-panel-units.md).
+U1-F3 and U1-F4 landed with [Phase 2](../phase-02-envelope/ACCEPTANCE.md).
 Standalone Ruby volume/airflow groundwork is merged through PR #84 for Spaces to
 reuse. Spaces retains saved table layout, feature integration and the U1-F1 repaint measurement. Optimization follows only if measurements justify it. New quantities stay with
 their owning features; this audit does not authorize their implementation.

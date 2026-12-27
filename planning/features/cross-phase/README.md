@@ -10,5 +10,4 @@ allocation in its own PLAN or STATUS.
 
 | Packet | Delivered so far | Remaining |
 | --- | --- | --- |
-| [units](units/README.md) | The shared modules, in Phase 0 | Follow-ups and new quantities, with each owning feature |
-| [validation-and-export](validation-and-export/README.md) | The HBJSON/report workflow, in Phase 1 | Each later feature's contributor and findings; METr in its own packet |
+| [validation-and-export](validation-and-export/README.md) | The HBJSON/report workflow, in Phase 1 | Four Zone checks, [#1006](https://github.com/ph-composer/ph-composer-skp/issues/1006) |

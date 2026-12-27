@@ -3,7 +3,7 @@
 DATE: 2026-12-23
 STATUS: Drafted. Goes into the next release.
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none ([#941](https://github.com/ph-composer/ph-composer-skp/issues/941) asked for the Honeybee-PH 2.0 part)
+ISSUE: [#941](https://github.com/ph-composer/ph-composer-skp/issues/941), which asked for the Honeybee-PH 2.0 part
 
 At the host check of the next release, paste everything below the line into the GitHub draft, above "Install"
 ([release steps](../../../docs/DEVELOPMENT.md#release-steps)). It compares with 0.2.0a5, the last public release, so it

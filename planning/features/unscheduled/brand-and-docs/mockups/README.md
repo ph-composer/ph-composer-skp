@@ -3,7 +3,7 @@
 DATE: 2026-11-25
 STATUS: Scoped. Working material from the 2026-11-25 prototyping session.
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#613](https://github.com/ph-composer/ph-composer-skp/issues/613)
 
 ## What is here
 

@@ -3,7 +3,7 @@
 DATE: 2026-09-30
 STATUS: Requested
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#1007](https://github.com/ph-composer/ph-composer-skp/issues/1007)
 
 ## State
 

@@ -3,7 +3,7 @@
 DATE: 2026-09-18
 STATUS: Requested. Post-MVP draft, not interviewed.
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (no remote)
+ISSUE: [#1012](https://github.com/ph-composer/ph-composer-skp/issues/1012)
 
 ## Problem
 
@@ -54,6 +54,12 @@ The predecessor's V1 brief had no designPH dependency. Nearly all of it carries.
 
 No radiation, no shading factors, no hosted viewer, no numerical claim against Ladybug until a
 comparison is defined and passed, no writes to SketchUp's location, north or time.
+
+## What shipped since
+
+Checked against `main` at `829173a8` on 2026-12-27. Climate stores the site and true north (`ph_composer.climate.site.get`) and can write them to SketchUp
+(`site.apply_to_sketchup`), so Q1 is now about a Model whose Climate has no site. A Colour-by readout draws world lines and
+text with any mode or none, in one colour: try it before writing a second overlay.
 
 ## Dependencies
 

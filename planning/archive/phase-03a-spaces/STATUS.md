@@ -133,7 +133,7 @@ Register ids S01 to S12 are in [ACCEPTANCE.md](ACCEPTANCE.md).
 | Restore Zone reads Space stamps | zones Q14 | P3a-04 | Implemented in slice B1 |
 | Where Zones appear, re-ruled | zones Q13 | none | Settled 2026-10-15 by D3a-16: every view of the Zones tab shows the Zone rows |
 | Unit-switch repaint cost on a large table | units U1-F1 | P3a-07, measure first | Browser preview median 815 ms at 300 Spaces (P3a-12); host measurement in #154 |
-| Ruby `volume` and `airflow` quantities | [units packet](../../features/cross-phase/units/STATUS.md), standalone extraction confirmed 2026-10-07 | none | Merged through PR #84. Nothing left for Spaces but to use them |
+| Ruby `volume` and `airflow` quantities | [units packet](../units/STATUS.md), standalone extraction confirmed 2026-10-07 | none | Merged through PR #84. Nothing left for Spaces but to use them |
 
 ## Deferred out of this plan
 
@@ -170,7 +170,7 @@ Register ids S01 to S12 are in [ACCEPTANCE.md](ACCEPTANCE.md).
 ## Verification
 
 No Spaces stage verification. The standalone Ruby units slice is tracked in the
-[units execution receipt](../../features/cross-phase/units/STATUS.md#current-execution-receipt). It does not
+[units execution receipt](../units/STATUS.md#current-execution-receipt). It does not
 close S01 or the Spaces entry gates. The findings in DECISIONS Part 1 were read from source
 and not reproduced.
 

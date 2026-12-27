@@ -1,5 +1,7 @@
 # Sun-path view
 
+ISSUE: [#1012](https://github.com/ph-composer/ph-composer-skp/issues/1012)
+
 Post-MVP. A read-only sun path drawn in the SketchUp viewport: monthly day arcs, hourly
 analemmas, a compass and a sun marker that follows SketchUp's shadow time.
 

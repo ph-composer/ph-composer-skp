@@ -4,6 +4,9 @@ Working plans for PH-Composer. See [`.instructions.md`](.instructions.md) for
 the rules and folder contract (canon lives in the `planning-conventions`
 skill).
 
+**To work on something,** start from the [open issues](https://github.com/ph-composer/ph-composer-skp/issues). Each one links the
+packet here that holds its plan. An issue whose scope is not settled needs the maintainer's go before code: comment there.
+
 **Read order:** [`STATUS.md`](STATUS.md) first, then [`ROADMAP.md`](ROADMAP.md) for the sequence,
 [`DECISIONS.md`](DECISIONS.md) for the open cross-cutting choices, then
 [`FOUNDING_BRIEF.md`](FOUNDING_BRIEF.md) for why the repository exists and what it inherits.

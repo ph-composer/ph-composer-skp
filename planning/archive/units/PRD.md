@@ -1,9 +1,9 @@
 # Units: SI and IP display
 
 DATE: 2026-10-07
-STATUS: In progress. Shared infrastructure and Assembly/Window follow-ups merged; remaining feature quantities and Spaces work planned.
+STATUS: Complete. See the closure in [STATUS.md](STATUS.md#closure-2026-12-27).
 AUTHOR: Ed May, BLDGTYP, with Codex
-ISSUE: none (local planning draft)
+ISSUE: none (closed before the packet had one)
 
 ## Problem
 
@@ -19,7 +19,7 @@ climate. [STATUS.md](STATUS.md) records the audited implementation, evidence and
 Ed set it during the libraries interview: all persistence, all libraries, all wire formats and
 all real work are SI, with the unit in the key name (`thickness_mm`, `u_w_m2k`). IP is a display
 and entry conversion in the panel and nowhere else. It is recorded in
-[`context/TECH_STACK.md`](../../../../context/TECH_STACK.md) under "Display units".
+[`context/TECH_STACK.md`](../../../context/TECH_STACK.md) under "Display units".
 
 ## Historical port disposition
 

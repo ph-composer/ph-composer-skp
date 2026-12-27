@@ -3,7 +3,7 @@
 DATE: 2026-11-28
 STATUS: In progress (Track 1 authorized; Track 2 scoped; Track 3 deferred).
 AUTHOR: Ed May, BLDGTYP
-ISSUE: [#613](https://github.com/ph-composer/ph-composer-skp/issues/613)
+ISSUE: [#613](https://github.com/ph-composer/ph-composer-skp/issues/613) for Tracks 1 and 2, closed; [#1014](https://github.com/ph-composer/ph-composer-skp/issues/1014) for Track 3
 
 The brand and operational decisions are settled in [DECISIONS.md](DECISIONS.md) (`BR-D1` to
 `BR-D19`). This plan breaks delivery into three independent tracks so the SketchUp app re-skin

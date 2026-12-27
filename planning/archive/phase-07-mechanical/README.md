@@ -69,7 +69,7 @@ stages, the bindings, the decisions and the one ledger.
   HBJSON reloaded in the pinned stack, plus a PHX round trip per export stage (D4-25).
 - [honeybee_ph#135](https://github.com/PH-Tools/honeybee_ph/issues/135) for the simplified hot
   water methods.
-- [units](../../features/cross-phase/units/STATUS.md) Q2 and Q3 for the new quantity rows.
+- [units](../units/STATUS.md) Q2 and Q3 for the new quantity rows.
 
 ## Scope
 

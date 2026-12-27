@@ -3,7 +3,7 @@
 DATE: 2026-11-15
 STATUS: Scoped. Plan and stages in [README](README.md); Ed gave the go for S1 and S2 on 2026-12-24.
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft; open one when Ed authorizes stage S1)
+ISSUE: [#914](https://github.com/ph-composer/ph-composer-skp/issues/914); S3 and S4 are [#968](https://github.com/ph-composer/ph-composer-skp/issues/968)
 
 ## Problem
 

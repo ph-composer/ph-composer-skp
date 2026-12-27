@@ -38,7 +38,7 @@ the METr file's own rows stay metr-export's.
 | Coloured edges in the viewport | Partly | `derived` segments on an ordinary Colour-by entry exist (P3a-05; `context/EXTENSIBILITY.md`, "Colour-by derived geometry"). The stroke weight for thick lines is P3b-06 (H14). `ColourBy::LineEntry` was superseded; there is one line primitive |
 | The edge tool, the secondary route | 3b, P3b-07 | [p3b-07](../../../archive/phase-03b-thermal-bridges/phases/p3b-07-edge-tool.md). Select then Assign is the primary route (`context/TECH_STACK.md`, "Geometry first, then action"; D3b-18). The first draft's "arm the Classify tool" named Faces' paint tool, which does not pick edges |
 | An export contributor over edges with a Python section | 3b, P3b-08 | [p3b-08](../../../archive/phase-03b-thermal-bridges/phases/p3b-08-thermal-bridge-export.md), the pattern this packet's section follows |
-| Inventory table, in-place drafts, subtabs nav, length and linear quantities | Exists | `html/inventory.js`, `record_edits.js`, `subtabs.js`; units `length` exists in Ruby and the panel, nominal pipe size is [units Q2](../../../features/cross-phase/units/PRD.md) |
+| Inventory table, in-place drafts, subtabs nav, length and linear quantities | Exists | `html/inventory.js`, `record_edits.js`, `subtabs.js`; units `length` exists in Ruby and the panel, nominal pipe size is [units Q2](../../units/PRD.md) |
 | The Hot Water System record | [equipment](../equipment/README.md), family 2 | Not started |
 | METr | Deferred | PHX is not in the pinned wheels. [metr-export](../../metr-export/README.md) owns conversion and import; every METr claim below is checked there |
 

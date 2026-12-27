@@ -3,7 +3,7 @@
 DATE: 2026-09-18
 STATUS: Requested
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (no remote)
+ISSUE: [#1012](https://github.com/ph-composer/ph-composer-skp/issues/1012)
 
 ## State
 
@@ -12,11 +12,11 @@ Post-MVP by Ed's request of 2026-09-18. PRD drafted the same day from the predec
 
 ## Next step
 
-None until the MVP packets have plans. Then the interview.
+The interview, on the questions in the issue.
 
 ## Blockers
 
-See the PRD's Dependencies section. No GitHub remote, so no issue yet.
+None. Climate, Colour-by readouts and filled overlays, which the PRD names as dependencies, have shipped.
 
 ## Verification
 

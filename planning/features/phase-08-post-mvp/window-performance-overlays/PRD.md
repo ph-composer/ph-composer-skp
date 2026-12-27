@@ -3,7 +3,7 @@
 DATE: 2026-09-18
 STATUS: Requested. Post-MVP draft, not interviewed.
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (no remote)
+ISSUE: [#1013](https://github.com/ph-composer/ph-composer-skp/issues/1013)
 
 ## Problem
 
@@ -65,6 +65,12 @@ PH-Composer must either match a published rule or label its own as approximate. 
 
 No shading, no hourly sun tracing, no solar gain, no energy balance, no glare, no certification
 claim, no material mutation, no CSV join.
+
+## What shipped since
+
+Checked against `main` at `829173a8` on 2026-12-27. Climate stores the monthly radiation, `irradiation` is a registered quantity, and
+`ph_composer.windows.units.lites.all` gives each lite's corners, area and Uw. Uw leaves out installation losses.
+[#796](https://github.com/ph-composer/ph-composer-skp/issues/796) adds two more Colour-by modes for Windows; build in the same way.
 
 ## Dependencies
 

@@ -94,7 +94,7 @@ written at `70c340f`; this table is the current reading.
 | F13 | Holds | Both comments name Mark floor | `core/pick.rb:13`; `core/drag_set.rb:12` |
 | F14 | Changed | The disabled "Spaces" tab is still there with no pane. Zones / Faces is no longer a tree with an inspector: it is one full-width table with an in-place Zone and Face hierarchy, editable Zone cells, Colour by and value filters in column headers, a checkbox set separate from Locate, and a floating selection bar (zones-table-first, D1 to D9). It sets no `tableId`, so no feature can add columns or rows to it. D3a-6 and D3a-11 are refreshed; P3a-07's tree, inspector and Level rail predate this pattern | `html/index.html:19-27`; `html/features/zones/overview.js`; [zones-table-first](../zones-table-first/README.md) |
 | F15 | Changed | Range selection, TSV paste and fill remain in `inventory_grid.js`; still no right-click menu. New: per-column menus for sort and value filter (`column_menu.js`) and table contributions (`table_contributions.js`) for tables that set a `tableId` | `html/inventory_grid.js:38-78`; `html/column_menu.js`; `html/table_contributions.js` |
-| F16 | Holds | U1-F1 unmeasured, still allocated to P3a-07 | `planning/features/cross-phase/units/STATUS.md` |
+| F16 | Holds | U1-F1 unmeasured, still allocated to P3a-07 | `planning/archive/units/STATUS.md` |
 | F17 | Holds | Area is the true polygon area; no projection exists | `core/face_geometry.rb:42-67` |
 | F18 | Holds | `Attachment(ROOM)` is defined and resolved but no section uses it yet; Spaces would be the first | `python/ph_composer_translation/sections.py:46-70`; `assembly.py:36-56` |
 | F19 | Holds | Eight wheels, no PHX | `vendor/manifest.json` |

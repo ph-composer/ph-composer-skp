@@ -4,7 +4,12 @@ DATE: 2026-10-15
 STATUS: In progress. Phase 1 HBJSON/report scope merged to main through PR #3 and PR #6 and accepted in
 the archived Phase 1 packet. Later feature scope remains.
 AUTHOR: Ed May, BLDGTYP, with Codex review
-ISSUE: none (local planning draft)
+ISSUE: [#1006](https://github.com/ph-composer/ph-composer-skp/issues/1006)
+
+## What is left
+
+Four checks, V1 to V4, in [#1006](https://github.com/ph-composer/ph-composer-skp/issues/1006) and in the PRD's [table of Zone rows](PRD.md#zone-rows-carried-from-zones-and-adjacency).
+Everything else here has shipped, METr export included. The text below is the record.
 
 ## State
 

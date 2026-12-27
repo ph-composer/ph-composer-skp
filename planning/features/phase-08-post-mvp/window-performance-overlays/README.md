@@ -1,5 +1,7 @@
 # Window performance overlays
 
+ISSUE: [#1013](https://github.com/ph-composer/ph-composer-skp/issues/1013)
+
 Post-MVP. Colour window units in the viewport by a performance number, with a legend and exact
 values in the Window Schedule. The first metric is incident solar radiation from the Model's
 monthly climate data.

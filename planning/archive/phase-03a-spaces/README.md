@@ -53,7 +53,7 @@ Colour-by modes, Space labels and selection totals.
 Out: loads, schedules, equipment and their future Zone views, Space Types, LayOut, CSV, PHPP.
 
 [validation-and-export](../../features/cross-phase/validation-and-export/README.md) and
-[units](../../features/cross-phase/units/README.md) span phases and stay in `cross-phase/`. Their Phase 3a
+[units](../units/README.md) span phases and stay in `cross-phase/`. Their Phase 3a
 allocations are in their own STATUS files and in the stages that touch them (P3a-01, P3a-07,
 P3a-10).
 

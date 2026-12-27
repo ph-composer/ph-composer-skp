@@ -3,7 +3,7 @@
 DATE: 2026-09-30
 STATUS: Requested
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#1011](https://github.com/ph-composer/ph-composer-skp/issues/1011)
 
 ## State
 
@@ -12,7 +12,7 @@ Deferred out of Phase 1 D7 after the 512-Face measurement. Written up as its own
 
 ## Next step
 
-Interview Q1 and Q2, then a small plan and a host measurement of the view-only path.
+Interview Q1 to Q3, Q3 first, then a small plan and a host measurement of the view-only path.
 
 ## Blockers
 

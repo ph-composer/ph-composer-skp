@@ -228,7 +228,7 @@ hot water methods stay out of the export; `mechanical.method_not_exported` still
 
 ### Units Q2 and Q3
 
-Closed in the [units packet](../../../features/cross-phase/units/STATUS.md). Q2: a Pipe Type's diameter is one of METr's eight
+Closed in the [units packet](../../units/STATUS.md). Q2: a Pipe Type's diameter is one of METr's eight
 nominal sizes, stored in mm and shown by its inch size (P4-13a). Q3: `electric_efficiency`, `volume_l`,
 `annual_minutes` and `hours_per_day` in both registries, `percent` and `capacity` in the panel's; `capacity` has no
 Ruby report row because no report shows one.

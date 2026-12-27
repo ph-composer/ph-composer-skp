@@ -36,7 +36,7 @@ actually merged.
 | [window-types](../window-types/README.md) | 2.3 | Frame, Glazing, Psi-Install Type and Window Type records, the Builder, the window unit, placement, aperture export |
 
 [validation-and-export](../../features/cross-phase/validation-and-export/README.md) and
-[units](../../features/cross-phase/units/README.md) span phases and stay in `cross-phase/`. Their Phase 2
+[units](../units/README.md) span phases and stay in `cross-phase/`. Their Phase 2
 allocations are in their own PLAN and STATUS files and in the stages that touch them.
 
 ## Rules for every stage

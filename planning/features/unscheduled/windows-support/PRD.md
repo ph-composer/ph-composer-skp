@@ -3,7 +3,7 @@
 DATE: 2026-09-30
 STATUS: Requested
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#1007](https://github.com/ph-composer/ph-composer-skp/issues/1007)
 
 ## Problem
 
@@ -46,4 +46,4 @@ offline gate should gain whatever Windows-path unit coverage the run exposes as 
 | --- | --- |
 | Q1 | Minimum Windows version and SketchUp build to support |
 | Q2 | Test machine: physical, VM, or cloud; GPU requirements for overlay timing |
-| Q3 | **Answered by BV-55 (2026-12-11):** the floor is SketchUp 2026, so the Windows gate runs on the current build. Does the Windows gate also run on the 2023 floor, or on the current build only? |
+| Q3 | **Answered by BV-55 (2026-12-11):** the floor is SketchUp 2026, so the Windows gate runs on the current build. Still open: run it on SketchUp 2026, or only once on 2027 through [#735](https://github.com/ph-composer/ph-composer-skp/issues/735), whose SU27-04 and SU27-05 cover the same ground? |

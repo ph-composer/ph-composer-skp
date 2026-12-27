@@ -1,5 +1,7 @@
 # Windows support verification
 
+ISSUE: [#1007](https://github.com/ph-composer/ph-composer-skp/issues/1007)
+
 Requested. Host proof that PH-Composer runs on SketchUp for Windows. The first release candidate
 is macOS-only; Windows is its own gate.
 

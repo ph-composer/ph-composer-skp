@@ -1,5 +1,7 @@
 # Validation and export
 
+ISSUE: [#1006](https://github.com/ph-composer/ph-composer-skp/issues/1006)
+
 The walking-skeleton handoff. It aggregates feature-owned validation once, produces the canonical
 HBJSON and coordinated Export report, and optionally runs registered exporters such as METr.
 

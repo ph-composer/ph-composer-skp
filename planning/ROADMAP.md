@@ -69,7 +69,7 @@ through [PR #1](https://github.com/ph-composer/ph-composer-skp/pull/1). The pack
 | --- | --- | --- | --- | --- |
 | 0.1 | PHX without Excel, [PHX#157](https://github.com/PH-Tools/PHX/issues/157) | external spike | Complete 2026-09-18, [route viable](archive/phase-00-foundation/evidence/spike-phx.md) | The founding brief's first technical gate. If PHX cannot run in Pyodide, METr export needs a different route and phase 1 changes |
 | 0.2 | [Foundation transplant](archive/foundation-transplant.md) | refactor | Complete 2026-09-18, merged through PR #1 | Shell, session, record engine, panel module graph, Pyodide runtime shell and test harness. No user feature lands here |
-| 0.3 | [Units](features/cross-phase/units/README.md) | feature, port | Shared portion merged through PR #1; Assembly/Window follow-ups merged through PR #15 | Ruby volume/airflow groundwork merged through PR #84; Spaces owns integration, saved layout and repaint measurement; later quantities remain with their features |
+| 0.3 | [Units](archive/units/README.md) | feature, port | Complete and archived 2026-12-27 | Each feature added its own quantities |
 | 0.4 | Overlay fill spike | spike | Complete 2026-09-18, [pass](archive/phase-00-foundation/evidence/spike-overlay.md) | Gates Colour-by, which face-assignment needs in phase 1 |
 | 0.5 | Window component host spike | spike | Complete 2026-09-18, [flat component holds, five plan consequences](archive/phase-00-foundation/evidence/spike-window.md) | Gates window-types. Cheap to run with 0.4 |
 | 0.6 | Edge identity spike | spike | Complete 2026-09-18, [dictionaries survive, and multiply](archive/phase-00-foundation/evidence/spike-edge.md) | Gates thermal bridges, piping, ducting. Cheap to run with 0.4 |
@@ -180,10 +180,10 @@ Climate data (5.1) is now [Phase 4](archive/phase-04-climate/README.md) and
 | # | Item | State | Note |
 | --- | --- | --- | --- |
 | 5.1 | [Climate data](archive/phase-04-climate/README.md) | Promoted to Phase 4 on 2026-11-15; [PLAN](archive/phase-04-climate/PLAN.md) stages P4c-01 to P4c-12 authorized 2026-11-17; P4c-01 to P4c-12 merged (PRs #512 to #523), the review fixes in PR #524 (`73ef7ba9`); complete and archived 2026-11-18, with host acceptance open for Ed's verification pass. The site, one Phius climate per Model and the design temperatures ship; the hourly weather file is deferred | Ships no datasets. Reuses honeybee-ph EPW-to-monthly conversion for preliminary work; user-supplied peak loads are required for climate-bearing METr export per D9 |
-| 5.2 | [Sun-path view](features/phase-08-post-mvp/sun-path-view/README.md) | Requested, PRD drafted | Can ship on SketchUp geolocation alone, before 5.1 |
-| 5.3 | [Window performance overlays](features/phase-08-post-mvp/window-performance-overlays/README.md) | Requested, PRD drafted | Needs 5.1 for radiation. A U-w ramp needs nothing and could come earlier |
+| 5.2 | [Sun-path view](features/phase-08-post-mvp/sun-path-view/README.md) | Requested, PRD drafted, [#1012](https://github.com/ph-composer/ph-composer-skp/issues/1012) | Can ship on SketchUp geolocation alone, before 5.1 |
+| 5.3 | [Window performance overlays](features/phase-08-post-mvp/window-performance-overlays/README.md) | Requested, PRD drafted, [#1013](https://github.com/ph-composer/ph-composer-skp/issues/1013) | Needs 5.1 for radiation. A U-w ramp needs nothing and could come earlier |
 | 5.4 | Further library kinds and providers | Not drafted | Thermal Bridge Types, Pipe and Duct Types, equipment, climates |
-| 5.5 | PV and site | Not drafted | Named in the founding brief |
+| 5.5 | PV and site | Photovoltaics built, on hold for METr, [#776](https://github.com/ph-composer/ph-composer-skp/issues/776). The site shipped with Phase 4 | Named in the founding brief |
 | 2.5 | [Libraries: generic connection seam](features/phase-08-post-mvp/phases/p2-16-connection-provider.md) | Un-deferred by D5-1, 2026-11-02: generic connection seam, merged to main the same day (PR #329); the PH-Elements connector is the first extension | [#328](https://github.com/ph-composer/ph-composer-skp/issues/328); deferred by D2-8 on 2026-10-01 |
 
 ## Production-support release prerequisite

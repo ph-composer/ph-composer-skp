@@ -3,7 +3,7 @@
 DATE: 2026-09-18
 STATUS: Phase 1 HBJSON/report scope implemented and current-host verified 2026-09-30; later feature scope remains proposed. METr remains deferred.
 AUTHOR: Ed May, BLDGTYP, with Codex review
-ISSUE: none (local planning draft)
+ISSUE: [#1006](https://github.com/ph-composer/ph-composer-skp/issues/1006)
 
 ## Delivery scope
 
@@ -84,22 +84,22 @@ account. Unknown exceptions fail the pipeline; they do not become an `other` ite
 
 ### Zone rows carried from zones-and-adjacency
 
-Moved here on 2026-09-30 when the [zones-and-adjacency packet](../../../archive/phase-01-zones-and-adjacency/PRD.md) was archived. The table is
+States checked against `main` at `829173a8` on 2026-12-27. Moved here on 2026-09-30 when the [zones-and-adjacency packet](../../../archive/phase-01-zones-and-adjacency/PRD.md) was archived. The table is
 that PRD's validation contract with the state of each row in the merged code. Rows marked
 "Not implemented" are later work for this packet.
 
 | Finding | Severity | Repair | State |
 | --- | --- | --- | --- |
 | No Zone in the model | blocking for export | Make Zone | Implemented: preflight `zone.none` |
-| Face outside any Zone | warning | Move into a Zone or ignore | Not implemented as a row; the Classify tool refuses such a Face |
-| Zone not closed (`manifold?` on the deferred pass; disclosed in the Zones table and the report) | info; blocking for EnergyPlus | Fix geometry | Not implemented |
-| Candidate interior face unsolved (multi-Zone model only) | warning; blocking for EnergyPlus | Solve adjacencies or mark To neighbour | Not implemented |
-| Adjacency stale | warning; blocking for EnergyPlus | Solve adjacencies | Partly: preflight offers the Solve repair and the report lists Surface omissions; no validation row |
-| Adjacency endpoint unresolved or ambiguous | warning; blocking for EnergyPlus | Resolve identity ambiguity, then Solve adjacencies | Partly: reported as a Surface omission |
-| Retired adjacency needs boundary classification | warning; blocking for EnergyPlus | Classify or Solve adjacencies | Partly: reported as a Surface omission |
+| Face outside any Zone | warning | Move into a Zone or ignore | V3 in the issue. Not implemented as a row; the Classify tool refuses such a Face |
+| Zone not closed (`manifold?` on the deferred pass; disclosed in the Zones table and the report) | info; blocking for EnergyPlus | Fix geometry | V1 in the issue. Not implemented. `core/enclosed_volume.rb` now tells whether Faces close; only a Program that sets air changes reports it |
+| Candidate interior face unsolved (multi-Zone model only) | warning; blocking for EnergyPlus | Solve adjacencies or mark To neighbour | V2 in the issue. Not implemented |
+| Adjacency stale | warning; blocking for EnergyPlus | Solve adjacencies | Implemented: preflight `adjacency.stale` on the Face |
+| Adjacency endpoint unresolved or ambiguous | warning; blocking for EnergyPlus | Resolve identity ambiguity, then Solve adjacencies | Implemented: preflight `adjacency.unresolved` on the Face |
+| Retired adjacency needs boundary classification | warning; blocking for EnergyPlus | Classify or Solve adjacencies | Implemented: preflight `face.boundary_unassigned` |
 | Sliver skipped; overlapping Zones; Face overlaps more than one neighbour | warning | Named with both Zones or neighbours | Implemented as Solve findings, not export validation rows |
-| Orphaned stamped contents | warning | Native Undo, or limited Restore Zone when eligible | Not implemented as a row; Restore Zone exists |
-| Zone inside a Zone, or a component marked as a Zone | warning | Regroup | Export refuses instead (`face.wrong_zone` and resolution refusals); reconcile severity |
+| Orphaned stamped contents | warning | Native Undo, or limited Restore Zone when eligible | V4 in the issue. Not implemented as a row; `ph_composer.zones.restore` exists and no screen offers it |
+| Zone inside a Zone, or a component marked as a Zone | warning | Regroup | Implemented as blocking: `zone.component`, and `target.wrong_hierarchy` for a nested Zone |
 | Interior window | blocking for export | Move the window to an Outdoors face | Owned by window-types |
 
 Consumer policy from the same PRD (zones Q10): closure and unsolved interior faces block only a

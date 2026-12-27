@@ -3,7 +3,11 @@
 DATE: 2026-09-30
 STATUS: Requested
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#1011](https://github.com/ph-composer/ph-composer-skp/issues/1011)
+
+> **The premise changed.** Checked against `main` at `829173a8` on 2026-12-27. The panel no longer draws a legend: Colour by is a toggle in each column
+> header, the legend is in the viewport, and the active colours appear beside the values in a column's filter menu.
+> "Legend row" below needs a new home first. `select_row` and `isolate` are still registered, but no screen calls them.
 
 ## Problem
 
@@ -58,3 +62,4 @@ tessellated fills already exist in the Colour-by drawing cache.
 | --- | --- |
 | Q1 | Highlight style: brighter fill, outline, or dimming everything else (which Show only this already does)? |
 | Q2 | Should the viewport HUD legend echo the hovered row? |
+| Q3 | Where does the user hover, now that the panel has no legend: a value in the column's filter menu, a table cell, a table row, or a new legend list? |
