@@ -9,6 +9,7 @@ Runs over the tracked tree (`make lint-docs`), from any Python 3.9 or later, wit
 3. `docs/` and the root README hold no en or em dash.
 4. Every skill under `.agents/skills/` has its link under `.claude/skills/`.
 5. Every active planning packet has a row in `planning/STATUS.md`, every archived one in the archive's README.
+   An active packet also names its GitHub issue, so a contributor can find the discussion and pick up the work.
 6. The instructions an agent loads stay inside their byte budgets.
 
 Each failure names the file, the line and the fix.
@@ -38,6 +39,7 @@ FENCED_MAKE = re.compile(r"\s*make ([a-z][a-z0-9-]*(?: [a-z][a-z0-9-]*)*)(?=\s|$
 # Where a name in code marks is the panel's. Elsewhere `--name` is a command line option.
 KIT_DOCUMENTS = re.compile(r"\.agents/skills/ph-composer-ui-polish/.+|context/(?:EXTENSIBILITY|TECH_STACK)\.md")
 KIT_NAME = re.compile(r"`(?:ui|panel)\.(?!js`)(\w+)|`(--[a-z][a-z-]*[a-z])`")
+ISSUE_HEADER = re.compile(r"\**ISSUE:\**\s*(.*)")
 DASH = re.compile("[\u2013\u2014]")
 INSTRUCTIONS = re.compile(
     r"AGENTS\.md|REVIEW\.md|README\.md|\.agents/.+\.md|(?:context|docs|tools|tests|types|sig)/(?:.+/)?[^/]+\.md"
@@ -181,6 +183,25 @@ def skill_errors(files: list[str]) -> list[str]:
     return errors
 
 
+def issue_errors(packet: str, names: list[str]) -> list[str]:
+    """One file of an active packet names its issue in an `ISSUE:` header, and none says there is none."""
+    errors, named = [], False
+    for name in names:
+        if not name.endswith(".md"):
+            continue
+        for number, line in enumerate(Path(name).read_text(encoding="utf-8").splitlines(), 1):
+            header = ISSUE_HEADER.match(line)
+            if not header:
+                continue
+            named = True
+            if not header[1] or header[1].lower().startswith("none"):
+                errors.append(f"{name}:{number}: open a GitHub issue for the packet `{packet}` and link it here")
+            break
+    if not named:
+        errors.append(f"{min(names)}: the packet `{packet}` names no issue; open one and add `ISSUE: [#N](url)`")
+    return errors
+
+
 def planning_errors(files: list[str]) -> list[str]:
     errors = []
     indexes = {
@@ -190,19 +211,23 @@ def planning_errors(files: list[str]) -> list[str]:
     }
     for pattern, index in indexes.items():
         text = Path(index).read_text(encoding="utf-8") if Path(index).is_file() else ""
-        packets = set()
+        packets: dict[str, list[str]] = {}
         for name in files:
             match = re.fullmatch(pattern, name)
             # A phase folder also holds its coordinating packet, whose files stand directly in it.
             if match and not re.fullmatch(
                 r"planning/features/phase-[^/]+/(?:[A-Z_]+\.md|(?:phases|evidence)/.+)", name
             ):
-                packets.add(match[1].removesuffix(".md"))
+                packets.setdefault(match[1].removesuffix(".md"), []).append(name)
+        packets.pop("README", None)
         errors.extend(
             f"{index}: add a row that links the packet `{packet}`"
-            for packet in sorted(packets - {"README"})
+            for packet in sorted(packets)
             if not re.search(rf"[(/]{re.escape(packet)}(?:/|\.md|\))", text)
         )
+        if index == "planning/STATUS.md":
+            for packet, names in sorted(packets.items()):
+                errors.extend(issue_errors(packet, names))
     return errors
 
 
