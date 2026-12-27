@@ -143,9 +143,6 @@ check({ name: "ducting", output }, async ({ newPage, step }) => {
       if (pill !== "Ducting") continue;
       // A run's findings bubble fits the panel, clear of the table's header, with its Locate in reach.
       const trigger = schedule.getByRole("button", { name: "1 finding for Exhaust air 1" });
-      await trigger.scrollIntoViewIfNeeded();
-      // A scroll closes an open bubble, so the click waits for the scroll to settle.
-      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
       await trigger.click();
       const bubble = page.locator(".line-group-findings .line-group-finding");
       await bubble.getByRole("button", { name: "Locate" }).waitFor();

@@ -19,10 +19,7 @@ check({ name: "column_filter", output }, async ({ newPage, step }) => {
     await table.waitFor();
     const open = async field => {
       const trigger = table.locator(`th.col-${field}`).getByRole("button", { name: /column menu/i });
-      await trigger.scrollIntoViewIfNeeded();
       await trigger.focus();
-      // Complete the table's scroll before opening its overlay, which closes on scrolling.
-      await page.waitForTimeout(100);
       await trigger.press("Enter");
       try { await page.locator(".phc-column-menu:visible").waitFor(); }
       catch (error) {

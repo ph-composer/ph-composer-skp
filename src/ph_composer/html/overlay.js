@@ -4,6 +4,15 @@ PhComposerUI.define("overlay", ["dom", "icons"], function (dom, icons) {
   "use strict";
   var element = dom.element, button = dom.button, glyph = icons.glyph, iconButton = icons.iconButton;
 
+  /* A scroll's event comes on the next frame, so a scroll made just before a surface opens is reported just after.
+     Call this as the surface opens: the test it returns is true until that frame has passed, while `control` is
+     still on the page. A scroll event heard while it is true re-places the surface beside its control; a later one
+     is a new scroll, which closes it, and so does one heard after a repaint replaced the control. */
+  function openingFrame(control) {
+    var opening = Boolean(window.requestAnimationFrame);
+    if (opening) window.requestAnimationFrame(function () { opening = false; });
+    return function () { return opening && control.isConnected; };
+  }
   /* Shared non-modal, anchored editor. Only one bubble is open across the workspace. */
   var activeBubble = null, bubbleSequence = 0;
   function Bubble(trigger, title, options) {
@@ -78,6 +87,7 @@ PhComposerUI.define("overlay", ["dom", "icons"], function (dom, icons) {
     }
     if (!this.options.parent && activeBubble && activeBubble !== this && activeBubble.close(false) === false) return;
     if (!this.options.parent) activeBubble = this;
+    if (this.panel.hidden) this.opening = openingFrame(this.trigger);
     this.panel.hidden = false;
     var cell = this.root.closest("th, td");
     if (cell) cell.classList.add("has-open-bubble");
@@ -227,7 +237,10 @@ PhComposerUI.define("overlay", ["dom", "icons"], function (dom, icons) {
         !activeBubble.trigger.contains(event.target)) activeBubble.close(false);
     });
     document.addEventListener("scroll", function (event) {
-      if (activeBubble && !activeBubble.panel.contains(event.target)) activeBubble.close(false);
+      if (activeBubble && !activeBubble.panel.contains(event.target)) {
+        if (activeBubble.opening()) activeBubble.position();
+        else activeBubble.close(false);
+      }
       placeCellErrors(event.target);
     }, true);
     document.addEventListener("mouseover", placeCellErrorFrom);
@@ -454,6 +467,7 @@ PhComposerUI.define("overlay", ["dom", "icons"], function (dom, icons) {
     tip.id = "phc-tooltip-" + (++tooltipSequence);
     var timer;
     var owner;
+    var opening;
     root.appendChild(tip);
     function unlink() {
       if (!owner) return;
@@ -472,6 +486,7 @@ PhComposerUI.define("overlay", ["dom", "icons"], function (dom, icons) {
       if (!node || node === root) { hide(); return; }
       clearTimeout(timer);
       unlink();
+      if (owner !== node) opening = openingFrame(node);
       owner = node;
       // A native modal's top layer covers body overlays, so its tooltip must live inside that dialog.
       var layer = node.closest("dialog[open]") || root;
@@ -479,7 +494,10 @@ PhComposerUI.define("overlay", ["dom", "icons"], function (dom, icons) {
       tip.textContent = node.getAttribute("data-tooltip"); tip.hidden = false;
       var described = node.getAttribute("aria-describedby");
       node.setAttribute("aria-describedby", (described ? described + " " : "") + tip.id);
-      var bounds = node.getBoundingClientRect();
+      place();
+    }
+    function place() {
+      var bounds = owner.getBoundingClientRect();
       tip.style.left = Math.max(8, Math.min(bounds.left, window.innerWidth - tip.offsetWidth - 8)) + "px";
       tip.style.top = (bounds.bottom + tip.offsetHeight + 8 < window.innerHeight ?
         bounds.bottom + 4 : bounds.top - tip.offsetHeight - 4) + "px";
@@ -489,7 +507,7 @@ PhComposerUI.define("overlay", ["dom", "icons"], function (dom, icons) {
     tip.addEventListener("mouseover", function () { clearTimeout(timer); });
     tip.addEventListener("mouseout", later);
     root.addEventListener("keydown", function (event) { if (event.key === "Escape") hide(); }, true);
-    root.addEventListener("scroll", hide, true);
+    root.addEventListener("scroll", function () { if (owner && opening()) place(); else hide(); }, true);
     root.addEventListener("click", function () { if (owner) hide(); }, true);
     root._checkTooltip = function () {
       if (owner && (!root.contains(owner) || owner.getAttribute("data-tooltip") !== tip.textContent)) hide();
@@ -504,5 +522,6 @@ PhComposerUI.define("overlay", ["dom", "icons"], function (dom, icons) {
   return { Bubble: Bubble, ActionMenu: ActionMenu, floatingNotice: floatingNotice, actionRow: actionRow,
     formDialog: formDialog, onModalChange: onModalChange,
     helpButton: helpButton, reasonButton: reasonButton, attachTooltip: attachTooltip,
-    placeNear: placeNear, placeCellError: placeCellError, BUBBLE: BUBBLE, SUCCESS_MS: SUCCESS_MS };
+    openingFrame: openingFrame, placeNear: placeNear, placeCellError: placeCellError,
+    BUBBLE: BUBBLE, SUCCESS_MS: SUCCESS_MS };
 });
