@@ -400,11 +400,12 @@ module PhComposer
     end
 
     def coded_outcome(error, session, mutation: false)
-      revision = session&.revision || (error.detail.is_a?(Hash) ? error.detail["revision"] : nil)
+      detail = Outcome.copied_detail(error)
+      revision = session&.revision || (detail.is_a?(Hash) ? detail["revision"] : nil)
       status = { "session.busy" => "busy", "request.pending" => "pending" }.fetch(error.code, "refused")
-      findings = error.detail.is_a?(Hash) ? Array(error.detail["findings"]) : []
+      findings = detail.is_a?(Hash) ? Array(detail["findings"]) : []
       Outcome.refused(error.code, error.message, :status => status, :revision => revision,
-                                                 :mutation => mutation, :findings => findings, :detail => error.detail)
+                                                 :mutation => mutation, :findings => findings, :detail => detail)
     end
   end
 end

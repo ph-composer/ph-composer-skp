@@ -43,6 +43,8 @@ class ContributedExceptionTest < PhComposerTestCase
     case params["capture"]
     when "load" then UnreadableScope.new([], LoadError)
     when "coded" then UnreadableScope.new([], PhComposer::CodedError.new("target.not_found", "It is gone."))
+    when "user" then UnreadableScope.new([], PhComposer::UserError.new("It is gone."))
+    when "cyclic" then UnreadableScope.new([], cyclic_refusal)
     else (params["unchecked"] ? UncheckedScope : PhComposer::Operations::EntityScope).new([])
     end
   end
@@ -137,17 +139,19 @@ class ContributedExceptionTest < PhComposerTestCase
   end
 
   def test_what_raises_before_the_operation_opens_has_no_effect
-    refused = %w[refused target.not_found none]
+    refused = %w[refused validation.failed none]
     { { "unread" => "descriptor" } => %w[failed operation.failed none],
       { "capture" => "load" } => %w[failed operation.failed none],
-      { "capture" => "coded" } => refused }.each.with_index(1) do |(params, expected), sequence|
+      { "capture" => "coded" } => %w[refused target.not_found none],
+      { "capture" => "user" } => refused,
+      { "capture" => "cyclic" } => refused }.each.with_index(1) do |(params, expected), sequence|
       failed = change(params, sequence)
 
       assert_equal expected, failed.values_at("status", "code", "effect"), params.inspect
       assert_empty @model.operations
       assert_equal failed, change(params, sequence)
     end
-    assert_writable(4)
+    assert_writable(6)
   end
 
   def test_a_rollback_check_that_raises_one_is_reported_as_unknown
@@ -171,13 +175,26 @@ class ContributedExceptionTest < PhComposerTestCase
     assert_equal unknown, change({ "step" => "cyclic" }, 2)
   end
 
-  # A detail that holds itself cannot be copied into the store, and must not leave the request pending.
-  def test_an_outcome_that_cannot_be_retained_is_replaced_by_one_that_can
-    failed = change({ "cyclic" => true }, 1)
+  # Nothing was written, whatever the refusal carried, so the answer keeps its code and leaves the detail out.
+  def test_a_handler_refusal_that_cannot_be_copied_keeps_its_code_and_effect
+    refused = change({ "cyclic" => true }, 1)
 
-    assert_equal %w[failed operation.rollback_unverified unknown], failed.values_at("status", "code", "effect")
-    assert_equal failed, change({ "cyclic" => true }, 1)
+    assert_equal ["refused", "validation.failed", "none", nil], refused.values_at("status", "code", "effect", "detail")
+    assert_equal refused, change({ "cyclic" => true }, 1)
     assert_writable(2)
+  end
+
+  # An outcome the store cannot copy must not leave the request pending.
+  def test_an_outcome_that_cannot_be_retained_is_replaced_by_one_that_can
+    cyclic = {}
+    cyclic["self"] = cyclic
+    unknown = { "effect" => "unknown" }
+
+    answered = @session.outcomes.retaining("caller", 1, "digest", :name => "probe", :unanswered => -> { unknown }) do
+      cyclic
+    end
+
+    assert_equal [unknown, unknown], [answered, @session.outcomes.retained("caller", 1)]
   end
 
   def test_a_read_or_a_preview_that_raises_one_is_a_failed_outcome
@@ -215,7 +232,7 @@ class ContributedExceptionTest < PhComposerTestCase
       define_singleton_method(:install) do |registry|
         scope = registry.feature("test.raising", :contract_version => 1)
         common = { :description => "Raise as asked.", :params => OBJECT, :result => OBJECT,
-                   :refuses => %w[target.not_found] }
+                   :refuses => %w[target.not_found validation.failed] }
         scope.query("test.raising.read", **common, &raising)
         scope.action("test.raising.change", **common, :undo_name => "Add Group",
                                                       :side_effects => "Adds a Group.") do |request, proposal|

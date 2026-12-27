@@ -1182,8 +1182,9 @@ module PhComposer
         "change" => "A change whose step raises while its affected references are read is rolled back and answers " \
                     "operation.failed; it was committed before and answered effect unknown. A step whose " \
                     "description, or a scope whose unchanged-data reading, raises before the operation opens " \
-                    "answers effect none, with the refusal's own code when it has one; it answered " \
-                    "operation.rollback_unverified and effect unknown before." }
+                    "answers effect none, as a handler that raises does; it answered " \
+                    "operation.rollback_unverified and effect unknown before. A refusal whose detail cannot be " \
+                    "copied keeps its code, with detail null." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

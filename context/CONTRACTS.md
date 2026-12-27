@@ -3041,8 +3041,9 @@ can [take bounding Edges with grouped Faces](SKETCHUP_HOST_BEHAVIOR.md), and a c
 displaced or replaced Edge.
 
 An error before the operation, a step's `descriptor` or a scope's `capture` included, is
-`effect: none`: a coded refusal answers `refused` with its own code, which the operation declares in
-`refuses:`, and anything else answers `operation.failed`. After an abort, a matching fingerprint is
+`effect: none` and answers as one the handler raises does: a `CodedError` is `refused` with its own code
+and a plain `UserError` with `validation.failed`, both declared in `refuses:`, and anything else is
+`failed` with `operation.failed`. After an abort, a matching fingerprint is
 `rolled_back`. Any mismatch or unreadable target is `unknown` with `operation.rollback_unverified`.
 Dispatch never attempts a best-effort repair after an abort.
 
