@@ -11,6 +11,11 @@ class ContributedExceptionTest < PhComposerTestCase
   RAISED = { "not_implemented" => NotImplementedError, "load" => LoadError, "stack" => SystemStackError,
              "passing" => PASSING }.freeze
 
+  KIND = PhComposer::Records::RecordKind.new(
+    :id => "test.raising.record", :label => "Test record", :schema_version => 1, :id_prefix => "trr", :fields => [],
+    :store => PhComposer::Records::DictionaryStore.new("test.raising.record")
+  )
+
   # Adds a Group holding an Edge, since SketchUp erases one left empty, then raises what `failure` names, or nothing.
   # `unread` names the method that raises when dispatch reads it, "cyclic" an `affected` that cannot be copied.
   AddGroupStep = Struct.new(:failure, :unread) do
@@ -138,6 +143,16 @@ class ContributedExceptionTest < PhComposerTestCase
     assert_writable(3)
   end
 
+  # Records are written after every step, so both kinds of write are undone.
+  def test_a_step_whose_affected_cannot_be_read_rolls_back_a_record_written_beside_it
+    failed = change({ "unread" => "affected", "record" => true }, 1)
+
+    assert_equal %w[failed operation.failed rolled_back], failed.values_at("status", "code", "effect")
+    assert_equal [[], []], [KIND.store.ids(@model), @model.entities.to_a]
+    assert_equal "completed", change({ "record" => true }, 2).fetch("status")
+    assert_equal 1, KIND.store.ids(@model).length
+  end
+
   def test_what_raises_before_the_operation_opens_has_no_effect
     refused = %w[refused validation.failed none]
     { { "unread" => "descriptor" } => %w[failed operation.failed none],
@@ -231,6 +246,7 @@ class ContributedExceptionTest < PhComposerTestCase
       define_singleton_method(:name) { "RaisingProbe" }
       define_singleton_method(:install) do |registry|
         scope = registry.feature("test.raising", :contract_version => 1)
+        scope.record_kind(KIND)
         common = { :description => "Raise as asked.", :params => OBJECT, :result => OBJECT,
                    :refuses => %w[target.not_found validation.failed] }
         scope.query("test.raising.read", **common, &raising)
@@ -238,6 +254,7 @@ class ContributedExceptionTest < PhComposerTestCase
                                                       :side_effects => "Adds a Group.") do |request, proposal|
           step = AddGroupStep.new(*request.params.values_at("step", "unread"))
           proposal.add_step(step, :scopes => [ContributedExceptionTest.scope(request.params)])
+          request.engine.propose_create(KIND.id, proposal, :values => {}) if request.params["record"]
           raise ContributedExceptionTest.cyclic_refusal if request.params["cyclic"]
 
           raising.call(request)
