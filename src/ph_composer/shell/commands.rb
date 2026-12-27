@@ -33,6 +33,7 @@ module PhComposer
         submenu.add_item(@open_panel)
         install_colour_by(submenu)
         @feature_menus = install_feature_menus(submenu)
+        track_extensions_menu(submenu)
         # Both commands are reachable when there is no Model and the panel is closed.
         submenu.add_separator
         @help = submenu.add_item(HELP) { SupportDialog.show }
@@ -178,9 +179,10 @@ module PhComposer
       # One submenu per declared `menu` name, its items in registration order; a menu named EXTENSION_NAME
       # is no submenu, its items sit directly in the extension's own menu. The right-click menu holds all of
       # it under one PH-Composer submenu, which appears only when something in it applies. The Extensions
-      # menu, built once and blind to the selection, holds only the items that asked for it, then a Setup
-      # submenu of the `:setup` items, one separated group per submenu name. The submenu name and every
-      # label come from the declaring feature; this groups them and knows nothing else.
+      # menu, blind to the selection, holds only the items that asked for it, then a Setup submenu of the
+      # `:setup` items, one separated group per submenu name; `append_extensions_items` adds to it later.
+      # The submenu name and every label come from the declaring feature; this groups them and knows
+      # nothing else.
       def install_feature_menus(parent, contextual: false)
         session = Sessions.current
         groups = feature_groups(session, contextual) { |item| item.extensions_menu == true }
@@ -225,6 +227,57 @@ module PhComposer
           add_menu_entries(menu, entries, session)
         end
         menu
+      end
+
+      # What the live Extensions menu holds, kept here because a UI::Menu cannot be read back: the names of
+      # the items placed at startup, and the last group in Setup.
+      def track_extensions_menu(submenu)
+        @extensions_menu = submenu
+        @extensions_names = Registry.current.menu_items.values.select(&:extensions_menu).map(&:name)
+        @setup_group = feature_groups(nil, false) { |item| item.extensions_menu == :setup }.last&.first
+        @setup_group ||= SETUP if @feature_menus.key?(SETUP)
+        @extensions_menu_extended = false
+      end
+
+      # Adds newly published `extensions_menu` items to the live menu, so an extension that calls
+      # `Registry.install` after PH-Composer starts gets them. SketchUp adds only at a menu's end
+      # (context/SKETCHUP_HOST_BEHAVIOR.md, "Menus"), so each follows what its submenu already holds.
+      def append_extensions_items(declarations)
+        return unless @extensions_menu
+
+        added = declarations.select { |item| item.extensions_menu && !@extensions_names.include?(item.name) }
+        added.group_by { |item| [item.extensions_menu, item.menu] }.each_value do |group|
+          group.each { |item| attach_extensions_item(item) }
+        end
+      end
+
+      # The feature is already published, so an item SketchUp refuses is logged and costs only itself.
+      def attach_extensions_item(item)
+        @extensions_names << item.name
+        add_menu_entries(late_menu(item), [item], nil)
+      rescue *CONTRIBUTED_ERRORS => error
+        Diagnostics.log("menu_failed", "operation" => item.name, "error_class" => error.class.name)
+      end
+
+      # Where a late item goes: the submenu it names, made when there is none, or the extension's own menu.
+      # A Setup group other than the last one there starts after a separator.
+      def late_menu(item)
+        name = item.extensions_menu == :setup ? SETUP : item.menu
+        return extended_menu if name == EXTENSION_NAME
+
+        menu = (@feature_menus[name] ||= extended_menu.add_submenu(name))
+        if name == SETUP
+          menu.add_separator if @setup_group && @setup_group != item.menu
+          @setup_group = item.menu
+        end
+        menu
+      end
+
+      # The extension's own menu, with one separator between Send Feedback and everything added later.
+      def extended_menu
+        @extensions_menu.add_separator unless @extensions_menu_extended
+        @extensions_menu_extended = true
+        @extensions_menu
       end
 
       def add_menu_entries(menu, entries, session)
@@ -324,6 +377,10 @@ module PhComposer
         @colour_by_names = nil
         @colour_by_section = nil
         @feature_menus = nil
+        @extensions_menu = nil
+        @extensions_names = nil
+        @setup_group = nil
+        @extensions_menu_extended = nil
         @toolbar = nil
         @toolbar_commands = nil
       end

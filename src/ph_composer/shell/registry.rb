@@ -131,6 +131,7 @@ module PhComposer
           if defined?(Commands)
             Commands.append_toolbar_items(staged.declared_toolbar_items)
             Commands.append_colour_by(staged.declared_colour_modes, staged.declared_colour_readouts)
+            Commands.append_extensions_items(staged.declared_menu_items)
           end
           ColourBy.start_readouts(staged.declared_colour_readouts) if defined?(ColourBy)
           batches
