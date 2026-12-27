@@ -16,6 +16,8 @@ module PhComposer
       digest = proposal.digest
       changes = proposal.steps.empty? ? proposal.writes.map(&:kind).uniq : ModelSettings.panel_tags(proposal)
       proposal.capture(session.model)
+      # Last, since a permission it checks can lapse while the digest and the pre-image are read.
+      proposal.run_commit_checks!
       begin
         affected = write(session, action, engine, proposal, changes)
       rescue *CONTRIBUTED_ERRORS => error

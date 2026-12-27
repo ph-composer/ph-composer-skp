@@ -49,8 +49,18 @@ class ContributedExceptionTest < PhComposerTestCase
     when "load" then UnreadableScope.new([], LoadError)
     when "coded" then UnreadableScope.new([], PhComposer::CodedError.new("target.not_found", "It is gone."))
     when "user" then UnreadableScope.new([], PhComposer::UserError.new("It is gone."))
+    when "slow" then SlowScope.new([])
     when "cyclic" then UnreadableScope.new([], cyclic_refusal)
     else (params["unchecked"] ? UncheckedScope : PhComposer::Operations::EntityScope).new([])
+    end
+  end
+
+  # A scope during whose capture a permission lapses.
+  class SlowScope < PhComposer::Operations::EntityScope
+    attr_reader :lapsed
+
+    def capture(_model)
+      super.tap { @lapsed = true }
     end
   end
 
@@ -169,6 +179,16 @@ class ContributedExceptionTest < PhComposerTestCase
     assert_writable(6)
   end
 
+  # A time-bound permission can lapse while the digest or the pre-image is read, so its check follows both.
+  def test_a_commit_check_runs_after_the_last_step_or_scope_call_before_the_operation
+    refused = change({ "capture" => "slow" }, 1)
+
+    assert_equal %w[refused target.not_found none], refused.values_at("status", "code", "effect")
+    assert_empty @model.operations
+    assert_equal refused, change({ "capture" => "slow" }, 1)
+    assert_writable(2)
+  end
+
   def test_a_rollback_check_that_raises_one_is_reported_as_unknown
     failed = change({ "step" => "load", "unchecked" => true }, 1)
 
@@ -253,7 +273,12 @@ class ContributedExceptionTest < PhComposerTestCase
         scope.action("test.raising.change", **common, :undo_name => "Add Group",
                                                       :side_effects => "Adds a Group.") do |request, proposal|
           step = AddGroupStep.new(*request.params.values_at("step", "unread"))
-          proposal.add_step(step, :scopes => [ContributedExceptionTest.scope(request.params)])
+          touched = ContributedExceptionTest.scope(request.params)
+          proposal.add_step(step, :scopes => [touched])
+          proposal.add_commit_check do
+            lapsed = touched.is_a?(SlowScope) && touched.lapsed
+            raise PhComposer::CodedError.new("target.not_found", "It is gone.") if lapsed
+          end
           request.engine.propose_create(KIND.id, proposal, :values => {}) if request.params["record"]
           raise ContributedExceptionTest.cyclic_refusal if request.params["cyclic"]
 

@@ -3013,10 +3013,10 @@ same inputs and refuses if the revision, edit path, resolution or expected value
 supplied preview digest no longer matches (`proposal.changed`). The order is fixed: request,
 session, capability and revision; resolve the whole scope and refuse non-unique targets;
 participants add their changes; steps validate projected records, references and geometry
-feasibility; compute the digest and capture the scoped pre-image; then open one operation, apply the
-steps in order, resolve created slots, read `affected` and commit. No step or scope is called after the
-commit, so nothing one raises can replace a committed answer. Each step validates its own writes. A
-step whose final references exist only after an earlier part of it runs (Make Unique creating a copy's
+feasibility; compute the digest and capture the scoped pre-image; run the commit checks; then open one
+operation, apply the steps in order, resolve created slots, read `affected` and commit. No step or
+scope is called after the commit, so nothing one raises can replace a committed answer. Each step
+validates its own writes. A step whose final references exist only after an earlier part of it runs (Make Unique creating a copy's
 Faces) binds the logical change instead: preview and digest cover its id mapping and record contents,
 keyed without those references; apply rebuilds the plan from the live entities with the same mapping, refuses
 `target.changed` if any record differs, and completes `affected` with the final references.
