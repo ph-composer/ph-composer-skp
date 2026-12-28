@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "panel_command_results"
+require_relative "panel_discard_clock"
 require_relative "panel_section_changes"
 
 module PhComposer
@@ -200,12 +202,28 @@ module PhComposer
     class Background
       attr_reader :presentation, :session, :base, :build, :reading, :no_effect
 
-      def initialize(presentation, session, base, no_effect:)
+      def initialize(presentation, session, base, no_effect:, in_one_turn:)
         @presentation = presentation
         @session = session
         @base = base
+        @in_one_turn = in_one_turn
+        @actions_committed = session.actions_committed
         @no_effect = no_effect && presentation.delta_base?(base) && base.authoritative? &&
                      base.section_record_kinds && base.current?(session)
+      end
+
+      def in_one_turn?
+        @in_one_turn
+      end
+
+      def budget
+        in_one_turn? ? Float::INFINITY : SECTION_BUDGET
+      end
+
+      # Whether a client's action changed the Model since this build was reserved. A repair that follows
+      # a native edit is not one.
+      def overtaken_by_action?
+        session.actions_committed != @actions_committed
       end
 
       def start_read(context)
@@ -250,11 +268,11 @@ module PhComposer
         @snapshot_record_kinds ||= section_record_kinds
         build.close
         @build = nil
+        @in_one_turn = false
       end
     end
     private_constant :Background
     SECTION_BUDGET = 0.040
-    MAX_COMMAND_RESULTS = 64
 
     attr_reader :load
 
@@ -266,7 +284,8 @@ module PhComposer
       @restore = CoalescedTimer.new
       @detach = CoalescedTimer.new
       @background_timer = CoalescedTimer.new
-      @delivering_results = {}.compare_by_identity
+      @command_results = PanelCommandResults.new
+      @discard_clock = PanelDiscardClock.new
       reset_visibility
     end
 
@@ -294,16 +313,15 @@ module PhComposer
 
     # An admission refusal can still be waiting here even when the API took no mutation sequence.
     def queued_action_outcome(session, request_id)
-      outcome = @command_results[["action.result", session.id, request_id]]&.fetch("outcome")
+      outcome = @command_results.action_outcome(session, request_id)
       outcome unless outcome&.fetch("status") == "pending"
     end
 
-    # Results outlive a canceled build. A status check for the same request can replace its waiting reply.
     def publish_after_command(session, type, payload)
-      @command_results[[type, session.id, payload.fetch("request_id")]] = DeepCopy.call(payload)
-      @command_results.shift if @command_results.size > MAX_COMMAND_RESULTS
+      @command_results.hold(type, session, payload)
       work = @background
-      if work&.session.equal?(session) && current_background?(work) && (!work.no_effect || unchanged_actions?(session))
+      if work&.session.equal?(session) && current_background?(work) &&
+         (!work.no_effect || @command_results.unchanged_actions?(session))
         session.request_refresh unless type == "action.result"
         return
       end
@@ -328,12 +346,19 @@ module PhComposer
         canceled = session&.refresh&.cancel
         @deferred_at = @sequence if paused && canceled
       end
+      count_discard(work) if background && work
       cancel_background
       base = @presented if incremental && @presented&.sequence == @sequence
       sequence = @sequence += 1
       presentation = PanelPresentation.new(session, sequence)
       if background && session && background_build?(session, presentation, base)
-        @background = Background.new(presentation, session, base, :no_effect => unchanged_actions?(session))
+        @background = Background.new(presentation, session, base,
+                                     :no_effect => @command_results.unchanged_actions?(session),
+                                     :in_one_turn => @discard_clock.overdue? && session.busy_reason.nil?)
+        # Another timer would let the next change in first, and that would discard this build too. Deferred
+        # work needs that timer to settle, and until then every section refuses.
+        return advance_background(@background) if @background.in_one_turn?
+
         schedule_background(@background, :delay => session.panel_line_quiet_remaining)
         return
       end
@@ -363,6 +388,7 @@ module PhComposer
       return if hidden == @hidden
 
       @hidden = hidden
+      @discard_clock.clear
       if hidden
         @restore.cancel
         @deferred_at = @sequence if cancel_background
@@ -374,8 +400,9 @@ module PhComposer
     def reset_visibility
       cancel_background
       @load = Object.new
-      @command_results = {}
+      @command_results.clear
       @hidden = false
+      @discard_clock.clear
       @deferred_at = nil
       @resync_at = nil
       @restore.cancel
@@ -400,7 +427,7 @@ module PhComposer
 
     # Pruning cancels the closed session's refresh. Defer the presence check until pruning is over.
     def detached(detached_session)
-      @command_results.delete_if { |(_, id), _payload| id == detached_session.id }
+      @command_results.forget(detached_session)
       return unless session == detached_session.id
 
       cancel_background if @background&.session.equal?(detached_session)
@@ -423,18 +450,15 @@ module PhComposer
     end
 
     def background_build?(session, presentation, base)
-      @command_results.any? { |(type, id), _payload| type == "action.result" && id == session.id } ||
+      @command_results.action_waiting?(session) ||
         (@presented&.session == session.id && !presentation.delta_base?(base))
     end
 
-    # Only proven no-write results for the revision on screen can share its Model
-    # outcomes. Always-read, failed and untracked sections still run before delivery.
-    def unchanged_actions?(session)
-      !@command_results.empty? && @command_results.all? do |(type, id), payload|
-        outcome = payload.fetch("outcome")
-        type == "action.result" && id == session.id && outcome["revision"] == session.revision &&
-          outcome["effect"] == "none" && %w[completed refused].include?(outcome["status"])
-      end
+    # Changes that keep coming discard every build before it completes. The wait counts while a command
+    # result is held back or clients' actions make the changes. Native edits alone do not count: a
+    # person drawing in a large Model would meet the long turn in the middle of a gesture.
+    def count_discard(work)
+      @discard_clock.discarded if work.overtaken_by_action? || @command_results.waiting?(work.session)
     end
 
     def schedule_background(work, delay: 0.0)
@@ -449,9 +473,12 @@ module PhComposer
 
       quiet = work.session.panel_line_quiet_remaining
       return schedule_background(work, :delay => quiet) if quiet.positive?
+
+      # One long turn for each wait: if this build is discarded as well, the wait starts again.
+      @discard_clock.clear if work.in_one_turn?
       return restart_background(work) unless work.build || start_background_read(work)
 
-      complete = work.build.advance(:budget => SECTION_BUDGET)
+      complete = work.build.advance(:budget => work.budget)
       return unless @background.equal?(work)
       return schedule_background(work) unless complete
       return restart_background(work) unless current_background?(work)
@@ -504,6 +531,7 @@ module PhComposer
     def restart_background(work)
       return unless @background.equal?(work)
 
+      count_discard(work)
       cancel_background
       current = Sessions.current
       return if current && (!current.valid? || current.refresh.pending?)
@@ -528,13 +556,15 @@ module PhComposer
       return unless owns?(sequence, session)
 
       @deferred_at = sequence if presentation.requires_replacement? && deferred?
+      @discard_clock.clear unless @presented&.session == presentation.session
       @presented = presentation
-      @command_results.delete_if { |(_, id), _payload| id != session&.id }
+      @command_results.keep_only(session)
       if presentation.requires_replacement?
         defer_command_results(presentation, session)
         return
       end
 
+      @discard_clock.clear
       PanelOutbox.forget_other_route(session&.id)
       # An explicit full reply can satisfy the resync before the restore timer runs.
       @resync_at = nil if type == "panel.snapshot" && @resync_at && @resync_at < sequence
@@ -546,15 +576,13 @@ module PhComposer
     end
 
     def flush_command_results(presentation, session)
-      return if @command_results.empty?
-
-      @command_results.to_a.each do |key, payload|
+      @command_results.each_undelivered do |type, payload|
         break unless presentation.current?(session) && @presented.equal?(presentation) && usable_for?(session)
-        next unless @command_results[key].equal?(payload)
-        next if key.first == "action.result" && !presentation.authoritative?
-        next if @delivering_results.key?(payload)
+        next if type == "action.result" && !presentation.authoritative?
 
-        deliver_command_result(key, payload, presentation.sequence)
+        @command_results.deliver(type, payload) do
+          reply(type, payload.merge("presentation_sequence" => presentation.sequence))
+        end
       end
       if defer_command_results(presentation, session) && !@hidden && !session.refresh.pending?
         @restore.schedule { catch_up }
@@ -564,19 +592,10 @@ module PhComposer
       Diagnostics.exception("panel_result", error)
     end
 
-    # A nested publication can deliver the other waiting results while this script is in flight.
-    def deliver_command_result(key, payload, sequence)
-      @delivering_results[payload] = true
-      reply(key.first, payload.merge("presentation_sequence" => sequence))
-      @command_results.delete(key) if @command_results[key].equal?(payload)
-    ensure
-      @delivering_results.delete(payload)
-    end
-
     # Keep a failed reply or an update displaced during script delivery eligible for focus/restore recovery.
     def defer_command_results(presentation, session)
       return unless presentation && owns?(presentation.sequence, session)
-      return unless @command_results.any? { |(_, id), payload| id == session&.id && !@delivering_results.key?(payload) }
+      return unless @command_results.waiting?(session)
 
       @deferred_at = presentation.sequence
     end
