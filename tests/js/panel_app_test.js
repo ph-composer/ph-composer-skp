@@ -254,6 +254,26 @@ test("a delta without a sequenced base can recover through a synchronous replace
   assert.strictEqual(p.panel.state.revision, 8);
 });
 
+test("a delta on the shown publication applies whatever sequences were reserved and never sent", function () {
+  var p = page();
+  p.receive("panel.snapshot", snapshot("session-a", 7, { presentation_sequence: 2 }));
+  p.receive("panel.delta", { session: "session-a", revision: 9, base_sequence: 2, presentation_sequence: 5,
+    edit_path: [], sections: { selection: null } });
+  assert.strictEqual(p.panel.state.presentation_sequence, 5);
+  assert.strictEqual(p.panel.state.revision, 9);
+  assert.deepStrictEqual(p.sent, []);
+
+  p.receive("panel.delta", { session: "session-a", revision: 9, base_sequence: 6, presentation_sequence: 6,
+    edit_path: [], sections: { selection: null } });
+  assert.strictEqual(p.panel.state.presentation_sequence, 5);
+  assert.deepStrictEqual(p.sent, []);
+
+  p.receive("panel.delta", { session: "session-a", revision: 9, base_sequence: 7, presentation_sequence: 9,
+    edit_path: [], sections: { selection: null } });
+  assert.strictEqual(p.panel.state.presentation_sequence, 5);
+  assert.deepStrictEqual(p.sent, [{ type: "panel.resync", payload: { session: "session-a", base_sequence: 5 } }]);
+});
+
 test("a missing initial or Model-switch replacement resyncs without applying a foreign delta", function () {
   var p = page();
   p.receive("panel.delta", {

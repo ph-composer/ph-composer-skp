@@ -348,7 +348,10 @@ module PhComposer
       end
       count_discard(work) if background && work
       cancel_background
-      base = @presented if incremental && @presented&.sequence == @sequence
+      # A discarded build sent nothing, so the page still shows the publication before it. Once the page needs
+      # a replacement, that publication is no base for a request that arrives while this one builds.
+      @last_sent = nil unless incremental
+      base = @presented if @presented&.sequence == @last_sent
       sequence = @sequence += 1
       presentation = PanelPresentation.new(session, sequence)
       if background && session && background_build?(session, presentation, base)
@@ -359,8 +362,7 @@ module PhComposer
         # work needs that timer to settle, and until then every section refuses.
         return advance_background(@background) if @background.in_one_turn?
 
-        schedule_background(@background, :delay => session.panel_line_quiet_remaining)
-        return
+        return schedule_background(@background, :delay => session.panel_line_quiet_remaining)
       end
 
       @publishing = presentation
@@ -400,6 +402,7 @@ module PhComposer
     def reset_visibility
       cancel_background
       @load = Object.new
+      @last_sent = nil
       @command_results.clear
       @hidden = false
       @discard_clock.clear
@@ -552,6 +555,8 @@ module PhComposer
       sequence = presentation.sequence
       return unless owns?(sequence, session)
 
+      # Set before sending: a delivery that raises may still have reached the page.
+      @last_sent = sequence
       reply(type, payload)
       return unless owns?(sequence, session)
 
