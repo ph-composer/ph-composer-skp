@@ -1630,7 +1630,7 @@ class PanelTest < PhComposerTestCase
 
       assert_equal 2, sections.count(inventory)
       assert_equal 1, messages(dialog, "panel.snapshot").length
-      assert_equal [[1, 3, @session.revision]], sent_updates(dialog)
+      assert_equal [[1, 3, @session.revision, true]], sent_updates(dialog)
       assert_matches_resync(dialog)
     end
   end
@@ -1649,7 +1649,7 @@ class PanelTest < PhComposerTestCase
       assert_equal revision, @session.revision
       assert_equal 2, sections.count(inventory)
       assert_equal 1, messages(dialog, "panel.snapshot").length
-      assert_equal [[1, 3, revision]], sent_updates(dialog)
+      assert_equal [[1, 3, revision, true]], sent_updates(dialog)
     end
   end
 
@@ -1670,7 +1670,7 @@ class PanelTest < PhComposerTestCase
       UI.run_timers
 
       assert_equal 1, messages(dialog, "panel.snapshot").length
-      assert_equal [[1, 3, @session.revision]], sent_updates(dialog)
+      assert_equal [[1, 3, @session.revision, true]], sent_updates(dialog)
       assert_equal 2, sections.count(sections.first)
     end
   end
@@ -1691,6 +1691,7 @@ class PanelTest < PhComposerTestCase
 
       replies = dialog.scripts.drop(1).map { |script| decode(script) }
       assert_equal %w[panel.delta panel.navigate], replies.map { |reply| reply.fetch("type") }
+      assert_equal [[1, 3, @session.revision, true]], sent_updates(dialog)
       assert_equal @session.revision, replies.first.dig("payload", "revision")
       assert_equal "new", replies.last.dig("payload", "intent", "record")
     end
@@ -1712,6 +1713,7 @@ class PanelTest < PhComposerTestCase
 
       replies = dialog.scripts.drop(1).map { |script| decode(script) }
       assert_equal %w[panel.delta panel.navigate], replies.map { |reply| reply.fetch("type") }
+      assert_equal [[1, 3, @session.revision, true]], sent_updates(dialog)
       assert_equal @session.revision, replies.first.dig("payload", "revision")
       assert_equal "latest", replies.last.dig("payload", "intent", "record")
     end
@@ -1786,7 +1788,7 @@ class PanelTest < PhComposerTestCase
       UI.run_timers
       assert_equal 1, builds.length
     end
-    assert_equal [[1, 3, @session.revision]], sent_updates(dialog)
+    assert_equal [[1, 3, @session.revision, true]], sent_updates(dialog)
   ensure
     detach&.call
   end
@@ -2031,7 +2033,7 @@ class PanelTest < PhComposerTestCase
       end
     end
     assert_equal 1, messages(dialog, "panel.snapshot").length
-    assert_equal [[1, 4, @session.revision]], sent_updates(dialog)
+    assert_equal [[1, 4, @session.revision, true]], sent_updates(dialog)
   end
 
   def test_a_notice_never_opens_the_panel_and_waits_for_it_to_show_that_model
@@ -2489,10 +2491,11 @@ class PanelTest < PhComposerTestCase
           .map { |item| item.fetch("payload") }
   end
 
-  # The base, sequence and revision of each authoritative update the page was sent.
+  # The base, sequence, revision and authority of every update the page was sent.
   def sent_updates(dialog)
-    messages(dialog, "panel.delta").select { |shown| shown["authoritative"] }
-                                   .map { |sent| sent.values_at("base_sequence", "presentation_sequence", "revision") }
+    messages(dialog, "panel.delta").map do |sent|
+      sent.values_at("base_sequence", "presentation_sequence", "revision", "authoritative")
+    end
   end
 
   def decode(script)

@@ -571,7 +571,7 @@ complete outcomes, using the current revision for the omitted and spliced outcom
 a different revision stamp travel in full. The base is the last delivered set of detached outcomes
 for this dialog, including ordinary context deltas. A discarded build sent nothing, so that set stays
 the base and the next update skips the sequence reserved for the discarded one. A delivery that may
-have failed ends the base.
+have failed ends the base, and so does a requested replacement as soon as it starts.
 A forward gap requests one replacement snapshot while the page keeps displaying its last complete
 state. A row splice that cannot be applied requests the same recovery and leaves the displayed state
 intact. Recovery stays active until a replacement reaches the latest sequence observed during the

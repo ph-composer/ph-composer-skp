@@ -251,7 +251,7 @@ class PanelSustainedWritesTest < PhComposerTestCase
     write
     first = section_reads { UI.run_timers }
     write
-    UI.run_next_timer until background_build
+    run_until_reserved
     write
     after_discard = section_reads { UI.run_timers }
 
@@ -260,18 +260,39 @@ class PanelSustainedWritesTest < PhComposerTestCase
     assert_equal [[1, 2], [2, 4]], sequences(dialog, "panel.delta")
     assert_equal 1, messages(dialog, "panel.snapshot").length
     assert_equal @session.revision, messages(dialog, "panel.delta").last.fetch("revision")
+    assert_equal ["test.fixture.parts"], sent_names(messages(dialog, "panel.delta").last)
   end
 
   def test_a_native_edit_after_a_discarded_build_reads_everything_and_sends_what_changed
     dialog = open_panel
     native_edit
-    UI.run_next_timer until background_build
+    run_until_reserved
     native_edit
     reads = section_reads { UI.run_timers }
 
     assert_equal PhComposer::Registry.current.panel_sections.map(&:name).sort, reads.uniq.sort
     assert_equal [[1, 3]], sequences(dialog, "panel.delta")
-    assert messages(dialog, "panel.delta").last.fetch("authoritative")
+    update = messages(dialog, "panel.delta").last
+    assert update.fetch("authoritative")
+    assert_empty sent_names(update)
+  end
+
+  def test_a_request_during_a_resync_is_followed_by_a_replacement_the_page_can_use
+    dialog = open_panel
+    write
+    UI.run_timers
+    sent = dialog.scripts.length
+    with_slow_sections do
+      @during_read = lambda do
+        @during_read = nil
+        send_action(dialog, "edit")
+      end
+      send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
+      UI.run_timers
+    end
+
+    replies = dialog.scripts.drop(sent).map { |script| decode(script).fetch("type") }
+    assert_equal %w[panel.snapshot action.result], replies
   end
 
   def test_a_publication_that_failed_to_send_is_never_followed_by_an_update_on_the_older_one
@@ -287,8 +308,15 @@ class PanelSustainedWritesTest < PhComposerTestCase
 
   private
 
-  def background_build
-    PhComposer::Panel.instance_variable_get(:@publications).instance_variable_get(:@background)
+  # Runs timers until a background build is reserved, and stops before it reads.
+  def run_until_reserved
+    publications = PhComposer::Panel.instance_variable_get(:@publications)
+    run_turns { publications.instance_variable_get(:@background) }
+  end
+
+  # The sections an update carries, whole or as a splice of rows.
+  def sent_names(update)
+    (update.fetch("sections").keys + update.fetch("row_splices", {}).keys).sort
   end
 
   def sequences(dialog, type)
