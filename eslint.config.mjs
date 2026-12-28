@@ -97,7 +97,8 @@ const NO_FEATURE_TIMER_PROPS = FEATURE_TIMER_GLOBALS.map((name) => ({
 
 export default [
   {
-    ignores: ["src/ph_composer/vendor/**", "vendor/**", "node_modules/**", "_private/**"],
+    // A stage worktree under the main checkout is linted by its own gate, against its own paths.
+    ignores: ["src/ph_composer/vendor/**", "vendor/**", "node_modules/**", "_private/**", ".claude/worktrees/**"],
   },
   {
     linterOptions: {
