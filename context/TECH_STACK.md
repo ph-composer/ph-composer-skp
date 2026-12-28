@@ -775,6 +775,15 @@ the build and its cached reads. The native navigation queue and waiting command 
 the current reserved presentation. Initial publication, replacement on Model activation and
 a requested resync still build synchronously.
 
+Changes that arrive faster than a build completes would discard every build and hold back each
+result with it. The wait has a limit (`PanelDiscardClock::LIMIT_SECONDS`). It starts when a
+build is discarded while a command result is waiting, or after a registered operation changed the
+Model, whichever client sent it. The first replacement reserved past the limit reads every section
+in one main-thread turn, so nothing can come between its reads. A usable publication, a hidden
+dialog and that long turn itself each end the wait. A build that nothing discards keeps its 40 ms
+turns however long it takes, and so do builds that only native edits discard while no result waits:
+a person drawing in a large Model would meet the long turn during a gesture.
+
 On the proving host, native Line commits while the tool is drawing keep the current
 coherent panel state through a 300 ms quiet interval. Each new Line commit restarts that
 interval. The scheduled background build uses the revision after the latest commit. Native
