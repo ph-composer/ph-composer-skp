@@ -245,7 +245,7 @@ module PhComposer
     end
 
     def action_finished(name, effect)
-      @actions_committed += 1 unless effect == "none"
+      @actions_committed += 1 if %w[committed unknown].include?(effect)
       case effect
       when "committed"
         changed(:action, name, :model_data => false)

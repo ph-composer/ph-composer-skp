@@ -210,6 +210,19 @@ class PanelSustainedWritesTest < PhComposerTestCase
     end
   end
 
+  def test_an_action_that_rolled_back_does_not_count_as_a_change
+    RecordFixtures::FailingStore.writes_before_failure = 0
+    outcome = PhComposer::API.invoke(
+      :context => @writer, :name => "test.fixture.create", :params => part("Part"),
+      :request => { "sequence" => 1, "expected_revision" => @session.revision }
+    )
+
+    assert_equal "rolled_back", outcome.fetch("effect")
+    assert_equal 0, @session.actions_committed
+  ensure
+    RecordFixtures::FailingStore.writes_before_failure = nil
+  end
+
   def test_another_model_does_not_inherit_the_wait
     dialog = open_panel
     with_slow_sections do
