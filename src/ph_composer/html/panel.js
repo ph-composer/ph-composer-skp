@@ -175,7 +175,8 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     return next;
   }
 
-  /* A delta applies only on the publication it extends. The displayed state stays usable while a
+  /* A delta applies only on the publication it extends. Its sequence can skip numbers, which Ruby reserved for
+     builds it discarded and never sent. The displayed state stays usable while a
      replacement is queued. Further activity can retry an unanswered request after the recovery interval. */
   /**
    * @param {PanelState} previous
@@ -187,7 +188,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     var published = previous.presentation_sequence || 0;
     if (typeof payload.session !== "string" || !payload.session) return previous;
     if (!presentationSequence(base) || !presentationSequence(sequence) ||
-        sequence !== base + 1 || sequence <= published) return previous;
+        sequence <= base || sequence <= published) return previous;
     var sameSession = payload.session === previous.session;
     if (!Number.isSafeInteger(payload.revision) || payload.revision < 0 ||
         (sameSession && previous.revision !== null && payload.revision < previous.revision) ||

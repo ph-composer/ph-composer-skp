@@ -26,7 +26,7 @@ class PanelSustainedWritesTest < PhComposerTestCase
     @turns = []
   end
 
-  def test_a_users_result_follows_a_snapshot_of_its_change_while_another_client_never_stops_writing
+  def test_a_users_result_follows_an_update_with_its_change_while_another_client_never_stops_writing
     dialog = open_panel
     with_slow_sections do
       send_action(dialog, "edit")
@@ -35,7 +35,7 @@ class PanelSustainedWritesTest < PhComposerTestCase
 
       assert_operator @now, :<=, wait_limit
       replies = dialog.scripts.drop(1).map { |script| decode(script) }
-      assert_equal %w[panel.snapshot action.result], replies.map { |reply| reply.fetch("type") }
+      assert_equal %w[panel.delta action.result], replies.map { |reply| reply.fetch("type") }
       assert_operator replies.first.dig("payload", "revision"), :>=, changed
       assert_equal ["edit", "committed"], [replies.last.dig("payload", "request_id"),
                                            replies.last.dig("payload", "outcome", "effect")]
@@ -61,10 +61,10 @@ class PanelSustainedWritesTest < PhComposerTestCase
       write
       3.times do |index|
         started = @now
-        run_with_writes_until { messages(dialog, "panel.snapshot").length > index + 1 }
+        run_with_writes_until { messages(dialog, "panel.delta").length > index }
         assert_operator @now - started, :<=, wait_limit
       end
-      assert_equal @session.revision, messages(dialog, "panel.snapshot").last.fetch("revision")
+      assert_equal @session.revision, messages(dialog, "panel.delta").last.fetch("revision")
     end
   end
 
@@ -86,9 +86,9 @@ class PanelSustainedWritesTest < PhComposerTestCase
       run_turns(:every => 4, :change => -> { native_edit }) { @now > wait_limit }
       assert_equal 1, dialog.scripts.length
 
-      run_turns { messages(dialog, "panel.snapshot").length > 1 }
+      run_turns { messages(dialog, "panel.delta").any? }
       assert_operator @turns.max, :<=, ONE_TURN
-      assert_equal @session.revision, messages(dialog, "panel.snapshot").last.fetch("revision")
+      assert_equal @session.revision, messages(dialog, "panel.delta").last.fetch("revision")
     end
   end
 
@@ -246,7 +246,65 @@ class PanelSustainedWritesTest < PhComposerTestCase
     end
   end
 
+  def test_an_edit_after_a_discarded_build_reads_and_sends_only_what_it_can_change
+    dialog = open_panel
+    write
+    first = section_reads { UI.run_timers }
+    write
+    UI.run_next_timer until background_build
+    write
+    after_discard = section_reads { UI.run_timers }
+
+    assert_equal first.uniq.sort, after_discard.uniq.sort
+    assert_operator after_discard.uniq.length, :<, PhComposer::Registry.current.panel_sections.length
+    assert_equal [[1, 2], [2, 4]], sequences(dialog, "panel.delta")
+    assert_equal 1, messages(dialog, "panel.snapshot").length
+    assert_equal @session.revision, messages(dialog, "panel.delta").last.fetch("revision")
+  end
+
+  def test_a_native_edit_after_a_discarded_build_reads_everything_and_sends_what_changed
+    dialog = open_panel
+    native_edit
+    UI.run_next_timer until background_build
+    native_edit
+    reads = section_reads { UI.run_timers }
+
+    assert_equal PhComposer::Registry.current.panel_sections.map(&:name).sort, reads.uniq.sort
+    assert_equal [[1, 3]], sequences(dialog, "panel.delta")
+    assert messages(dialog, "panel.delta").last.fetch("authoritative")
+  end
+
+  def test_a_publication_that_failed_to_send_is_never_followed_by_an_update_on_the_older_one
+    dialog = open_panel
+    write
+    dialog.stub(:execute_script, ->(_script) { raise IOError, "Panel delivery failed" }) { UI.run_timers }
+    write
+    UI.run_timers
+
+    assert_empty messages(dialog, "panel.delta")
+    assert_equal [1, 3], messages(dialog, "panel.snapshot").map { |shown| shown.fetch("presentation_sequence") }
+  end
+
   private
+
+  def background_build
+    PhComposer::Panel.instance_variable_get(:@publications).instance_variable_get(:@background)
+  end
+
+  def sequences(dialog, type)
+    messages(dialog, type).map { |shown| shown.values_at("base_sequence", "presentation_sequence") }
+  end
+
+  def section_reads(&block)
+    read = PhComposer::Snapshot.method(:section_outcome)
+    names = []
+    recorder = ->(query, section) do
+      names << section.name
+      read.call(query, section)
+    end
+    PhComposer::Snapshot.stub(:section_outcome, recorder, &block)
+    names
+  end
 
   def whole_build
     (PhComposer::Registry.current.panel_sections.length * SECTION_SECONDS) + ONE_TURN

@@ -348,7 +348,8 @@ module PhComposer
       end
       count_discard(work) if background && work
       cancel_background
-      base = @presented if incremental && @presented&.sequence == @sequence
+      # A discarded build sent nothing, so the page still shows the publication before it.
+      base = @presented if incremental && @presented&.sequence == @last_sent
       sequence = @sequence += 1
       presentation = PanelPresentation.new(session, sequence)
       if background && session && background_build?(session, presentation, base)
@@ -400,6 +401,7 @@ module PhComposer
     def reset_visibility
       cancel_background
       @load = Object.new
+      @last_sent = nil
       @command_results.clear
       @hidden = false
       @discard_clock.clear
@@ -552,6 +554,8 @@ module PhComposer
       sequence = presentation.sequence
       return unless owns?(sequence, session)
 
+      # Set before sending: a delivery that raises may still have reached the page.
+      @last_sent = sequence
       reply(type, payload)
       return unless owns?(sequence, session)
 
