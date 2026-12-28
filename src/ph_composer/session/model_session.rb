@@ -16,7 +16,7 @@ module PhComposer
   class ModelSession
     attr_reader :model, :id, :revision, :view_generation, :export_generation, :refresh, :refresh_generation,
                 :observers, :callers,
-                :outcomes, :panel_generations, :operation_commits
+                :outcomes, :panel_generations, :actions_committed
 
     # Host events that change what the host shows and not the Model.
     VIEW_EVENTS = %i[selection_changed camera_changed].freeze
@@ -44,7 +44,7 @@ module PhComposer
       @export_path = Array(model.active_path)
       @panel_generations = PanelGenerations.new(model)
       @own_commits_pending = 0
-      @operation_commits = 0
+      @actions_committed = 0
       @exclusive = false
       @committing = false
       @joining_undo_step = false
@@ -138,7 +138,6 @@ module PhComposer
       @committing = false
       if committed || @commits_seen.positive?
         @revision += 1
-        @operation_commits += 1
         @export_generation += 1
         if committed && record_kinds && !record_kinds.empty?
           @panel_generations.record_kinds_changed(record_kinds)
@@ -246,6 +245,7 @@ module PhComposer
     end
 
     def action_finished(name, effect)
+      @actions_committed += 1 unless effect == "none"
       case effect
       when "committed"
         changed(:action, name, :model_data => false)

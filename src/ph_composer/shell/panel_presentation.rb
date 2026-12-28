@@ -207,7 +207,7 @@ module PhComposer
         @session = session
         @base = base
         @in_one_turn = in_one_turn
-        @operation_commits = session.operation_commits
+        @actions_committed = session.actions_committed
         @no_effect = no_effect && presentation.delta_base?(base) && base.authoritative? &&
                      base.section_record_kinds && base.current?(session)
       end
@@ -220,9 +220,10 @@ module PhComposer
         in_one_turn? ? Float::INFINITY : SECTION_BUDGET
       end
 
-      # Whether a registered operation changed the Model since this build was reserved.
-      def overtaken_by_operation?
-        session.operation_commits != @operation_commits
+      # Whether a client's action changed the Model since this build was reserved. A repair that follows
+      # a native edit is not one.
+      def overtaken_by_action?
+        session.actions_committed != @actions_committed
       end
 
       def start_read(context)
@@ -267,6 +268,7 @@ module PhComposer
         @snapshot_record_kinds ||= section_record_kinds
         build.close
         @build = nil
+        @in_one_turn = false
       end
     end
     private_constant :Background
@@ -352,8 +354,9 @@ module PhComposer
       if background && session && background_build?(session, presentation, base)
         @background = Background.new(presentation, session, base,
                                      :no_effect => @command_results.unchanged_actions?(session),
-                                     :in_one_turn => @discard_clock.overdue?)
-        # Another timer would let the next change in first, and that would discard this build too.
+                                     :in_one_turn => @discard_clock.overdue? && session.busy_reason.nil?)
+        # Another timer would let the next change in first, and that would discard this build too. Deferred
+        # work needs that timer to settle, and until then every section refuses.
         return advance_background(@background) if @background.in_one_turn?
 
         schedule_background(@background, :delay => session.panel_line_quiet_remaining)
@@ -452,10 +455,10 @@ module PhComposer
     end
 
     # Changes that keep coming discard every build before it completes. The wait counts while a command
-    # result is held back or registered operations make the changes. Native edits alone do not count: a
+    # result is held back or clients' actions make the changes. Native edits alone do not count: a
     # person drawing in a large Model would meet the long turn in the middle of a gesture.
     def count_discard(work)
-      @discard_clock.discarded if work.overtaken_by_operation? || @command_results.waiting?(work.session)
+      @discard_clock.discarded if work.overtaken_by_action? || @command_results.waiting?(work.session)
     end
 
     def schedule_background(work, delay: 0.0)
@@ -553,6 +556,7 @@ module PhComposer
       return unless owns?(sequence, session)
 
       @deferred_at = sequence if presentation.requires_replacement? && deferred?
+      @discard_clock.clear unless @presented&.session == presentation.session
       @presented = presentation
       @command_results.keep_only(session)
       if presentation.requires_replacement?

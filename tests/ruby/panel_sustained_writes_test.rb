@@ -155,6 +155,84 @@ class PanelSustainedWritesTest < PhComposerTestCase
     end
   end
 
+  def test_a_status_check_past_the_limit_waits_for_deferred_work_to_settle
+    dialog = open_panel
+    with_slow_sections do
+      send_action(dialog, "edit")
+      run_turns(:every => 4, :change => -> { write }) { @now > WAIT_SECONDS / 2 }
+      @now += WAIT_SECONDS
+      watcher = Struct.new(:pending) { alias_method :pending?, :pending }.new(true)
+      @session.feature_state("test.watcher") { watcher }
+      UI.start_timer(0, false) { watcher.pending = false }
+      native_edit
+      send_status(dialog, "edit")
+      assert_equal 1, dialog.scripts.length
+
+      run_turns { messages(dialog, "action.result").any? }
+    end
+  end
+
+  def test_only_the_first_pass_past_the_limit_is_one_long_turn
+    face = Sketchup::Face.new(111)
+    @model.entities << face
+    dialog = open_panel
+    with_slow_sections do
+      send_action(dialog, "edit")
+      run_turns(:every => 4, :change => -> { write }) { @now > WAIT_SECONDS / 2 }
+      @now += WAIT_SECONDS
+      write
+      @during_read = lambda do
+        @during_read = nil
+        @model.selection.add(face)
+      end
+      @turns.clear
+      run_turns { messages(dialog, "action.result").any? }
+
+      assert_equal 1, @turns.count { |seconds| seconds > ONE_TURN }
+    end
+  end
+
+  def test_a_repair_that_a_native_edit_causes_does_not_count_as_an_operation
+    dialog = open_panel
+    with_slow_sections do
+      native_edit
+      change = lambda do
+        native_edit
+        @session.mutate do
+          native_edit
+          true
+        end
+      end
+      run_turns(:every => 4, :change => change) { @now > wait_limit }
+
+      assert_equal 1, dialog.scripts.length
+      assert_operator @turns.max, :<=, ONE_TURN
+    end
+  end
+
+  def test_another_model_does_not_inherit_the_wait
+    dialog = open_panel
+    with_slow_sections do
+      send_action(dialog, "edit")
+      run_turns(:every => 4, :change => -> { write }) { @now > WAIT_SECONDS / 2 }
+      @now += WAIT_SECONDS
+      other = Sketchup::Model.new
+      Sketchup.active_model = other
+      session = PhComposer::Sessions.current
+      watcher = Struct.new(:pending) { alias_method :pending?, :pending }.new(true)
+      session.feature_state("test.watcher") { watcher }
+      send_message(dialog, "panel.focus", {})
+      shown = dialog.scripts.length
+      watcher.pending = false
+      @turns.clear
+      session.request_refresh
+      run_turns { dialog.scripts.length > shown }
+
+      assert_equal session.id, decode(dialog.scripts.last).dig("payload", "session")
+      assert_operator @turns.max, :<=, ONE_TURN
+    end
+  end
+
   private
 
   def whole_build
