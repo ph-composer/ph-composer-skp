@@ -22,6 +22,13 @@ The maintainer authorized `SU27-00` and `SU27-01` on 2026-12-29. Every other sta
   3. **Toolchain/CI drag:** Keeping Ruby `3.2.2` alongside `3.4.9` forces pinning obsolete CI runners, Bundler or RuboCop versions that block `3.4.9` maintenance.
   4. **Compound Qt/CEF 149 divergence:** The `SU27-02` probe shows multiple Cocoa/2026 workarounds conflicting with SketchUp 2027 Qt/CEF 149 behavior.
 
+- **`D-SU27-2` outcome (Ed, 2026-12-29): keep SketchUp 2026.** Support the current SketchUp version and the one before it, under five rules:
+  1. Build and test in SketchUp 2027 day to day. The host kit defaults to 2027.
+  2. SketchUp 2026 gets one short check before each release: load, build a Model, export, and compare with 2027.
+  3. Every difference between versions lives in one file, and an automated check fails when one appears anywhere else.
+  4. The thresholds above stay as the limit: past about 5 version-specific places or 50 lines of 2026-only code, decide again.
+  5. SketchUp 2026 is dropped when SketchUp 2028 ships, or sooner if the limit is passed.
+  Taken from the [first run](evidence/first-run-2026-12-29.md), where one build ran in both versions with no change, before the drawing tools and overlays were tried in 2027. Dropping 2026 later means deleting code; bringing it back would not be that easy. Both versions can be claimed only when the same Model exports the same results from each.
 - **`D-SU27-3` (Ed, 2026-12-29):** Make `tools/hostkit/` safe with two SketchUp versions open before any other stage, as the new `SU27-00`. It was part of `SU27-03`. The bridge selected SketchUp by a process name every version shares and could force-quit the other version ([#1048](https://github.com/ph-composer/ph-composer-skp/issues/1048)).
 
 ---
@@ -87,7 +94,7 @@ Measure real SketchUp 2027 behavior on macOS before changing host logic or `tool
 Tracked in [#1051](https://github.com/ph-composer/ph-composer-skp/issues/1051).
 
 1. Implement host adaptations surfaced by `SU27-02` (add `AppObserver#onCloseModel` in [host_observers.rb](../../../../src/ph_composer/session/host_observers.rb), update icons/cursors/prompts/savepanel per measured Qt behavior, widen the three `26.1.188` host gates to verified `27.0.x` builds — or remove 2026-only guards if `D-SU27-2` pivots to Option A).
-2. Migrate `tools/hostkit/` ([host_bridge.py](../../../../tools/hostkit/host_bridge.py), [Makefile](../../../../Makefile) `SKETCHUP_VERSION ?= 2027`, [interaction_benchmark.py](../../../../tools/hostkit/interaction_benchmark.py) and `hostkit` tests) to target **SketchUp 2027 only**, replacing Cocoa separate-window `AXRaise` logic with Qt/MDI handling.
+2. Migrate `tools/hostkit/` ([host_bridge.py](../../../../tools/hostkit/host_bridge.py), [Makefile](../../../../Makefile) `SKETCHUP_VERSION ?= 2027`, [interaction_benchmark.py](../../../../tools/hostkit/interaction_benchmark.py) and `hostkit` tests) to target **SketchUp 2027 by default** (the 2026 release check keeps launch, evaluate, save and quit), replacing Cocoa separate-window `AXRaise` logic with Qt/MDI handling.
 3. Run the macOS SketchUp 2027 native acceptance pass.
 
 ### `SU27-04` — Windows code preparation (offline)
@@ -109,7 +116,9 @@ Verify PH-Composer on a Windows 11 + SketchUp 2027 host:
 - Overlays, HUD, `.svg` toolbar icons/cursors, `Ctrl-Z`/`Shift`-click/`Escape`, `UI.savepanel` overwrite behavior, and MDI tab switching.
 - Fix any Windows defects and record measured host facts in [SKETCHUP_HOST_BEHAVIOR.md](../../../../context/SKETCHUP_HOST_BEHAVIOR.md).
 
-### `SU27-06` — Supported-host metadata, `docs-pass` and closeout
+### `SU27-06` — Release story, supported-host metadata, `docs-pass` and closeout
+
+Tracked in [#1055](https://github.com/ph-composer/ph-composer-skp/issues/1055): one package for both versions, one list of supported versions, a check at load, an update check that knows the oldest supported SketchUp, and a release check in both. Proposed on 2026-12-29 and not yet confirmed.
 
 1. Update supported-host declarations in [support_report.rb](../../../../src/ph_composer/shell/support_report.rb), [ph_composer.rb](../../../../src/ph_composer.rb), [help/index.html](../../../../src/ph_composer/help/index.html) (`make help`), [SECURITY.md](../../../../docs/SECURITY.md), [PRODUCT.md](../../../../docs/PRODUCT.md) and [planning/STATUS.md](../../../STATUS.md).
 2. Archive `windows-support` (once satisfied) and `sketchup-2027-migration` per `planning-conventions`.
