@@ -201,7 +201,7 @@ module PhComposer
         when "panel.ready" then ready(page)
         when "panel.focus" then page.retry_deferred if @ready
         when "panel.visibility" then page.visibility_changed(payload.fetch("state")) if @ready
-        when "panel.resync" then page.resync if @ready
+        when "panel.resync" then PanelPresence.resync(page) if @ready
         when "panel.diagnostic" then PanelDiagnostics.record(payload)
         when "panel.support" then SupportDialog.show(:incident => payload["incident"])
         when *SetupEntries::MESSAGES then page.reply("panel.setup", "entries" => SetupEntries.answer(type, payload))

@@ -8,12 +8,8 @@ module PhComposer
     INTERVAL = 0.25
 
     class << self
-      # Checks at once as well, for a switch made while nothing was watching.
       def start
-        return if @timer
-
-        Sessions.report_unannounced_activation
-        @timer = UI.start_timer(INTERVAL, true) { Sessions.report_unannounced_activation }
+        @timer ||= UI.start_timer(INTERVAL, true) { Sessions.report_unannounced_activation }
       end
 
       def stop

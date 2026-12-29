@@ -1445,6 +1445,22 @@ class PanelTest < PhComposerTestCase
     unsubscribe&.call
   end
 
+  def test_a_return_to_the_first_model_before_the_next_tick_is_followed
+    dialog = open_panel
+    other = PhComposer::Sessions.for(Sketchup::Model.new)
+    UI.run_timers
+    resync = -> { send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1) }
+    [-> { create(dialog, "between-ticks", :wait => false) }, resync].each do |ask|
+      Sketchup.active_model = other.model
+      ask.call
+      assert_equal other.id, messages(dialog, "panel.snapshot").last.fetch("session")
+
+      Sketchup.active_model = @model
+      UI.run_timers
+      assert_equal @session.id, messages(dialog, "panel.snapshot").last.fetch("session")
+    end
+  end
+
   def test_a_switch_the_callback_announced_is_not_reported_again
     dialog = open_panel
     other = PhComposer::Sessions.for(Sketchup::Model.new)
@@ -1812,7 +1828,7 @@ class PanelTest < PhComposerTestCase
     legend = "ph_composer.colour_by.legend"
     with_grouped_sections do |sections|
       commit_native_edit
-      UI.run_next_timer while !sections.include?(legend) && UI.timer_count.positive?
+      run_timers_until(legend) { sections.include?(legend) }
       assert_includes sections, legend
       assert_equal 1, messages(dialog, "panel.snapshot").length
       readout.call
@@ -1833,7 +1849,7 @@ class PanelTest < PhComposerTestCase
     section = "ph_composer.locations.approved"
     with_grouped_sections do |sections|
       commit_native_edit
-      UI.run_next_timer while !sections.include?(section) && UI.timer_count.positive?
+      run_timers_until(section) { sections.include?(section) }
       assert_includes sections, section
       assert_equal 1, messages(dialog, "panel.snapshot").length
 
@@ -2529,13 +2545,23 @@ class PanelTest < PhComposerTestCase
     end
   end
 
+  # The open panel's watch is always queued, so a read that never comes fails here instead of stepping forever.
+  def run_timers_until(wanted)
+    200.times do
+      return if yield
+
+      UI.run_next_timer
+    end
+    flunk "#{wanted} was not read within 200 timers"
+  end
+
   def run_first_section(sections)
-    UI.run_next_timer while sections.empty? && UI.timer_count.positive?
+    run_timers_until("a section") { !sections.empty? }
     assert_equal 1, sections.length
   end
 
   def run_until_section(sections, name, count: 1)
-    UI.run_next_timer while sections.count(name) < count && UI.timer_count.positive?
+    run_timers_until(name) { sections.count(name) >= count }
     assert_equal count, sections.count(name), name
   end
 

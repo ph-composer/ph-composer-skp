@@ -11,15 +11,22 @@ module PhComposer
 
     module_function
 
-    # Every page message but the feedback form's passes here first. The watch runs from the page being ready until
-    # its window closes, except while the page reports itself hidden.
+    # Every page message but the feedback form's passes here first. A switch is reported before anything answers
+    # the message, so no answer shows the page a Model that was not reported. The watch runs from the page being
+    # ready until its window closes, except while the page reports itself hidden.
     def heard(page, type, payload, ready:)
+      Sessions.report_unannounced_activation unless type == "panel.resync"
       case type
       when "panel.ready" then PanelModelWatch.start
       when "panel.visibility" then payload.fetch("state") == "hidden" ? PanelModelWatch.stop : PanelModelWatch.start
-      when "panel.focus" then Sessions.report_unannounced_activation
       end
       catch_up(type, page.presence_session, page.method(:publish)) if ready
+    end
+
+    # The page asked for one full snapshot of the active Model, so a switch is reported only once it has it.
+    def resync(page)
+      page.resync
+      Sessions.report_unannounced_activation
     end
 
     # No window is left to follow a Model or to take a native route waiting for one.

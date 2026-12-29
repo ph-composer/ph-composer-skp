@@ -591,6 +591,8 @@ test("the first line names the Model the panel shows, and keeps the end of a lon
   assert.strictEqual(shown("session-a", long).label, "Model: " + long);
   assert.strictEqual(shown("session-a", long).hint, long);
   assert.deepStrictEqual(shown("session-a", "House.SKP").parts, ["", "House"], "a save under a new name shows at once");
+  assert.deepStrictEqual(shown("session-a", "Maison-e\u0301123456789.skp").parts, ["Maison-", "e\u0301123456789"],
+    "an accent stays with its letter");
   var unsaved = shown("session-b", "");
   assert.deepStrictEqual(unsaved.parts, ["", "Untitled", "not saved"]);
   assert.strictEqual(unsaved.label, "Model: Untitled, not saved");

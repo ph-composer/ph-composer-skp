@@ -1041,9 +1041,9 @@
       "sha256": "82ab3e36e2e71b20d8ace888a27bc0536cfac1b645899152a01eccc615032ac3"
     },
     "html/sections/shell.js": {
-      "bytes": 3034,
+      "bytes": 3118,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "cf79635a79d17272a3eb09a50af966828ab213addc79bb988bde6fc8a3c0a209"
+      "sha256": "d1ad0f3c2018fd37297946551bbab3fd9acbbd9a8bc95f8252707e327d004715"
     },
     "html/selection_bar.js": {
       "bytes": 3573,

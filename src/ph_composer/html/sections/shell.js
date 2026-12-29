@@ -15,7 +15,8 @@ PhComposerUI.define("sections/shell", ["panel", "workspace", "build_label"], fun
         root.replaceChildren(element("div", "phc-model-name is-none", "No Model open"));
         return;
       }
-      var letters = Array.from(file ? file.replace(/\.skp$/i, "") : "Untitled");
+      var letters = Array.from(new Intl.Segmenter().segment(file ? file.replace(/\.skp$/i, "") : "Untitled"),
+        function (letter) { return letter.segment; });
       var cut = Math.max(0, letters.length - KEPT_CHARACTERS);
       var name = element("div", "phc-model-name");
       name.setAttribute("role", "img");
