@@ -6847,6 +6847,19 @@
       ]
     },
     {
+      "id": "CU07",
+      "label": "Import a synthetic DXF sheet with two views and a block, split it into two underlays by corners, fit and place one with points read on the sheet, and check one Undo and Redo of the split, save and reopen.",
+      "mode": "bridge",
+      "authority": "context/CONTRACTS.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/features/underlays/*",
+        "src/ph_composer/session/container_watch.rb",
+        "src/ph_composer/core/records/entity_store.rb",
+        "src/ph_composer/core/records/record_free.rb"
+      ]
+    },
+    {
       "id": "MU01",
       "label": "Mixed-use two-Segment overhanging model: build, export both-certified and retail-uncertified, toggle certification with Undo/Redo, check that METr is blocked with none certified, and calculate every certified case in METr.",
       "mode": "mixed",

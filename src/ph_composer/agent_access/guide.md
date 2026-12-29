@@ -1185,6 +1185,16 @@ scan or export reads inside it.
 5. **Place.** `ph_composer.underlays.place` takes `id` and the same values. To place again, read
    `fit.drawing_m` from `ph_composer.underlays.list` and send it with new Model points.
 
+**A sheet with several views.** Import the file once, then call `ph_composer.underlays.split` with the
+underlay's `id` and `views`, each a `name` and a `box_m`: two opposite corners in the drawing's own
+coordinates, in metres. A view takes every Edge with an end inside its box, whole. `.edges.list` reads
+`box_m` by the same rule, so check a box with it first. The sheet is replaced by one underlay a view, in
+one Undo step. The views keep the sheet's coordinates, file name and checksum, and are not placed: fit
+and place each one, with points you read on the sheet if you like. An Edge with an end in two boxes goes
+to both. `edges_left` says how many Edges went into no view; when it is more than a border and title
+block would hold, undo and check the boxes. A view that takes no Edge refuses `underlay.empty` and
+nothing is split.
+
 `ph_composer.underlays.mark` makes a root Group the user imported by hand into an underlay where it
 stands, and gives it `name`. It must hold only Edges, and Groups and components of Edges, at any
 depth. An export also passes by a drawing nobody marked, unless it holds a PH-Composer record or sits inside

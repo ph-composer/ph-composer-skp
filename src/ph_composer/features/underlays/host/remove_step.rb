@@ -48,7 +48,15 @@ module PhComposer
 
       def apply(model, _slots)
         Drawing.check_closed!(model)
-        found = Steps.current!(model, @id, @before)
+        Removal.call(model, Steps.current!(model, @id, @before))
+      end
+    end
+
+    # What Remove and Split share: erasing one underlay's Group with its own tag.
+    module Removal
+      module_function
+
+      def call(model, found)
         group = found.group
         Records::EntityStore.check_subtree_removal!(group, found.path, :owned => [Schema::STORE])
         tag = Drawing.own_tag(model, found)

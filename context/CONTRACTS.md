@@ -2397,6 +2397,20 @@ apply; it unlocks and erases the Group, then removes its own tag only when that 
 else is on it: from the root at any depth, inside other underlays, and in every definition, placed or not
 (`TagUse.exclusive?`).
 
+**Split** (`ph_composer.underlays.split`, "Split Underlay"). A sheet that holds several views is imported once, then
+replaced by one underlay for each of `views`, a `name` and a `box_m`: two opposite corners in the sheet's own
+coordinates, in either order. A view takes every Edge with an end inside its box, whole and at any depth, the rule
+`.edges.list` reads `box_m` by (`Underlays::Views.cut`). An Edge with an end in two boxes goes to both views. One no
+view takes goes with the sheet, and so does one whose ends are up to 0.001 in apart, which SketchUp cannot draw;
+`edges_left` counts them. Each view's `edges` counts the Edges it takes; of two with the same ends one is drawn. Blocks
+are drawn as their Edges
+([Drawing many Edges](SKETCHUP_HOST_BEHAVIOR.md#drawing-many-edges)), so no component is changed. Each view is a locked
+Group on a tag of its own, stands where the sheet stood and keeps its coordinates, so points read on the sheet still
+fit and place the view. Its record is the sheet's, with `kind`, `file_name`, `source_sha256`, `user_data` and
+`extension_data`, under an id of its own and with null `fit`. The sheet goes as Remove takes it, first, so a view can
+take its name. Planning refuses `underlay.empty` for a view that takes no Edge, `underlay.holds_other` for a sheet
+that holds more than Edges, Groups and components, and `target.foreign_records` as Remove does.
+
 Every write refuses `underlay.group_open` while a Group or component is open for editing, re-reads its underlay by
 record id and refuses `target.changed` when the record differs from planning. Each is one Undo step and declares
 two rollback scopes. The Model root with no member fingerprints a drawing by its name, transformation, mark and

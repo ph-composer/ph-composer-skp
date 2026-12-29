@@ -2,8 +2,8 @@
 
 module PhComposer
   module Underlays
-    # What Underlays registers for CU-02: choose a drawing file, import, mark, fit, place, rename and remove it, the
-    # reads that list underlays, a drawing's Edges and the selection, and the view commands that show, hide and
+    # What Underlays registers for CU-02: choose a drawing file, import, mark, fit, place, rename, remove and split
+    # it, the reads that list underlays, a drawing's Edges and the selection, and the view commands that show, hide and
     # locate one (context/CONTRACTS.md, "Underlays"). Every write is one native Undo step.
     module Registration
       extend SchemaShapes
@@ -11,6 +11,7 @@ module PhComposer
       PREFIX = FEATURE_ID
       TEXT = { "type" => "string" }.freeze
       NUMBER = { "type" => "number" }.freeze
+      COUNT = { "type" => "integer", "minimum" => 0 }.freeze
       ID = SchemaShapes.id(Schema::ID_PREFIX, "The underlay, as #{PREFIX}.list returns it.")
       NAME = { "type" => "string", "pattern" => "^\\s*\\S[\\s\\S]*$", "maxLength" => 200 }.freeze
       ROOT_PATH = { "type" => "array", "items" => { "type" => "integer" }, "minItems" => 1, "maxItems" => 1,
@@ -90,6 +91,11 @@ module PhComposer
         "message" => { "type" => %w[string null] }
       })
       VISIBLE = { "type" => "boolean", "description" => "True shows the underlay's tag; false hides it." }.freeze
+      VIEWS = list(object({
+        "name" => described(NAME, "The view's name, for its Group and its tag."),
+        "box_m" => described(Schema::PAIR_2D, "Two opposite corners in the drawing's own coordinates, metres, as " \
+                                              "#{PREFIX}.edges.list reads them.")
+      })).merge("minItems" => 1, "maxItems" => 50).freeze
       EXAMPLE_ID = "und_Ab12Cd34Ef56"
       EXAMPLE_FIT = { "kind" => "plan", "drawing_m" => [[0, 0], [9.144, 0]],
                       "model_m" => [[0, 0, 3.2], [9.144, 0, 3.2]] }.freeze
@@ -101,6 +107,7 @@ module PhComposer
         install_mark(feature)
         install_place(feature)
         install_edits(feature)
+        install_split(feature)
         install_reads(feature)
         install_view(feature)
       end
@@ -233,6 +240,52 @@ module PhComposer
                             :scopes => scopes(found.path))
           { "id" => found.record.fetch("id") }
         end
+      end
+
+      def install_split(feature)
+        feature.action("#{PREFIX}.split",
+                       :description => "Replace an underlay that holds several views, such as a sheet of " \
+                                       "elevations, with one underlay a view, each locked and on a tag of its own. A " \
+                                       "view takes every Edge with an end inside its box, whole, the rule " \
+                                       "#{PREFIX}.edges.list reads box_m by; an Edge with an end in two boxes goes " \
+                                       "to both, and one no view takes goes with the sheet. The views keep the " \
+                                       "sheet's coordinates, place in the Model, kind, file name and checksum, and " \
+                                       "are not placed. One Undo step.",
+                       :refuses => CHANGED + %w[underlay.empty underlay.holds_other target.foreign_records],
+                       :params => object({ "id" => ID,
+                                           "views" => described(VIEWS, "The views to split off, each by its box.") }),
+                       :result => object({
+                         "views" => list(object({ "id" => ID, "name" => TEXT, "edges" => COUNT })),
+                         "edges_left" => described(COUNT, "How many of the sheet's Edges no view took.")
+                       }), :undo_name => "Split Underlay",
+                       :side_effects => "Erases the sheet's Group and its tag, and adds a Group and a tag a view.",
+                       :examples => [{ "id" => EXAMPLE_ID,
+                                       "views" => [{ "name" => "South elevation", "box_m" => [[0, 0], [12, 9]] },
+                                                   { "name" => "North elevation",
+                                                     "box_m" => [[15, 0], [27, 9]] }] }]) do |request, proposal|
+          Drawing.check_closed!(request.model)
+          found = existing(request.model, request.params.fetch("id"))
+          Views.check_sheet!(found)
+          allocate = Records::Identity.allocator(request, request.params)
+          views = request.params.fetch("views").map do |view|
+            view.merge("id" => allocate.call(Schema::ID_PREFIX), "name" => view.fetch("name").strip)
+          end
+          cut = Views.cut(found.group, views.map { |view| view.fetch("box_m") })
+          refuse_empty_view!(views, cut)
+          proposal.add_step(SplitStep.new(:id => found.record.fetch("id"), :before => found.record, :views => views),
+                            :scopes => scopes(found.path))
+          { "views" => views.zip(cut.taken).map do |view, edges|
+            { "id" => view.fetch("id"), "name" => view.fetch("name"), "edges" => edges.length }
+          end, "edges_left" => cut.left }
+        end
+      end
+
+      def refuse_empty_view!(views, cut)
+        empty = views.zip(cut.taken).find { |_view, edges| edges.empty? }
+        return unless empty
+
+        raise CodedError.new("underlay.empty", "No line of the drawing ends inside #{empty.first.fetch('name')}. " \
+                                               "Nothing was split.")
       end
 
       def install_reads(feature)

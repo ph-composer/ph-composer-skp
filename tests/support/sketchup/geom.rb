@@ -121,6 +121,12 @@ module Geom
     def length
       Math.sqrt((@x**2) + (@y**2) + (@z**2))
     end
+
+    # Points up to 0.001 in apart are one point to the host (measured on 26.1.188, 2026-12-28:
+    # context/SKETCHUP_HOST_BEHAVIOR.md, "Drawing many Edges").
+    def ==(other)
+      other.instance_of?(self.class) && (self - other).length <= 0.001
+    end
   end
 
   class Vector3d < Point3d

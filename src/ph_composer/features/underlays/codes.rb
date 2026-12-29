@@ -8,7 +8,8 @@ module PhComposer
         "underlay.file_unsupported" => "The file is not a DXF or DWG drawing.",
         "underlay.file_changed" => "The file changed after it was chosen; choose it again.",
         "underlay.import_failed" => "SketchUp could not read the drawing.",
-        "underlay.empty" => "The drawing holds no Edges once Faces, text and the file's layers are removed.",
+        "underlay.empty" => "The drawing holds no Edges once Faces, text and the file's layers are removed, or a " \
+                            "view to split off it holds none.",
         "underlay.points_coincide" => "The two points are under 10 mm apart in the drawing or in the Model, so " \
                                       "they fix no scale or direction.",
         "underlay.points_not_level" => "An elevation or section's two drawing points rise more than 5% of the " \

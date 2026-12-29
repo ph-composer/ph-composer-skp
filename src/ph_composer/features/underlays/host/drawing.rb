@@ -102,25 +102,32 @@ module PhComposer
         end
       end
 
+      # The two ends of every Edge in the drawing, at any depth, once per occurrence: native points in the
+      # drawing's own coordinates, yielded as they are read.
+      def each_edge(group, &block)
+        walk_edges(group.entities, nil, &block)
+      end
+
       # Every Edge in the drawing, at any depth, once per occurrence, as `edge_m` gives it, yielded as it is read:
       # nothing is collected, keyed or ordered, so the grid check reads a large drawing in one pass. Without a
       # block, an Enumerator that walks the drawing when it is run.
-      def each_edge_m(group, &block)
-        return enum_for(:each_edge_m, group) unless block
+      def each_edge_m(group)
+        return enum_for(:each_edge_m, group) unless block_given?
 
-        walk_edges_m(group.entities, nil, &block)
+        each_edge(group) { |start, finish| yield [metres(start), metres(finish)] }
         nil
       end
 
-      def walk_edges_m(entities, transform, &block)
+      # Yields the two ends of every Edge under `entities`, native points in the coordinates `transform` leads to.
+      def walk_edges(entities, transform, &block)
         entities.each do |entity|
           if entity.is_a?(Sketchup::Edge)
             start = entity.start.position
             finish = entity.end.position
             start, finish = start.transform(transform), finish.transform(transform) if transform
-            yield [metres(start), metres(finish)]
+            yield start, finish
           elsif (contents = contents(entity))
-            walk_edges_m(contents, transform ? transform * entity.transformation : entity.transformation, &block)
+            walk_edges(contents, transform ? transform * entity.transformation : entity.transformation, &block)
           end
         end
       end
@@ -141,6 +148,18 @@ module PhComposer
         elsif entity.is_a?(Sketchup::ComponentInstance)
           entity.definition.entities
         end
+      end
+
+      # Whether `point`, [x, y] in metres, is inside the box between two opposite corners, in either order.
+      def inside?(point, box)
+        point.each_index.all? { |axis| point[axis].between?(*box.map { |corner| corner[axis] }.minmax) }
+      end
+
+      # SketchUp 26.1 on Mac can hand Ruby an object of the wrong class for a new Edge
+      # (context/SKETCHUP_HOST_BEHAVIOR.md, "CAD import"), so what was drawn cannot be read back or tagged.
+      def inconsistent!
+        raise CodedError.new("underlay.import_failed", "SketchUp reported inconsistent drawing geometry. " \
+                                                       "Reopen the Model and try again.")
       end
 
       # A fit's matrix, translation in metres, as the Group's transformation in inches.

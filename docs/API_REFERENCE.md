@@ -120208,6 +120208,152 @@ Example params:
 }
 ```
 
+### `ph_composer.underlays.split`
+
+Replace an underlay that holds several views, such as a sheet of elevations, with one underlay a view, each locked and on a tag of its own. A view takes every Edge with an end inside its box, whole, the rule ph_composer.underlays.edges.list reads box_m by; an Edge with an end in two boxes goes to both, and one no view takes goes with the sheet. The views keep the sheet's coordinates, place in the Model, kind, file name and checksum, and are not placed. One Undo step. Owner: `ph_composer.underlays`.
+
+Undo step: Split Underlay. Erases the sheet's Group and its tag, and adds a Group and a tag a view.
+
+Refuses: `target.ambiguous`, `target.changed`, `target.foreign_records`, `target.not_found`, `underlay.empty`, `underlay.group_open`, `underlay.holds_other`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "views"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^und_[A-Za-z0-9]{12}$",
+      "description": "The underlay, as ph_composer.underlays.list returns it."
+    },
+    "views": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "box_m"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^\\s*\\S[\\s\\S]*$",
+            "maxLength": 200,
+            "description": "The view's name, for its Group and its tag."
+          },
+          "box_m": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Two opposite corners in the drawing's own coordinates, metres, as ph_composer.underlays.edges.list reads them."
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 50,
+      "description": "The views to split off, each by its box."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "views",
+    "edges_left"
+  ],
+  "properties": {
+    "views": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "edges"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^und_[A-Za-z0-9]{12}$",
+            "description": "The underlay, as ph_composer.underlays.list returns it."
+          },
+          "name": {
+            "type": "string"
+          },
+          "edges": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "edges_left": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many of the sheet's Edges no view took."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "id": "und_Ab12Cd34Ef56",
+  "views": [
+    {
+      "name": "South elevation",
+      "box_m": [
+        [
+          0,
+          0
+        ],
+        [
+          12,
+          9
+        ]
+      ]
+    },
+    {
+      "name": "North elevation",
+      "box_m": [
+        [
+          15,
+          0
+        ],
+        [
+          27,
+          9
+        ]
+      ]
+    }
+  ]
+}
+```
+
 ### `ph_composer.window_comfort.settings.update`
 
 Set the required temperature factor and its note, guarded by the values last read. Null unsets the factor. Owner: `ph_composer.window_comfort`.
@@ -152160,7 +152306,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 
 | Code | Meaning |
 | --- | --- |
-| `underlay.empty` | The drawing holds no Edges once Faces, text and the file's layers are removed. |
+| `underlay.empty` | The drawing holds no Edges once Faces, text and the file's layers are removed, or a view to split off it holds none. |
 | `underlay.file_changed` | The file changed after it was chosen; choose it again. |
 | `underlay.file_unsupported` | The file is not a DXF or DWG drawing. |
 | `underlay.group_open` | A Group is open for editing. Close the open Group first. |
@@ -152531,3 +152677,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.198 | 2026-12-27 | A change whose step raises while its affected references are read is rolled back and answers operation.failed; it was committed before and answered effect unknown. A step whose description, or a scope whose unchanged-data reading, raises before the operation opens answers effect none, as a handler that raises does; it answered operation.rollback_unverified and effect unknown before. A refusal whose detail cannot be copied keeps its code, with detail null. |
 | 1.199 | 2026-12-27 | A change whose operation SketchUp refuses to start answers operation.failed with effect none. It answered effect rolled_back before, or operation.rollback_unverified with effect unknown when the Model could not be checked, though nothing had opened. |
 | 1.200 | 2026-12-28 | ph_composer.underlays.mark takes an optional source, the file_name and source_sha256 of the drawing the Group came from, and ph_composer.underlays.list returns source_sha256. |
+| 1.201 | 2026-12-28 | ph_composer.underlays.split is new: it replaces an underlay that holds several views with one underlay a view. ph_composer.underlays.edges.list takes the corners of box_m in either order. |

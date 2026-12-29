@@ -10,8 +10,8 @@
 #   codes.rb        the codes under the underlay noun
 #   files.rb        the drawing files chosen in this session, and the private copy an import reads
 #   reads.rb        pure: the fit a request asks for, and where a stored fit stands
-#   host/           SketchUp host adapters: the drawing, the import, mark, place, rename and remove steps, their
-#                   rollback scope, the reads, the view commands, the grid check's run and its Locate
+#   host/           SketchUp host adapters: the drawing, the import, mark, place, rename, remove and split
+#                   steps, their rollback scope, the reads, the view commands, the grid check's run and its Locate
 #   point_tool.rb   the viewport tool that picks the Place step's two points; it writes nothing
 #   declarations/   what Underlays registers: the operations, the grid's, the point tool's commands and the menu item
 require_relative "schema"
@@ -26,6 +26,7 @@ require_relative "host/import_step"
 require_relative "host/place_step"
 require_relative "host/mark_step"
 require_relative "host/remove_step"
+require_relative "host/split_step"
 require_relative "host/inventory"
 require_relative "host/view"
 require_relative "host/mutation_scope"
