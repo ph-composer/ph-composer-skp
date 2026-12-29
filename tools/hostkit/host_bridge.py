@@ -224,19 +224,34 @@ def executable_path(pid: int) -> str | None:
     raise BridgeError(f"SketchUp process {pid} could not be identified: {os.strerror(code)}")
 
 
+def runs_version(pid: int, version: str) -> bool:
+    """Whether a process runs this version's executable. SketchUp hard-links that file into a `code_sign_clone`
+    folder at each start, and the kernel may answer with any of its names, so the file is compared and not its
+    path. A clone's folder is named for the version, which answers for one that has been removed since."""
+    executable = f"{str(APP).format(version=version)}/Contents/MacOS/SketchUp"
+    path = executable_path(pid)
+    if path is None or path == executable:
+        return path is not None
+    if f"/{sketchup_bundle(version)}.code_sign_clone/" in path:
+        return True
+    try:
+        return os.path.samefile(path, executable)
+    except OSError:
+        return False
+
+
 def sketchup_pids(version: str) -> list[int]:
     """The processes of this SketchUp version. Every version's process is named `SketchUp`, so they are told
-    apart by the path of the executable. A process that cannot be listed or identified raises: read as "not
+    apart by the file each one runs. A process that cannot be listed or identified raises: read as "not
     running", it would let a launch or a quit go ahead unchecked."""
     command = ["ps", "-ax", "-o", "pid=,ucomm="]
     try:
         done = subprocess.run(command, capture_output=True, text=True, errors="replace", check=True, timeout=15)
     except (subprocess.SubprocessError, OSError) as error:
         raise BridgeError(f"the process list could not be read: {error}") from error
-    executable = f"{str(APP).format(version=version)}/Contents/MacOS/SketchUp"
     processes = (line.strip().partition(" ") for line in done.stdout.splitlines())
     named = [int(pid) for pid, _, name in processes if name.strip() == "SketchUp"]
-    return [pid for pid in named if executable_path(pid) == executable]
+    return [pid for pid in named if runs_version(pid, version)]
 
 
 def refuse_several(version: str, pids: list[int], command: str) -> None:

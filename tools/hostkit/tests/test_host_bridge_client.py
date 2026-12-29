@@ -1189,6 +1189,26 @@ class SketchUpProcessTest(unittest.TestCase):
             self.assertEqual(hb.sketchup_pids("2027"), [SKETCHUP_2027])
             self.assertEqual(hb.sketchup_pids("2025"), [])
 
+    def test_a_process_reported_under_another_name_of_its_file_is_still_found(self) -> None:
+        # Read as "not running", a launch would start a second SketchUp beside it, and a quit would do nothing.
+        with TemporaryDirectory() as folder, patch.object(hb, "APP", Path(folder) / "SketchUp {version}"):
+            executable = Path(folder) / "SketchUp 2026/Contents/MacOS/SketchUp"
+            executable.parent.mkdir(parents=True)
+            executable.write_text("2026")
+            link = Path(folder) / "link"
+            link.hardlink_to(executable)
+            copy = Path(folder) / "copy"
+            copy.write_text("2026")
+            gone = "/var/X/com.sketchup.SketchUp.{}.code_sign_clone/code_sign_clone.a/SketchUp.app.bundle/SketchUp"
+            for path, found in (
+                (str(link), True),
+                (gone.format(2026), True),
+                (gone.format(2027), False),
+                (str(copy), False),
+            ):
+                with self.subTest(path), patch.object(hb, "executable_path", return_value=path):
+                    self.assertEqual(hb.runs_version(SKETCHUP, "2026"), found)
+
     def test_a_clean_quit_returns_at_once_and_leaves_the_other_version_running(self) -> None:
         with self.machine({SKETCHUP: "2026", SKETCHUP_2027: "2027"}, ends=(SKETCHUP,)) as killed:
             self.assertEqual(hb.quit_sketchup("2026"), "SketchUp quit cleanly (closed 1 documents)")
