@@ -196,5 +196,30 @@ check({ name: "notices", output }, async ({ newPage, step }) => {
       }
     }
   }
+  step("a warning follows the dialog on top as dialogs open and close");
+  await setPanelSize(page, 1280, 800);
+  await page.goto(`${BASE}?fixture=authoring`);
+  const feedback = () => page.evaluate(() => PhComposerUI.get("panel").openFeedback());
+  // Send feedback keeps one element, so once opened it comes before any dialog added later.
+  await feedback();
+  await page.locator(".phc-feedback-dialog[open]").press("Escape");
+  await page.getByRole("button", { name: "CAD underlays", exact: true }).click();
+  await page.locator(".phc-underlays-dialog[open]").waitFor();
+  await raise(page, "notice");
+  const warning = page.locator(".phc-floating-notice:not(.phc-recovery)");
+  await fullyVisible(warning, "a warning in CAD underlays");
+  await feedback();
+  await fullyVisible(warning, "a warning once Send feedback opens on top");
+  await page.locator(".phc-feedback-dialog[open]").press("Escape");
+  await fullyVisible(warning, "a warning once Send feedback closes");
+  await page.locator(".phc-underlays-dialog").getByRole("button", { name: "Done", exact: true }).click();
+  await fullyVisible(warning, "a warning once every dialog closes");
+  // Send feedback can open from SketchUp's menu, so a control of the warning may hold the focus as it opens.
+  const dismiss = warning.getByRole("button", { name: "Dismiss message", exact: true });
+  await dismiss.focus();
+  await feedback();
+  await page.locator(".phc-feedback-dialog[open]").press("Escape");
+  assert.equal(await dismiss.evaluate(node => node === document.activeElement), true,
+    "focus goes back to the warning's Dismiss button");
   return "notices: dismissal, popover, cell message, tooltip, header icons and messages in dialogs";
 });

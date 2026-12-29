@@ -659,6 +659,7 @@ interface PanelElement extends HTMLElement {
 }
 
 interface PanelDialogElement extends HTMLDialogElement {
+  modalOrder?: number;
   closeModal?: () => void;
 }
 
