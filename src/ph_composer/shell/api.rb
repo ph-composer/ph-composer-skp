@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 201
+    MINOR = 202
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1194,7 +1194,10 @@ module PhComposer
                     "drawing the Group came from, and ph_composer.underlays.list returns source_sha256." },
       { "minor" => 201, "date" => "2026-12-28",
         "change" => "ph_composer.underlays.split is new: it replaces an underlay that holds several views with one " \
-                    "underlay a view. ph_composer.underlays.edges.list takes the corners of box_m in either order." }
+                    "underlay a view. ph_composer.underlays.edges.list takes the corners of box_m in either order." },
+      { "minor" => 202, "date" => "2026-12-28",
+        "change" => "ph_composer.underlays.point_tool.start takes the purpose corners: two opposite corners of a box " \
+                    "on one underlay, as split takes box_m." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

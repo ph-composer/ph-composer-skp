@@ -287,8 +287,8 @@ module PhComposer
         empty = views.zip(cut.taken).find { |_view, edges| edges.empty? }
         return unless empty
 
-        raise CodedError.new("underlay.empty", "No line of the drawing ends inside #{empty.first.fetch('name')}. " \
-                                               "Nothing was split.")
+        raise CodedError.new("underlay.empty", "No line of the drawing ends inside the view " \
+                                               "#{empty.first.fetch('name')}.")
       end
 
       def install_reads(feature)

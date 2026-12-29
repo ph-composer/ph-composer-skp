@@ -318,6 +318,107 @@ test("Cancel import removes the drawing just imported; a refused remove leaves i
     assert.strictEqual(kept.status(), "A Group is open for editing. Close the open Group first. It stays, Not placed.");
   });
 
+/* Picks one view of the sheet and answers how many lines its box holds. */
+function pickView(d, box, total) {
+  d.click(d.button("Pick a view") ? "Pick a view" : "Pick another view");
+  d.pick(box);
+  d.answer("edges.list", { id: NEW.id, edges_m: [], total: total, next_cursor: null });
+}
+
+test("a sheet of several views is split by two corners and a name for each, in one write", function () {
+  var d = harness().imported();
+  d.click("Split into views…");
+  assert.strictEqual(d.title(), "Split second-floor");
+  assert.strictEqual(d.button("Split").disabled, true);
+  pickView(d, [[0, 0], [9, 6]], 212);
+  assert.deepEqual(plain(d.last("point_tool.start").params), { purpose: "corners", id: NEW.id });
+  assert.deepEqual(plain(d.last("edges.list").params), { id: NEW.id, box_m: [[0, 0], [9, 6]], limit: 1 });
+  pickView(d, [[21, 6], [12, 0]], 1);
+  d.type("Name of view 1", " South elevation ");
+  var rows = Array.prototype.map.call(d.root().querySelectorAll(".phc-underlays-view-lines"), text);
+  assert.deepEqual(rows, ["212 lines", "1 line"]);
+  d.click("Split into 2 views");
+  var sent = d.last("split");
+  assert.deepEqual(plain(sent.params), { id: NEW.id, views: [
+    { name: "South elevation", box_m: [[0, 0], [9, 6]] }, { name: "View 2", box_m: [[21, 6], [12, 0]] }] });
+  assert.strictEqual(sent.expected_revision, 5, "the revision the import left");
+  d.act("split", { status: "completed", value: { views: [{ id: "a" }, { id: "b" }], edges_left: 4 } });
+  assert.strictEqual(d.title(), "CAD underlays");
+  assert.deepEqual(d.notices.pop(),
+    ["Split second-floor into 2 views. Not in any view: 4 lines.", "success"]);
+  assert.strictEqual(d.asked("remove").length, 0);
+});
+
+test("a view with no line or no name holds Split and says why, until it is removed or named", function () {
+  var d = harness().imported();
+  d.click("Split into views…");
+  pickView(d, [[0, 0], [9, 6]], 212);
+  pickView(d, [[50, 50], [60, 60]], 0);
+  assert.match(text(d.root()), /No line ends inside/);
+  assert.strictEqual(d.button("Split into 2 views").disabled, true);
+  d.click("Remove View 2");
+  assert.strictEqual(d.button("Split into 1 view").disabled, false);
+  d.type("Name of view 1", "  ");
+  assert.strictEqual(d.button("Split into 1 view").disabled, true);
+  d.click("Pick another view");
+  assert.ok(d.button("Stop picking"));
+  assert.strictEqual(d.button("Split into 1 view").disabled, true, "nor while a view is being picked");
+});
+
+test("Escape in the Split step stops a pick, then goes back to the Place step, whose Cancel import still removes",
+  function () {
+    var d = harness().imported();
+    d.click("Split into views…");
+    d.click("Pick a view");
+    d.pick([]);
+    d.escape();
+    assert.strictEqual(d.last("point_tool.stop").params.run, 1);
+    d.view("point_tool.stop", { status: "completed", value: {} });
+    d.escape();
+    assert.strictEqual(d.title(), "Place second-floor");
+    assert.ok(d.button("Cancel import"));
+    assert.strictEqual(d.asked("split").length, 0);
+    d.click("Split into views…");
+    d.click("Cancel");
+    assert.strictEqual(d.title(), "Place second-floor");
+  });
+
+test("a Split refused as stale keeps the views and sends the newer revision next; a changed sheet is counted again",
+  function () {
+    var d = harness().imported();
+    d.click("Split into views…");
+    pickView(d, [[0, 0], [9, 6]], 212);
+    d.click("Split into 1 view");
+    d.move();
+    var row = Object.assign(plain(ROWS[2]), NEW, { drawing_state: "moved" });
+    d.answer("list", { underlays: [row] });
+    d.act("split", { status: "refused", code: "revision.stale", message: "The Model changed since it was read." });
+    assert.match(d.status(), /The Model changed/);
+    assert.strictEqual(d.asked("edges.list").length, 2, "its lines may have changed with it");
+    d.answer("edges.list", { id: NEW.id, edges_m: [], total: 200, next_cursor: null });
+    d.click("Split into 1 view");
+    assert.strictEqual(d.last("split").expected_revision, 6);
+    d.act("split", { status: "refused", code: "underlay.holds_other", message: "It holds more than lines." });
+    d.move();
+    d.answer("list", { underlays: [] });
+    assert.strictEqual(d.title(), "CAD underlays");
+    assert.match(d.status(), /no longer in the Model/);
+  });
+
+test("only a drawing not yet placed offers the Split step, and a dispose ends its pick", function () {
+  var d = harness().open();
+  d.click("Place First floor again");
+  assert.strictEqual(d.root().querySelector(".phc-underlays-sheet").hidden, true);
+  d.click("Cancel");
+  d.click("Place Section A");
+  assert.strictEqual(d.root().querySelector(".phc-underlays-sheet").hidden, false);
+  d.click("Split into views…");
+  d.click("Pick a view");
+  d.pick([[0, 0]]);
+  d.dialog.dispose();
+  assert.strictEqual(d.last("point_tool.stop").params.run, 1);
+});
+
 test("Cancel on Place again leaves the drawing where it is and starts from its stored points", function () {
   var d = harness().open();
   d.click("Place First floor again");

@@ -6860,6 +6860,19 @@
       ]
     },
     {
+      "id": "CU08",
+      "label": "In the dialog, import a synthetic sheet and split it into two named views by picking corners on blank paper in the viewport, with the box following the pointer. Escape takes one corner back.",
+      "mode": "native",
+      "authority": "docs/PRODUCT.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/features/underlays/*",
+        "src/ph_composer/session/container_watch.rb",
+        "src/ph_composer/core/records/entity_store.rb",
+        "src/ph_composer/core/records/record_free.rb"
+      ]
+    },
+    {
       "id": "MU01",
       "label": "Mixed-use two-Segment overhanging model: build, export both-certified and retail-uncertified, toggle certification with Undo/Redo, check that METr is blocked with none certified, and calculate every certified case in METr.",
       "mode": "mixed",

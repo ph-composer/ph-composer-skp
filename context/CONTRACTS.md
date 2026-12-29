@@ -2431,7 +2431,7 @@ the filter or the revision changes. The view commands `.set_visible` (the underl
 when nothing is open) never read inside the drawing.
 
 **The point tool** (`features/underlays/point_tool.rb`, a viewport tool; [EXTENSIBILITY.md](EXTENSIBILITY.md),
-"Viewport tools"). `.point_tool.start` takes `purpose` (`drawing` with the underlay's `id`, or `model`) and gives the
+"Viewport tools"). `.point_tool.start` takes `purpose` (`drawing` or `corners` with the underlay's `id`, or `model`) and gives the
 viewport to the tool for a new run; `.point_tool.stop` ends it, and with `run` ends only that run, so a late stop
 never ends a run another client started since. Both are view commands: the tool writes nothing and
 calls no action. Start refuses `underlay.group_open` while a Group is open and `target.not_found` for an underlay
@@ -2442,7 +2442,10 @@ takes nothing. The host's order of picked paths is not nearness ([measured host 
 has the origin case). The point is [x, y] in the Group's own
 coordinates in metres: every container below the Group, not the Group's own transformation, so the numbers equal
 `.edges.list`'s and Place again reads the same points however the drawing is placed. A click first checks the
-underlay is still at the root, and ends the run when it is not. A model run takes the inference point as
+underlay is still at the root, and ends the run when it is not. A `corners` run takes two opposite corners of a box
+as Split's `box_m`: each is where the line of sight (`view.pickray`) meets the Group's own plane, snapped to nothing,
+since a corner stands in blank paper. The box follows the pointer. A line of sight along the plane takes nothing, and
+neither does a second corner level with the first or straight above it. A model run takes the inference point as
 [x, y, height]. Escape takes point 1 back while it is the only point, then ends the tool; the tool ends by itself at
 point 2. Any other cancel, a suspension and a callback that raised drop point 1 and leave the tool picking; point 2
 is refused, with point 1, when the session revision or the open edit context moved after point 1.
@@ -2462,7 +2465,11 @@ revision of what it acts on: `place` and that `remove` the revision the step las
 the write as `revision.stale`. A list read after a change that shows the drawing placed by another caller restarts
 the step from that placement and turns Cancel import into a Cancel that removes nothing. A new pick drops the fit of
 the points it would replace and holds Place until it ends; stopped or refused, the earlier points are fitted again.
-The panel's stop names its run and the run stays the panel's until the host answers; a dispose stops a run the
+**Split into views…**, on the Place step of a drawing not yet placed, opens the Split step in its place. It picks each
+box with a `corners` run, asks `.edges.list` for the box with `limit` 1 and shows its `total`, and sends one `split`
+against the revision it last read the sheet at. It holds Split while a view has no name or no line. A sheet whose
+`drawing_state` changes is counted again. Its Cancel and Escape write nothing and come back to the Place step, whose
+Cancel import still removes the drawing. The panel's stop names its run and the run stays the panel's until the host answers; a dispose stops a run the
 panel still owns.
 
 **The grid's operations.** `ph_composer.underlays.grid.get` reads the grid. `.grid.update` ("Change Grid") takes

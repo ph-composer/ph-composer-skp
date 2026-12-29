@@ -1211,7 +1211,9 @@ is open. The view commands `.set_visible` and `.locate` show, hide and frame one
 To have the user pick the two points in SketchUp, call the view command
 `ph_composer.underlays.point_tool.start` with `purpose` `drawing` and the underlay's `id`, or
 `purpose` `model`. It takes ends of lines on that drawing only, in its own coordinates, or points in
-the Model as [x, y, height], and ends by itself at point 2. Read `ph_composer.underlays.point_tool.state`
+the Model as [x, y, height], and ends by itself at point 2. With `purpose` `corners` and the `id`, the
+user picks two opposite corners of a box round one view, on blank paper too, and `points_m` is the
+`box_m` that `.split` and `.edges.list` take. Read `ph_composer.underlays.point_tool.state`
 and use `points_m` only while `run` is the one start returned. The tool writes nothing. To end it,
 call `ph_composer.underlays.point_tool.stop` with that `run`, so a late stop never ends a run another
 client started. A placed row of `ph_composer.underlays.list` gives `placement.point_2_off_m` when

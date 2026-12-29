@@ -61,6 +61,20 @@
 .phc-underlays-dialog .phc-underlays-scale-label { color: var(--muted); }
 .phc-underlays-dialog .phc-underlays-scale.is-warning { color: var(--warning-ink); }
 
+/* A drawing not yet placed: the way to the Split step, above the Place step's parts. */
+.phc-underlays-dialog .phc-underlays-sheet { display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 6px 12px; margin-bottom: 12px; padding-bottom: 12px;
+  border-bottom: 1px solid var(--line); color: var(--muted-strong); }
+.phc-underlays-dialog .phc-underlays-sheet[hidden] { display: none; }
+
+/* The Split step: a view a row, its name, the lines it takes and Remove. */
+.phc-underlays-dialog .phc-underlays-views { margin-bottom: 10px; }
+.phc-underlays-dialog .phc-underlays-views[hidden] { display: none; }
+.phc-underlays-dialog .phc-underlays-view input { flex: 1 1 auto; min-width: 0; }
+.phc-underlays-dialog .phc-underlays-view-lines { flex: 0 0 auto; color: var(--muted-strong); font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums; }
+.phc-underlays-dialog .phc-underlays-view-lines.is-warning { color: var(--warning-ink); }
+
 /* Drawings and Grid: the shared subtabs, flush with the dialog's own inset, one surface shown at a time. */
 .phc-underlays-dialog .phc-underlays-list > .phc-subtabs { margin: 0 0 12px; padding: 0; }
 .phc-underlays-dialog .phc-underlays-surface[hidden] { display: none; }

@@ -566,29 +566,34 @@
       "sha256": "75e47fd408991eb7662158dec62a1a1aac57564fe247e05538bbf4a3438a8d43"
     },
     "html/features/underlays/place_step.view.js": {
-      "bytes": 23605,
+      "bytes": 24145,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "96cecdbda297b97b47f8181a3408959ae779034b237f57ec1c825c31966cce8b"
+      "sha256": "da74c870830972617741e680c73590c4b7017304d08963d5021ba18c86fdaddb"
     },
     "html/features/underlays/point_tool.js": {
-      "bytes": 5233,
+      "bytes": 5249,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "c7c9704f230474a26c7b11d20e927732099053834061d1c5ab23a447fccd6ffd"
+      "sha256": "8d8e0d8dc26e57f63e7296af0a6be93a310adcc2282de9320513024acfe6ed61"
     },
     "html/features/underlays/rows.view.js": {
       "bytes": 7231,
       "mime": "text/javascript; charset=utf-8",
       "sha256": "1cf15d345c9638f93469853f4313a40d25d7952b8982eabd0d0fc8dfd264ef1a"
     },
+    "html/features/underlays/split_step.view.js": {
+      "bytes": 10725,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "82fbf3d8ffe2254798ae1ae9323e60ae0e23602bc224f9c858c27bbc76db31f0"
+    },
     "html/features/underlays/underlays.css": {
-      "bytes": 7232,
+      "bytes": 8201,
       "mime": "text/css; charset=utf-8",
-      "sha256": "7b45465c44d8a365e23c44a1f15f7399c63b1cfe34cbe564f68fac4538e1d890"
+      "sha256": "e81f98a983063282e920813cec77473966f7f71d01c5c42f25d237056317857b"
     },
     "html/features/underlays/underlays.dialog.js": {
-      "bytes": 26146,
+      "bytes": 28067,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "be2555d6ca04f1ae3ae65e182ecddfa891231813afabe72292fdd887415adaa9"
+      "sha256": "256cad136d8c4e50245d358ac0c5bb16b0f58e24edde0665a9be2a9c0a53d748"
     },
     "html/features/underlays/underlays.section.js": {
       "bytes": 1669,
@@ -806,9 +811,9 @@
       "sha256": "5624bf297573ed46d0e1373f578d2694087e82877cbd9052bb5a8bd4d5d8b92d"
     },
     "html/index.html": {
-      "bytes": 15308,
+      "bytes": 15374,
       "mime": "text/html; charset=utf-8",
-      "sha256": "cd2f698e48f1c5d0950f9218693b3ead8c2d03ddaa7faa09e26882d5475acca0"
+      "sha256": "b86dd660c2f8ffbc60a3a3137b26c6d9cda9be2bac33409ffdcda08b14ae866f"
     },
     "html/inventory.js": {
       "bytes": 16406,
