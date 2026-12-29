@@ -1,7 +1,7 @@
 # SketchUp 2027 developer research and codebase audit
 
 DATE: 2026-12-10
-STATUS: Requested
+STATUS: Research of 2026-12-10 on 27.0.264, with [corrections from the installed 27.0.300](#3-corrections-from-the-installed-build-2026-12-29)
 AUTHOR: Ed May, BLDGTYP, with Antigravity
 ISSUE: [#735](https://github.com/ph-composer/ph-composer-skp/issues/735)
 
@@ -104,3 +104,21 @@ The key finding from auditing the codebase is that **most pre-2027 complexity is
 
 - Between **Option A** and **Option C**, there is little reason to keep the SU 2023–2025 floor (`Ruby 2.7.2`, `Chromium 88`, unrun `sketchup-2023-floor` gate) with no users on 2023.
 - Between **Option A** and **Option B**, keeping `tools/hostkit/` single-target on **2027** eliminates the main dual-version automation burden either way. The real choice is whether to drop **2026** cleanly (`Option A` — single Ruby 3.4 target, single `.svg` icon set, single `onCloseModel` lifecycle, no Cocoa workarounds) or keep low-cost **2026** compatibility in `src/` (`Option B` — e.g. for alpha testers on Intel Macs or Windows 10 who cannot upgrade to SketchUp 2027).
+
+---
+
+## 3. Corrections from the installed build (2026-12-29)
+
+Read from SketchUp 27.0.300 on macOS and from `main` at `9bc8941f`. Nothing here ran inside SketchUp 2027: PH-Composer has not been loaded there.
+
+| Section | What we expected | What we found |
+| --- | --- | --- |
+| 1.2 | `base64` might be missing | 27.0.300 includes the gem, version 0.2.0. It loads in the embedded Ruby outside SketchUp. `SU27-01` removes the dependency anyway |
+| 1.2 | Ruby 3.4.9 untested | The Ruby suite at `9bc8941f`, run on the app's own Ruby library through a small launcher: 5,003 runs, 0 failures, 4 skips, the same as on 3.2.2. Nine tests that start a second Ruby first failed because the app has no `bin/ruby`; they passed when pointed at the launcher |
+| 1.2 | | Every shipping Ruby file compiles on 3.4.9 with warnings on, and gives none |
+| 1.3 | `SU-64319` (Save As) needs a patched build | Unknown. No release notes for 27.0.300 were found |
+| 1.5 | CEF 149 | Confirmed: 149.0.4 against 137.0.19 in 2026 |
+| 1.7 | `AXRaise` cannot select a tab | Also, the open-document guard counts windows, so it cannot see a Model in a background tab |
+| 1.7 | Host kit work can wait for `SU27-03` | No. It selected SketchUp by a name every version shares and could force-quit the other version ([#1048](https://github.com/ph-composer/ph-composer-skp/issues/1048)) |
+
+SketchUp 2027 window titles still contain ` - SketchUp`, and System Events can address one process by its id.

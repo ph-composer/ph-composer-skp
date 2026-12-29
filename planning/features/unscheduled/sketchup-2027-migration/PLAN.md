@@ -1,13 +1,13 @@
 # SketchUp 2027 migration: plan
 
 DATE: 2026-12-10
-STATUS: Scoped
+STATUS: In progress. State and later decisions are in the [progress comment](https://github.com/ph-composer/ph-composer-skp/issues/735#issuecomment-8194004057)
 AUTHOR: Ed May, BLDGTYP, with Antigravity
 ISSUE: [#735](https://github.com/ph-composer/ph-composer-skp/issues/735)
 
 This plan moves PH-Composer from the SketchUp 2026 (`26.1.188`) macOS proving host to **SketchUp 2027 (`27.0.x`)** on both **macOS** and **Windows 11**, while dropping SketchUp 2023–2025 support (`Ruby 2.7.2` and `Chromium 88`).
 
-Implementation is **not authorized**. Each stage requires separate go-ahead, and `SU27-03` is explicitly gated on the `D-SU27-2` complexity checkpoint after `SU27-02`.
+The maintainer authorized `SU27-00` and `SU27-01` on 2026-12-29. Every other stage needs its own go, and `SU27-03` is explicitly gated on the `D-SU27-2` complexity checkpoint after `SU27-02`.
 
 ---
 
@@ -21,6 +21,8 @@ Implementation is **not authorized**. Each stage requires separate go-ahead, and
   2. **Branch/code budget:** Retaining 2026 compatibility requires more than ~5 small version-branch sites or >~50 lines of 2026-only Ruby/JS code outside the icon/cursor extension selector.
   3. **Toolchain/CI drag:** Keeping Ruby `3.2.2` alongside `3.4.9` forces pinning obsolete CI runners, Bundler or RuboCop versions that block `3.4.9` maintenance.
   4. **Compound Qt/CEF 149 divergence:** The `SU27-02` probe shows multiple Cocoa/2026 workarounds conflicting with SketchUp 2027 Qt/CEF 149 behavior.
+
+- **`D-SU27-3` (Ed, 2026-12-29):** Make `tools/hostkit/` safe with two SketchUp versions open before any other stage, as the new `SU27-00`. It was part of `SU27-03`. The bridge selected SketchUp by a process name every version shares and could force-quit the other version ([#1048](https://github.com/ph-composer/ph-composer-skp/issues/1048)).
 
 ---
 
@@ -41,7 +43,13 @@ Baseline inventory from [RESEARCH.md](RESEARCH.md) to measure and settle at the 
 
 ## Stages
 
+### `SU27-00` — Host kit safe with two versions open
+
+Tracked in [#1048](https://github.com/ph-composer/ph-composer-skp/issues/1048). Find SketchUp by the path of its executable and address it by process id, so a command for one version never reaches another. Refuse an open SketchUp 2027 without the discard flag until its tabs can be read (`SU27-03`).
+
 ### `SU27-01` — Offline Ruby `3.4.9` support
+
+Tracked in [#1049](https://github.com/ph-composer/ph-composer-skp/issues/1049).
 
 The floor bump to SketchUp 2026 that this stage first held (items 3, 5 and 6, and the Ruby `2.7.2` removals
 in items 1 and 2) landed on its own in [#746](https://github.com/ph-composer/ph-composer-skp/issues/746), after Ed moved the floor as BV-55 of
@@ -58,6 +66,8 @@ in items 1 and 2) landed on its own in [#746](https://github.com/ph-composer/ph-
 
 ### `SU27-02` — macOS SketchUp 2027 install, host probe and Complexity Checkpoint (`D-SU27-2`)
 
+Tracked in [#1050](https://github.com/ph-composer/ph-composer-skp/issues/1050), whose checklist extends the one below. Item 1 is done: 27.0.300 is installed beside 26.1.188.
+
 Measure real SketchUp 2027 behavior on macOS before changing host logic or `tools/hostkit/`:
 
 1. Install the latest SketchUp 2027 (`27.0.x`, Apple Silicon) alongside SketchUp 2026 on macOS.
@@ -73,6 +83,8 @@ Measure real SketchUp 2027 behavior on macOS before changing host logic or `tool
 4. Populate the complexity ledger above and hold the **`D-SU27-2` Option B vs. Option A checkpoint** with Ed before `SU27-03` starts.
 
 ### `SU27-03` — Extension adaptations and `tools/hostkit/` migration to SketchUp 2027
+
+Tracked in [#1051](https://github.com/ph-composer/ph-composer-skp/issues/1051).
 
 1. Implement host adaptations surfaced by `SU27-02` (add `AppObserver#onCloseModel` in [host_observers.rb](../../../../src/ph_composer/session/host_observers.rb), update icons/cursors/prompts/savepanel per measured Qt behavior, widen the three `26.1.188` host gates to verified `27.0.x` builds — or remove 2026-only guards if `D-SU27-2` pivots to Option A).
 2. Migrate `tools/hostkit/` ([host_bridge.py](../../../../tools/hostkit/host_bridge.py), [Makefile](../../../../Makefile) `SKETCHUP_VERSION ?= 2027`, [interaction_benchmark.py](../../../../tools/hostkit/interaction_benchmark.py) and `hostkit` tests) to target **SketchUp 2027 only**, replacing Cocoa separate-window `AXRaise` logic with Qt/MDI handling.
