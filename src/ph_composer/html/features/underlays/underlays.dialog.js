@@ -131,7 +131,7 @@ function (ui, requests, Subtabs, fields, units, PointTool, rowsView, PlaceStep, 
 
   UnderlaysDialog.prototype.readList = function () {
     this.readAt = this.revision;
-    this.asked.list = this.reads.send(PREFIX + "list", {});
+    this.asked.list = this.reads.send(PREFIX + "all", {});
     this.asked.grid = this.reads.send(PREFIX + "grid.get", {});
     this.gridFailed = "";
   };

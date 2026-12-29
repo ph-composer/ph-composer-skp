@@ -110,6 +110,7 @@ module PhComposer
         install_place(feature)
         install_edits(feature)
         install_split(feature)
+        install_lists(feature)
         install_reads(feature)
         install_view(feature)
       end
@@ -291,13 +292,28 @@ module PhComposer
                                                "#{empty.first.fetch('name')}.")
       end
 
-      def install_reads(feature)
+      def install_lists(feature)
         feature.query("#{PREFIX}.list",
-                      :description => "Every underlay at the Model root: its name, kind, file name, fit, height or " \
-                                      "plane, tag and whether it is shown. Reads no drawing's contents.",
+                      :description => "The underlays at the Model root, a bounded page at a time in a fixed order: " \
+                                      "each one's name, kind, file name, fit, height or plane, tag and whether it " \
+                                      "is shown. Reads no drawing's contents. A cursor is refused after the Model " \
+                                      "changes.",
+                      :refuses => %w[query.limit_invalid query.cursor_expired],
+                      :params => object({ "limit" => Pages::LIMIT, "cursor" => Pages::CURSOR },
+                                        :optional => %w[limit cursor]),
+                      :result => object({ "underlays" => list(ROW), "total" => Pages::TOTAL,
+                                          "next_cursor" => Pages::NEXT_CURSOR }),
+                      :examples => [{}, { "limit" => 20 }]) { |request| Inventory.list(request) }
+        feature.query("#{PREFIX}.all",
+                      :response => { "bounded" => false, "prefer" => "#{PREFIX}.list" },
+                      :description => "Every underlay at the Model root in one read, each row as #{PREFIX}.list " \
+                                      "returns it, for the panel.",
                       :refuses => [], :params => object({}),
                       :result => object({ "underlays" => list(ROW) }),
-                      :examples => [{}]) { |request| Inventory.list(request.session) }
+                      :examples => [{}]) { |request| Inventory.all(request.session) }
+      end
+
+      def install_reads(feature)
         feature.query("#{PREFIX}.edges.list",
                       :description => "One drawing's Edges in its own coordinates, metres, a bounded page at a " \
                                       "time in a fixed order, optionally only those with an end inside box_m. A " \
