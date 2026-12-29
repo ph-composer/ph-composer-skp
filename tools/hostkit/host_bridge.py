@@ -308,7 +308,9 @@ def raise_document(version: str, title: str | None = None) -> str:
             return "phc_changed"
         if not windows:
             return "phc_no_window"
-        osascript(FRONT_PROCESS, str(sketchup_pid(version)))
+        ok, detail = osascript(FRONT_PROCESS, str(sketchup_pid(version)))
+        if not ok:
+            return detail
         host_windows.raise_window(windows[0])
     except (host_windows.WindowError, OSError) as error:
         return str(error)
@@ -533,6 +535,11 @@ CLOSE_ACTIVE = (
     'else $phc_closing.close(true); "phc_closed:#{$phc_closing.object_id}" end'
 )
 ACTIVE_ID = "->(; m) { m = Sketchup.active_model; m ? m.object_id.to_s : :phc_no_document }.call"
+# Closes only the document at `path`: whichever Model is active is the one Ruby can close.
+CLOSE_AT = (
+    "->(path; m) { m = Sketchup.active_model; "
+    "next false unless m && m.path.to_s == path; m.active_path = nil if m.active_path; m.close(true); true }"
+)
 MAX_DOCUMENTS = 50
 # From a timer, because SketchUp ends inside the call. `send_action("terminate:")` does nothing in SketchUp 2027.
 QUIT = "UI.start_timer(0.3, false) { Sketchup.quit }"
@@ -650,11 +657,6 @@ class WindowPerModel:
         f"next true if {OPENED}.include?(status); "
         'raise "SketchUp could not open #{File.basename(path)} (status #{status.inspect}); the open Model was kept" }'
     )
-    # Closes only the document at `path`: whichever Model is active is the one Ruby can close.
-    CLOSE_AT = (
-        "->(path; m) { m = Sketchup.active_model; "
-        "next false unless m && m.path.to_s == path; m.active_path = nil if m.active_path; m.close(true); true }"
-    )
 
     @staticmethod
     def listed(version: str) -> tuple[bool, list[str], str]:
@@ -688,7 +690,7 @@ class WindowPerModel:
         """Open `model` beside the document at `old`, then close that one. In the background the new Model is not
         active until its window is raised, so SketchUp is fronted only for that."""
         open_in_host(version, f"{cls.OPEN_BESIDE}.call({ruby_string(str(model))})", model, "was kept", timeout)
-        close_old = f"{cls.CLOSE_AT}.call({ruby_string(old)})"
+        close_old = f"{CLOSE_AT}.call({ruby_string(old)})"
         with focus_handed_back(version):
             if evaluate(version, close_old, timeout=60.0) is not True:  # the new Model is already active
                 for window in windows:
@@ -749,8 +751,9 @@ class TabPerModel:
         if listed == active_title:
             return True, "already active"
         pid = sketchup_pid(version)
+        if not restore_process(pid):
+            return False, "SketchUp could not be brought to the front"
         try:
-            osascript(FRONT_PROCESS, str(pid))
             host_windows.click_model(pid, listed)
         except host_windows.WindowError as error:
             return False, str(error)
@@ -761,7 +764,7 @@ class TabPerModel:
         """Close the document at `old` and open `model` in one host call. SketchUp stays in the background."""
         code = f"{cls.CLOSE_THEN_OPEN}.call({ruby_string(old)}, {ruby_string(str(model))})"
         with focus_handed_back(version):
-            open_in_host(version, code, model, "is closed", timeout)
+            open_in_host(version, code, model, "may be closed", timeout)
             if not becomes_active(version, str(model)):
                 raise BridgeError(f"{model.name} did not become the active Model; use `launch`")
 
@@ -773,11 +776,12 @@ def model_layout(version: str) -> type[WindowPerModel] | type[TabPerModel]:
 # ----------------------------------------------------------------------------- lifecycle
 
 
-def guard_open_documents(version: str, command: str) -> None:
-    """Refuse to quit a running SketchUp unless every open document is verified to be a disposable fixture."""
+def guard_open_documents(version: str, command: str) -> str | None:
+    """Refuse to quit a running SketchUp unless every open document is verified to be a disposable fixture. Returns
+    the path of the one open fixture, or None when nothing is open."""
     pids = sketchup_pids(version)
     if not pids:
-        return
+        return None
     refuse_several(version, pids, command)
     layout = model_layout(version)
     try:
@@ -818,7 +822,7 @@ def guard_open_documents(version: str, command: str) -> None:
                 f"and cannot be verified as disposable fixtures; save or close them, or pass {DISCARD_FLAG} "
                 f"to discard them"
             )
-        return
+        return None
     raw_path = active.get("path")
     title = active.get("title")
     if not isinstance(raw_path, str) or not isinstance(title, str):
@@ -858,20 +862,37 @@ def guard_open_documents(version: str, command: str) -> None:
             f"refusing to {command}: open SketchUp document {windows[0]!r} does not match the active disposable "
             f"fixture ({display!r}); close other documents or pass {DISCARD_FLAG} to discard open documents"
         )
+    return raw_path
+
+
+def close_checked(version: str, path: str | None) -> str:
+    """Close the one document the guard checked, and prove that no other has opened since. Raises with SketchUp left
+    running otherwise, since whatever opened may be anyone's."""
+    flag = f"save or close open documents, or pass {DISCARD_FLAG} to discard them"
+    if path is not None:
+        closed = run_with_dialog_guard(version, f"{CLOSE_AT}.call({ruby_string(path)})", timeout=60.0)
+        if last_value(closed) != "true":
+            raise BridgeError(f"refusing to quit: the active Model changed after it was checked; {flag}")
+    for _ in range(5):
+        active = evaluate(version, ACTIVE_DOCUMENT, timeout=10.0)
+        ok, names, detail = model_layout(version).listed(version)
+        if ok and not names and not active["open"]:
+            return f"closed {int(path is not None)} documents"
+        time.sleep(1.0)
+    raise BridgeError(f"refusing to quit: another document may be open ({', '.join(names) or detail}); {flag}")
 
 
 def quit_sketchup(version: str, *, discard_open_documents: bool = False) -> str:
     """Quit without a save dialog: close every open document, discarding its changes, then quit.
     Refuses when a running SketchUp has an open document that cannot be verified as a sole disposable
-    fixture unless `discard_open_documents` is set, and always when two processes of this version run. A
-    host the bridge cannot reach, or one still on a prompt after 30 seconds, is killed. Another SketchUp
-    version is never touched."""
+    fixture unless `discard_open_documents` is set, and always when two processes of this version run. Only
+    with it is a host killed that the bridge cannot reach, or that is still running after 30 seconds. Another
+    SketchUp version is never touched."""
     pids = sketchup_pids(version)
     if not pids:
         return "SketchUp not running"
     refuse_several(version, pids, "quit")
-    if not discard_open_documents:
-        guard_open_documents(version, "quit")
+    fixture = None if discard_open_documents else guard_open_documents(version, "quit")
     try:
         state = read_state(version)
     except (OSError, ValueError, TypeError, KeyError) as error:
@@ -884,7 +905,7 @@ def quit_sketchup(version: str, *, discard_open_documents: bool = False) -> str:
             host_windows.quit_from_welcome(pids[0], WELCOME_WINDOW)
         note = "it was at its Welcome window"
     if state is not None:
-        note = close_documents(version)
+        note = close_documents(version) if discard_open_documents else close_checked(version, fixture)
         with contextlib.suppress(BridgeError, OSError, TimeoutError):
             request(state, {"code": QUIT}, timeout=10.0)
     for _ in range(30):
@@ -892,6 +913,11 @@ def quit_sketchup(version: str, *, discard_open_documents: bool = False) -> str:
             return f"SketchUp quit cleanly ({note})"
         time.sleep(1.0)
     if pids[0] in sketchup_pids(version):
+        if not discard_open_documents:
+            raise BridgeError(
+                f"SketchUp did not quit within 30s ({note}) and was left running. Open windows: "
+                f"{open_windows(version)}. Pass {DISCARD_FLAG} to end it"
+            )
         with contextlib.suppress(ProcessLookupError):
             os.kill(pids[0], signal.SIGKILL)
             return (
@@ -964,7 +990,7 @@ def launch(
     if not discard_open_documents:
         guard_open_documents(version, "launch")
     fresh_bytes = fresh_from.read_bytes() if fresh_from is not None else None
-    print(quit_sketchup(version, discard_open_documents=True))
+    print(quit_sketchup(version, discard_open_documents=discard_open_documents))
     for _ in range(20):
         if not sketchup_pids(version):
             break

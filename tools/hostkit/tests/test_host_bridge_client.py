@@ -728,7 +728,7 @@ class SwapTest(unittest.TestCase):
                 self.windows.append("next.skp")
                 self.active = "next.skp" if new_opens_active else self.active
                 return True
-            if code.startswith(hb.WindowPerModel.CLOSE_AT):
+            if code.startswith(hb.CLOSE_AT):
                 if self.active != "old.skp":
                     return False
                 self.steps.append("close old")
@@ -867,7 +867,7 @@ class SwapTest(unittest.TestCase):
             f"def attempt; {hb.WindowPerModel.OPEN_BESIDE}.call({odd}); rescue => e; e.message; end; "
             "m = 42; puts attempt, $opened.inspect; $m = M.new; "
             "[0, 1, false].each { |status| $status = status; puts attempt }; puts $opened; "
-            f"close = {hb.WindowPerModel.CLOSE_AT}; "
+            f"close = {hb.CLOSE_AT}; "
             "p close.call('/b.skp'), $closed, close.call('/a.skp'), $closed, m"
         )
         done = subprocess.run(["ruby", "-e", script], capture_output=True, text=True, check=True)
@@ -946,10 +946,9 @@ class StalledLaunchTest(unittest.TestCase):
             patch.object(hb.subprocess, "run", side_effect=timeout),
             patch.object(hb.time, "sleep"),
             window_list(True, "a09.skp - SketchUp 2026"),
-            patch.object(hb.host_windows, "raise_window"),
         ):
             hb.activate_sketchup_once("2026")
-            self.assertEqual(hb.raise_remaining_document("2026"), "phc_raised")
+            self.assertEqual(hb.raise_remaining_document("2026"), str(timeout))
 
 
 class ShowModelTest(unittest.TestCase):
@@ -1177,6 +1176,7 @@ class SketchUpProcessTest(unittest.TestCase):
             patch.object(hb, "osascript", return_value=(True, "")) as self.osascript,
             window_list(True, "a09.skp - SketchUp 2026") as self.window_list,
             patch.object(hb, "close_documents", return_value="closed 1 documents") as self.closed,
+            patch.object(hb, "close_checked", return_value="closed 1 documents"),
             patch.object(hb, "request", side_effect=terminate),
             patch.object(hb.os, "kill", side_effect=kill),
             patch.object(hb.time, "sleep"),

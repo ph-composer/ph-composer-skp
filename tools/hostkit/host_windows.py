@@ -72,6 +72,12 @@ def open_models(windows: Sequence[Node]) -> list[OpenModel]:
         raise WindowError("SketchUp's main window is not listed; it may be on another Space or still opening")
     found: list[OpenModel] = []
     for window in windows:
+        # A pulled-out window looks like any dialog until its parts are read, so one without them may be a Model.
+        if (window.title and not window.children) or any(
+            part.role == "AXGroup" and FLOATING_WINDOW in part.identifier and not part.children
+            for part in window.children
+        ):
+            raise WindowError(f"what window {window.title!r} holds could not be read")
         bars = [part for part in window.children if part.role == "AXTabGroup" and TAB_BAR in part.identifier]
         views = [part for part in window.children if any(MODEL_VIEW in inner.identifier for inner in part.children)]
         tabs = [tab for bar in bars for tab in bar.children if tab.role == "AXRadioButton"]

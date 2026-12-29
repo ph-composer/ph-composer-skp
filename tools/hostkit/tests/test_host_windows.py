@@ -74,6 +74,8 @@ class OpenModelsTest(unittest.TestCase):
             ((floating("gamma"),), "main window is not listed"),
             ((main_window("alpha", views=2),), "in no tab bar"),
             ((Node("AXWindow", children=(nameless,)),), "no readable name"),
+            ((main_window("alpha"), Node("AXWindow", title="house")), "'house' holds could not be read"),
+            ((main_window("alpha"), Node(title="house", children=(Node("AXGroup", FLOATING),))), "'house' holds could"),
         )
         for windows, message in cases:
             with self.subTest(message), self.assertRaisesRegex(WindowError, message):
@@ -201,20 +203,82 @@ class TabbedGuardTest(TabbedHost):
             hb.guard_open_documents("2027", "launch")
 
 
+class CheckedQuitTest(TabbedHost):
+    """Without the flag, only the fixture the guard checked may be closed, whatever opens in between."""
+
+    def quit(self, *listings: list[Node], closes: str = "true", ends: bool = True) -> list[str]:
+        """`listings` answers each window list, the last from then on. Returns the Ruby that was asked to run."""
+        self.asked: list[str] = []
+        documents = [
+            {"open": bool(self.names(windows)), "path": self.FIXTURE, "title": "alpha"} for windows in listings
+        ]
+        step = [0]
+
+        def evaluate(_version: str, code: str, **_options: float) -> object:
+            now = min(step[0], len(listings) - 1)
+            return documents[now] if code == hb.ACTIVE_DOCUMENT else len(self.names(listings[now]))
+
+        def read_windows(_pid: int, **_options: int) -> list[Node]:
+            step[0] += 1
+            return listings[min(step[0], len(listings)) - 1]
+
+        def close(_version: str, code: str, **_options: float) -> str:
+            self.asked.append(code)
+            return closes
+
+        def request(_state: object, payload: dict[str, str], **_options: float) -> None:
+            self.asked.append(payload["code"])
+
+        with (
+            patch.object(hb, "sketchup_pids", side_effect=lambda _v: [] if ends and hb.QUIT in self.asked else [PID]),
+            patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
+            patch.object(hb, "evaluate", side_effect=evaluate),
+            patch.object(host_windows, "read_windows", side_effect=read_windows),
+            patch.object(hb, "run_with_dialog_guard", side_effect=close),
+            patch.object(hb, "request", side_effect=request),
+            patch.object(hb.os, "kill", side_effect=AssertionError("SketchUp was killed")),
+            patch.object(hb.time, "sleep"),
+        ):
+            self.outcome = hb.quit_sketchup("2027")
+        return self.asked
+
+    @staticmethod
+    def names(windows: list[Node]) -> list[str]:
+        return [model.name for model in host_windows.open_models(windows)]
+
+    CLOSE = f"{hb.CLOSE_AT}.call('{TabbedHost.FIXTURE}')"
+
+    def test_the_checked_fixture_is_closed_by_its_path_then_sketchup_quits(self) -> None:
+        self.assertEqual(self.quit([main_window("alpha")], [main_window()]), [self.CLOSE, hb.QUIT])
+        self.assertEqual(self.outcome, "SketchUp quit cleanly (closed 1 documents)")
+
+    def test_a_document_opened_since_the_check_is_never_closed_and_sketchup_is_left_running(self) -> None:
+        with self.assertRaisesRegex(hb.BridgeError, "active Model changed after it was checked"):
+            self.quit([main_window("alpha")], closes="false")
+        self.assertEqual(self.asked, [self.CLOSE])
+        with self.assertRaisesRegex(hb.BridgeError, r"another document may be open \(house\)"):
+            self.quit([main_window("alpha")], [main_window("house")])
+        self.assertEqual(self.asked, [self.CLOSE])
+
+    def test_a_sketchup_that_does_not_quit_is_not_killed(self) -> None:
+        with self.assertRaisesRegex(hb.BridgeError, f"left running.*{hb.DISCARD_FLAG}"):
+            self.quit([main_window("alpha")], [main_window()], ends=False)
+
+
 class TabbedShowModelTest(TabbedHost):
-    def show(self, wanted: str, *titles: str, click: Exception | None = None) -> dict[str, object]:
+    def show(self, wanted: str, *titles: str, click: Exception | None = None, fronts: bool = True) -> dict[str, object]:
         """`titles` answers each read of the active Model's title, the last one from then on."""
         reads = list(titles)
-        fronted: list[str] = []
+        fronted: list[int] = []
 
-        def osascript(script: str, *args: str) -> tuple[bool, str]:
-            if script == hb.FRONT_PROCESS:
-                fronted.append(args[0])
-            return True, str(MAIL)
+        def front(pid: int) -> bool:
+            fronted.append(pid)
+            return pid != PID or fronts
 
         with (
             self.host(main_window("alpha", "beta"), known=2),
-            patch.object(hb, "osascript", side_effect=osascript),
+            patch.object(hb, "frontmost_process", return_value=MAIL),
+            patch.object(hb, "restore_process", side_effect=front),
             patch.object(hb, "bridge_read", return_value=lambda *_a: reads.pop(0) if len(reads) > 1 else reads[0]),
             patch.object(host_windows, "click_model", side_effect=click) as self.click,
             patch.object(hb.time, "sleep"),
@@ -228,12 +292,12 @@ class TabbedShowModelTest(TabbedHost):
 
         self.assertEqual((result["ending"], result["shown"], result["restored"]), ("shown", "beta", True))
         self.click.assert_called_once_with(PID, "beta")
-        self.assertEqual(self.fronted, [str(PID), str(MAIL)])
+        self.assertEqual(self.fronted, [PID, MAIL])
 
     def test_the_active_model_is_shown_without_a_click_or_the_front(self) -> None:
         self.assertEqual(self.show("beta", "beta")["ending"], "shown")
         self.click.assert_not_called()
-        self.assertNotIn(str(PID), self.fronted)
+        self.assertNotIn(PID, self.fronted)
 
     def test_a_refused_click_is_reported_and_focus_goes_back(self) -> None:
         result = self.show("beta", "alpha", click=WindowError("something else covers 'beta'"))
@@ -241,6 +305,9 @@ class TabbedShowModelTest(TabbedHost):
         self.assertEqual((result["ending"], result["restored"]), ("raise_failed", True))
         self.assertIn("something else covers", str(result["error"]))
         self.click.assert_called_once()
+        result = self.show("beta", "alpha", fronts=False)
+        self.assertIn("could not be brought to the front", str(result["error"]))
+        self.click.assert_not_called()
 
 
 class TabbedSwapTest(TabbedHost):
