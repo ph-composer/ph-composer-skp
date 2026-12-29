@@ -37,4 +37,4 @@ Scoped 2026-12-10. Ed confirmed **Option B** provisionally (`D-SU27-1`: drop Ske
 
 ## Next step
 
-Mock up the panel header and fix [#1054](https://github.com/ph-composer/ph-composer-skp/issues/1054), finish the [#1050](https://github.com/ph-composer/ph-composer-skp/issues/1050) checklist, and get Ed's answer on the release proposal in [#1055](https://github.com/ph-composer/ph-composer-skp/issues/1055).
+Mock up the panel header and fix [#1054](https://github.com/ph-composer/ph-composer-skp/issues/1054) and finish the [#1050](https://github.com/ph-composer/ph-composer-skp/issues/1050) checklist. Then `SU27-03`, which needs Ed's go, and the confirmed release plan in [#1055](https://github.com/ph-composer/ph-composer-skp/issues/1055).

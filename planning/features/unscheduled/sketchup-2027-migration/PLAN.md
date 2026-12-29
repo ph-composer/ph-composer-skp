@@ -118,7 +118,7 @@ Verify PH-Composer on a Windows 11 + SketchUp 2027 host:
 
 ### `SU27-06` — Release story, supported-host metadata, `docs-pass` and closeout
 
-Tracked in [#1055](https://github.com/ph-composer/ph-composer-skp/issues/1055): one package for both versions, one list of supported versions, a check at load, an update check that knows the oldest supported SketchUp, and a release check in both. Proposed on 2026-12-29 and not yet confirmed.
+Tracked in [#1055](https://github.com/ph-composer/ph-composer-skp/issues/1055): one package for both versions, one list of supported versions, a check at load, an update check that knows the oldest supported SketchUp, and a release check in both. Ed confirmed this plan on 2026-12-29, including refusing to load below the oldest supported version. It follows `SU27-03`.
 
 1. Update supported-host declarations in [support_report.rb](../../../../src/ph_composer/shell/support_report.rb), [ph_composer.rb](../../../../src/ph_composer.rb), [help/index.html](../../../../src/ph_composer/help/index.html) (`make help`), [SECURITY.md](../../../../docs/SECURITY.md), [PRODUCT.md](../../../../docs/PRODUCT.md) and [planning/STATUS.md](../../../STATUS.md).
 2. Archive `windows-support` (once satisfied) and `sketchup-2027-migration` per `planning-conventions`.
