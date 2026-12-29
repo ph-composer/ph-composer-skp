@@ -19,7 +19,8 @@ shell, where running `ruby` directly can pick up the system interpreter.
 make ci
 ```
 
-For substantive changes, GitHub Actions runs `make ci` on Ruby 3.2.2, what SketchUp 2026 embeds. The suite checks Ruby syntax,
+For substantive changes, GitHub Actions runs `make ci` on Ruby 3.2.2, what SketchUp 2026 embeds, and on
+Ruby 3.4.9, what SketchUp 2027 embeds. The suite checks Ruby syntax,
 lint, Ruby/JavaScript/Python tests, generated fixtures, panel and help pages, runtime pins,
 host tools, Python types and the RBZ contents. Ruby tests use a SketchUp stub. JavaScript tests
 use a DOM double. See [test support](../tests/support/.index.md) for what each stub models.
@@ -46,6 +47,7 @@ It compares offline API declarations in separate Ruby processes, runs the pinned
 for Ruby source, translation, test input or Python dependency changes, and runs
 `make ui-checks` for panel assets and executable JS edits. JS token comparisons retain line
 breaks between tokens. New modules get advisory checks for role suffixes and same-line statements.
+The Ruby 3.4.9 job runs only the PHX round trips (`make phx-diff`), because the rest does not depend on Ruby.
 CI installs the pinned Playwright dependency for preview runs. Run `make ui-deps` locally first.
 Missing Playwright during a CI preview, or missing RuboCop, ESLint or TypeScript in CI, fails the job.
 Native SketchUp acceptance remains separate.

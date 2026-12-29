@@ -109,7 +109,7 @@ class CaptureCommandTest < PhComposerTestCase
     inline = call.call("width" => 1200, "height" => 800, "inline" => true)
     receipt = inline.dig("structuredContent", "value")
     image = inline.fetch("content").find { |block| block["type"] == "image" }
-    bytes = Base64.strict_decode64(image.fetch("data"))
+    bytes = image.fetch("data").unpack1("m0")
 
     assert_equal [big, "image/png"], [bytes, image.fetch("mimeType")]
     assert_equal [Digest::SHA256.hexdigest(bytes), bytes.bytesize], receipt.values_at("sha256", "bytes")
@@ -120,7 +120,7 @@ class CaptureCommandTest < PhComposerTestCase
     plain = call.call({})
     assert_equal ["text"], plain.fetch("content").map { |block| block["type"] }
     refute plain.dig("structuredContent", "value").key?(PhComposer::InlineImage::KEY)
-    assert_equal big, Base64.strict_decode64(capture("inline" => true).dig("value", "inline_image", "data"))
+    assert_equal big, capture("inline" => true).dig("value", "inline_image", "data").unpack1("m0")
   end
 
   # An image the call may not carry, or one over the cap, is left out and named, and the outcome stands: a
@@ -143,7 +143,7 @@ class CaptureCommandTest < PhComposerTestCase
     end
 
     assert_equal %w[text image], at.fetch("content").map { |block| block["type"] }
-    assert_equal image::MAX_BYTES, Base64.strict_decode64(at.dig("content", 1, "data")).bytesize
+    assert_equal image::MAX_BYTES, at.dig("content", 1, "data").unpack1("m0").bytesize
     assert_equal [0, 1, 2, 3].map { |extra| image::MAX_BYTES + extra },
                  [0, 1, 2, 3].map { |extra| image.decoded_bytes(image.of("x" * (image::MAX_BYTES + extra))["data"]) }
     view = PhComposer::AgentAccess::Tools::TABLE.fetch("view")

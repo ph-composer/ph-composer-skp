@@ -4,7 +4,6 @@ require_relative "../test_helper"
 require_relative "../support/outside_contributor"
 require "tmpdir"
 require "digest"
-require "base64"
 
 class ExportTasksTest < PhComposerTestCase
   include OutsideContributor
@@ -1045,6 +1044,7 @@ class ExportTasksTest < PhComposerTestCase
       drain
       outcome = status(task).fetch("outcome")
       assert_equal ["export.exporter_failed", "unknown"], [outcome["code"], outcome.dig("value", "exporter", "stage")]
+      assert_includes outcome.fetch("message"), PhComposer::Export::ExporterOutput::UNREADABLE
       refute File.exist?(metr_path)
     end
   end
@@ -1280,7 +1280,7 @@ class ExportTasksTest < PhComposerTestCase
   end
 
   def complete(text, extra = {})
-    { "name" => "metr", "state" => "complete", "content_base64" => Base64.strict_encode64(text), "findings" => [],
+    { "name" => "metr", "state" => "complete", "content_base64" => [text].pack("m0"), "findings" => [],
       "software" => "PHX 1.61.1" }.merge(extra)
   end
 
