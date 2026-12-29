@@ -87,6 +87,32 @@ class SelectionTest < PhComposerTestCase
     assert_equal @operation_count, @model.operations.length
   end
 
+  def test_batch_takes_a_level_or_a_building_segment_by_its_id
+    { "level" => @level_id, "building_segment" => create_zone_option("building_segment", "Annex") }.each do |field, id|
+      [id, nil].each do |value|
+        result = update(query("ph_composer.zones.selection").dig("value", "zones"), field, value, @session.revision)
+
+        assert_equal %w[completed committed], result.values_at("status", "effect"), result.inspect
+        assert_equal [value, value], @groups.map { |group| ZONES::ZONE_STORE.read(group)["#{field}_id"] }
+      end
+    end
+  end
+
+  def test_value_that_is_not_one_option_refuses_and_says_that_it_takes_an_id_or_a_name
+    [@level_id, "2"].each { |name| create_zone_option("level", name) }
+    read = query("ph_composer.zones.selection")
+    # An id no Level has, one Level's id that is another's name, a number that reads
+    # like a Level's name, and a Level's id as a Segment.
+    [["level", "lvl_AAAAAAAAAAAA", "Level"], ["level", @level_id, "Level"], ["level", 2, "Level"],
+     ["building_segment", @level_id, "Building Segment"]].each do |field, value, label|
+      result = update(read.dig("value", "zones"), field, value, read.fetch("revision"))
+
+      assert_equal %w[refused reference.invalid none], result.values_at("status", "code", "effect"), result.inspect
+      assert_equal "Choose one existing #{label} by its id or its name. Nothing was written.", result.fetch("message")
+    end
+    assert_equal [nil, nil], @groups.map { |group| ZONES::ZONE_STORE.read(group).fetch("level_id") }
+  end
+
   def test_mixed_locked_shared_and_ambiguous_selected_zone_sets_refuse
     plain = Sketchup::Group.new(299, Sketchup::Entities.new)
     building.entities << plain

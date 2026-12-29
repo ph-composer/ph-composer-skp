@@ -47,7 +47,7 @@ module PhComposer
       def update_field(request, proposal, field:, value:, targets:)
         zone_ids = assign(request, proposal, targets) do |before|
           if %w[building_segment level].include?(field)
-            before.merge("#{field}_id" => (value && Options.existing_name(request.engine, field, value)))
+            before.merge("#{field}_id" => (value && Options.existing_id(request.engine, field, value)))
           else
             before.merge(field => DeepCopy.call(value))
           end

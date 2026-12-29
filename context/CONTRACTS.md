@@ -2649,7 +2649,8 @@ It converts choices, Zones, stamps and defaults atomically, preserving geometry 
 metadata. Adopted Segment export identifiers keep their `bseg_` identifier; conflicting foreign export keys require a survivor and never silently re-key.
 
 `ph_composer.zones.update` accepts only `building_segment_id` and `level_id` (`Zones::MEMBERSHIP_VALUES`);
-`ph_composer.zones.update_field` resolves existing unambiguous choices by name and refuses unknown names.
+`ph_composer.zones.update_field` takes an existing choice by its id or its name. A value that names no
+choice, or is one choice's id and another's name, refuses `reference.invalid`.
 Make Zone puts the new Zone in the default Segment;
 Restore recovers a null Segment as null. Colour-by Building Segment shows Zones in no Segment as one
 neutral row, "No Building Segment". The published descriptor names current schema 3;
