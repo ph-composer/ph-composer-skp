@@ -430,11 +430,12 @@ PhComposerUI.define("overlay", ["dom", "icons"], function (dom, icons) {
     node.closeModal = function () {
       var wasOpen = !node.hidden;
       node.hidden = true; if (node.open && node.close) node.close();
+      // Before the focus goes back: the opener may be in a message that a watcher takes out of this dialog.
+      if (wasOpen) modalChanged();
       if (wasOpen && opener && opener.isConnected && opener.focus && !node.contains(document.activeElement)) {
         opener.focus({ preventScroll: true });
       }
       opener = null;
-      if (wasOpen) modalChanged();
     };
     return node;
   }

@@ -981,9 +981,9 @@
       "sha256": "c59039d65cd83c11aab196c283a54d72f8e92683066486255ac57c7a73b79012"
     },
     "html/overlay.js": {
-      "bytes": 29458,
+      "bytes": 29567,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "dc13eac0a1e81f3424ff8c1c24f300edda52bcadd3855fc6162953addd78baab"
+      "sha256": "0886e043e4f3f20f9783d288fa0ae9f77b9b012396f7104a7b8c357262b0227e"
     },
     "html/page_header.js": {
       "bytes": 1807,

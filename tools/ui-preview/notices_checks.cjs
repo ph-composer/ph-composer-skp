@@ -214,5 +214,12 @@ check({ name: "notices", output }, async ({ newPage, step }) => {
   await fullyVisible(warning, "a warning once Send feedback closes");
   await page.locator(".phc-underlays-dialog").getByRole("button", { name: "Done", exact: true }).click();
   await fullyVisible(warning, "a warning once every dialog closes");
+  // Send feedback can open from SketchUp's menu, so a control of the warning may hold the focus as it opens.
+  const dismiss = warning.getByRole("button", { name: "Dismiss message", exact: true });
+  await dismiss.focus();
+  await feedback();
+  await page.locator(".phc-feedback-dialog[open]").press("Escape");
+  assert.equal(await dismiss.evaluate(node => node === document.activeElement), true,
+    "focus goes back to the warning's Dismiss button");
   return "notices: dismissal, popover, cell message, tooltip, header icons and messages in dialogs";
 });
