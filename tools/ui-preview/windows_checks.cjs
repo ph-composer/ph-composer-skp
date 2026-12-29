@@ -97,6 +97,13 @@ async function checkScheduleScroll(page, width) {
   }
 }
 
+async function saveInView(installs) {
+  return installs.getByRole("button", { name: "Save Installs", exact: true }).evaluate(node => {
+    const box = node.getBoundingClientRect(), frame = node.closest(".panel-panes").getBoundingClientRect();
+    return box.top >= frame.top && box.bottom <= frame.bottom;
+  });
+}
+
 // Playwright otherwise hides the very scrollbar exercised below.
 const launchOptions = { headless: true, channel: "chrome", ignoreDefaultArgs: ["--hide-scrollbars"] };
 check({ name: "windows", output: directory, launchOptions }, async ({ newPage, step }) => {
@@ -241,10 +248,7 @@ check({ name: "windows", output: directory, launchOptions }, async ({ newPage, s
     await pane.getByRole("button", { name: "Edit Window Type installs" }).click();
     const installs = pane.locator(".window-install-editor");
     await installs.locator(".window-install-panel").scrollIntoViewIfNeeded();
-    assert.ok(await installs.getByRole("button", { name: "Save Installs", exact: true }).evaluate(node => {
-      const box = node.getBoundingClientRect(), frame = node.closest(".panel-panes").getBoundingClientRect();
-      return box.top >= frame.top && box.bottom <= frame.bottom;
-    }), "Save stays reachable while choosing products at " + width);
+    assert.ok(await saveInView(installs), "Save stays reachable while choosing products at " + width);
     await installs.locator(".phc-heading").scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(directory, "installs-" + width + ".png"), fullPage: true });
     const before = await page.evaluate(() => previewHost.sent.filter(message => message.type === "action.invoke").length);
@@ -253,8 +257,7 @@ check({ name: "windows", output: directory, launchOptions }, async ({ newPage, s
     const edgeBox = await edge.boundingBox();
     await page.mouse.click(edgeBox.x + edgeBox.width / 2, edgeBox.y + edgeBox.height / 2);
     assert.strictEqual(await installs.locator(".window-install-edge.assigned").count(), 1, "the edge is painted");
-    const saveBox = await installs.getByRole("button", { name: "Save Installs", exact: true }).boundingBox();
-    assert.ok(saveBox.y + saveBox.height < 800, "Save Installs is in view without scrolling at " + width);
+    assert.ok(await saveInView(installs), "Save Installs is in view without scrolling at " + width);
     assert.strictEqual(await installs.evaluate(root => {
       const boxes = Array.from(root.querySelectorAll(".window-install-drawing text")).map(node => node.getBoundingClientRect());
       return boxes.filter((a, index) => boxes.slice(index + 1).some(b => a.left < b.right && b.left < a.right &&
