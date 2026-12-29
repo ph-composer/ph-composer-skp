@@ -5,8 +5,8 @@ require_relative "../test_helper"
 # Ruby 3.4, which SketchUp 2027 embeds, moved these libraries out of the standard library into gems that ship
 # beside it. A host that leaves one out would stop the extension from loading, so shipping code uses none.
 class BundledGemsGuardTest < PhComposerTestCase
-  BUNDLED = %w[abbrev base64 bigdecimal csv drb getoptlong matrix mutex_m net/ftp net/imap net/pop net/smtp nkf
-               observer prime racc resolv-replace rinda syslog].freeze
+  BUNDLED = %w[abbrev base64 bigdecimal csv drb getoptlong kconv matrix mutex_m net/ftp net/imap net/pop net/smtp
+               nkf observer prime racc resolv-replace rinda syslog].freeze
   REQUIRE = /^\s*(?:Kernel\.)?require[\s(]+["']([^"']+)["']/.freeze
 
   def test_shipping_ruby_requires_no_library_that_ruby_3_4_ships_only_as_a_gem
@@ -19,7 +19,7 @@ class BundledGemsGuardTest < PhComposerTestCase
 
   def test_the_check_reads_each_way_to_write_a_require
     ['require "base64"', "require 'base64'", '  require("base64")', 'Kernel.require "base64"', 'require "base64.rb"',
-     "require(\n  \"base64\"\n)", 'require "csv/table"'].each do |source|
+     "require(\n  \"base64\"\n)", 'require "csv/table"', 'require "kconv"'].each do |source|
       assert_equal 1, bundled_requires(source).length, source
     end
     ['# require "base64"', 'require "json"', 'require "base64_helpers"', 'require_relative "base64"'].each do |source|
