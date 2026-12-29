@@ -35,6 +35,8 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import ctypes
+import errno
 import json
 import math
 import os
@@ -60,7 +62,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 TEMP_ROOTS = (Path("/tmp"), Path("/private/tmp"), Path("/var/folders"), Path("/private/var/folders"))
 HELPERS = Path(__file__).resolve().parent / "host_helpers.rb"
 ESCAPE_KEY_CODE = 53
-SKETCHUP_PROCESS = "SketchUp"
+# From this version on, one window holds several Models as tabs.
+FIRST_TABBED_VERSION = 2027
 DISCARD_FLAG = "--discard-open-documents"
 # A wait poll's reply is a small projection; anything larger is not one, and parsing it could outlast the budget.
 MAX_WHOLE_REPLY_BYTES = 1024 * 1024
@@ -178,22 +181,61 @@ def evaluate_in_background(version: str, code: str) -> subprocess.Popen[bytes]:
 # ----------------------------------------------------------------------------- macOS control
 
 
-def sketchup_running() -> bool:
-    return subprocess.run(["pgrep", "-x", "SketchUp"], capture_output=True, check=False).returncode == 0
+def executable_path(pid: int) -> str | None:
+    """The file a process runs, asked of the kernel: `ps` can show only the name it was started with. None when
+    the process has gone."""
+    libproc = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True)
+    path = ctypes.create_string_buffer(4096)
+    if libproc.proc_pidpath(pid, path, len(path)) > 0:
+        return os.fsdecode(path.value)
+    if (code := ctypes.get_errno()) == errno.ESRCH:
+        return None
+    raise BridgeError(f"SketchUp process {pid} could not be identified: {os.strerror(code)}")
 
 
-def send_key(key_code: int) -> None:
+def sketchup_pids(version: str) -> list[int]:
+    """The processes of this SketchUp version. Every version's process is named `SketchUp`, so they are told
+    apart by the path of the executable. A process that cannot be listed or identified raises: read as "not
+    running", it would let a launch or a quit go ahead unchecked."""
+    command = ["ps", "-ax", "-o", "pid=,ucomm="]
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, errors="replace", check=True, timeout=15)
+    except (subprocess.SubprocessError, OSError) as error:
+        raise BridgeError(f"the process list could not be read: {error}") from error
+    executable = f"{str(APP).format(version=version)}/Contents/MacOS/SketchUp"
+    processes = (line.strip().partition(" ") for line in done.stdout.splitlines())
+    named = [int(pid) for pid, _, name in processes if name.strip() == "SketchUp"]
+    return [pid for pid in named if executable_path(pid) == executable]
+
+
+def refuse_several(version: str, pids: list[int], command: str) -> None:
+    """The bridge answers for one process, so a second one of the same version may hold anyone's work."""
+    if len(pids) > 1:
+        raise BridgeError(
+            f"refusing to {command}: {len(pids)} SketchUp {version} processes are running ({pids}) and the bridge "
+            f"answers for only one of them; quit the others from their own windows"
+        )
+
+
+def sketchup_pid(version: str) -> int:
+    """The one process of this version, which every window, key and focus script below addresses."""
+    pids = sketchup_pids(version)
+    if not pids:
+        raise BridgeError(f"SketchUp {version} is not running")
+    refuse_several(version, pids, "act")
+    return pids[0]
+
+
+# Opens each script that acts on one process, given its pid as the first argument.
+TELL_PROCESS = 'tell application "System Events" to tell (first process whose unix id is ((item 1 of argv) as integer))'
+SEND_KEY = f"on run argv\n{TELL_PROCESS} to key code ((item 2 of argv) as integer)\nend run"
+
+
+def send_key(version: str, key_code: int) -> None:
     """Send a key to SketchUp through System Events (needs Accessibility for the terminal app)."""
-    subprocess.run(
-        [
-            "osascript",
-            "-e",
-            f'tell application "System Events" to tell process "SketchUp" to key code {key_code}',
-        ],
-        capture_output=True,
-        check=False,
-        timeout=15,
-    )
+    ok, detail = osascript(SEND_KEY, str(sketchup_pid(version)), str(key_code))
+    if not ok:
+        raise BridgeError(f"the key was not sent: {detail}")
 
 
 def sketchup_bundle(version: str) -> str:
@@ -215,7 +257,7 @@ def activate_sketchup_once(version: str) -> None:
     """Bring SketchUp to the front for a moment, then hand focus back to the process that had it.
     SketchUp 2026 opened by `open -a` in the background can load no Ruby extension, the bridge
     included, until it is activated once."""
-    with focus_handed_back():
+    with focus_handed_back(version):
         activate_app(sketchup_bundle(version))
         time.sleep(1.0)
 
@@ -223,21 +265,23 @@ def activate_sketchup_once(version: str) -> None:
 # Raises a document window, which makes its Model the active one. Closing the active Model leaves
 # `Sketchup.active_model` nil while SketchUp is in the background, even with another document window open.
 RAISE_DOCUMENT = (
-    'tell application "System Events" to tell process "SketchUp"\n'
+    f"on run argv\n{TELL_PROCESS}\n"
     'set docWindows to (windows whose name contains " - SketchUp")\n'
     'if (count of docWindows) is 0 then return "phc_no_window"\n'
     "set frontmost to true\n"
     'perform action "AXRaise" of (item 1 of docWindows)\n'
     'return "phc_raised"\n'
-    "end tell"
+    "end tell\n"
+    "end run"
 )
 
 
-def raise_document() -> str:
+def raise_document(version: str) -> str:
     """Make a remaining document window key through System Events, then hand focus back. "phc_raised",
     "phc_no_window", or why the raise failed."""
-    with focus_handed_back():
-        ok, answer = osascript(RAISE_DOCUMENT)
+    pid = str(sketchup_pid(version))
+    with focus_handed_back(version):
+        ok, answer = osascript(RAISE_DOCUMENT, pid)
         if ok and answer == "phc_raised":
             time.sleep(1.0)
         return answer
@@ -246,21 +290,22 @@ def raise_document() -> str:
 # show-model: AXRaise the one document window whose title part (its name before " - SketchUp") contains the
 # wanted text, which makes its Model the active one and fires `onActivateModel`. The windows are listed and
 # matched before SketchUp is fronted, so a refusal leaves the screen alone. Values arrive as `argv` after `--`,
-# never in a script's source. Focus goes back by System Events process name: `tell application "Rhinoceros"`
-# names a process, not an app, and fails.
+# never in a script's source. Focus goes back by process id, since two SketchUp versions share one name.
 DOCUMENT_MARK = " - SketchUp"
 UNSAVED_TITLE = "Untitled"
 DOCUMENT_WINDOWS = (
-    'tell application "System Events" to tell process "SketchUp"\n'
+    f"on run argv\n{TELL_PROCESS}\n"
     f'set names to name of (windows whose name contains "{DOCUMENT_MARK}")\n'
     "set AppleScript's text item delimiters to linefeed\n"
     "return names as text\n"
-    "end tell"
+    "end tell\n"
+    "end run"
 )
+ALL_WINDOWS = f"on run argv\n{TELL_PROCESS} to get name of every window\nend run"
 RAISE_WINDOW = (
     "on run argv\n"
-    "set wanted to item 1 of argv\n"
-    'tell application "System Events" to tell process "SketchUp"\n'
+    "set wanted to item 2 of argv\n"
+    f"{TELL_PROCESS}\n"
     "set matching to (windows whose name is wanted)\n"
     'if (count of matching) is not 1 then return "phc_changed"\n'
     "set frontmost to true\n"
@@ -269,13 +314,8 @@ RAISE_WINDOW = (
     "end tell\n"
     "end run"
 )
-FRONTMOST_PROCESS = 'tell application "System Events" to get name of first process whose frontmost is true'
-FRONT_PROCESS = (
-    "on run argv\n"
-    "set wanted to item 1 of argv\n"
-    'tell application "System Events" to set frontmost of process wanted to true\n'
-    "end run"
-)
+FRONTMOST_PROCESS = 'tell application "System Events" to get unix id of first process whose frontmost is true'
+FRONT_PROCESS = f"on run argv\n{TELL_PROCESS} to set frontmost to true\nend run"
 # A lambda with a block-local variable: the bridge evaluates every call in one shared binding.
 ACTIVE_TITLE = "->(; m) { m = Sketchup.active_model; m && m.title }.call"
 SHOW_DEADLINE_S = 15.0
@@ -298,30 +338,34 @@ def osascript(script: str, *args: str) -> tuple[bool, str]:
     return True, (done.stdout or "").strip()
 
 
-def frontmost_process() -> str | None:
-    ok, name = osascript(FRONTMOST_PROCESS)
-    return name if ok and name else None
+def frontmost_process() -> int | None:
+    """The process id of the app in front, or None when it cannot be read."""
+    ok, pid = osascript(FRONTMOST_PROCESS)
+    return int(pid) if ok and pid.isdigit() else None
 
 
-def restore_process(name: str) -> bool:
-    """Front the process `name` and read back that it is frontmost; activation can lag the request."""
-    osascript(FRONT_PROCESS, name)
+def restore_process(pid: int) -> bool:
+    """Front the process `pid` and read back that it is frontmost; activation can lag the request."""
+    osascript(FRONT_PROCESS, str(pid))
     for _ in range(RESTORE_CHECKS):
-        if frontmost_process() == name:
+        if frontmost_process() == pid:
             return True
         time.sleep(SHOW_INTERVAL_S)
-    return frontmost_process() == name
+    return frontmost_process() == pid
 
 
 @contextlib.contextmanager
-def focus_handed_back() -> Generator[None]:
-    """Front the process that was in front again on the way out, an interrupt included. Only when SketchUp is
-    in front by then: a user who has moved to another app is left there."""
+def focus_handed_back(version: str) -> Generator[None]:
+    """Front the process that was in front again on the way out, an interrupt included. Only when this SketchUp
+    is in front by then: a user who has moved to another app, another SketchUp version included, is left there."""
     previous = frontmost_process()
+    already_in_front = previous in sketchup_pids(version)
 
     def hand_back() -> None:
-        if previous not in (None, SKETCHUP_PROCESS) and frontmost_process() == SKETCHUP_PROCESS:
-            restore_process(previous)
+        # Best effort: a failed lookup must not replace the error that ended the action.
+        with contextlib.suppress(BridgeError):
+            if previous is not None and not already_in_front and frontmost_process() in sketchup_pids(version):
+                restore_process(previous)
 
     try:
         yield
@@ -387,6 +431,8 @@ def show_model(version: str, wanted: str, deadline_s: float) -> dict[str, Any]:
         return result | {"error": f"the deadline must be above 0 and at most {MAX_SHOW_DEADLINE_S:.0f} seconds"}
     try:
         raise_and_wait(version, wanted, deadline_s, result)
+    except BridgeError as error:
+        result["error"] = str(error)
     except KeyboardInterrupt:
         result |= {"ending": "cancelled", "error": "interrupted by the developer"}
     return result
@@ -407,7 +453,8 @@ def raise_and_wait(version: str, wanted: str, deadline_s: float, result: dict[st
         result["error"] = "the frontmost process could not be read, so focus could not be handed back"
         return
     result["previous"] = previous
-    ok, listing = osascript(DOCUMENT_WINDOWS)
+    pid = str(sketchup_pid(version))
+    ok, listing = osascript(DOCUMENT_WINDOWS, pid)
     if not ok:
         result["error"] = f"the document windows could not be read: {listing}"
         return
@@ -425,7 +472,7 @@ def raise_and_wait(version: str, wanted: str, deadline_s: float, result: dict[st
         return
     result["window"] = matching[0]
     try:
-        ok, answer = osascript(RAISE_WINDOW, matching[0])
+        ok, answer = osascript(RAISE_WINDOW, pid, matching[0])
         if ok and answer == "phc_raised":
             result["ending"], result["shown"], result["error"] = wait_for_title(read, wanted, deadline_s)
         else:
@@ -446,7 +493,8 @@ def run_with_dialog_guard(version: str, code: str, timeout: float = 120.0, escap
     while child.poll() is None:
         time.sleep(1.0)
         if time.monotonic() - started > escape_after:
-            send_key(ESCAPE_KEY_CODE)
+            with contextlib.suppress(BridgeError):  # the child reports what matters: its own error, or the timeout
+                send_key(version, ESCAPE_KEY_CODE)
         if time.monotonic() - started > timeout:
             child.kill()
             raise BridgeError("the guarded eval did not return; a dialog may still be open in SketchUp")
@@ -497,7 +545,7 @@ def close_documents(version: str) -> str:
         try:
             answer = close_active(version)
             if answer == "phc_no_document":
-                if (raised := raise_document()) == "phc_no_window":
+                if (raised := raise_document(version)) == "phc_no_window":
                     return f"closed {closed} documents"
                 if raised != "phc_raised":
                     return (
@@ -568,9 +616,9 @@ def window_matches_model(window: str, raw_path: str, title: str) -> bool:
     )
 
 
-def list_document_windows() -> tuple[bool, list[str], str]:
+def list_document_windows(version: str) -> tuple[bool, list[str], str]:
     """Read SketchUp's open document window titles via System Events without fronting SketchUp."""
-    ok, listing = osascript(DOCUMENT_WINDOWS)
+    ok, listing = osascript(DOCUMENT_WINDOWS, str(sketchup_pid(version)))
     if not ok:
         return False, [], listing
     windows = [name for name in listing.splitlines() if DOCUMENT_MARK in name]
@@ -579,8 +627,16 @@ def list_document_windows() -> tuple[bool, list[str], str]:
 
 def guard_open_documents(version: str, command: str) -> None:
     """Refuse to quit a running SketchUp unless every open document is verified to be a disposable fixture."""
-    if not sketchup_running():
+    pids = sketchup_pids(version)
+    if not pids:
         return
+    refuse_several(version, pids, command)
+    if int(version) >= FIRST_TABBED_VERSION:
+        raise BridgeError(
+            f"refusing to {command}: SketchUp {version} opens Models as tabs, and neither the bridge nor the window "
+            f"list shows the ones behind the active tab; close SketchUp {version} yourself, or pass {DISCARD_FLAG} "
+            f"to discard every open document"
+        )
     try:
         state = read_state(version)
     except (OSError, ValueError, TypeError, KeyError) as error:
@@ -606,7 +662,7 @@ def guard_open_documents(version: str, command: str) -> None:
             f"({active!r}); save or close open documents, or pass {DISCARD_FLAG} to discard them"
         )
     if not active["open"]:
-        ok, windows, detail = list_document_windows()
+        ok, windows, detail = list_document_windows(version)
         if not ok:
             raise BridgeError(
                 f"refusing to {command}: no SketchUp Model is active and open document windows could not be read "
@@ -640,7 +696,7 @@ def guard_open_documents(version: str, command: str) -> None:
             f"(expected under _private/host/ or a temporary folder); "
             f"save or close it, or pass {DISCARD_FLAG} to discard open documents"
         )
-    ok, windows, detail = list_document_windows()
+    ok, windows, detail = list_document_windows(version)
     if not ok:
         raise BridgeError(
             f"refusing to {command}: active document {display!r} is a disposable fixture, "
@@ -664,10 +720,13 @@ def guard_open_documents(version: str, command: str) -> None:
 def quit_sketchup(version: str, *, discard_open_documents: bool = False) -> str:
     """Quit without a save dialog: close every open document, discarding its changes, then terminate.
     Refuses when a running SketchUp has an open document that cannot be verified as a sole disposable
-    fixture unless `discard_open_documents` is set. A host the bridge cannot reach, or one still on a
-    prompt after 30 seconds, is killed."""
-    if not sketchup_running():
+    fixture unless `discard_open_documents` is set, and always when two processes of this version run. A
+    host the bridge cannot reach, or one still on a prompt after 30 seconds, is killed. Another SketchUp
+    version is never touched."""
+    pids = sketchup_pids(version)
+    if not pids:
         return "SketchUp not running"
+    refuse_several(version, pids, "quit")
     if not discard_open_documents:
         guard_open_documents(version, "quit")
     try:
@@ -682,11 +741,16 @@ def quit_sketchup(version: str, *, discard_open_documents: bool = False) -> str:
         with contextlib.suppress(BridgeError, OSError, TimeoutError):
             request(state, {"code": 'Sketchup.send_action("terminate:")'}, timeout=10.0)
     for _ in range(30):
-        if not sketchup_running():
+        if pids[0] not in sketchup_pids(version):
             return f"SketchUp quit cleanly ({note})"
         time.sleep(1.0)
-    subprocess.run(["pkill", "-9", "-x", "SketchUp"], capture_output=True, check=False)
-    return f"SketchUp did not quit within 30s; killed ({note}; its documents may be restored on the next launch)"
+    if pids[0] in sketchup_pids(version):
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pids[0], signal.SIGKILL)
+            return (
+                f"SketchUp did not quit within 30s; killed ({note}; its documents may be restored on the next launch)"
+            )
+    return f"SketchUp quit cleanly ({note})"
 
 
 def recovery_copy(version: str, model: Path) -> Path | None:
@@ -711,19 +775,13 @@ def set_recovery_copy_aside(version: str, model: Path) -> None:
     print(f"moved a recovery copy named {copy.name} aside to {kept}")
 
 
-def open_windows() -> str:
+def open_windows(version: str) -> str:
     """The names of SketchUp's open windows, to say which prompt is blocking (needs Accessibility)."""
     try:
-        done = subprocess.run(
-            ["osascript", "-e", 'tell application "System Events" to get name of every window of process "SketchUp"'],
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=15,
-        )
-    except (subprocess.SubprocessError, OSError) as error:
+        _ok, names = osascript(ALL_WINDOWS, str(sketchup_pid(version)))
+    except BridgeError as error:
         return f"(not readable: {error})"
-    return done.stdout.strip() or done.stderr.strip() or "(none readable)"
+    return names or "(none readable)"
 
 
 ACTIVATE_AFTER = 25.0
@@ -740,7 +798,7 @@ def wait_for_launch(version: str, timeout: float) -> dict[str, Any]:
     except TimeoutError:
         if timeout <= first:
             raise
-    activated = not state_path(version).is_file() and sketchup_running()
+    activated = not state_path(version).is_file() and bool(sketchup_pids(version))
     if activated:
         print(f"no bridge state file {first:.0f}s into the launch; activating SketchUp once")
         activate_sketchup_once(version)
@@ -754,22 +812,24 @@ def wait_for_launch(version: str, timeout: float) -> dict[str, Any]:
 def launch(
     version: str, model: Path, fresh_from: Path | None, timeout: float, *, discard_open_documents: bool = False
 ) -> dict[str, Any]:
-    """Quit any running SketchUp, open `model` as the only document, wait for the bridge, load helpers.
+    """Quit this version of SketchUp if it runs, open `model` as the only document, wait for the bridge, load helpers.
     `open -a` fronts SketchUp; focus goes back to the process that had it once the bridge answers."""
     if not discard_open_documents:
         guard_open_documents(version, "launch")
     fresh_bytes = fresh_from.read_bytes() if fresh_from is not None else None
     print(quit_sketchup(version, discard_open_documents=True))
+    for _ in range(20):
+        if not sketchup_pids(version):
+            break
+        time.sleep(1.0)
+    else:
+        raise BridgeError(f"refusing to launch: a SketchUp {version} is still running after the quit")
     if fresh_bytes is not None:
         model.write_bytes(fresh_bytes)
     set_recovery_copy_aside(version, model)
-    for _ in range(20):
-        if not sketchup_running():
-            break
-        time.sleep(1.0)
     state_path(version).unlink(missing_ok=True)
     app = Path(str(APP).format(version=version))
-    with focus_handed_back():
+    with focus_handed_back(version):
         for _attempt in range(5):
             done = subprocess.run(["open", "-a", str(app), str(model)], capture_output=True, check=False)
             if done.returncode == 0:
@@ -782,7 +842,7 @@ def launch(
         except TimeoutError as error:
             raise TimeoutError(
                 f"{error}; a SketchUp prompt may be waiting, possibly on another display. "
-                f"Open windows: {open_windows()}"
+                f"Open windows: {open_windows(version)}"
             ) from error
     evaluate(version, f"load {ruby_string(str(HELPERS))}")
     opened = evaluate(version, "File.basename(Sketchup.active_model.path.to_s)")
@@ -852,8 +912,9 @@ def swap(
         raise BridgeError(f"no such file: {fresh_from or model}")
     if not discard_open_documents:
         guard_open_documents(version, "swap")
+    pid = str(sketchup_pid(version))
     old = evaluate(version, ACTIVE_DOCUMENT, timeout=10.0)
-    ok, windows, detail = list_document_windows()
+    ok, windows, detail = list_document_windows(version)
     # System Events lists only the current Space's windows, so an open document can have none listed.
     if not old["open"] or not ok or len(windows) > 1:
         raise BridgeError(f"refusing to swap: it needs exactly one open document ({windows or detail}); use `launch`")
@@ -870,18 +931,18 @@ def swap(
     except TimeoutError as error:  # a damaged file raises a SketchUp error box that holds the main thread
         raise TimeoutError(
             f"{model.name} did not open within {timeout:.0f}s and the old document was kept; a SketchUp prompt may be "
-            f"waiting. Open windows: {open_windows()}"
+            f"waiting. Open windows: {open_windows(version)}"
         ) from error
     close_old = f"{CLOSE_AT}.call({ruby_string(old['path'])})"
-    with focus_handed_back():
+    with focus_handed_back(version):
         if evaluate(version, close_old, timeout=60.0) is not True:  # the new Model is already active
             for window in windows:
-                osascript(RAISE_WINDOW, window)
+                osascript(RAISE_WINDOW, pid, window)
             becomes_active(version, old["path"])
             if evaluate(version, close_old, timeout=60.0) is not True:
                 raise BridgeError(f"{Path(old['path']).name} could not be closed; {model.name} is open beside it")
-        osascript(FRONT_PROCESS, SKETCHUP_PROCESS)  # brings its Space forward, so the window can be raised
-        _ok, raised = osascript(RAISE_DOCUMENT)
+        osascript(FRONT_PROCESS, pid)  # brings its Space forward, so the window can be raised
+        _ok, raised = osascript(RAISE_DOCUMENT, pid)
         if not becomes_active(version, str(model)):
             raise BridgeError(f"{model.name} did not become the active Model ({raised}); use `launch`")
     evaluate(version, f"load {ruby_string(str(HELPERS))}")
@@ -1027,7 +1088,7 @@ def configure_key(parser: argparse.ArgumentParser) -> None:
 
 
 def run_key(args: argparse.Namespace, version: str) -> None:
-    send_key(args.key_code)
+    send_key(version, args.key_code)
     print(f"sent key code {args.key_code} to SketchUp")
 
 

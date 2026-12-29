@@ -12,9 +12,11 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -26,6 +28,9 @@ from typing import ClassVar, Self
 from unittest.mock import patch
 
 import host_bridge as hb
+
+# Process ids. SKETCHUP is the version under test; SKETCHUP_2027 is another version beside it.
+SKETCHUP, SKETCHUP_2027, MAIL, TERMINAL, RHINO = 4242, 2700, 100, 200, 300
 
 
 class FakeSocket:
@@ -89,19 +94,19 @@ class FakeClock:
 class Desk:
     """Which process is in front, and every change the code under test asked for."""
 
-    def __init__(self, front: str | None) -> None:
+    def __init__(self, front: int | None) -> None:
         self.front = front
-        self.moves: list[str] = []
+        self.moves: list[int] = []
         self.bundles: list[str] = []
 
-    def move(self, name: str) -> bool:
-        self.front = name
-        self.moves.append(name)
+    def move(self, pid: int) -> bool:
+        self.front = pid
+        self.moves.append(pid)
         return True
 
     def activate(self, bundle: str) -> None:
         self.bundles.append(bundle)
-        self.move("SketchUp")
+        self.move(SKETCHUP)
 
     @contextlib.contextmanager
     def patched(self) -> Generator[None]:
@@ -109,6 +114,7 @@ class Desk:
             patch.object(hb, "frontmost_process", side_effect=lambda: self.front),
             patch.object(hb, "restore_process", side_effect=self.move),
             patch.object(hb, "activate_app", side_effect=self.activate),
+            patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
             patch.object(hb.time, "sleep"),
         ):
             yield
@@ -296,7 +302,7 @@ class DialogGuardTest(unittest.TestCase):
         keys: list[int] = []
         with (
             patch.object(hb, "evaluate_in_background", return_value=child),
-            patch.object(hb, "send_key", side_effect=keys.append),
+            patch.object(hb, "send_key", side_effect=lambda _version, key: keys.append(key)),
             patch.object(hb.time, "monotonic", clock.monotonic),
             patch.object(hb.time, "sleep", clock.sleep),
         ):
@@ -350,13 +356,13 @@ class QuitTest(unittest.TestCase):
                 raise answer
             return f"console line mentioning none\n{answer}\n"
 
-        def raise_document() -> str:
+        def raise_document(_version: str) -> str:
             calls.append("raise")
             return next(raises, "phc_no_window")
 
-        running = iter([True, False])
+        running = iter([[SKETCHUP], []])
         with (
-            patch.object(hb, "sketchup_running", side_effect=lambda: next(running)),
+            patch.object(hb, "sketchup_pids", side_effect=lambda _version: next(running)),
             patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
             patch.object(hb, "run_with_dialog_guard", side_effect=guard),
             patch.object(hb, "evaluate", side_effect=lambda *_args, **_kw: active(calls)),
@@ -412,11 +418,12 @@ class QuitTest(unittest.TestCase):
         )
         for done, expected in replies:
             with (
+                patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
                 patch.object(hb.subprocess, "run", return_value=done),
                 patch.object(hb, "frontmost_process", return_value=None),
                 patch.object(hb.time, "sleep"),
             ):
-                self.assertEqual(hb.raise_document(), expected)
+                self.assertEqual(hb.raise_document("2026"), expected)
 
     @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the close step")
     def test_the_close_step_discards_changes_without_saving_and_tolerates_no_document(self) -> None:
@@ -495,7 +502,7 @@ class LaunchTest(unittest.TestCase):
 
         with (
             patch.object(hb, "quit_sketchup", return_value="SketchUp not running"),
-            patch.object(hb, "sketchup_running", return_value=False),
+            patch.object(hb, "sketchup_pids", return_value=[]),
             patch.object(hb.subprocess, "run", side_effect=run),
             patch.object(hb, "wait", side_effect=wait),
             patch.object(hb, "evaluate", side_effect=[None, model.name]),
@@ -526,17 +533,21 @@ class FocusHandedBackTest(unittest.TestCase):
     """`open -a` fronts SketchUp, so a launch gives the screen back however it ends."""
 
     def launch(self, desk: Desk, wait: Callable[..., dict[str, int]]) -> None:
+        running: list[int] = []
+
         def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[bytes]:
             if command[0] == "open":
-                desk.front = "SketchUp"
+                desk.front = SKETCHUP
+                running.append(SKETCHUP)
             return subprocess.CompletedProcess(command, 0)
 
         with (
             TemporaryDirectory() as folder,
             desk.patched(),
+            patch.object(hb, "sketchup_pids", return_value=running),
             patch.object(hb, "SUPPORT", Path(folder)),
+            patch.object(hb, "guard_open_documents"),
             patch.object(hb, "quit_sketchup", return_value="SketchUp not running"),
-            patch.object(hb, "sketchup_running", return_value=False),
             patch.object(hb.subprocess, "run", side_effect=run),
             patch.object(hb, "wait", side_effect=wait),
             patch.object(hb, "evaluate", side_effect=[None, "a09.skp"]),
@@ -546,9 +557,9 @@ class FocusHandedBackTest(unittest.TestCase):
             hb.launch("2026", Path("/repo/_private/host/a09.skp"), None, 5.0)
 
     def test_a_launch_hands_focus_back_once_the_bridge_answers(self) -> None:
-        desk = Desk("Mail")
+        desk = Desk(MAIL)
         self.launch(desk, lambda *_args: {"port": 1, "pid": 2})
-        self.assertEqual(desk.moves, ["Mail"])
+        self.assertEqual(desk.moves, [MAIL])
 
     def test_a_launch_that_fails_or_is_interrupted_hands_focus_back(self) -> None:
         for ending in (TimeoutError, KeyboardInterrupt):
@@ -556,49 +567,62 @@ class FocusHandedBackTest(unittest.TestCase):
             def wait(*_args: object, ending: type[BaseException] = ending) -> dict[str, int]:
                 raise ending
 
-            desk = Desk("Mail")
+            desk = Desk(MAIL)
             with self.subTest(ending=ending), self.assertRaises(ending):
                 self.launch(desk, wait)
-            self.assertEqual(desk.moves, ["Mail"])
+            self.assertEqual(desk.moves, [MAIL])
 
     def test_an_interrupt_while_focus_goes_back_still_hands_it_back(self) -> None:
         for interrupted in ("frontmost_process", "restore_process"):
-            desk = Desk("Mail")
+            desk = Desk(MAIL)
             with (
                 self.subTest(interrupted),
                 desk.patched(),
                 self.assertRaises(KeyboardInterrupt),
-                hb.focus_handed_back(),
+                hb.focus_handed_back("2026"),
             ):
-                desk.front = "SketchUp"
+                desk.front = SKETCHUP
                 real = getattr(hb, interrupted).side_effect
                 answers = iter([KeyboardInterrupt()])
 
                 def once(
-                    *args: str, real: Callable[..., object] = real, answers: Iterator[BaseException] = answers
+                    *args: int, real: Callable[..., object] = real, answers: Iterator[BaseException] = answers
                 ) -> object:
                     if (error := next(answers, None)) is not None:
                         raise error
                     return real(*args)
 
                 getattr(hb, interrupted).side_effect = once
-            self.assertEqual(desk.moves, ["Mail"], interrupted)
+            self.assertEqual(desk.moves, [MAIL], interrupted)
 
     def test_a_user_who_moved_to_another_app_during_the_launch_is_left_there(self) -> None:
-        desk = Desk("Mail")
+        desk = Desk(MAIL)
 
         def wait(*_args: object) -> dict[str, int]:
-            desk.front = "Rhinoceros"
+            desk.front = RHINO
             return {"port": 1, "pid": 2}
 
         self.launch(desk, wait)
         self.assertEqual(desk.moves, [])
 
     def test_sketchup_or_an_unreadable_process_in_front_beforehand_is_not_restored(self) -> None:
-        for front in ("SketchUp", None):
+        for front in (SKETCHUP, None):
             desk = Desk(front)
-            self.launch(desk, lambda *_args: {"port": 1, "pid": 2})
+            with desk.patched(), hb.focus_handed_back("2026"):
+                desk.front = SKETCHUP
             self.assertEqual(desk.moves, [], front)
+
+    def test_a_failed_process_lookup_on_the_way_out_keeps_the_action_s_own_error(self) -> None:
+        desk = Desk(MAIL)
+        with (
+            desk.patched(),
+            patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]) as lookup,
+            self.assertRaises(TimeoutError),
+            hb.focus_handed_back("2026"),
+        ):
+            desk.front = SKETCHUP
+            lookup.side_effect = hb.BridgeError("the process list could not be read")
+            raise TimeoutError
 
 
 class SwapTest(unittest.TestCase):
@@ -624,7 +648,7 @@ class SwapTest(unittest.TestCase):
         self,
         *,
         fresh_from: Path | None = None,
-        front: str = "Mail",
+        front: int = MAIL,
         new_opens_active: bool = False,
         raises_work: bool = True,
         open_error: Exception | None = None,
@@ -662,13 +686,14 @@ class SwapTest(unittest.TestCase):
 
         def osascript(script: str, *args: str) -> tuple[bool, str]:
             if script == hb.FRONT_PROCESS:
-                desk.front = args[0]
+                desk.front = int(args[0])
                 return True, ""
-            if script == hb.RAISE_DOCUMENT and desk.front != "SketchUp" and other_space:
+            self.assertEqual(args[0], str(SKETCHUP))
+            if script == hb.RAISE_DOCUMENT and desk.front != SKETCHUP and other_space:
                 return True, "phc_no_window"
-            wanted = args[0].removesuffix(hb.DOCUMENT_MARK) if script == hb.RAISE_WINDOW else self.windows[0]
+            wanted = args[1].removesuffix(hb.DOCUMENT_MARK) if script == hb.RAISE_WINDOW else self.windows[0]
             self.steps.append(f"raise {wanted}")
-            desk.front = "SketchUp"
+            desk.front = SKETCHUP
             self.active = wanted if raises_work else self.active
             return True, "phc_raised"
 
@@ -691,23 +716,23 @@ class SwapTest(unittest.TestCase):
         self.swap()
         self.assertEqual(self.steps, ["open next", "close old", "raise next.skp"])
         self.assertEqual((self.windows, self.active), (["next.skp"], "next.skp"))
-        self.assertEqual(self.desk.moves, ["Mail"])
+        self.assertEqual(self.desk.moves, [MAIL])
         self.guard.assert_called_once_with("2026", "swap")
 
     def test_a_sketchup_on_another_space_lists_no_window_and_still_swaps(self) -> None:
         self.swap(other_space=True)
         self.assertEqual(self.steps, ["open next", "close old", "raise next.skp"])
-        self.assertEqual(self.desk.moves, ["Mail"])
+        self.assertEqual(self.desk.moves, [MAIL])
 
     def test_the_old_document_is_raised_to_close_it_when_the_next_model_is_already_active(self) -> None:
-        self.swap(front="SketchUp", new_opens_active=True)
+        self.swap(front=SKETCHUP, new_opens_active=True)
         self.assertEqual(self.steps, ["open next", "raise old.skp", "close old", "raise next.skp"])
         self.assertEqual(self.windows, ["next.skp"])
 
     def test_a_model_that_never_becomes_active_is_an_error_and_focus_goes_back(self) -> None:
         with self.assertRaisesRegex(hb.BridgeError, r"next\.skp did not become the active Model"):
             self.swap(raises_work=False)
-        self.assertEqual(self.desk.moves, ["Mail"])
+        self.assertEqual(self.desk.moves, [MAIL])
 
     def test_a_recovery_copy_is_moved_aside_before_the_open_and_never_deleted(self) -> None:
         self.working.mkdir()
@@ -808,7 +833,7 @@ class StalledLaunchTest(unittest.TestCase):
                 hb.state_path("2026").write_text("{}")
             with (
                 patch.object(hb, "wait", side_effect=waits),
-                patch.object(hb, "sketchup_running", return_value=running),
+                patch.object(hb, "sketchup_pids", return_value=[SKETCHUP] if running else []),
                 patch.object(hb, "activate_sketchup_once", side_effect=activated.append),
                 patch("builtins.print"),
             ):
@@ -838,7 +863,7 @@ class StalledLaunchTest(unittest.TestCase):
             patch.object(hb, "SUPPORT", Path(folder)),
             patch.object(hb.time, "monotonic", clock.monotonic),
             patch.object(hb, "activate_sketchup_once", side_effect=lambda _version: clock.sleep(10.0)),
-            patch.object(hb, "sketchup_running", return_value=True),
+            patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
             patch.object(hb, "wait", side_effect=waited),
             patch("builtins.print"),
         ):
@@ -852,7 +877,7 @@ class StalledLaunchTest(unittest.TestCase):
             self.assertEqual(self.state, {"port": 1})
 
     def test_activation_fronts_that_sketchup_version_and_hands_focus_back(self) -> None:
-        for front, moves in (("Terminal", ["SketchUp", "Terminal"]), (None, ["SketchUp"])):
+        for front, moves in ((TERMINAL, [SKETCHUP, TERMINAL]), (None, [SKETCHUP])):
             desk = Desk(front)
             with desk.patched():
                 hb.activate_sketchup_once("2026")
@@ -860,14 +885,18 @@ class StalledLaunchTest(unittest.TestCase):
 
     def test_a_focus_change_that_times_out_never_aborts_the_launch_or_quit(self) -> None:
         timeout = subprocess.TimeoutExpired(["osascript"], 15)
-        with patch.object(hb.subprocess, "run", side_effect=timeout), patch.object(hb.time, "sleep"):
+        with (
+            patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
+            patch.object(hb.subprocess, "run", side_effect=timeout),
+            patch.object(hb.time, "sleep"),
+        ):
             hb.activate_sketchup_once("2026")
-            self.assertEqual(hb.raise_document(), str(timeout))
+            self.assertEqual(hb.raise_document("2026"), str(timeout))
 
 
 class ShowModelTest(unittest.TestCase):
     """show-model fronts SketchUp only for exactly one matching window, waits for the switch, and hands focus
-    back by process name once a raise was attempted. osascript, the bridge and the clock are stubbed."""
+    back by process id once a raise was attempted. osascript, the bridge and the clock are stubbed."""
 
     WINDOW = 'b07 "draft" - SketchUp Pro 2026'
     OTHER = "a09 - SketchUp Pro 2026"
@@ -877,7 +906,7 @@ class ShowModelTest(unittest.TestCase):
         windows: list[str] | None = None,
         raised: subprocess.CompletedProcess[str] | None = None,
         titles: list[object] | None = None,
-        frontmost: list[str] | None = None,
+        frontmost: list[object] | None = None,
         wanted: str = 'B07 "draft"',
         deadline: float = 5.0,
         read_takes: float = 0.0,
@@ -889,7 +918,7 @@ class ShowModelTest(unittest.TestCase):
         calls: list[list[str]] = []
         listing = "\n".join(windows if windows is not None else [self.OTHER, self.WINDOW])
         title_reads = iter(titles if titles is not None else ["a09", 'b07 "draft"'])
-        frontmost_reads = iter(frontmost if frontmost is not None else ["Rhinoceros", "Rhinoceros"])
+        frontmost_reads = iter(frontmost if frontmost is not None else [RHINO, RHINO])
         clock = FakeClock()
 
         def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
@@ -916,6 +945,7 @@ class ShowModelTest(unittest.TestCase):
             return answer
 
         with (
+            patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
             patch.object(hb.subprocess, "run", side_effect=run),
             patch.object(hb, "bridge_read", return_value=read),
             patch.object(hb.time, "monotonic", clock.monotonic),
@@ -932,7 +962,7 @@ class ShowModelTest(unittest.TestCase):
         }
         return [names[command[2]] for command in calls]
 
-    def test_one_matching_window_is_raised_the_switch_awaited_and_focus_handed_back_by_process_name(self) -> None:
+    def test_one_matching_window_is_raised_the_switch_awaited_and_focus_handed_back_by_process_id(self) -> None:
         result, calls = self.show()
         self.assertEqual(
             result,
@@ -942,15 +972,15 @@ class ShowModelTest(unittest.TestCase):
                 "window": self.WINDOW,
                 "before": "a09",
                 "shown": 'b07 "draft"',
-                "previous": "Rhinoceros",
+                "previous": RHINO,
                 "restored": True,
                 "error": None,
             },
         )
         self.assertEqual(self.scripts(calls), ["frontmost", "list", "raise", "restore", "frontmost"])
         # Values travel as argv after `--`, never inside a script's source.
-        self.assertEqual(calls[2][3:], ["--", self.WINDOW])
-        self.assertEqual(calls[3][3:], ["--", "Rhinoceros"])
+        self.assertEqual(calls[2][3:], ["--", str(SKETCHUP), self.WINDOW])
+        self.assertEqual(calls[3][3:], ["--", str(RHINO)])
 
     def test_no_match_or_more_than_one_match_is_refused_without_fronting_or_restoring(self) -> None:
         for windows, wanted, error in (
@@ -1017,7 +1047,7 @@ class ShowModelTest(unittest.TestCase):
         self.assertEqual(self.scripts(calls)[-3:], ["restore", "restore", "frontmost"])
 
     def test_a_restore_that_does_not_take_reports_restored_false(self) -> None:
-        result, calls = self.show(frontmost=["Rhinoceros"] + ["SketchUp"] * 20)
+        result, calls = self.show(frontmost=[RHINO, *[SKETCHUP] * 20])
         self.assertEqual((result["ending"], result["restored"]), ("shown", False))
         self.assertEqual(self.scripts(calls).count("frontmost"), 1 + hb.RESTORE_CHECKS + 1)
 
@@ -1032,6 +1062,188 @@ class ShowModelTest(unittest.TestCase):
         ):
             with patch.object(hb, "show_model", return_value=result), patch("builtins.print"):
                 self.assertEqual(hb.run_show_model(args, "2026"), code, result)
+
+
+class SketchUpProcessTest(unittest.TestCase):
+    """Every SketchUp version's process is named `SketchUp`. A command for one version must never reach
+    another, which may hold a user's unsaved work."""
+
+    FIXTURE: ClassVar[dict[str, object]] = {"open": True, "path": "/private/tmp/a09.skp", "title": "a09"}
+
+    @contextlib.contextmanager
+    def machine(self, processes: dict[int, str], *, ends: tuple[int, ...] = ()) -> Generator[list[int]]:
+        """A Mac running `processes` (pid to SketchUp version). Those in `ends` end when asked to terminate.
+        Yields the pids killed. The parser reads a real `ps` layout; no real process is signalled."""
+        running = dict(processes)
+        killed: list[int] = []
+
+        def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+            self.assertEqual(command[0], "ps", "only the process list may be read here")
+            rows = [
+                "    1 launchd",
+                "  900 SketchUp Helper",
+                "  901 SketchUp",
+                *(f"{pid:>5} SketchUp" for pid in running),
+            ]
+            return subprocess.CompletedProcess(command, 0, "\n".join(rows) + "\n", "")
+
+        def executable(pid: int) -> str:
+            if pid == 901:  # another program that happens to share the name
+                return "/Applications/Other.app/Contents/MacOS/SketchUp"
+            return f"/Applications/SketchUp {running[pid]}/SketchUp.app/Contents/MacOS/SketchUp"
+
+        def terminate(_state: object, payload: dict[str, str], **_options: float) -> dict[str, object]:
+            self.assertIn("terminate:", payload["code"])
+            for pid in ends:
+                running.pop(pid)
+            return {}
+
+        def kill(pid: int, sent: int) -> None:
+            self.assertEqual(sent, hb.signal.SIGKILL)
+            killed.append(pid)
+            running.pop(pid)
+
+        with (
+            patch.object(hb.subprocess, "run", side_effect=run),
+            patch.object(hb, "executable_path", side_effect=executable),
+            patch.object(hb, "read_state", return_value={"port": 1, "token": "t", "pid": SKETCHUP}),
+            patch.object(hb, "evaluate", return_value=self.FIXTURE),
+            patch.object(hb, "osascript", return_value=(True, "a09.skp - SketchUp 2026")) as self.osascript,
+            patch.object(hb, "close_documents", return_value="closed 1 documents") as self.closed,
+            patch.object(hb, "request", side_effect=terminate),
+            patch.object(hb.os, "kill", side_effect=kill),
+            patch.object(hb.time, "sleep"),
+        ):
+            yield killed
+
+    def test_a_version_is_found_by_its_executable_and_not_by_a_shared_name(self) -> None:
+        with self.machine({SKETCHUP: "2026", SKETCHUP_2027: "2027"}):
+            self.assertEqual(hb.sketchup_pids("2026"), [SKETCHUP])
+            self.assertEqual(hb.sketchup_pids("2027"), [SKETCHUP_2027])
+            self.assertEqual(hb.sketchup_pids("2025"), [])
+
+    def test_a_clean_quit_returns_at_once_and_leaves_the_other_version_running(self) -> None:
+        with self.machine({SKETCHUP: "2026", SKETCHUP_2027: "2027"}, ends=(SKETCHUP,)) as killed:
+            self.assertEqual(hb.quit_sketchup("2026"), "SketchUp quit cleanly (closed 1 documents)")
+            self.assertEqual((killed, hb.sketchup_pids("2027")), ([], [SKETCHUP_2027]))
+
+    def test_a_forced_quit_kills_only_the_requested_version(self) -> None:
+        with self.machine({SKETCHUP: "2026", SKETCHUP_2027: "2027"}) as killed:
+            self.assertIn("killed", hb.quit_sketchup("2026", discard_open_documents=True))
+            self.assertEqual((killed, hb.sketchup_pids("2027")), ([SKETCHUP], [SKETCHUP_2027]))
+
+    def test_the_other_version_alone_is_nothing_to_quit_even_when_discarding(self) -> None:
+        with self.machine({SKETCHUP_2027: "2027"}) as killed:
+            self.assertEqual(hb.quit_sketchup("2026", discard_open_documents=True), "SketchUp not running")
+            self.assertEqual(killed, [])
+            self.closed.assert_not_called()
+
+    def test_the_guard_lists_the_windows_of_the_requested_version(self) -> None:
+        with self.machine({SKETCHUP_2027: "2027", SKETCHUP: "2026"}):
+            hb.guard_open_documents("2026", "quit")
+            self.osascript.assert_called_once_with(hb.DOCUMENT_WINDOWS, str(SKETCHUP))
+
+    def test_two_processes_of_one_version_are_refused_even_when_discarding(self) -> None:
+        # The bridge's state file names one of them; the other can be anyone's.
+        with self.machine({SKETCHUP: "2026", 4343: "2026"}) as killed:
+            for discard in (False, True):
+                with self.assertRaisesRegex(hb.BridgeError, "2 SketchUp 2026 processes are running"):
+                    hb.quit_sketchup("2026", discard_open_documents=discard)
+            self.assertEqual(killed, [])
+            self.closed.assert_not_called()
+
+    def test_a_tabbed_version_is_refused_until_its_background_tabs_can_be_read(self) -> None:
+        with self.machine({SKETCHUP_2027: "2027"}, ends=(SKETCHUP_2027,)):
+            with self.assertRaisesRegex(hb.BridgeError, "opens Models as tabs") as raised:
+                hb.quit_sketchup("2027")
+            self.assertIn(hb.DISCARD_FLAG, str(raised.exception))
+            self.closed.assert_not_called()
+            self.assertIn("quit cleanly", hb.quit_sketchup("2027", discard_open_documents=True))
+            hb.guard_open_documents("2027", "launch")  # none is running now, so nothing can be lost
+
+    def test_an_unreadable_process_list_is_an_error_and_never_reads_as_not_running(self) -> None:
+        failures = (subprocess.CalledProcessError(1, ["ps"]), subprocess.TimeoutExpired(["ps"], 15), OSError("no ps"))
+        for failure in failures:
+            with (
+                self.subTest(failure=failure),
+                patch.object(hb.subprocess, "run", side_effect=failure),
+                self.assertRaisesRegex(hb.BridgeError, "process list could not be read"),
+            ):
+                hb.quit_sketchup("2026")
+
+    def test_a_process_that_cannot_be_identified_is_an_error_and_one_that_has_gone_is_skipped(self) -> None:
+        with self.machine({SKETCHUP: "2026"}), patch.object(hb, "executable_path", return_value=None) as path:
+            self.assertEqual(hb.sketchup_pids("2026"), [])
+            path.side_effect = hb.BridgeError("could not be identified: Operation not permitted")
+            with self.assertRaisesRegex(hb.BridgeError, "could not be identified"):
+                hb.quit_sketchup("2026", discard_open_documents=True)
+
+    @unittest.skipUnless(sys.platform == "darwin", "asks the macOS kernel")
+    def test_a_process_is_identified_by_its_file_and_not_by_the_name_it_was_started_with(self) -> None:
+        child = subprocess.Popen(["./SketchUp", "30"], executable="/bin/sleep")
+        try:
+            self.assertEqual(hb.executable_path(child.pid), "/bin/sleep")
+        finally:
+            child.kill()
+            child.wait()
+        self.assertIsNone(hb.executable_path(child.pid))
+
+    def test_a_process_that_ends_before_the_kill_is_reported_as_a_clean_quit(self) -> None:
+        with self.machine({SKETCHUP: "2026"}), patch.object(hb.os, "kill", side_effect=ProcessLookupError):
+            self.assertIn("quit cleanly", hb.quit_sketchup("2026", discard_open_documents=True))
+
+    def test_a_launch_is_refused_when_a_process_of_that_version_survives_the_quit(self) -> None:
+        with TemporaryDirectory() as folder, self.machine({SKETCHUP: "2026"}), patch("builtins.print"):
+            model, source = Path(folder) / "a09.skp", Path(folder) / "blank.skp"
+            model.write_text("kept")
+            source.write_text("fresh")
+            with (
+                patch.object(hb, "quit_sketchup", return_value="SketchUp quit cleanly"),
+                self.assertRaisesRegex(hb.BridgeError, "still running after the quit"),
+            ):
+                hb.launch("2026", model, source, 5.0)
+            self.assertEqual(model.read_text(), "kept")
+
+    def test_a_key_that_was_not_sent_is_an_error(self) -> None:
+        with self.machine({SKETCHUP: "2026", SKETCHUP_2027: "2027"}):
+            hb.send_key("2026", 53)
+            self.osascript.assert_called_once_with(hb.SEND_KEY, str(SKETCHUP), "53")
+            self.osascript.return_value = (False, "not allowed assistive access")
+            with self.assertRaisesRegex(hb.BridgeError, "not allowed assistive access"):
+                hb.send_key("2026", 53)
+
+    def test_focus_goes_back_to_another_sketchup_version(self) -> None:
+        # By name, the other version looked like the SketchUp being driven, so it lost the screen.
+        desk = Desk(SKETCHUP_2027)
+        with desk.patched():
+            hb.activate_sketchup_once("2026")
+        self.assertEqual(desk.moves, [SKETCHUP, SKETCHUP_2027])
+
+    BY_NAME: ClassVar[re.Pattern[str]] = re.compile(
+        r"""\b(?:pgrep|pkill|killall)\b|\b(?:process|application|name\s+(?:is|=|contains))\s+\\?["']SketchUp"""
+    )
+
+    def test_no_host_kit_source_selects_sketchup_by_its_shared_name(self) -> None:
+        folder = Path(hb.__file__).parent
+        sources = [path for suffix in ("*.py", "*.rb", "*.sh", "*.swift") for path in folder.glob(suffix)]
+        self.assertGreater(len(sources), 5)
+        for path in sources:
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                self.assertIsNone(
+                    self.BY_NAME.search(line),
+                    f"{path.name}:{number} selects SketchUp by name, which every version shares; "
+                    f"use sketchup_pids(version) and address the process by id",
+                )
+
+    def test_the_name_check_knows_each_way_to_select_by_name(self) -> None:
+        for line in (
+            '["pkill", "-9", "-x", "SketchUp"]',
+            'tell process "SketchUp"',
+            'tell application \\"SketchUp\\"',
+            'first process whose name is "SketchUp"',
+        ):
+            self.assertIsNotNone(self.BY_NAME.search(line), line)
+        self.assertIsNone(self.BY_NAME.search('windows whose name contains " - SketchUp"'))
 
 
 class OpenDocumentGuardTest(unittest.TestCase):
@@ -1087,7 +1299,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
         for active, expected_name in cases:
             with (
                 self.subTest(expected_name=expected_name),
-                patch.object(hb, "sketchup_running", return_value=True),
+                patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
                 patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
                 patch.object(hb, "evaluate", return_value=active),
                 patch.object(hb, "close_documents") as close_mock,
@@ -1118,7 +1330,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
             target.write_bytes(b"original-bytes")
             source.write_bytes(b"fresh-bytes")
             with (
-                patch.object(hb, "sketchup_running", return_value=True),
+                patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
                 patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
                 patch.object(
                     hb,
@@ -1156,7 +1368,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
         for label, state_result, eval_result in failures:
             with (
                 self.subTest(label=label),
-                patch.object(hb, "sketchup_running", return_value=True),
+                patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
                 patch.object(hb, "read_state", side_effect=answer_or_raise(state_result)),
                 patch.object(hb, "evaluate", side_effect=answer_or_raise(eval_result)),
                 self.assertRaises(hb.BridgeError) as raised,
@@ -1176,7 +1388,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
         ):
             with (
                 self.subTest(windows=windows_reply),
-                patch.object(hb, "sketchup_running", return_value=True),
+                patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
                 patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
                 patch.object(hb, "evaluate", return_value=active),
                 patch.object(hb, "osascript", return_value=windows_reply),
@@ -1192,7 +1404,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
         for ok, listing, expected in refused_windows:
             with (
                 self.subTest(listing=listing),
-                patch.object(hb, "sketchup_running", return_value=True),
+                patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
                 patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
                 patch.object(hb, "evaluate", return_value=active),
                 patch.object(hb, "osascript", return_value=(ok, listing)),
@@ -1205,7 +1417,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
     def test_single_letter_fixture_stem_does_not_match_unrelated_window(self) -> None:
         fixture_path = str((hb.REPO_ROOT / "_private" / "host" / "run" / "a.skp").resolve())
         with (
-            patch.object(hb, "sketchup_running", return_value=True),
+            patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
             patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
             patch.object(hb, "evaluate", return_value={"open": True, "path": fixture_path, "title": "a"}),
             patch.object(hb, "osascript", return_value=(True, "plan_b.skp - SketchUp 2026")),
@@ -1216,7 +1428,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
 
     def test_no_active_model_allows_only_when_no_document_windows_are_open(self) -> None:
         with (
-            patch.object(hb, "sketchup_running", return_value=True),
+            patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
             patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
             patch.object(hb, "evaluate", return_value={"open": False}),
             patch.object(hb, "osascript", return_value=(True, "")),
@@ -1229,7 +1441,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
         ):
             with (
                 self.subTest(listing=listing),
-                patch.object(hb, "sketchup_running", return_value=True),
+                patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
                 patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
                 patch.object(hb, "evaluate", return_value={"open": False}),
                 patch.object(hb, "osascript", return_value=(ok, listing)),
@@ -1240,9 +1452,9 @@ class OpenDocumentGuardTest(unittest.TestCase):
             self.assertIn(hb.DISCARD_FLAG, str(raised.exception))
 
     def test_discard_open_documents_flag_bypasses_the_guard_on_quit_and_launch(self) -> None:
-        running = iter([True, False])
+        running = iter([[SKETCHUP], []])
         with (
-            patch.object(hb, "sketchup_running", side_effect=lambda: next(running)),
+            patch.object(hb, "sketchup_pids", side_effect=lambda _version: next(running)),
             patch.object(hb, "read_state", return_value=None),
             patch.object(hb.subprocess, "run") as run_mock,
             patch.object(hb.time, "sleep"),
@@ -1256,7 +1468,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
             patch.object(hb, "guard_open_documents") as guard_mock,
             patch.object(hb, "quit_sketchup", return_value="SketchUp quit cleanly") as quit_mock,
             patch.object(hb, "recovery_copy", return_value=None),
-            patch.object(hb, "sketchup_running", return_value=False),
+            patch.object(hb, "sketchup_pids", return_value=[]),
             patch.object(hb.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)),
             patch.object(hb, "wait", return_value={"port": 1, "pid": 2}),
             patch.object(hb, "evaluate", side_effect=[None, model.name]),
@@ -1268,9 +1480,9 @@ class OpenDocumentGuardTest(unittest.TestCase):
         quit_mock.assert_called_once_with("2026", discard_open_documents=True)
 
     def test_discard_open_documents_handles_corrupt_bridge_state_on_quit_and_launch(self) -> None:
-        running = iter([True, False])
+        running = iter([[SKETCHUP], []])
         with (
-            patch.object(hb, "sketchup_running", side_effect=lambda: next(running)),
+            patch.object(hb, "sketchup_pids", side_effect=lambda _version: next(running)),
             patch.object(hb, "read_state", side_effect=json.JSONDecodeError("bad", "{", 1)),
             patch.object(hb.subprocess, "run") as run_mock,
             patch.object(hb.time, "sleep"),
@@ -1286,10 +1498,10 @@ class OpenDocumentGuardTest(unittest.TestCase):
             state_file.parent.mkdir(parents=True)
             state_file.write_text("{corrupt")
             model = Path("/private/tmp/a09.skp")
-            running_launch = iter([True, False, False])
+            running_launch = iter([[SKETCHUP], []])
             with (
                 patch.object(hb, "SUPPORT", support),
-                patch.object(hb, "sketchup_running", side_effect=lambda: next(running_launch)),
+                patch.object(hb, "sketchup_pids", side_effect=lambda _version: next(running_launch, [])),
                 patch.object(hb, "recovery_copy", return_value=None),
                 patch.object(hb.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)),
                 patch.object(hb, "wait", return_value={"port": 1, "pid": 2}),
