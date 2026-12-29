@@ -17,27 +17,28 @@
   var SLIPS = [["ft", "in", 12], ["in", "mm", 25.4], ["ft", "mm", 304.8], ["m", "mm", 1000], ["m", "in", 39.3700787],
     ["m", "ft", 3.2808399], ["cm", "mm", 10]];
   var NOTHING_WRITTEN = "Nothing was written.";
+  var SHA256 = "0".repeat(64);
 
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
 
   function rows() {
     return [
       { id: "und_Plan00000001", entity_path: [9001], readable: true, name: "First floor", kind: "plan",
-        file_name: "first-floor.dxf", placed: true,
+        file_name: "first-floor.dxf", source_sha256: SHA256, placed: true,
         fit: { drawing_m: [[0, 0], [9.144, 0]], model_m: [[0, 0, 3.2], [9.144, 0, 3.2]], scale: 1 },
         placement: { height_m: 3.2, line_m: null, normal: null }, tag_name: "First floor", shown: true, locked: true,
         drawing_state: "state-plan-1" },
       { id: "und_South0000001", entity_path: [9002], readable: true, name: "South elevation", kind: "upright",
-        file_name: "south.dwg", placed: true,
+        file_name: "south.dwg", source_sha256: SHA256, placed: true,
         fit: { drawing_m: [[0, 0], [0.762, 0]], model_m: [[0, 0, 0], [9.144, 0, 0]], scale: 12 },
         placement: { height_m: 0, line_m: [[0, 0], [9.144, 0]], normal: [0, -1, 0] }, tag_name: "South elevation",
         shown: false, locked: true, drawing_state: "state-south-1" },
       { id: "und_Section00001", entity_path: [9003], readable: true, name: "Section A", kind: "plan",
-        file_name: "section-a.dxf", placed: false, fit: null, placement: null, tag_name: "Section A", shown: true,
-        locked: true, drawing_state: "state-section-1" },
-      { id: null, entity_path: [9004], readable: false, name: "Old site plan", kind: null, file_name: null,
-        placed: false, fit: null, placement: null, tag_name: null, shown: true, locked: true,
-        drawing_state: "state-old-1" }];
+        file_name: "section-a.dxf", source_sha256: SHA256, placed: false, fit: null, placement: null,
+        tag_name: "Section A", shown: true, locked: true, drawing_state: "state-section-1" },
+      { id: null, entity_path: [9004], readable: false, name: "Old site plan", kind: null,
+        file_name: null, source_sha256: null, placed: false, fit: null, placement: null, tag_name: null,
+        shown: true, locked: true, drawing_state: "state-old-1" }];
   }
 
   function grid() {
@@ -176,7 +177,7 @@
         effect: "none", revision: this.host.revision, value: null, affected: [], findings: [], detail: null };
     }
     return this.done({ file_id: "ulf_Preview00001", file_name: "second-floor.dxf", size_bytes: 48213,
-      sha256: "0".repeat(64) });
+      sha256: SHA256 });
   };
 
   Underlays.prototype.find = function (id) {
@@ -203,13 +204,13 @@
           detail: { cause: this.importCause } };
       }
       row = { id: "und_Second000001", entity_path: [9010], readable: true, name: params.name || "second-floor",
-        kind: "plan", file_name: "second-floor.dxf", placed: false, fit: null, placement: null,
+        kind: "plan", file_name: "second-floor.dxf", source_sha256: SHA256, placed: false, fit: null, placement: null,
         tag_name: "second-floor", shown: true, locked: true, drawing_state: "state-second-1" };
       this.rows.push(row); this.empty = false;
     } else if (name === "mark") {
       row = { id: "und_Marked000001", entity_path: params.entity_path, readable: true, name: "Imported plan",
-        kind: "plan", file_name: null, placed: false, fit: null, placement: null, tag_name: "Imported plan",
-        shown: true, locked: true, drawing_state: "state-marked-1" };
+        kind: "plan", file_name: null, source_sha256: null, placed: false, fit: null, placement: null,
+        tag_name: "Imported plan", shown: true, locked: true, drawing_state: "state-marked-1" };
       this.rows.push(row);
     } else {
       row = this.find(params.id);

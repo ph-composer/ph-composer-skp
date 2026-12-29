@@ -21,7 +21,11 @@ module PhComposer
         "file_id" => described(TEXT, "Names the chosen file to #{PREFIX}.import in this session."),
         "file_name" => described(TEXT, "The file's name, never its folder."),
         "size_bytes" => { "type" => "integer", "minimum" => 0 },
-        "sha256" => { "type" => "string", "pattern" => "^[0-9a-f]{64}$" }
+        "sha256" => Schema::SHA256
+      })
+      SOURCE = object({
+        "file_name" => described(Schema::FILE_NAME.merge("maxLength" => 255), "The file's name, never its folder."),
+        "source_sha256" => described(Schema::SHA256, "The file's SHA-256, in lower case.")
       })
       TYPED = object({
         "point_1_m" => Schema::POINT_3D.merge("x-unit" => "m", "description" => "X, Y and height of point 1."),
@@ -63,6 +67,10 @@ module PhComposer
         "readable" => described({ "type" => "boolean" }, "False when the mark cannot be read; the Group is still " \
                                                          "passed by."),
         "name" => TEXT, "kind" => { "type" => %w[string null] }, "file_name" => { "type" => %w[string null] },
+        "source_sha256" => { "type" => %w[string null],
+                             "description" => "The SHA-256 of the file the drawing came from. A file of the same " \
+                                              "name with another one is a different version. Null when the source " \
+                                              "is not known." },
         "placed" => { "type" => "boolean" }, "fit" => Schema::FIT.merge("type" => %w[object null]),
         "placement" => { "type" => %w[object null],
                          "description" => "height_m for a plan; for an upright drawing also line_m, its line in " \
@@ -141,13 +149,15 @@ module PhComposer
                        :description => "Mark a root Group that holds only Edges, Groups and components, and only " \
                                        "Edges inside them at any depth, as an underlay where it stands: name it, " \
                                        "lock it and put it on a tag of its own. Its contents are left as they are. " \
-                                       "One Undo step.",
+                                       "Give source to keep which drawing file and version it came from; it is kept " \
+                                       "as given, since the file is never read. One Undo step.",
                        :refuses => %w[target.not_found target.ambiguous target.wrong_kind underlay.holds_other
                                       underlay.empty underlay.group_open],
                        :params => object({ "entity_path" => ROOT_PATH,
                                            "name" => described(NAME, "The underlay's name; the Group's own name, " \
-                                                                     "or Underlay, when absent.") },
-                                         :optional => ["name"]),
+                                                                     "or Underlay, when absent."),
+                                           "source" => described(SOURCE, "The drawing file the Group came from.") },
+                                         :optional => %w[name source]),
                        :result => object({ "id" => ID, "name" => TEXT }), :undo_name => "Mark as Underlay",
                        :side_effects => "Writes the mark, names and locks the Group and adds a tag.",
                        :examples => [{ "entity_path" => [4812] }]) do |request, proposal|
@@ -160,7 +170,8 @@ module PhComposer
           name = "Underlay" if name.empty?
           id = Records::Identity.derived(Schema::ID_PREFIX, "model" => model.guid, "revision" => request.revision,
                                                             "path" => path)
-          proposal.add_step(MarkStep.new(:path => path, :id => id, :name => name), :scopes => scopes(path))
+          proposal.add_step(MarkStep.new(:path => path, :id => id, :name => name,
+                                         :source => request.params["source"]), :scopes => scopes(path))
           { "id" => id, "name" => name }
         end
       end

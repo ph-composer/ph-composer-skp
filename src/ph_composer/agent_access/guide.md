@@ -1189,7 +1189,10 @@ scan or export reads inside it.
 stands, and gives it `name`. It must hold only Edges, and Groups and components of Edges, at any
 depth. An export also passes by a drawing nobody marked, unless it holds a PH-Composer record or sits inside
 a Zone or a Group marked as shading. Other reads still go through it once, so mark a large drawing. Read
-`ph_composer.underlays.selection` first: each selected Group says whether mark takes it.
+`ph_composer.underlays.selection` first: each selected Group says whether mark takes it. When you know which
+file the Group came from, give `source` with its `file_name` (no folder) and `source_sha256`, both together. Mark
+keeps them as given and never reads the file. Each row of `ph_composer.underlays.list` returns both, so you can
+compare a newer file's SHA-256 with the one a drawing came from.
 `.rename` renames the Group and its own tag. `.remove` erases it, and its own tag when that is
 not the active tag and nothing else in the Model uses it. A Group the user moved to another tag
 keeps that tag: rename leaves it, `.set_visible` refuses `target.not_found` and remove keeps it. Every write refuses `underlay.group_open` while a Group

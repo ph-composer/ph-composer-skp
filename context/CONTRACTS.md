@@ -2299,7 +2299,7 @@ Building Version, so no version copies it:
 
 `kind` is `plan` or `upright`. `fit` is null until the drawing is placed; `drawing_m` is in the Group's own
 coordinates. The fit is the Group's transformation and the name is the Group's own. `file_name` and
-`source_sha256` are null for a Group the user marked; no folder is ever stored. `Underlays::Schema::STORE` is
+`source_sha256` are null for a Group marked without its source; no folder is ever stored. `Underlays::Schema::STORE` is
 built with `claims_entity: true, stops_version_walk: false, skips_walks: true`: Make Zone and Set as Shading refuse
 the Group, it is never listed as building geometry left outside a version, and every walk passes it by ("Groups every
 walk passes by").
@@ -2373,9 +2373,10 @@ about the rollback: the outcome's effect, `rolled_back` or `unknown`, does.
 
 **Mark** (`ph_composer.underlays.mark`, "Mark as Underlay"). A root Group (`entity_path` of one id) that holds only
 Edges, Groups and components at any depth, at least one Edge, and no `ph_composer.*` dictionary anywhere in it, is
-named, tagged, locked and marked where it stands, with null `file_name`, `source_sha256` and `fit`. Its contents
-are not changed. The step descriptor carries the name, and Place's the stored fit, so a preview of other values
-does not match.
+named, tagged, locked and marked where it stands, with null `fit`. Its contents are not changed. The optional
+`source` gives `file_name` (never with a folder) and `source_sha256` together; they are stored as given, since
+PH-Composer does not read that file, and both are null without it. The step descriptor carries the name and the
+source, and Place's the stored fit, so a preview of other values does not match.
 `ph_composer.underlays.selection` lists the selected root Groups and components with what mark would do; it reads
 no marked Group's contents.
 
@@ -2404,7 +2405,7 @@ name and direct count, so an unused one is seen; the tags by id, name, visibilit
 active tag; each root entity's tag, lock and visibility; and, by persistent id, the existing Group the step
 changes.
 
-**Reads and view commands.** `.list` returns each marked root Group's id, name, kind, file name, fit, placement
+**Reads and view commands.** `.list` returns each marked root Group's id, name, kind, file name and checksum (`source_sha256`), fit, placement
 (height, for an upright drawing its line in plan and normal, and `point_2_off_m`, how far point 2 landed from its
 target when over 1.6 mm, else null), tag and whether it is shown, without reading
 any drawing's contents; an unreadable mark is a row with `readable` false. `.edges.list` returns one drawing's

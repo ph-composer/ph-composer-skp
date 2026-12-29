@@ -26,6 +26,9 @@ module PhComposer
       PAIR_2D = { "type" => "array", "items" => POINT_2D, "minItems" => 2, "maxItems" => 2 }.freeze
       PAIR_3D = { "type" => "array", "items" => POINT_3D, "minItems" => 2, "maxItems" => 2 }.freeze
       LABEL = { "type" => "string", "pattern" => "^\\s*\\S[\\s\\S]*$" }.freeze
+      # A file's name: not blank, and never with a folder.
+      FILE_NAME = { "type" => "string", "pattern" => "^[^/\\\\]*[^/\\\\\\s][^/\\\\]*$" }.freeze
+      SHA256 = { "type" => "string", "pattern" => "^[0-9a-f]{64}$" }.freeze
 
       FIT = SchemaShapes.object({
         "drawing_m" => PAIR_2D.merge("x-unit" => "m",
@@ -37,10 +40,12 @@ module PhComposer
         "schema_version" => { "type" => "integer", "enum" => [SCHEMA_VERSION] },
         "id" => SchemaShapes.id(ID_PREFIX, "The underlay's durable id."),
         "kind" => { "type" => "string", "enum" => KINDS },
-        "file_name" => { "type" => %w[string null],
-                         "description" => "The file's name, never its folder; null for a Group the user marked." },
-        "source_sha256" => { "type" => %w[string null], "pattern" => "^[0-9a-f]{64}$",
-                             "description" => "The file's SHA-256; null for a Group the user marked." },
+        "file_name" => FILE_NAME.merge("type" => %w[string null],
+                                       "description" => "The file's name, never its folder; null for a Group " \
+                                                        "marked without its source."),
+        "source_sha256" => SHA256.merge("type" => %w[string null],
+                                        "description" => "The file's SHA-256; null for a Group marked without its " \
+                                                         "source."),
         "fit" => FIT.merge("type" => %w[object null], "description" => "Null until the drawing is placed."),
         "tag_persistent_id" => { "type" => %w[integer null] },
         "user_data" => { "type" => "object" }, "extension_data" => { "type" => "object" }
@@ -60,11 +65,7 @@ module PhComposer
 
       # What is wrong with a stored underlay record, one finding each; empty when it reads.
       def record_problems(record)
-        problems = JsonSchema.validate(record, RECORD)
-        if problems.empty? && record["file_name"]&.match?(%r{[/\\]})
-          problems << "$.file_name must be a file name without a folder"
-        end
-        problems
+        JsonSchema.validate(record, RECORD)
       end
 
       # What is wrong with a grid: its shape, a label used twice among grid lines or among height lines, and a grid

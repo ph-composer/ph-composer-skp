@@ -57713,6 +57713,7 @@ Result:
           "name",
           "kind",
           "file_name",
+          "source_sha256",
           "placed",
           "fit",
           "placement",
@@ -57755,6 +57756,13 @@ Result:
               "string",
               "null"
             ]
+          },
+          "source_sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The SHA-256 of the file the drawing came from. A file of the same name with another one is a different version. Null when the source is not known."
           },
           "placed": {
             "type": "boolean"
@@ -119710,7 +119718,7 @@ Example params:
 
 ### `ph_composer.underlays.mark`
 
-Mark a root Group that holds only Edges, Groups and components, and only Edges inside them at any depth, as an underlay where it stands: name it, lock it and put it on a tag of its own. Its contents are left as they are. One Undo step. Owner: `ph_composer.underlays`.
+Mark a root Group that holds only Edges, Groups and components, and only Edges inside them at any depth, as an underlay where it stands: name it, lock it and put it on a tag of its own. Its contents are left as they are. Give source to keep which drawing file and version it came from; it is kept as given, since the file is never read. One Undo step. Owner: `ph_composer.underlays`.
 
 Undo step: Mark as Underlay. Writes the mark, names and locks the Group and adds a tag.
 
@@ -119740,6 +119748,28 @@ Params:
       "pattern": "^\\s*\\S[\\s\\S]*$",
       "maxLength": 200,
       "description": "The underlay's name; the Group's own name, or Underlay, when absent."
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file_name",
+        "source_sha256"
+      ],
+      "properties": {
+        "file_name": {
+          "type": "string",
+          "pattern": "^[^/\\\\]*[^/\\\\\\s][^/\\\\]*$",
+          "maxLength": 255,
+          "description": "The file's name, never its folder."
+        },
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "The file's SHA-256, in lower case."
+        }
+      },
+      "description": "The drawing file the Group came from."
     }
   }
 }
@@ -152500,3 +152530,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.197 | 2026-12-25 | A library provider or connection that raises a ScriptError, such as LoadError, or a SystemStackError answers the same library code or state as when it raises any other error; it could answer operation.failed before. An action whose handler rescues such an exception from a participant, a reference retargeter, a transition contributor or a library callback answers operation.failed and commits nothing; it committed an incomplete change before. An export whose contributor raises one ends with export.failed; its task never ended before. |
 | 1.198 | 2026-12-27 | A change whose step raises while its affected references are read is rolled back and answers operation.failed; it was committed before and answered effect unknown. A step whose description, or a scope whose unchanged-data reading, raises before the operation opens answers effect none, as a handler that raises does; it answered operation.rollback_unverified and effect unknown before. A refusal whose detail cannot be copied keeps its code, with detail null. |
 | 1.199 | 2026-12-27 | A change whose operation SketchUp refuses to start answers operation.failed with effect none. It answered effect rolled_back before, or operation.rollback_unverified with effect unknown when the Model could not be checked, though nothing had opened. |
+| 1.200 | 2026-12-28 | ph_composer.underlays.mark takes an optional source, the file_name and source_sha256 of the drawing the Group came from, and ph_composer.underlays.list returns source_sha256. |
