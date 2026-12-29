@@ -76,11 +76,13 @@ module PhComposer
         self.for(model).host_event(:model_opened)
       end
 
-      # SketchUp now shows `model`, or no Model when it is nil.
+      # SketchUp now shows `model`, or no Model when it is nil. A feature that fails on the event does not keep the
+      # panel on the other Model.
       def activated(model)
         @activated_model = model
         session = self.for(model)
         session&.host_event(:model_activated)
+      ensure
         notify_refresh(session)
       end
 

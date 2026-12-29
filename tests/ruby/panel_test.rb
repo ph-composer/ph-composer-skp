@@ -1523,7 +1523,27 @@ class PanelTest < PhComposerTestCase
     outcome = messages(dialog, "action.result").last.fetch("outcome")
     assert_equal ["session.inactive", "none"], outcome.values_at("code", "effect")
     assert_equal revisions, [@session, other].map(&:revision)
-    assert_equal other.id, messages(dialog, "panel.snapshot").last.fetch("session")
+    shown = messages(dialog, "panel.snapshot").map { |snapshot| snapshot.fetch("session") }
+    assert_equal [@session.id, other.id], shown, "the new Model is read and sent in full once"
+  end
+
+  def test_a_feature_that_fails_on_a_switch_changes_neither_the_refusal_nor_what_the_panel_shows
+    dialog = open_panel
+    other = PhComposer::Sessions.for(Sketchup::Model.new)
+    third = PhComposer::Sessions.for(Sketchup::Model.new)
+    UI.run_timers
+    unsubscribe = PhComposer::Sessions.on_host_event(:model_activated) { |_session| raise "feature bug" }
+    Sketchup.active_model = other.model
+
+    assert_raises(RuntimeError) { create(dialog, "stale", :wait => false) }
+    outcome = messages(dialog, "action.result").last.fetch("outcome")
+    assert_equal ["session.inactive", "none"], outcome.values_at("code", "effect")
+
+    Sketchup.active_model = third.model
+    assert_raises(RuntimeError) { UI.run_timers }
+    assert_equal third.id, messages(dialog, "panel.snapshot").last.fetch("session")
+  ensure
+    unsubscribe&.call
   end
 
   # ------------------------------------------------------------------ failures while answering
