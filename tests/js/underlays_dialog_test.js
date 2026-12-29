@@ -76,7 +76,7 @@ function harness(unitSystem) {
     last: function (name) { var asked = api.asked(name); return asked[asked.length - 1]; },
     open: function (rows) {
       dialog.consume(state()); dialog.open();
-      api.answer("list", { underlays: plain(rows || ROWS) });
+      api.answer("all", { underlays: plain(rows || ROWS) });
       return api;
     },
     answer: function (name, value, refusal) {
@@ -391,7 +391,7 @@ test("a Split refused as stale keeps the views and their counts, and sends the n
     d.click("Split into 1 view");
     d.move();
     var row = Object.assign(plain(ROWS[2]), NEW, { drawing_state: "moved" });
-    d.answer("list", { underlays: [row] });
+    d.answer("all", { underlays: [row] });
     d.act("split", { status: "refused", code: "revision.stale", message: "The Model changed since it was read." });
     assert.match(d.status(), /The Model changed/);
     assert.strictEqual(d.asked("edges.list").length, 1, "a count reads the whole sheet, and split checks it anyway");
@@ -399,7 +399,7 @@ test("a Split refused as stale keeps the views and their counts, and sends the n
     assert.strictEqual(d.last("split").expected_revision, 6);
     d.act("split", { status: "refused", code: "underlay.holds_other", message: "It holds more than lines." });
     d.move();
-    d.answer("list", { underlays: [] });
+    d.answer("all", { underlays: [] });
     assert.strictEqual(d.title(), "CAD underlays");
     assert.match(d.status(), /no longer in the Model/);
   });
@@ -412,7 +412,7 @@ test("a sheet placed by another caller holds Split, before it is sent and after 
     pickView(d, [[0, 0], [9, 6]], 212);
     if (sent) d.click("Split into 1 view");
     d.move();
-    d.answer("list", { underlays: [placed] });
+    d.answer("all", { underlays: [placed] });
     if (sent) d.act("split", { status: "refused", code: "revision.stale", message: "The Model changed." });
     assert.strictEqual(d.button("Split into 1 view").disabled, true);
     assert.match(text(d.root()), /placed meanwhile/);
@@ -506,10 +506,10 @@ test("points from an earlier run are never taken for a new one", function () {
 
 test("a Model change reads the list again, and a drawing gone from it closes its step", function () {
   var d = harness().imported();
-  var reads = d.asked("list").length;
+  var reads = d.asked("all").length;
   d.move();
-  assert.strictEqual(d.asked("list").length, reads + 1);
-  d.answer("list", { underlays: plain(ROWS) });
+  assert.strictEqual(d.asked("all").length, reads + 1);
+  d.answer("all", { underlays: plain(ROWS) });
   assert.strictEqual(d.title(), "CAD underlays");
   assert.strictEqual(d.status(), "That drawing is no longer in the Model.");
 });
@@ -518,9 +518,9 @@ test("rows show and hide, locate, rename in place and remove, each through its o
   var d = harness().open();
   d.click("Show South elevation");
   assert.deepStrictEqual(plain(d.last("set_visible").params), { id: "und_South0000001", visible: true });
-  var reads = d.asked("list").length;
+  var reads = d.asked("all").length;
   d.view("set_visible", { status: "completed", value: { id: "und_South0000001", shown: true } });
-  assert.strictEqual(d.asked("list").length, reads + 1, "a tag change moves no revision, so the list is read");
+  assert.strictEqual(d.asked("all").length, reads + 1, "a tag change moves no revision, so the list is read");
   d.click("Locate First floor");
   assert.deepStrictEqual(plain(d.last("locate").params), { id: "und_Plan00000001" });
   d.view("locate", { status: "completed", value: {} });
@@ -607,7 +607,7 @@ test("Cancel import names the revision the step read, so a change made meanwhile
 test("a drawing just imported and placed by another caller is no longer removed by Cancel", function () {
   var d = harness().imported();
   d.move();
-  d.answer("list", { underlays: plain(ROWS.concat([PLACED_NEW])) });
+  d.answer("all", { underlays: plain(ROWS.concat([PLACED_NEW])) });
   assert.strictEqual(d.button("Cancel import"), null);
   assert.match(d.status(), /^second-floor was placed by another change\./);
   assert.deepStrictEqual(plain(d.last("fit").params.model_m), PLACED_NEW.fit.model_m, "it starts from where it stands");
@@ -630,7 +630,7 @@ test("Place again writes against the revision its points were read at, and start
     again.move();
     var moved = plain(ROWS);
     moved[0].fit = { drawing_m: [[0, 0], [9.144, 0]], model_m: [[1, 1, 3.2], [10.144, 1, 3.2]], scale: 1 };
-    again.answer("list", { underlays: moved });
+    again.answer("all", { underlays: moved });
     assert.deepStrictEqual(plain(again.last("fit").params.model_m), moved[0].fit.model_m);
     again.answer("fit", fitValue());
     again.click("Place");
@@ -725,7 +725,7 @@ test("a list read while Place is on its way is taken when Place is refused as st
     d.move();
     var moved = plain(ROWS);
     moved[0].fit = { drawing_m: [[0, 0], [9.144, 0]], model_m: [[1, 1, 3.2], [10.144, 1, 3.2]], scale: 1 };
-    d.answer("list", { underlays: moved });
+    d.answer("all", { underlays: moved });
     d.act("place", { status: "refused", code: "revision.stale", message: "The Model changed since it was read." });
     assert.match(d.status(), /^The Model changed since it was read\. First floor was placed by another change\./);
     assert.deepStrictEqual(plain(d.last("fit").params.model_m), moved[0].fit.model_m);
@@ -739,7 +739,7 @@ test("a Cancel import refused as stale after another caller placed the drawing k
     var d = harness().imported();
     d.click("Cancel import");
     d.move();
-    d.answer("list", { underlays: plain(ROWS.concat([PLACED_NEW])) });
+    d.answer("all", { underlays: plain(ROWS.concat([PLACED_NEW])) });
     d.act("remove", { status: "refused", code: "revision.stale", message: "The Model changed since it was read." });
     assert.strictEqual(d.title(), "Place second-floor");
     assert.ok(d.button("Cancel") && !d.button("Cancel import"));
@@ -908,13 +908,13 @@ test("a check goes out of date when a drawing is placed again or the grid change
     d.click("Check drawings");
     d.answer("grid.check", checked());
     d.move();
-    d.answer("list", { underlays: plain(ROWS) });
+    d.answer("all", { underlays: plain(ROWS) });
     d.answer("grid.get", plain(GRID));
     assert.doesNotMatch(text(d.root()), /Check again/, "a change elsewhere in the Model leaves the check");
     var moved = plain(ROWS);
     moved[0].fit.model_m = [[0, 0.024, 3.2], [9.144, 0.024, 3.2]];
     d.move();
-    d.answer("list", { underlays: moved });
+    d.answer("all", { underlays: moved });
     d.click("Drawings");
     var rows = rowTexts(d);
     assert.match(rows[0], /Check again$/);
@@ -938,7 +938,7 @@ test("Locate draws a checked line and its run; closing the dialog clears it, and
   d.click("Done");
   assert.strictEqual(d.asked("grid.clear_locate").length, 1, "closing leaves nothing drawn");
   d.dialog.open();
-  d.answer("list", { underlays: plain(ROWS) });
+  d.answer("all", { underlays: plain(ROWS) });
   d.answer("grid.get", plain(GRID));
   d.click("Locate Grid line A on First floor");
   d.view("grid.locate", { status: "completed", value: { lines: 2 } });
@@ -987,7 +987,7 @@ test("points picked before a Model change ask for a fresh pick; Save names the r
     d.click("Pick in the Model");
     d.pick([[6.5, 0, 3.2], [6.5, 9, 3.2]]);
     d.move();
-    d.answer("list", { underlays: plain(ROWS) });
+    d.answer("all", { underlays: plain(ROWS) });
     d.answer("grid.get", plain(GRID));
     assert.strictEqual(d.button("Save grid line").disabled, true, "the plan they were picked on may have moved");
     assert.ok(d.button("Why Save grid line is unavailable"));
@@ -1054,7 +1054,7 @@ test("a drawing moved with its record unchanged puts its check out of date, and 
     var moved = plain(rows);
     moved[0].drawing_state = "s1-moved";
     d.move();
-    d.answer("list", { underlays: moved });
+    d.answer("all", { underlays: moved });
     d.answer("grid.get", plain(GRID));
     assert.match(gridText(d), /A drawing or the grid changed since\. Check again\./);
     var locate = d.button("Locate Grid line B on First floor");
@@ -1063,7 +1063,7 @@ test("a drawing moved with its record unchanged puts its check out of date, and 
     assert.strictEqual(d.asked("grid.locate").length, 0, "a stale line is never sent");
 
     d.move();
-    d.answer("list", { underlays: rows });
+    d.answer("all", { underlays: rows });
     d.answer("grid.get", plain(EMPTY_GRID));
     d.button("Locate Grid line A on First floor").listeners.click({});
     assert.strictEqual(d.asked("grid.locate").length, 0, "nor one whose grid lines were all removed");
@@ -1074,7 +1074,7 @@ test("a grid that cannot be read drops the last check and its actions, and Read 
   d.click("Check drawings");
   d.answer("grid.check", checked());
   d.move();
-  d.answer("list", { underlays: plain(ROWS) });
+  d.answer("all", { underlays: plain(ROWS) });
   d.answer("grid.get", null, { status: "refused", code: "record.unreadable",
     message: "Grid settings cannot be used: the stored grid is null." });
   var all = gridText(d);
@@ -1113,7 +1113,7 @@ test("only the tab shown is painted; the other is brought up to date as it is sh
   var content = d.root().querySelector(".phc-underlays-grid-content");
   var before = content.children.slice();
   d.move();
-  d.answer("list", { underlays: plain(ROWS) });
+  d.answer("all", { underlays: plain(ROWS) });
   d.answer("grid.get", { lines: [GRID.lines[0]], heights: [] });
   assert.ok(content.children.length === before.length && content.children.every(function (node, index) {
     return node === before[index];
@@ -1123,6 +1123,6 @@ test("only the tab shown is painted; the other is brought up to date as it is sh
   var list = d.root().querySelector(".phc-underlays-rows");
   var rowsBefore = list.children.slice();
   d.move();
-  d.answer("list", { underlays: plain(ROWS).slice(0, 2) });
+  d.answer("all", { underlays: plain(ROWS).slice(0, 2) });
   assert.strictEqual(list.children.length, rowsBefore.length, "the hidden Drawings tab is not rebuilt");
 });

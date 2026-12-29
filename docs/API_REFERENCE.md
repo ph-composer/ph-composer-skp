@@ -56899,6 +56899,186 @@ Example params:
 }
 ```
 
+### `ph_composer.underlays.all`
+
+Every underlay at the Model root in one read, each row as ph_composer.underlays.list returns it, for the panel. Owner: `ph_composer.underlays`.
+
+Unbounded: answers the whole Model in one result. A client with a reply budget reads `ph_composer.underlays.list` instead.
+
+Refuses: only the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "underlays"
+  ],
+  "properties": {
+    "underlays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "entity_path",
+          "readable",
+          "name",
+          "kind",
+          "file_name",
+          "source_sha256",
+          "placed",
+          "fit",
+          "placement",
+          "tag_name",
+          "shown",
+          "locked",
+          "drawing_state"
+        ],
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "entity_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1,
+            "maxItems": 1,
+            "description": "The Group's root path: its persistent id."
+          },
+          "readable": {
+            "type": "boolean",
+            "description": "False when the mark cannot be read; the Group is still passed by."
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The SHA-256 of the file the drawing came from. A file of the same name with another one is a different version. Null when the source is not known."
+          },
+          "placed": {
+            "type": "boolean"
+          },
+          "fit": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "drawing_m",
+              "model_m",
+              "scale"
+            ],
+            "properties": {
+              "drawing_m": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "x-unit": "m",
+                "description": "The two picked points in the Group's own coordinates."
+              },
+              "model_m": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "x-unit": "m",
+                "description": "Where they go in the Model."
+              },
+              "scale": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "The scale used."
+              }
+            }
+          },
+          "placement": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "height_m for a plan; for an upright drawing also line_m, its line in plan, and normal, the way it faces; and point_2_off_m, how far point 2 landed from its target when over 1.6 mm, else null. Null until placed."
+          },
+          "tag_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shown": {
+            "type": "boolean"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "drawing_state": {
+            "type": "string",
+            "description": "Changes whenever the drawing may have moved or changed; compare it with grid.check's to tell whether a check still holds."
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.underlays.edges.list`
 
 One drawing's Edges in its own coordinates, metres, a bounded page at a time in a fixed order, optionally only those with an end inside box_m. A cursor is refused after the filter, the drawing or the Model changes. Owner: `ph_composer.underlays`.
@@ -57676,9 +57856,9 @@ Example params:
 
 ### `ph_composer.underlays.list`
 
-Every underlay at the Model root: its name, kind, file name, fit, height or plane, tag and whether it is shown. Reads no drawing's contents. Owner: `ph_composer.underlays`.
+The underlays at the Model root, a bounded page at a time in a fixed order: each one's name, kind, file name, fit, height or plane, tag and whether it is shown. Reads no drawing's contents. A cursor is refused after the Model changes. Owner: `ph_composer.underlays`.
 
-Refuses: only the `query` common set.
+Refuses: `query.cursor_expired`, `query.limit_invalid`, and the `query` common set.
 
 Params:
 
@@ -57687,7 +57867,16 @@ Params:
   "type": "object",
   "additionalProperties": false,
   "required": [],
-  "properties": {}
+  "properties": {
+    "limit": {
+      "type": "number",
+      "description": "Page size, 1 to 500; 100 when absent."
+    },
+    "cursor": {
+      "type": "string",
+      "description": "next_cursor from the previous page of the same query and filter."
+    }
+  }
 }
 ```
 
@@ -57698,7 +57887,9 @@ Result:
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "underlays"
+    "underlays",
+    "total",
+    "next_cursor"
   ],
   "properties": {
     "underlays": {
@@ -57841,6 +58032,18 @@ Result:
           }
         }
       }
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Rows matching the filter, on every page."
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Pass back as cursor for the next page; null on the last page."
     }
   }
 }
@@ -57850,6 +58053,14 @@ Example params:
 
 ```json
 {}
+```
+
+Example params:
+
+```json
+{
+  "limit": 20
+}
 ```
 
 ### `ph_composer.underlays.point_tool.state`
@@ -152693,3 +152904,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.200 | 2026-12-28 | ph_composer.underlays.mark takes an optional source, the file_name and source_sha256 of the drawing the Group came from, and ph_composer.underlays.list returns source_sha256. |
 | 1.201 | 2026-12-28 | ph_composer.underlays.split is new: it replaces an underlay that holds several views with one underlay a view. ph_composer.underlays.edges.list takes the corners of box_m in either order. |
 | 1.202 | 2026-12-28 | ph_composer.underlays.point_tool.start takes the purpose corners: two opposite corners of a box on one underlay, as split takes box_m. |
+| 1.203 | 2026-12-28 | ph_composer.underlays.list answers a bounded page and takes limit and cursor, with total and next_cursor beside the rows; it returned every underlay in one answer before. ph_composer.underlays.all is new: every row in one unbounded read. |

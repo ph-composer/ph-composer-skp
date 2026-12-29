@@ -2,22 +2,32 @@
 
 module PhComposer
   module Underlays
-    # The reads over underlays: each marked Group at the root with its record, and one drawing's Edges. `list` reads
-    # no Group's contents; `edges` reads the one drawing it names.
+    # The reads over underlays: each marked Group at the root with its record, and one drawing's Edges. `list` and
+    # `all` read no Group's contents; `edges` reads the one drawing it names.
     module Inventory
+      LIST_QUERY = "#{FEATURE_ID}.list"
       EDGES_QUERY = "#{FEATURE_ID}.edges.list"
 
       module_function
 
-      def list(session)
-        model = session.model
-        { "underlays" => Drawing.all(model).map { |found| row(session, model, found) } }
+      # One bounded page (Pages.bounded) in the order `all` answers. The key is the Group's root path: an unreadable
+      # mark has no id, and a copied Group repeats one.
+      def list(request)
+        drawings = Drawing.all(request.model)
+        prepare = ->(sliced) { sliced.map { |found| row(request.session, found) } }
+        page, next_cursor = Pages.bounded(request, LIST_QUERY, drawings, :key => :path.to_proc, :prepare => prepare)
+        { "underlays" => page, "total" => drawings.length, "next_cursor" => next_cursor }
       end
 
-      def row(session, model, found)
+      # Every row at once, for the panel.
+      def all(session)
+        { "underlays" => Drawing.all(session.model).map { |found| row(session, found) } }
+      end
+
+      def row(session, found)
         group = found.group
         record = found.record
-        tag = Drawing.own_tag(model, found)
+        tag = Drawing.own_tag(session.model, found)
         layer = group.layer
         { "id" => record&.fetch("id"), "entity_path" => found.path, "readable" => !record.nil?,
           "name" => group.name.to_s, "kind" => record&.fetch("kind"), "file_name" => record&.fetch("file_name"),

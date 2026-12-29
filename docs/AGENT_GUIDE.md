@@ -1162,6 +1162,12 @@ boundary condition with Classify first) and for a Face hosting a Window or other
 An underlay is a cleaned DXF or DWG drawing held as a locked, tagged Group at the Model root. No
 scan or export reads inside it.
 
+To find an underlay already in the Model, and its `id`, read `ph_composer.underlays.list`. It returns a
+bounded page of rows and `total`, the number of underlays in the Model. While `next_cursor` is not null
+there are more: call it again with that value as `cursor`. A cursor is refused with `query.cursor_expired`
+after the Model changes; start again from the first page. `limit` asks for fewer rows a page.
+`ph_composer.underlays.all` returns every row in one read, for the panel; prefer the pages.
+
 1. **Choose the file.** You need the `setup` grant and a file location the user approved through
    Approve Library File…, whose picker offers DXF and DWG drawings. Call
    `ph_composer.underlays.files.choose` with `{"location": {"id": "location_…"}}`. The result is

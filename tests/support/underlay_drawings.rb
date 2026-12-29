@@ -59,6 +59,12 @@ module UnderlayDrawings
                        Geom::Point3d.new(*to, 0))
   end
 
+  # A root Group of one Edge, as a script leaves a drawing it drew itself.
+  def edge_group(name)
+    Sketchup::Group.new(Sketchup::Entities.allocate_persistent_id, Sketchup::Entities.new([edge([0, 0], [100, 0])]),
+                        {}, :name => name).tap { |group| @model.entities << group }
+  end
+
   def committed
     @model.operations.select { |operation| operation.last == :committed }.map(&:first)
   end

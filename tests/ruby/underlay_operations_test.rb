@@ -508,12 +508,6 @@ class UnderlayOperationsTest < PhComposerTestCase
       .merge(params)
   end
 
-  # A root Group of one Edge, as a script leaves a drawing it drew itself.
-  def edge_group(name)
-    Sketchup::Group.new(Sketchup::Entities.allocate_persistent_id, Sketchup::Entities.new([edge([0, 0], [100, 0])]),
-                        {}, :name => name).tap { |group| @model.entities << group }
-  end
-
   def all_entities(entities)
     entities.to_a.flat_map do |entity|
       inside = entity.is_a?(Sketchup::ComponentInstance) ? all_entities(entity.definition.entities) : []

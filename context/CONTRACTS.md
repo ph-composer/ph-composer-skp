@@ -2423,7 +2423,10 @@ changes.
 **Reads and view commands.** `.list` returns each marked root Group's id, name, kind, file name and checksum (`source_sha256`), fit, placement
 (height, for an upright drawing its line in plan and normal, and `point_2_off_m`, how far point 2 landed from its
 target when over 1.6 mm, else null), tag and whether it is shown, without reading
-any drawing's contents; an unreadable mark is a row with `readable` false. `.edges.list` returns one drawing's
+any drawing's contents; an unreadable mark is a row with `readable` false. It answers bounded pages
+(`Pages.bounded`) in the order of the Groups' persistent ids, the root path being the cursor's key because an
+unreadable mark has no id and a copied Group repeats one. `.all` returns the same rows in one unbounded read, for the
+panel's dialog. `.edges.list` returns one drawing's
 Edges in its own coordinates, metres, optionally only those with an end inside `box_m`, in bounded pages
 (`Pages.bounded`, `limit` up to 500). Rows are ordered by occurrence key, the persistent ids from the drawing's
 Group down to the Edge; only the page's Edges are converted when there is no box, and a cursor is refused after

@@ -97,7 +97,7 @@
   };
 
   Underlays.prototype.query = function (name, payload) {
-    if (name === "list") return this.done({ underlays: clone(this.list()) });
+    if (name === "all") return this.done({ underlays: clone(this.list()) });
     if (name === "selection") {
       return this.done({ groups: [{ entity_path: [9100], name: "Imported plan", marked: false, markable: true,
         code: null, message: null }], group_total: 1 });
