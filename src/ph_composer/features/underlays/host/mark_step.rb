@@ -93,20 +93,22 @@ module PhComposer
       end
     end
 
-    # Names, locks, tags and marks one root Group where it stands. The record has no file and no fit, and the
-    # drawing's contents are left as they are.
+    # Names, locks, tags and marks one root Group where it stands. The record has no fit, and no file unless the
+    # caller gives its `source`; the drawing's contents are left as they are.
     class MarkStep
       attr_reader :affected
 
-      def initialize(path:, id:, name:)
+      # `source`: { "file_name", "source_sha256" }, or nil when the caller does not say.
+      def initialize(path:, id:, name:, source:)
         @path = path.dup.freeze
         @id = id
         @name = name
+        @source = source ? DeepCopy.frozen(source) : { "file_name" => nil, "source_sha256" => nil }.freeze
         @affected = [{ "kind" => "underlay", "change" => "created", "reference" => { "id" => id } }].freeze
       end
 
       def descriptor
-        { "name" => "underlay_mark", "id" => @id, "entity_path" => @path, "underlay_name" => @name }
+        { "name" => "underlay_mark", "id" => @id, "entity_path" => @path, "underlay_name" => @name }.merge(@source)
       end
 
       def apply(model, _slots)
@@ -115,8 +117,7 @@ module PhComposer
         Markable.check!(group, @path)
         tag = Drawing.add_tag(model, @name)
         Schema::STORE.write(group, { "schema_version" => Schema::SCHEMA_VERSION, "id" => @id, "kind" => "plan",
-                                     "file_name" => nil, "source_sha256" => nil, "fit" => nil,
-                                     "tag_persistent_id" => tag.persistent_id })
+                                     "fit" => nil, "tag_persistent_id" => tag.persistent_id }.merge(@source))
         group.name = @name
         group.layer = tag
         group.locked = true

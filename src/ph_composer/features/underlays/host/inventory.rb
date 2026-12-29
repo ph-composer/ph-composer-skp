@@ -21,6 +21,7 @@ module PhComposer
         layer = group.layer
         { "id" => record&.fetch("id"), "entity_path" => found.path, "readable" => !record.nil?,
           "name" => group.name.to_s, "kind" => record&.fetch("kind"), "file_name" => record&.fetch("file_name"),
+          "source_sha256" => record&.fetch("source_sha256"),
           "placed" => !record&.fetch("fit").nil?, "fit" => record&.fetch("fit"),
           "placement" => record && Reads.placement(record),
           "tag_name" => tag&.name, "shown" => !group.hidden? && (layer.nil? || layer.visible?),

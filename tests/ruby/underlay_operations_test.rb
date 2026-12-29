@@ -328,6 +328,31 @@ class UnderlayOperationsTest < PhComposerTestCase
     assert_refused "params.invalid", "#{PREFIX}.mark", "entity_path" => [group.persistent_id, 1]
   end
 
+  # Which drawing and version a Group marked by a script came from, as the caller gives them.
+  def test_mark_keeps_the_source_it_is_given_and_list_returns_its_checksum
+    group = edge_group("South elevation")
+    source = { "file_name" => "A-201.dwg", "source_sha256" => "a" * 64 }
+    params = { "entity_path" => [group.persistent_id], "source" => source }
+    assert_changed_preview "#{PREFIX}.mark", params.merge("source" => source.merge("source_sha256" => "b" * 64)), params
+    outcome = invoke("#{PREFIX}.mark", params)
+    assert_equal "completed", outcome.fetch("status"), outcome.inspect
+    assert_equal source, STORE.read(group).slice("file_name", "source_sha256")
+    row = query("#{PREFIX}.list").dig("value", "underlays", 0)
+    assert_equal source, row.slice("file_name", "source_sha256")
+  end
+
+  def test_mark_refuses_half_a_source_a_folder_in_the_name_and_a_checksum_that_is_not_one
+    group = edge_group("Survey")
+    source = { "file_name" => "A-201.dwg", "source_sha256" => "a" * 64 }
+    wrong = [source.except("source_sha256"), source.except("file_name"), source.merge("file_name" => " "),
+             source.merge("file_name" => "/Users/someone/A-201.dwg"), source.merge("file_name" => "C:\\A-201.dwg"),
+             source.merge("source_sha256" => "a" * 63), source.merge("source_sha256" => nil)]
+    wrong.each do |given|
+      assert_refused "params.invalid", "#{PREFIX}.mark", "entity_path" => [group.persistent_id], "source" => given
+    end
+    refute STORE.marks?(group)
+  end
+
   def test_list_shows_each_underlay_and_the_view_commands_hide_and_locate_it
     id = import_drawing
     invoke("#{PREFIX}.place", fit("id" => id))
@@ -508,6 +533,12 @@ class UnderlayOperationsTest < PhComposerTestCase
   def fit(params)
     { "kind" => "plan", "drawing_m" => [[0, 0], [9.144, 0]], "model_m" => [[0, 0, 3.2], [9.144, 0, 3.2]] }
       .merge(params)
+  end
+
+  # A root Group of one Edge, as a script leaves a drawing it drew itself.
+  def edge_group(name)
+    Sketchup::Group.new(Sketchup::Entities.allocate_persistent_id, Sketchup::Entities.new([edge([0, 0], [100, 0])]),
+                        {}, :name => name).tap { |group| @model.entities << group }
   end
 
   def drawing(id)

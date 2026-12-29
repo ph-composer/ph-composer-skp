@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 199
+    MINOR = 200
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1188,7 +1188,10 @@ module PhComposer
       { "minor" => 199, "date" => "2026-12-27",
         "change" => "A change whose operation SketchUp refuses to start answers operation.failed with effect " \
                     "none. It answered effect rolled_back before, or operation.rollback_unverified with effect " \
-                    "unknown when the Model could not be checked, though nothing had opened." }
+                    "unknown when the Model could not be checked, though nothing had opened." },
+      { "minor" => 200, "date" => "2026-12-28",
+        "change" => "ph_composer.underlays.mark takes an optional source, the file_name and source_sha256 of the " \
+                    "drawing the Group came from, and ph_composer.underlays.list returns source_sha256." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
