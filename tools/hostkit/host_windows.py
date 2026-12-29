@@ -296,6 +296,11 @@ def quit_from_welcome(pid: int, welcome: str) -> None:
     for button in buttons:
         act(button, "AXPress")
     time.sleep(1.0)
+    if not read_windows(pid, depth=0):  # a window now is a Model someone opened, or a question about one
+        press_quit(pid)
+
+
+def press_quit(pid: int) -> None:
     ax, _cf = frameworks()
     menu_bar = attribute(ax.AXUIElementCreateApplication(pid), "AXMenuBar")
     # The first menu is Apple's and the second is the application's own.

@@ -445,6 +445,18 @@ class WelcomeTest(unittest.TestCase):
             patch.object(host_windows, "act", side_effect=AssertionError("something was pressed")),
         ):
             host_windows.quit_from_welcome(PID, hb.WELCOME_WINDOW)
+        close = Node("AXButton", subrole="AXCloseButton")
+        welcome = Node(title=hb.WELCOME_WINDOW, children=(close,))
+        for after, pressed in (([], True), ([Node(title="house.skp - SketchUp 2026")], False)):
+            with (
+                patch.object(host_windows, "read_windows", side_effect=[[welcome], after]),
+                patch.object(host_windows, "act") as act,
+                patch.object(host_windows, "press_quit") as press_quit,
+                patch.object(host_windows.time, "sleep"),
+            ):
+                host_windows.quit_from_welcome(PID, hb.WELCOME_WINDOW)
+            act.assert_called_once_with(close, "AXPress")
+            self.assertEqual(press_quit.called, pressed)
 
     def test_a_sketchup_at_its_welcome_window_is_quit_by_closing_it(self) -> None:
         # It has no bridge to ask, and the kill is the last resort.
