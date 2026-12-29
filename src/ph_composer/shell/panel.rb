@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "panel_presence"
 require_relative "panel_presentation"
 require_relative "panel_feedback"
 
@@ -18,7 +19,7 @@ module PhComposer
     MIN_HEIGHT = 520
     PAGE = File.join(ROOT, "html", "index.html")
     # Host events after which the shown Model's snapshot is stale. A new session matters where activation
-    # is not reported (SketchUp documents onActivateModel for macOS only).
+    # is not reported yet (PanelModelWatch).
     REFRESH_EVENTS = %i[
       session_created model_opened transaction_committed transaction_undone transaction_redone active_path_changed
       tags_changed post_save
@@ -168,7 +169,7 @@ module PhComposer
         PanelFeedback.close
         @publications.close
         @publications = nil
-        PanelOutbox.forget_route
+        PanelPresence.page_closed
       end
 
       def receive(dialog, raw)
@@ -179,7 +180,7 @@ module PhComposer
       rescue PanelMessages::Malformed => error
         page.reply("panel.failure", "message" => error.message)
       else
-        handle(page, type, payload)
+        PanelPresence.after_answering(type) { handle(page, type, payload) }
       end
 
       # Every event logged while serving a message names the session and request it served.
@@ -193,7 +194,7 @@ module PhComposer
       def route(page, type, payload)
         return PanelFeedback.route(page, type, payload) if PanelFeedback::MESSAGES.include?(type)
 
-        PanelPresence.catch_up(type, page.presence_session, page.method(:publish)) if @ready
+        PanelPresence.heard(page, type, payload, :ready => @ready)
         return unless page.equal?(@publications)
 
         case type

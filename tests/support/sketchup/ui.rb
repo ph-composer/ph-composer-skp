@@ -251,11 +251,13 @@ module UI
       (@timers ||= []).length
     end
 
+    # Runs one-shot timers until none is left, and each repeating timer once.
     def run_timers(limit = 10_000)
       count = 0
-      while (timer = (@timers ||= []).shift)
-        timer.block.call
-        @timers << timer if timer.repeat
+      ran = []
+      while (timer = (@timers ||= []).find { |item| !ran.include?(item.id) })
+        run_timer(timer.id)
+        ran << timer.id if timer.repeat
         count += 1
         raise "timer limit exceeded" if count > limit
       end
@@ -266,7 +268,7 @@ module UI
       timer = (@timers ||= []).find { |item| item.id == timer_id }
       return false unless timer
 
-      @timers.delete(timer)
+      @timers.delete(timer) unless timer.repeat
       timer.block.call
       true
     end

@@ -13,13 +13,12 @@ module PhComposer
       # The host can create a Model's session before its file has loaded, so an opened file is reported
       # to the session whether it is new or not.
       def onOpenModel(model)
-        Sessions.for(model).host_event(:model_opened)
+        Sessions.opened(model)
       end
 
+      # SketchUp 2027 passes nil once the last Model has closed (context/SKETCHUP_HOST_BEHAVIOR.md).
       def onActivateModel(model)
-        session = Sessions.for(model)
-        session.host_event(:model_activated)
-        Sessions.notify_refresh(session)
+        Sessions.activated(model)
       end
     end
 

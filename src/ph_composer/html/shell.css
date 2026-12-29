@@ -1,4 +1,20 @@
-/* The panel shell: the tab row, the panes under it, the notice layer and the status bar. */
+/* The panel shell: the Model name line, the tab row, the panes under it, the notice layer and the status bar. */
+.phc-model-line { flex: none; padding: 7px var(--page-gutter) 0; background: var(--surface-alt); }
+.phc-model-line:empty { display: none; }
+/* As wide as the name, so hovering beside it shows no hint. */
+.phc-model-name { display: flex; align-items: center; width: fit-content; max-width: 100%; color: var(--ink);
+  font-size: var(--text-sm); font-weight: 500; white-space: pre; }
+.phc-model-name-icon { display: flex; flex: none; margin-right: 6px; color: var(--muted); }
+/* A short, narrow panel gives the line its height back from the footer, so the work surface keeps its own. */
+@media (max-width: 500px) and (max-height: 600px) {
+  .phc-model-line { padding-top: 4px; }
+  .live-panel .phc-footer { gap: 2px 8px; padding: 4px var(--page-gutter); }
+}
+/* The start of a long name gives way, never its end. */
+.phc-model-name-start { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.phc-model-name-end { flex: none; }
+.phc-model-name-note { flex: none; margin-left: 8px; }
+.phc-model-name.is-none, .phc-model-name-note { color: var(--muted); font-weight: 400; }
 .live-panel .panel-panes { position: relative; flex: 1; min-height: 0; overflow: auto; padding: 0; }
 /* No Model active: the crane mark over one muted line where the panes were (panel.js renderNoModel). */
 .live-panel .phc-no-model { margin: 48px var(--page-gutter); color: var(--muted); text-align: center; }

@@ -560,6 +560,11 @@ request to show the page where an owner's operations are worked on, with an inte
 `panel.failure`; it refuses to publish an undeclared outbound key. `tests/ruby/panel_messages_test.rb`
 reads the page sources and fails when the page sends or handles a type the table does not declare.
 
+SketchUp does not announce every change of the active Model ([measured cases](SKETCHUP_HOST_BEHAVIOR.md#observers-and-edit-contexts)).
+From the page being ready until the panel closes, `shell/panel_model_watch.rb` compares the active Model with
+the last one reported, every 0.25 s, and reports a difference the way `AppObserver#onActivateModel` does
+(`Sessions.activated`). A tick with no difference is one comparison. It stops while the page reports `hidden`.
+
 Each dialog orders its snapshots and deltas with a presentation sequence. Model revision still
 admits actions, and can stay the same across several selection updates. A delta names the Model
 session, current revision, edit path, base sequence and replacement section outcomes. The page
