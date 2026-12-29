@@ -57899,17 +57899,18 @@ Result:
       ],
       "enum": [
         "drawing",
+        "corners",
         "model",
         null
       ],
-      "description": "drawing picks ends of lines on the underlay `id`, in its own coordinates; model picks points anywhere in the Model."
+      "description": "drawing picks ends of lines on the underlay `id`, in its own coordinates; corners picks two opposite corners of a box on it, as split takes box_m; model picks points anywhere in the Model."
     },
     "id": {
       "type": [
         "string",
         "null"
       ],
-      "description": "The underlay a drawing run picks on."
+      "description": "The underlay a drawing or corners run picks on."
     },
     "points_m": {
       "type": "array",
@@ -57923,7 +57924,7 @@ Result:
       },
       "maxItems": 2,
       "x-unit": "m",
-      "description": "The points taken so far: [x, y] in the drawing's own coordinates, or [x, y, height] in the Model."
+      "description": "The points taken so far: [x, y] in the underlay's own coordinates, or [x, y, height] in the Model."
     }
   }
 }
@@ -144730,7 +144731,7 @@ Example params:
 
 ### `ph_composer.underlays.point_tool.start`
 
-Give the viewport to the point tool for a new run of two points: ends of lines on one underlay, or points in the Model. It writes nothing; Escape takes point 1 back, then ends it, and it ends by itself at point 2. Owner: `ph_composer.underlays`.
+Give the viewport to the point tool for a new run of two points: ends of lines or corners of a box on one underlay, or points in the Model. It writes nothing; Escape takes point 1 back, then ends it, and it ends by itself at point 2. Owner: `ph_composer.underlays`.
 
 Side effects: Gives the viewport to the point tool until it ends.
 
@@ -144750,14 +144751,15 @@ Params:
       "type": "string",
       "enum": [
         "drawing",
+        "corners",
         "model"
       ],
-      "description": "drawing picks ends of lines on the underlay `id`, in its own coordinates; model picks points anywhere in the Model."
+      "description": "drawing picks ends of lines on the underlay `id`, in its own coordinates; corners picks two opposite corners of a box on it, as split takes box_m; model picks points anywhere in the Model."
     },
     "id": {
       "type": "string",
       "pattern": "^und_[A-Za-z0-9]{12}$",
-      "description": "The underlay a drawing run picks on; needed for drawing."
+      "description": "The underlay a drawing or corners run picks on; needed for both."
     }
   }
 }
@@ -144793,17 +144795,18 @@ Result:
       ],
       "enum": [
         "drawing",
+        "corners",
         "model",
         null
       ],
-      "description": "drawing picks ends of lines on the underlay `id`, in its own coordinates; model picks points anywhere in the Model."
+      "description": "drawing picks ends of lines on the underlay `id`, in its own coordinates; corners picks two opposite corners of a box on it, as split takes box_m; model picks points anywhere in the Model."
     },
     "id": {
       "type": [
         "string",
         "null"
       ],
-      "description": "The underlay a drawing run picks on."
+      "description": "The underlay a drawing or corners run picks on."
     },
     "points_m": {
       "type": "array",
@@ -144817,7 +144820,7 @@ Result:
       },
       "maxItems": 2,
       "x-unit": "m",
-      "description": "The points taken so far: [x, y] in the drawing's own coordinates, or [x, y, height] in the Model."
+      "description": "The points taken so far: [x, y] in the underlay's own coordinates, or [x, y, height] in the Model."
     }
   }
 }
@@ -144828,6 +144831,15 @@ Example params:
 ```json
 {
   "purpose": "drawing",
+  "id": "und_Ab12Cd34Ef56"
+}
+```
+
+Example params:
+
+```json
+{
+  "purpose": "corners",
   "id": "und_Ab12Cd34Ef56"
 }
 ```
@@ -144895,17 +144907,18 @@ Result:
       ],
       "enum": [
         "drawing",
+        "corners",
         "model",
         null
       ],
-      "description": "drawing picks ends of lines on the underlay `id`, in its own coordinates; model picks points anywhere in the Model."
+      "description": "drawing picks ends of lines on the underlay `id`, in its own coordinates; corners picks two opposite corners of a box on it, as split takes box_m; model picks points anywhere in the Model."
     },
     "id": {
       "type": [
         "string",
         "null"
       ],
-      "description": "The underlay a drawing run picks on."
+      "description": "The underlay a drawing or corners run picks on."
     },
     "points_m": {
       "type": "array",
@@ -144919,7 +144932,7 @@ Result:
       },
       "maxItems": 2,
       "x-unit": "m",
-      "description": "The points taken so far: [x, y] in the drawing's own coordinates, or [x, y, height] in the Model."
+      "description": "The points taken so far: [x, y] in the underlay's own coordinates, or [x, y, height] in the Model."
     }
   }
 }
@@ -152679,3 +152692,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.199 | 2026-12-27 | A change whose operation SketchUp refuses to start answers operation.failed with effect none. It answered effect rolled_back before, or operation.rollback_unverified with effect unknown when the Model could not be checked, though nothing had opened. |
 | 1.200 | 2026-12-28 | ph_composer.underlays.mark takes an optional source, the file_name and source_sha256 of the drawing the Group came from, and ph_composer.underlays.list returns source_sha256. |
 | 1.201 | 2026-12-28 | ph_composer.underlays.split is new: it replaces an underlay that holds several views with one underlay a view. ph_composer.underlays.edges.list takes the corners of box_m in either order. |
+| 1.202 | 2026-12-28 | ph_composer.underlays.point_tool.start takes the purpose corners: two opposite corners of a box on one underlay, as split takes box_m. |

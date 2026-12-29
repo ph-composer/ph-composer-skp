@@ -1,4 +1,4 @@
-/* The point tool as the Place step sees it (features/underlays/point_tool.rb). The panel sends only the two view
+/* The point tool as the dialog's steps see it (features/underlays/point_tool.rb). The panel sends only the two view
    commands; the points come back through the `point_tool` snapshot section, so a tool ended in SketchUp (Escape,
    another tool) is seen here too. Each start is a run with its own number, and only the points of the run this
    controller started are its own: an earlier run's points are never taken for a new one.
@@ -44,7 +44,7 @@ PhComposerUI.define("features/underlays/point_tool", ["request", "snapshot"], fu
     }
   };
 
-  /* Starts a run picking `purpose` points ("drawing" on the underlay `id`, or "model"). */
+  /* Starts a run picking `purpose` points ("drawing" or "corners" on the underlay `id`, or "model"). */
   PointTool.prototype.start = function (purpose, id) {
     if (this.disposed || this.channel.busy()) return false;
     this.purpose = purpose; this.run = null; this.asked = "start"; this.stopWanted = false; this.stopping = false;

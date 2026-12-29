@@ -4,6 +4,8 @@
    tests/ruby/underlay_point_tool_test.rb check the real host, and Ruby works out every fit (features/underlays/fit.rb).
    The preview settles a scale the same way only so the dialog shows each kind of answer.
 
+   A split puts a synthetic row for each view in the sheet's place, whatever lines its box would take.
+
    A check drives the tool with `previewHost.underlays.pick(point)`, sets `pickerCancelled` for a dismissed picker,
    `importCause` for a failed import, and `empty` for a Model with no underlay. The grid starts with two grid lines
    and a height line; its check is synthetic, with each result (Ruby's is features/underlays/grid_check.rb): on a
@@ -17,6 +19,7 @@
   var SLIPS = [["ft", "in", 12], ["in", "mm", 25.4], ["ft", "mm", 304.8], ["m", "mm", 1000], ["m", "in", 39.3700787],
     ["m", "ft", 3.2808399], ["cm", "mm", 10]];
   var NOTHING_WRITTEN = "Nothing was written.";
+  var LINES_IN_A_VIEW = 1284;   // Also what a split answers for each view.
   var SHA256 = "0".repeat(64);
 
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
@@ -100,6 +103,11 @@
         code: null, message: null }], group_total: 1 });
     }
     if (name === "fit") return this.fit(payload.params);
+    // The Split step's count of one box: every view holds the same lines, and one picked past 100 m holds none.
+    if (name === "edges.list") {
+      return this.done({ id: payload.params.id, edges_m: [], next_cursor: null,
+        total: payload.params.box_m[0][0] >= 100 ? 0 : LINES_IN_A_VIEW });
+    }
     if (name === "grid.get") {
       if (this.gridUnreadable) {
         return this.refuse("record.unreadable", "Grid settings cannot be used: the stored grid is null.");
@@ -223,6 +231,17 @@
         row.placement = { height_m: answer.value.model_m[0][2], line_m: null, normal: params.kind === "plan" ? null :
           [0, -1, 0], point_2_off_m: answer.value.warnings.indexOf("point_2_off") >= 0 ?
           answer.value.point_2_off_m : null };
+      } else if (name === "split") {
+        var sheet = row, made = params.views.map(function (view, index) {
+          return Object.assign(clone(sheet), { id: "und_View0000000" + (index + 1), entity_path: [9020 + index],
+            name: view.name, tag_name: view.name, placed: false, fit: null, placement: null,
+            drawing_state: "state-view-" + (index + 1) });
+        });
+        this.rows.splice.apply(this.rows, [this.rows.indexOf(sheet), 1].concat(made));
+        host.revision += 1;
+        return this.done({ views: made.map(function (view) {
+          return { id: view.id, name: view.name, edges: LINES_IN_A_VIEW };
+        }), edges_left: 4 });
       } else if (name === "rename") row.name = row.tag_name = params.name;
       else if (name === "remove") this.rows.splice(this.rows.indexOf(row), 1);
     }

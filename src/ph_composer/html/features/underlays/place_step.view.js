@@ -49,7 +49,8 @@ PhComposerUI.define("features/underlays/place_step.view", ["workspace", "request
   /* `row` is the underlay as `list` reads it; `fresh` says this step opened straight after importing it.
      `options`: { session, send, tool, revision, where, lastHeight, heightTyped(metres), left(result) }, where
      `revision` is the revision `row` was read at. `left` hears how the step ended:
-     { placed, name, height_m } | { removed, name } | { kept, message } | { gone } | {}. */
+     { placed, name, height_m } | { removed, name } | { kept, message } | { gone } | { split } for the Split step |
+     {}. */
   function PlaceStep(row, fresh, options) {
     var self = this;
     this.row = row; this.fresh = fresh; this.options = options; this.tool = options.tool;
@@ -78,6 +79,12 @@ PhComposerUI.define("features/underlays/place_step.view", ["workspace", "request
   PlaceStep.prototype.build = function () {
     var self = this;
     this.root = el("div", "phc-underlays-step");
+    // A sheet of several views needs a fit for each, so it is split before any is placed.
+    this.sheet = el("div", "phc-underlays-sheet");
+    this.sheet.appendChild(el("span", "", "More than one view on this sheet?"));
+    this.splitButton = ui.button("Split into views…", function () { if (!self.busy()) self.leave({ split: true }); });
+    this.sheet.appendChild(this.splitButton);
+    this.root.appendChild(this.sheet);
     var kind = section("Kind");
     this.kindChoice = choices("Kind", KINDS, function (id) { self.kind = id; self.changed(); });
     kind.appendChild(this.kindChoice.root);
@@ -391,6 +398,7 @@ PhComposerUI.define("features/underlays/place_step.view", ["workspace", "request
   PlaceStep.prototype.paint = function () {
     if (this.closed) return;
     var picking = this.tool.picking(), typed = this.where === "type", upright = this.kind === "upright";
+    this.sheet.hidden = this.row.placed;
     this.kindChoice.paint(this.kind);
     this.whereChoice.paint(this.where);
     this.directionChoice.paint(upright ? "angle" : this.direction);
@@ -411,7 +419,7 @@ PhComposerUI.define("features/underlays/place_step.view", ["workspace", "request
     this.status.textContent = this.message || this.problem;
     var busy = this.edits.busy(), missing = this.missing(), blocked = missing || this.problem;
     this.placeButton.disabled = busy || Boolean(blocked) || !this.fit;
-    this.cancelButton.disabled = busy;
+    this.cancelButton.disabled = busy; this.splitButton.disabled = busy;
     var reason = this.actions.querySelector(".phc-blocked-reason-anchor");
     if (reason) reason.parentNode.removeChild(reason);
     if (blocked) this.actions.insertBefore(ui.reasonButton("Place", blocked), this.placeButton);

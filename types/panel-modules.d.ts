@@ -101,6 +101,7 @@ type PhComposerUIGeneratedModuleName =
   | "features/underlays/place_step.view"
   | "features/underlays/point_tool"
   | "features/underlays/rows.view"
+  | "features/underlays/split_step.view"
   | "features/underlays/underlays.dialog"
   | "features/underlays/underlays.section"
   | "features/underlays/words.pure"

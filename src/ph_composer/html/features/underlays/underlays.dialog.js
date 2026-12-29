@@ -5,7 +5,8 @@
    Import drawing… asks for the file in the native picker (`files.choose`, a setup command the user approves there),
    imports it (`import`, one Undo step) and opens the Place step on it. Mark selected Group marks the root Group
    selected in SketchUp where it stands (`selection`, then `mark`). Every write here applies at once, so the list ends
-   with Done.
+   with Done. The Place step of a drawing not yet placed leads to the Split step, for a sheet that holds several
+   views; its Cancel comes back to the Place step.
 
    Each write names the revision of what it acts on: a row's write the revision the list was read at, Mark the
    revision the selection was read at, and the Place step its own. A change made meanwhile refuses it as stale
@@ -19,19 +20,22 @@
    Locate on a checked line that still holds draws it and the run found (`grid.locate`); closing the dialog and a
    dispose clear it (`grid.clear_locate`), so nothing is left in the viewport. Only the tab shown is painted.
 
-   Escape unwinds one layer at a time: a running pick, then the Place step or the grid step, then the dialog. */
+   Escape unwinds one layer at a time: a running pick, then the Split step, then the Place step or the grid step,
+   then the dialog. */
 PhComposerUI.define("features/underlays/underlays.dialog", ["workspace", "request", "subtabs", "fields", "units",
   "features/underlays/point_tool", "features/underlays/rows.view", "features/underlays/place_step.view",
-  "features/underlays/grid.view", "features/underlays/grid_step.view", "features/underlays/grid.pure",
-  "features/underlays/words.pure"],
-function (ui, requests, Subtabs, fields, units, PointTool, rowsView, PlaceStep, gridView, GridStep, gridData, words) {
+  "features/underlays/split_step.view", "features/underlays/grid.view", "features/underlays/grid_step.view",
+  "features/underlays/grid.pure", "features/underlays/words.pure"],
+function (ui, requests, Subtabs, fields, units, PointTool, rowsView, PlaceStep, splitView, gridView, GridStep, gridData,
+  words) {
   "use strict";
   var PREFIX = "ph_composer.underlays.";
   var el = ui.element;
   var TITLE = "CAD underlays";
   var CHOOSING = "Choose the drawing in the window that opened…";
   var READING = "SketchUp is reading the drawing.";
-  var EMPTY = "No CAD drawing is in this Model yet. Import one DXF or DWG drawing, one drawing per file.";
+  var EMPTY = "No CAD drawing is in this Model yet. Import a DXF or DWG drawing. A sheet with " +
+    "several views can be split once it is in.";
   var NO_SELECTION = "Select a Group of lines at the Model root in SketchUp, then Mark selected Group.";
   var GONE = "That drawing is no longer in the Model.";
   var NO_GRID = "Add a grid line or a height line first.";
@@ -71,7 +75,8 @@ function (ui, requests, Subtabs, fields, units, PointTool, rowsView, PlaceStep, 
     this.grid = null; this.gridRevision = null; this.gridFailed = ""; this.checked = null; this.checking = false;
     this.located = false;
     this.gridStep = null;
-    this.dialog = null; this.step = null; this.underlays = null; this.asked = {}; this.revision = null;
+    this.dialog = null; this.step = null; this.splitStep = null;
+    this.underlays = null; this.asked = {}; this.revision = null;
     this.readAt = null; this.listRevision = null; this.selectionRevision = null; this.basis = null;
     this.lastHeight = null; this.writing = null; this.waiting = ""; this.message = "";
   }
@@ -156,6 +161,7 @@ function (ui, requests, Subtabs, fields, units, PointTool, rowsView, PlaceStep, 
     var looked = this.viewport.consume(state);
     if (looked) this.looked(looked);
     if (this.step) this.step.consume(state);
+    else if (this.splitStep) this.splitStep.consume(state);
     if (this.gridStep) {
       this.gridStep.consume(state);
       // A grid read that landed while the step's Save was on its way: once that is answered, the step saves
@@ -194,9 +200,10 @@ function (ui, requests, Subtabs, fields, units, PointTool, rowsView, PlaceStep, 
     if (name === "list") {
       this.underlays = outcome.value.underlays;
       this.listRevision = this.readAt;
-      if (this.step) {
-        var id = this.step.row.id;
-        this.step.update(this.underlays.filter(function (row) { return row.id === id; })[0] || null,
+      var placing = this.step || this.splitStep;
+      if (placing) {
+        var id = placing.row.id;
+        placing.update(this.underlays.filter(function (row) { return row.id === id; })[0] || null,
           this.listRevision);
       }
       return;
@@ -208,7 +215,7 @@ function (ui, requests, Subtabs, fields, units, PointTool, rowsView, PlaceStep, 
 
   UnderlaysDialog.prototype.busy = function () {
     return this.files.busy() || this.edits.busy() || Boolean(this.step && this.step.busy()) ||
-      Boolean(this.gridStep && this.gridStep.busy());
+      Boolean(this.splitStep && this.splitStep.busy()) || Boolean(this.gridStep && this.gridStep.busy());
   };
 
   UnderlaysDialog.prototype.importDrawing = function () {
@@ -372,7 +379,7 @@ function (ui, requests, Subtabs, fields, units, PointTool, rowsView, PlaceStep, 
   };
 
   UnderlaysDialog.prototype.openGridStep = function (kind, index) {
-    if (!this.dialog || this.step || this.gridStep || !this.grid || this.busy()) return;
+    if (!this.dialog || this.step || this.splitStep || this.gridStep || !this.grid || this.busy()) return;
     var self = this;
     this.message = "";
     this.gridStep = new GridStep(kind, index, { session: this.session, send: this.send, tool: this.tool,
@@ -396,7 +403,7 @@ function (ui, requests, Subtabs, fields, units, PointTool, rowsView, PlaceStep, 
 
   /* `revision` is the revision `row` was read at. */
   UnderlaysDialog.prototype.openStep = function (row, fresh, revision) {
-    if (!this.dialog || this.step) return;
+    if (!this.dialog || this.step || this.splitStep) return;
     var self = this, rows = this.underlays || [];
     var placed = rows.filter(function (other) { return other.placed && other.id !== row.id; });
     var plans = placed.filter(function (other) { return other.kind === "plan"; });
@@ -419,7 +426,9 @@ function (ui, requests, Subtabs, fields, units, PointTool, rowsView, PlaceStep, 
   };
 
   UnderlaysDialog.prototype.stepLeft = function (result) {
+    var step = this.step;
     this.step = null;
+    if (result.split) { this.openSplit(step.row, step.fresh, step.revision); return; }
     if (result.placed) {
       if (typeof result.height_m === "number") this.lastHeight = result.height_m;
       this.notice("Placed " + result.name + ".", "success");
@@ -436,8 +445,38 @@ function (ui, requests, Subtabs, fields, units, PointTool, rowsView, PlaceStep, 
     this.importButton.focus();
   };
 
-  /* Escape and the close icon: a running pick first, then the Place step, then the dialog. */
+  /* `fresh` is the Place step's own: whether its Cancel import removes the drawing, which Cancel here comes back to. */
+  UnderlaysDialog.prototype.openSplit = function (row, fresh, revision) {
+    if (!this.dialog || this.splitStep) return;
+    var self = this;
+    this.message = "";
+    this.splitStep = new splitView.SplitStep(row, { session: this.session, send: this.send, tool: this.tool,
+      revision: revision, left: function (result) { self.splitLeft(result, fresh); } });
+    this.paint();
+    this.splitStep.focusTarget.focus();
+  };
+
+  UnderlaysDialog.prototype.splitLeft = function (result, fresh) {
+    var step = this.splitStep;
+    this.splitStep = null;
+    if (!this.dialog) return;
+    if (!result.split && !result.gone) {
+      this.openStep(step.row, fresh && !step.row.placed, step.revision);
+      return;
+    }
+    if (result.gone) this.message = GONE;
+    else {
+      this.notice("Split " + result.name + " into " + splitView.views(result.views) + "." + (result.edges_left ?
+        " Not in any view: " + splitView.lines(result.edges_left) + "." : ""), "success");
+    }
+    this.readList();
+    this.paint();
+    this.importButton.focus();
+  };
+
+  /* Escape and the close icon: a running pick first, then the step shown, then the dialog. */
   UnderlaysDialog.prototype.escape = function () {
+    if (this.splitStep) { this.splitStep.escape(); this.paint(); return; }
     if (this.step) { this.step.escape(); this.paint(); return; }
     if (this.gridStep) { this.gridStep.escape(); this.paint(); return; }
     this.close();
@@ -465,8 +504,9 @@ function (ui, requests, Subtabs, fields, units, PointTool, rowsView, PlaceStep, 
       this.confirming = null;
     }
     if (this.step) this.step.dispose();
+    if (this.splitStep) this.splitStep.dispose();
     if (this.gridStep) this.gridStep.dispose();
-    this.step = null; this.gridStep = null;
+    this.step = null; this.splitStep = null; this.gridStep = null;
     this.reads.reset(); this.files.reset(); this.edits.reset(); this.viewport.reset(); this.tool.dispose();
     this.clearLocate();
     if (this.dialog) {
@@ -481,9 +521,9 @@ function (ui, requests, Subtabs, fields, units, PointTool, rowsView, PlaceStep, 
 
   UnderlaysDialog.prototype.paint = function () {
     if (!this.dialog) return;
-    var step = this.step || this.gridStep, busy = this.busy();
+    var step = this.step || this.splitStep || this.gridStep, busy = this.busy();
     this.title.textContent = this.step ? "Place " + (this.step.row.name || "the drawing") :
-      this.gridStep ? this.gridStep.title() : TITLE;
+      step ? step.title() : TITLE;
     if (step) {
       if (this.body.firstChild !== step.root || this.body.children.length !== 1) this.body.replaceChildren(step.root);
       if (this.footer.firstChild !== step.actions) this.footer.replaceChildren(step.actions);

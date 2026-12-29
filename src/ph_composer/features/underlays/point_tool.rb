@@ -2,15 +2,18 @@
 
 module PhComposer
   module Underlays
-    # The point tool: two points picked in the viewport for the Place step (context/EXTENSIBILITY.md, "Viewport
-    # tools"). It writes nothing and calls no action. The points it takes are session state, read by the panel
-    # through the point_tool snapshot section, and each run carries its own number so the panel never takes the
-    # points of an earlier run for its own.
+    # The point tool: two points picked in the viewport for the Place and Split steps (context/EXTENSIBILITY.md,
+    # "Viewport tools"). It writes nothing and calls no action. The points it takes are session state, read by the
+    # panel through the point_tool snapshot section, and each run carries its own number so the panel never takes
+    # the points of an earlier run for its own.
     #
     # - **drawing**: two ends of lines on the underlay being placed, and only on it, in the Group's own coordinates
     #   in metres, as `edges.list` gives them, so Place again reads the same numbers however the Group is placed.
     #   The end taken is the one nearest the pointer on screen, of every line the pick found on that Group, and
     #   only within SNAP_PX of it: a click on the middle of a long line takes nothing.
+    # - **corners**: two opposite corners of a box round one view of a sheet, anywhere on the underlay's own plane
+    #   and in its own coordinates, as `split` and `edges.list` take a `box_m`. A corner stands in blank paper, so
+    #   nothing is snapped to: it is where the line of sight meets the plane. The box follows the pointer.
     # - **model**: two points anywhere in the Model, [x, y, height] in metres, through SketchUp's inference.
     #
     # Escape takes point 1 back, then ends the tool. The tool ends by itself once it holds two points. Point 1 is
@@ -18,16 +21,21 @@ module PhComposer
     # callback that raised all drop it, and point 2 is refused, with point 1, when the revision or the open edit
     # context moved after point 1.
     class PointTool
-      PURPOSES = %w[drawing model].freeze
+      PURPOSES = %w[drawing corners model].freeze
+      ON_UNDERLAY = %w[drawing corners].freeze
       COUNT = 2
       INCHES_PER_M = Drawing::INCHES_PER_M
       LABEL_COLOUR = [184, 59, 59].freeze
       OFF_DRAWING = "Pick an end of a line on %s."
+      OFF_PLANE = "Turn the camera to look onto %s."
+      FLAT_BOX = "Pick the opposite corner, across the view from the first."
       MOVED = "The Model changed after point 1. Pick point 1 again."
       # How far from the pointer, in logical pixels (the unit of the pointer's own x and y from SketchUp 2025), an
       # end of a picked line may be and still be taken. Half the line pick's square would refuse an end the pick
       # itself reached; the square's side reaches every one of them without reaching along a long line.
       SNAP_PX = Pick::LINE_APERTURE
+      # Half the cross at the pointer before the first corner, in logical pixels.
+      CROSS_PX = 6
 
       def initialize(session)
         @session = session
@@ -35,21 +43,24 @@ module PhComposer
         @purpose = nil
         @id = nil
         @name = nil
+        @group = nil
         @points = []
         @gesture = nil
         @active = false
       end
 
-      # Gives the viewport to the tool for a new run of `purpose`, on the underlay `id` for drawing points.
+      # Gives the viewport to the tool for a new run of `purpose`, on the underlay `id` for drawing points and
+      # corners.
       # Refuses underlay.group_open while a Group is open, and target.not_found for an underlay that is gone.
       def start(purpose, id = nil)
         model = @session.model
         Drawing.check_closed!(model)
-        found = purpose == "drawing" ? Drawing.find!(model, id) : nil
+        found = ON_UNDERLAY.include?(purpose) ? Drawing.find!(model, id) : nil
         @run += 1
         @purpose = purpose
         @id = found && id
-        @name = found&.group&.name.to_s
+        @group = found&.group
+        @name = @group&.name.to_s
         @points = []
         @gesture = nil
         @hover = nil
@@ -77,7 +88,7 @@ module PhComposer
         @active == true
       end
 
-      # The run, what it picks, and the points taken so far: [x, y] for a drawing, [x, y, height] for the Model.
+      # The run, what it picks, and the points taken so far: [x, y] on an underlay, [x, y, height] for the Model.
       # Each coordinate list is a copy, so a caller changing it changes nothing here.
       def state
         { "active" => active?, "run" => @run, "purpose" => @purpose, "id" => @id,
@@ -124,7 +135,7 @@ module PhComposer
 
       def onMouseMove(_flags, x, y, view)
         @hover = pick(view, x, y)
-        view.tooltip = @hover ? @hover.fetch(:tooltip) : off_drawing if view.respond_to?(:tooltip=)
+        view.tooltip = @hover ? @hover.fetch(:tooltip) : wanted if view.respond_to?(:tooltip=)
         view.invalidate if view.respond_to?(:invalidate)
       rescue StandardError => error
         report_exception(error, view)
@@ -134,11 +145,12 @@ module PhComposer
         return unless active?
 
         # A click is rare enough to look for the drawing at the root each time; a move is not.
-        return gone if @purpose == "drawing" && !drawing_present?
+        return gone if @id && !drawing_present?
 
         picked = pick(view, x, y)
-        return refuse_pick unless picked
+        return status(wanted) unless picked
         return moved if @points.length == 1 && @gesture != gesture
+        return status(FLAT_BOX) if flat_box?(picked)
 
         @gesture = gesture if @points.empty?
         @points << picked
@@ -155,8 +167,11 @@ module PhComposer
         report_exception(error, view)
       end
 
-      # The inference under the pointer and the points taken, numbered as the panel numbers them.
+      # The inference under the pointer and the points taken, numbered as the panel numbers them, or the box from
+      # the first corner to the pointer.
       def draw(view)
+        return draw_box(view) if @purpose == "corners"
+
         @input.draw(view) if @input&.display? && @purpose == "model"
         marks = @points.map { |point| point.fetch(:world) }
         marks << @hover.fetch(:world) if @hover
@@ -192,6 +207,7 @@ module PhComposer
       # `{ :m, :world, :tooltip }` for the point under the pointer, or nil when this run cannot take it.
       def pick(view, x, y)
         return drawing_point(view, x, y) if @purpose == "drawing"
+        return corner(view, x, y) if @purpose == "corners"
 
         @input&.pick(view, x, y)
         model_point
@@ -253,6 +269,70 @@ module PhComposer
           :tooltip => "Endpoint" }
       end
 
+      # Where the line of sight meets the underlay's plane, in the Group's own coordinates, or nil when it runs
+      # along the plane or away from it.
+      def corner(view, x, y)
+        return nil unless view.respond_to?(:pickray) && standing?
+
+        placed = @group.transformation
+        eye, direction = view.pickray(x, y)
+        from, to = [eye, eye.offset(direction)].map { |point| point.transform(placed.inverse) }
+        fall = from.z.to_f - to.z.to_f
+        return nil if fall.abs < 1.0e-9 || (from.z.to_f / fall).negative?
+
+        along = from.z.to_f / fall
+        local = [from.x + ((to.x - from.x) * along), from.y + ((to.y - from.y) * along)].map(&:to_f)
+        { :m => local.map { |value| value / INCHES_PER_M }, :world => world(local, placed), :tooltip => "" }
+      end
+
+      # Whether the underlay's Group is still in the Model, asked on a move, when it is not looked for at the root.
+      def standing?
+        !@group.nil? && (!@group.respond_to?(:valid?) || @group.valid?)
+      end
+
+      def world(local, placed)
+        Geom::Point3d.new(*local, 0).transform(placed)
+      end
+
+      # A second corner level with the first, or straight above it, as a double-click leaves it: no box.
+      def flat_box?(picked)
+        return false unless @purpose == "corners" && @points.length == 1
+
+        @points.first.fetch(:m).zip(picked.fetch(:m)).any? { |one, other| (one - other).abs < 1.0e-6 }
+      end
+
+      # The box from the first corner to the pointer, on the underlay's plane, or a cross at the pointer before it.
+      # Drawn on the screen: what a tool draws in the Model is clipped to the Model's own bounds, and a corner on
+      # blank paper stands outside them.
+      def draw_box(view)
+        return unless @hover && standing? && view.respond_to?(:draw2d) && view.respond_to?(:screen_coords)
+
+        view.drawing_color = Sketchup::Color.new(*LABEL_COLOUR)
+        view.line_width = 2
+        view.draw2d(GL_LINES, @points.empty? ? cross(view) : box_sides(view))
+        view.line_width = 1
+      rescue StandardError => error
+        report_exception(error, view)
+      end
+
+      def cross(view)
+        at = view.screen_coords(@hover.fetch(:world))
+        [[-CROSS_PX, 0], [CROSS_PX, 0], [0, -CROSS_PX], [0, CROSS_PX]].map do |dx, dy|
+          Geom::Point3d.new(at.x + dx, at.y + dy, 0)
+        end
+      end
+
+      def box_sides(view)
+        (left, bottom), (right, top) = [@points.first, @hover].map do |point|
+          point.fetch(:m).map { |value| value * INCHES_PER_M }
+        end
+        ring = [[left, bottom], [right, bottom], [right, top], [left, top]].map do |local|
+          at = view.screen_coords(world(local, @group.transformation))
+          Geom::Point3d.new(at.x, at.y, 0)
+        end
+        ring.zip(ring.rotate).flatten
+      end
+
       # Pixels from the pointer to `world` on screen, or nil for a host that cannot say.
       def screen_distance(view, world, x, y)
         return nil unless view.respond_to?(:screen_coords)
@@ -266,7 +346,7 @@ module PhComposer
       end
 
       def drawing_present?
-        Drawing.find!(@session.model, @id)
+        @group = Drawing.find!(@session.model, @id).group
         true
       rescue CodedError
         false
@@ -279,31 +359,37 @@ module PhComposer
         announce("That drawing is no longer in the Model.", :warning)
       end
 
-      def refuse_pick
-        return unless Sketchup.respond_to?(:status_text=)
-
-        Sketchup.status_text = @purpose == "drawing" ? off_drawing : "Pick a point in the Model."
+      # What a pick that found nothing needs.
+      def wanted
+        case @purpose
+        when "drawing" then format(OFF_DRAWING, drawing_name)
+        when "corners" then format(OFF_PLANE, drawing_name)
+        else "Pick a point in the Model."
+        end
       end
 
-      def off_drawing
-        @purpose == "drawing" ? format(OFF_DRAWING, @name.to_s.empty? ? "the drawing" : @name) : ""
+      def drawing_name
+        @name.to_s.empty? ? "the drawing" : @name
       end
 
       # Routine guidance goes to the status bar alone, so it never covers the panel.
       def show_instructions
-        return unless Sketchup.respond_to?(:status_text=)
+        first = @points.empty?
+        if @purpose == "corners"
+          return status(first ? "Pick one corner of a view on #{drawing_name}. Escape stops." :
+                                "Pick the opposite corner. Escape takes the first one back.")
+        end
+        where = @purpose == "drawing" ? "on #{drawing_name}" : "in the Model"
+        status(first ? "Pick point 1 #{where}. Escape stops." : "Pick point 2 #{where}. Escape takes point 1 back.")
+      end
 
-        where = @purpose == "drawing" ? "on #{@name.to_s.empty? ? 'the drawing' : @name}" : "in the Model"
-        Sketchup.status_text = if @points.empty?
-                                 "Pick point 1 #{where}. Escape stops."
-                               else
-                                 "Pick point 2 #{where}. Escape takes point 1 back."
-                               end
+      def status(text)
+        Sketchup.status_text = text if Sketchup.respond_to?(:status_text=)
       end
 
       def announce(message, tone)
         @session.notice(message, :tone => tone)
-        Sketchup.status_text = message if Sketchup.respond_to?(:status_text=)
+        status(message)
       end
 
       def report_exception(error, view)

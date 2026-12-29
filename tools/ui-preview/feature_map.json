@@ -225,6 +225,7 @@
         "features/underlays/underlays.section.js",
         "features/underlays/underlays.dialog.js",
         "features/underlays/place_step.view.js",
+        "features/underlays/split_step.view.js",
         "features/underlays/rows.view.js",
         "features/underlays/point_tool.js",
         "features/underlays/words.pure.js",
@@ -280,6 +281,7 @@
         "tools/ui-preview/underlays_checks.cjs",
         "tools/ui-preview/underlays_grid_checks.cjs",
         "tools/ui-preview/underlays_review_checks.cjs",
+        "tools/ui-preview/underlays_split_checks.cjs",
         "tools/ui-preview/zone_options_checks.cjs"
       ],
       "subtabs": [
@@ -1465,6 +1467,7 @@
         "features/underlays/underlays.section.js",
         "features/underlays/underlays.dialog.js",
         "features/underlays/place_step.view.js",
+        "features/underlays/split_step.view.js",
         "features/underlays/rows.view.js",
         "features/underlays/point_tool.js",
         "features/underlays/words.pure.js",
@@ -1499,7 +1502,8 @@
       "ui_checks": [
         "tools/ui-preview/underlays_checks.cjs",
         "tools/ui-preview/underlays_grid_checks.cjs",
-        "tools/ui-preview/underlays_review_checks.cjs"
+        "tools/ui-preview/underlays_review_checks.cjs",
+        "tools/ui-preview/underlays_split_checks.cjs"
       ]
     },
     {

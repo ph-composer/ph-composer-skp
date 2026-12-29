@@ -175,9 +175,9 @@ first.
 
 ## Bring in CAD drawings
 
-Place cleaned plans, elevations and sections in 3D, at the right size, and draw Zones on them. Each drawing is one DXF
-or DWG file. Clean it first: PH-Composer does not remove furniture or hatches or split a sheet that holds two
-drawings. The dialog works with no Zone in the Model.
+Place cleaned plans, elevations and sections in 3D, at the right size, and draw Zones on them. Each drawing comes from a
+DXF or DWG file. Clean it first: PH-Composer does not remove furniture or hatches. A sheet that holds several views can
+be [split into views](#split-a-sheet-into-views) once it is imported. The dialog works with no Zone in the Model.
 
 1. Open **CAD underlays** from its icon in the Zones page header, or choose **Extensions > PH-Composer > CAD
    Underlays…**.
@@ -226,6 +226,26 @@ from its target when that is more than 1.6 mm (1/16 in). Its row actions are
 whose **Cancel** leaves it as it was), **Rename** (the Group and its tag) and **Remove**, which asks first, then
 erases the Group, and its tag when nothing else uses it, in one Undo step. A drawing imported by hand or by a script stays as it is: select its root
 Group of lines in SketchUp and choose **Mark selected Group** to lock, tag and mark it where it stands.
+
+### Split a sheet into views
+
+A sheet often holds two elevations or three sections, and each needs its own place in 3D. Import the sheet once, then
+split it. Each view becomes a drawing of its own.
+
+1. Choose **Import drawing…** and pick the sheet. In the **Place** step, choose **Split into views…**. For a sheet you
+   imported earlier and have not placed, choose **Place** on its row first.
+2. Choose **Pick a view** and click two opposite corners round one view in SketchUp. The corners can be on blank paper,
+   and a box follows the pointer. Escape in SketchUp takes the first corner back, then stops picking.
+3. Type the view's name. Its row shows how many lines the view holds. A view takes every line with an end inside its
+   corners, so a grid line that runs past the box still comes whole. A line that crosses the box with both ends outside
+   does not, so draw the box wide enough to hold the ends of the lines you need.
+4. Choose **Pick another view** and repeat for each view on the sheet.
+5. Choose **Split into 2 views**. The views replace the sheet in one Undo step. Lines outside every view, such as the
+   border and title block, are removed, and a message says how many. **Cancel** goes back to the **Place** step and
+   changes nothing.
+
+The views are listed as **Not placed**. Choose **Place** on each row to scale it and stand it in the Model. They keep the
+name of the file they came from.
 
 ### Check drawings against the grid
 

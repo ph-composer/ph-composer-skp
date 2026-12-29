@@ -90,6 +90,42 @@ class UnderlayPointToolTest < PhComposerTestCase
     assert_equal [[0.0, 0.0]], tool.state.fetch("points_m")
   end
 
+  # A corner stands in blank paper: it is where the line of sight meets the drawing's plane, wherever that stands.
+  def test_corners_are_taken_on_the_drawings_own_plane_and_the_box_follows_the_pointer
+    look_down
+    start("purpose" => "corners", "id" => ID)
+    assert_equal "Pick one corner of a view on First floor. Escape stops.", Sketchup.status_texts.last
+    # In the turned Group, its own (x, y) stands at (1000 - 2y, 500 + 2x).
+    tool.onLButtonDown(0, 1000, 500, @view)
+    assert_equal "Pick the opposite corner. Escape takes the first one back.", Sketchup.status_texts.last
+    tool.onMouseMove(0, 940, 700, @view)
+    tool.draw(@view)
+    # Drawn on the screen, so a corner beyond the Model's bounds is not clipped; the stub's screen is seen from above.
+    ring = @view.screen_draws.last[1].map { |point| [point.x.round, point.y.round] }.uniq
+    assert_equal [[1000, 500], [1000, 700], [940, 700], [940, 500]].sort, ring.sort
+    tool.onLButtonDown(0, 940, 700, @view)
+    first, second = tool.state.fetch("points_m")
+    [[0, 0], [100 * INCH, 30 * INCH]].zip([first, second]).each do |expected, actual|
+      expected.zip(actual).each { |want, got| assert_in_delta want, got, 1e-9 }
+    end
+    refute tool.active?
+    assert_empty @model.operations, "the tool writes nothing"
+  end
+
+  def test_a_corner_is_refused_along_the_drawings_plane_and_when_it_makes_no_box
+    @view.define_singleton_method(:pickray) { |x, y| [Geom::Point3d.new(x, y, 5), Geom::Vector3d.new(1, 0, 0)] }
+    start("purpose" => "corners", "id" => ID)
+    tool.onLButtonDown(0, 1000, 500, @view)
+    assert_empty tool.state.fetch("points_m")
+    assert_equal "Turn the camera to look onto First floor.", Sketchup.status_texts.last
+    look_down
+    2.times { tool.onLButtonDown(0, 1000, 500, @view) }
+    assert_equal 1, tool.state.fetch("points_m").length, "a double-click is one corner"
+    assert_equal "Pick the opposite corner, across the view from the first.", Sketchup.status_texts.last
+    tool.onCancel(0, @view)
+    assert_empty tool.state.fetch("points_m"), "Escape takes the first corner back"
+  end
+
   def test_the_state_gives_copies_of_its_points
     start("purpose" => "model")
     pick(:a, nil, [10, 0, 0])
@@ -218,6 +254,11 @@ class UnderlayPointToolTest < PhComposerTestCase
 
   def tool
     PhComposer::Underlays.point_tool(@session)
+  end
+
+  # The camera straight above, one inch a pixel, as the stub's screen is.
+  def look_down
+    @view.define_singleton_method(:pickray) { |x, y| [Geom::Point3d.new(x, y, 900), Geom::Vector3d.new(0, 0, -1)] }
   end
 
   def start(params)
