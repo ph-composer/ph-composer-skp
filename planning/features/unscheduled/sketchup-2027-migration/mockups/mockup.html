@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which Model the panel shows</title>
+<script src="../../../../../tools/ui-preview/mockup/mockup.js" data-panel-css="features/zones/zones.css"></script>
+<link rel="stylesheet" href="page.css">
+</head>
+<body class="phc-workspace live-panel">
+<div class="su-tabs" id="su-tabs" role="tablist" aria-label="SketchUp Model tabs (stand-in)"></div>
+<div id="line"></div>
+<div class="phc-app-header">
+  <span class="phc-app-mark" aria-hidden="true"></span>
+  <nav class="phc-tabs" aria-label="Sections" id="app-tabs"></nav>
+  <div class="phc-app-tools">
+    <span id="inrow"></span>
+    <div class="phc-unit-toggle" role="group" aria-label="Display units">
+      <button type="button" aria-pressed="false">IP</button><button type="button" aria-pressed="true">SI</button>
+    </div>
+    <button type="button" class="phc-icon-button" aria-label="Setup" id="setup"></button>
+  </div>
+</div>
+<main class="panel-panes"><div class="phc-pane-main" id="pane"></div></main>
+<footer class="phc-footer" id="foot"></footer>
+<script src="app.js"></script>
+<script src="scenes.js"></script>
+<script>
+  Mockup.start({ title: "Model name", journeys: JOURNEYS, init: init, render: render, steps: STEPS, scenes: SCENES });
+</script>
+</body>
+</html>

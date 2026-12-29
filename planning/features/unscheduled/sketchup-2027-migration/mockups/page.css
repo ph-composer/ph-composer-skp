@@ -1,0 +1,27 @@
+/* The mockup's own rules, on top of the panel stylesheets and the kit's mockup.css. */
+#pane { padding:0 var(--page-gutter); }
+.phc-table .mk-name { width:60%; text-align:left; }
+/* Stand-in for SketchUp 2027's Model tabs: not part of the panel. */
+.su-tabs { display:flex; align-items:stretch; gap:1px; padding:6px 8px 0; background:#c9c9c9; font:12px system-ui, sans-serif; }
+.su-label { flex:none; align-self:center; margin-right:8px; color:#555; }
+.phc-workspace .su-tabs button { flex:0 1 auto; min-width:60px; min-height:26px; padding:3px 12px; overflow:hidden; border:0; border-radius:0; background:#b5b5b5; color:#333;
+  font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
+.phc-workspace .su-tabs [aria-selected="true"] { background:#f4f4f4; color:#000; }
+/* The Model name. */
+.mn { display:flex; align-items:center; min-width:0; color:var(--ink); font-size:var(--text-sm); font-weight:500; white-space:nowrap; }
+.mn svg { flex:none; margin-right:6px; color:var(--muted); }
+.mn-start { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:pre; }
+.mn-end { flex:none; white-space:pre; }
+.mn-note { flex:none; margin-left:8px; color:var(--muted); font-weight:400; }
+.mn-none { color:var(--muted); font-weight:400; }
+#line:empty, #inrow:empty { display:none; }
+#line { flex:none; padding:7px var(--page-gutter) 0; background:var(--surface-alt); }
+[data-layout="row"] .phc-app-tools { min-width:0; }
+#inrow { min-width:0; max-width:210px; margin-right:8px; }
+[data-layout="foot"] .phc-footer .mn { flex:0 1 auto; max-width:60%; }
+@media (max-width:900px) {
+  [data-layout="row"] .phc-app-header { flex-wrap:wrap; }
+  [data-layout="row"] .phc-app-tools { position:static; width:100%; margin:0; padding:0 var(--page-gutter) 8px; }
+  [data-layout="row"] #inrow { flex:1; max-width:none; }
+  [data-layout="row"] .phc-tabs { flex:1 1 0; }
+}
