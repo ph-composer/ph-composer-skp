@@ -826,8 +826,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     var current = state.ui.notice;
     if (!layer) return;
     if (!notice) notice = ui.floatingNotice(document.body);
-    // An open modal makes the page behind it inert, so the notice, and any way out it offers, shows in it.
-    var host = openModal() || layer;
+    var host = messageHost(layer);
     if (notice.parentNode !== host) host.appendChild(notice);
     if (current === shownNotice) return;
     shownNotice = current;
@@ -842,6 +841,28 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
       /** @param {HTMLDialogElement} node */ function (node) {
         return node.open;
       }).pop() || null;
+  }
+
+  /* Where a message shows. An open modal makes the page behind it inert, so a message, and any way out it offers,
+     sits in the modal, in one holder that moves to whichever modal is open. Two sticky boxes do not stack, so the
+     footer above the holder is raised by its height (overlay.css); that is set on the page because an observer
+     hears of no change when the holder moves between two modals at one height. */
+  /** @type {HTMLDivElement | null} */
+  var modalMessages = null;
+  /** @param {Element} layer */
+  function messageHost(layer) {
+    var modal = openModal();
+    if (!modal) return layer;
+    if (!modalMessages) {
+      var holder = modalMessages = ui.element("div", "phc-dialog-messages");
+      if (window.ResizeObserver) {
+        new window.ResizeObserver(function () {
+          document.documentElement.style.setProperty("--dialog-messages-height", holder.offsetHeight + "px");
+        }).observe(holder);
+      }
+    }
+    if (modalMessages.parentNode !== modal) modal.appendChild(modalMessages);
+    return modalMessages;
   }
 
   function applyTab() {
@@ -1052,7 +1073,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     }
     recovery.hidden = !unanswered.length;
     recovery.replaceChildren.apply(recovery, unanswered.map(recoveryRow));
-    host = openModal() || layer;
+    host = messageHost(layer);
     if (recovery.parentNode !== host) host.appendChild(recovery);
   }
   ui.onModalChange(renderRecovery);

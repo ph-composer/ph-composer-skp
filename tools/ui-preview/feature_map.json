@@ -1554,7 +1554,7 @@
     },
     {
       "path": "tools/ui-preview/notices_checks.cjs",
-      "purpose": "Verifies floating notices Escape dismissal, popovers, cell messages, and tooltips."
+      "purpose": "Verifies floating notices Escape dismissal, messages inside dialogs, popovers, cell messages, and tooltips."
     },
     {
       "path": "tools/ui-preview/panel_policy_checks.cjs",

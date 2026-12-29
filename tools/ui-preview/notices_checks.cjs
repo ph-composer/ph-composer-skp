@@ -1,10 +1,12 @@
 /* Notices close on Escape, popovers and cell messages clear a table's overflow, tooltips keep one size and
-   column-header icons line up (issue #367). Layout claims, so they run in a browser. */
+   column-header icons line up (issue #367). A message inside an open dialog stays whole, on screen and clear of
+   the footer (issue #1043). Layout claims, so they run in a browser. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { check } = require("./support/browser_evidence.cjs");
+const { PANEL_SIZES, setPanelSize } = require("./support/pane_fit.cjs");
 const output = process.env.PH_COMPOSER_PREVIEW_EVIDENCE ||
   fs.mkdtempSync(path.join(os.tmpdir(), "ph-composer-notices-"));
 const port = process.env.UI_PREVIEW_PORT || "8765";
@@ -22,6 +24,66 @@ async function fullyVisible(locator, label) {
   });
   assert.equal(result.inside, true, `${label} is inside the viewport`);
   assert.deepEqual(result.hits, [true, true, true, true, true], `${label} is not covered`);
+}
+
+/* A dialog of each layout: one that scrolls whole, one that scrolls its body above a nested footer, one whose
+   form scrolls with the footer inside it, and one whose footer is static. */
+const DIALOGS = [
+  { name: "New Material", fixture: "rich", open: async page => {
+    await page.locator("[data-tab='library']").click();
+    await page.getByRole("button", { name: /New Material/ }).filter({ visible: true }).first().click();
+  } },
+  { name: "CAD underlays", fixture: "authoring", open: page =>
+    page.getByRole("button", { name: "CAD underlays", exact: true }).click() },
+  { name: "Add device", fixture: "programs", open: async page => {
+    await page.locator("[data-tab='programs']").click();
+    await page.getByRole("tab", { name: "Equipment Sets" }).click();
+    await page.locator(".pgm-add-device:visible:enabled").click();
+  } },
+  { name: "Manage Levels", fixture: "zoneoptions", open: async page => {
+    await page.getByRole("button", { name: "Level column menu", exact: true }).click();
+    await page.getByRole("button", { name: "Manage Levels…", exact: true }).click();
+  } }
+];
+
+/* The panel's notice, then a request the host never answers. The recovery timer is the only one shortened. */
+function raise(page, kind) {
+  return page.evaluate(wanted => {
+    const panel = PhComposerUI.get("panel"), request = PhComposerUI.get("request"), session = panel.state.session;
+    if (wanted === "notice") {
+      panel.receive({ type: "panel.notice", payload: { session, tone: "warning",
+        message: "Split second-floor into 2 views. Not in any view: 4 lines." } });
+      return;
+    }
+    const timer = window.setTimeout;
+    window.setTimeout = (run, delay) => timer(run, delay === request.RECOVERY_MS ? 0 : delay);
+    request.channel(session, () => {}, "unanswered").run("example.create", {});
+    window.setTimeout = timer;
+  }, kind);
+}
+
+/* The rectangles alone would pass a message pushed below the fold, so each must also be on screen. */
+async function clearOfFooter(page, dialog, count, label) {
+  const messages = dialog.locator(".phc-floating-notice:visible");
+  assert.equal(await messages.count(), count, `${label}: ${count} shown`);
+  for (const end of ["top", "bottom"]) {
+    await dialog.evaluate((node, to) => { node.scrollTop = to === "top" ? 0 : node.scrollHeight; }, end);
+    await setPanelSize(page, page.viewportSize().width, page.viewportSize().height);
+    const footer = await dialog.locator(".phc-dialog-actions:visible").boundingBox();
+    const button = await dialog.locator(".phc-dialog-actions:visible button").last().boundingBox();
+    const gap = (await messages.first().boundingBox()).y - (button.y + button.height);
+    assert.ok(gap <= 24.5, `${label}, scrolled to the ${end}: the buttons sit just above the message (${gap})`);
+    const frame = await dialog.boundingBox();
+    let above = footer.y + footer.height;
+    for (let index = 0; index < count; index += 1) {
+      const where = `${label}, message ${index + 1}, scrolled to the ${end}`;
+      const box = await messages.nth(index).boundingBox();
+      assert.ok(box.y >= above - 0.5, `${where} starts below what is above it (${box.y} against ${above})`);
+      assert.ok(box.y + box.height <= frame.y + frame.height, `${where} ends inside the dialog`);
+      await fullyVisible(messages.nth(index), where);
+      above = box.y + box.height;
+    }
+  }
 }
 
 check({ name: "notices", output }, async ({ newPage, step }) => {
@@ -115,5 +177,24 @@ check({ name: "notices", output }, async ({ newPage, step }) => {
     assert.ok(item.inset <= 12, `${item.name}: the first icon starts the band (${item.inset})`);
     assert.ok(item.gap >= 2, `${item.name}: the icon clears the label (${item.gap})`);
   });
-  return "notices: dismissal, popover, cell message, tooltip and header icons";
+  step("a message in a dialog is whole, on screen and clear of the footer");
+  for (const { name, fixture, open } of DIALOGS) {
+    for (const kinds of [["notice"], ["unanswered"], ["notice", "unanswered"]]) {
+      await setPanelSize(page, 1280, 800);
+      await page.goto(`${BASE}?fixture=${fixture}`);
+      await open(page);
+      const dialog = page.locator("dialog[open]");
+      await dialog.waitFor();
+      for (const kind of kinds) await raise(page, kind);
+      await dialog.locator(".phc-floating-notice:visible").nth(kinds.length - 1).waitFor();
+      for (const [width, height] of PANEL_SIZES) {
+        await setPanelSize(page, width, height);
+        const label = `${name}, ${kinds.join(" and ")} at ${width} x ${height}`;
+        await clearOfFooter(page, dialog, kinds.length, label);
+        await page.screenshot({ path: path.join(output,
+          `dialog-${name.replace(/ /g, "-").toLowerCase()}-${kinds.join("-")}-${width}.png`) });
+      }
+    }
+  }
+  return "notices: dismissal, popover, cell message, tooltip, header icons and messages in dialogs";
 });
