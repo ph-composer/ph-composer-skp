@@ -66,7 +66,7 @@ in items 1 and 2) landed on its own in [#746](https://github.com/ph-composer/ph-
 
 ### `SU27-02` — macOS SketchUp 2027 install, host probe and Complexity Checkpoint (`D-SU27-2`)
 
-Tracked in [#1050](https://github.com/ph-composer/ph-composer-skp/issues/1050), whose checklist extends the one below. Item 1 is done: 27.0.300 is installed beside 26.1.188.
+Tracked in [#1050](https://github.com/ph-composer/ph-composer-skp/issues/1050), whose checklist extends the one below. Item 1 is done: 27.0.300 is installed beside 26.1.188. The [first run](evidence/first-run-2026-12-29.md) covers part of item 2.
 
 Measure real SketchUp 2027 behavior on macOS before changing host logic or `tools/hostkit/`:
 

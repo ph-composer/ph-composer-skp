@@ -5,6 +5,15 @@ runs identify the host, fixture and procedure. Earlier observations without a li
 Those measurements apply to the tested configuration, which included other loaded extensions. Update the relevant stub and this document together if a fresh run changes the
 contract.
 
+## SketchUp 2027
+
+Every other section is measured on 26.1.188. A [first run on 27.0.300](../planning/features/unscheduled/sketchup-2027-migration/evidence/first-run-2026-12-29.md) on 2026-12-29 found these differences on macOS. SketchUp 2027 is not a tested host yet.
+
+- A click on another Model's tab can change `Sketchup.active_model` with no `onActivateModel`.
+- Closing the active Model fires `onCloseModel`, then `onActivateModel` for the next Model.
+- `Sketchup.open_file` on a Model that is already open asks to open it Read-Only, and blocks Ruby until answered.
+- `saveDocument:` returns before the file is written. `terminate:` does nothing; `Sketchup.quit` quits.
+
 ## Observers and edit contexts
 
 | Fact | Consequence | Pinned by |
