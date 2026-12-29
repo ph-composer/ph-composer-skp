@@ -289,10 +289,12 @@ def raise_window(window: Node) -> None:
 def quit_from_welcome(pid: int, welcome: str) -> None:
     """End a SketchUp that shows only its Welcome window. Closing that window ends SketchUp 2027, whose Quit item
     does nothing while it is open. SketchUp 2026 then waits with no window, and its Quit item ends it."""
-    for window in read_windows(pid, depth=1):
-        if window.title == welcome:
-            for button in (part for part in window.children if part.subrole == "AXCloseButton"):
-                act(button, "AXPress")
+    shown = [window for window in read_windows(pid, depth=1) if window.title == welcome]
+    buttons = [part for window in shown for part in window.children if part.subrole == "AXCloseButton"]
+    if not buttons:
+        return
+    for button in buttons:
+        act(button, "AXPress")
     time.sleep(1.0)
     ax, _cf = frameworks()
     menu_bar = attribute(ax.AXUIElementCreateApplication(pid), "AXMenuBar")

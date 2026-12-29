@@ -9,7 +9,7 @@ import re
 import shutil
 import subprocess
 import unittest
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -407,18 +407,44 @@ class WelcomeTest(unittest.TestCase):
             self.assertEqual(self.wait(*readings), 60.0)
             self.assertIsInstance(self.error, TimeoutError)
 
-    def test_a_launch_stuck_there_quits_the_sketchup_it_started_so_the_next_launch_is_not_refused(self) -> None:
+    def test_a_launch_stuck_there_ends_that_sketchup_and_leaves_one_that_opened_a_model_since(self) -> None:
+        # The next launch would be refused, but this one was given no leave to discard anything.
+        for titles, ended in (([hb.WELCOME_WINDOW], True), ([hb.WELCOME_WINDOW, "house"], False), (["house"], False)):
+            windows = [Node(title=title, subrole="" if title == hb.WELCOME_WINDOW else MODEL) for title in titles]
+            running = {"pids": []}
+            with (
+                self.subTest(titles),
+                patch.object(hb, "sketchup_pids", side_effect=lambda _version, now=running: list(now["pids"])),
+                patch.object(hb, "frontmost_process", return_value=None),
+                patch.object(hb.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)),
+                patch.object(hb, "wait", side_effect=self.stuck(running)),
+                patch.object(host_windows, "read_windows", return_value=windows),
+                patch.object(
+                    host_windows, "quit_from_welcome", side_effect=lambda *_args, now=running: now["pids"].clear()
+                ) as leave,
+                patch.object(hb, "close_documents", side_effect=AssertionError("documents were closed")),
+                patch.object(hb.os, "kill", side_effect=AssertionError("SketchUp was killed")),
+                patch.object(hb.time, "sleep"),
+                patch("builtins.print"),
+            ):
+                with self.assertRaisesRegex(hb.BridgeError, "stopped at its Welcome window"):
+                    hb.launch("2027", Path("/tmp/absent.skp"), None, 60.0)
+                self.assertEqual((leave.called, running["pids"]), (ended, [] if ended else [PID]))
+
+    @staticmethod
+    def stuck(running: dict[str, list[int]]) -> Callable[..., None]:
+        def wait(_version: str, _timeout: float) -> None:
+            running["pids"].append(PID)
+            raise hb.StoppedAtWelcome("stopped at its Welcome window")
+
+        return wait
+
+    def test_quit_is_never_pressed_once_the_welcome_window_has_gone(self) -> None:
         with (
-            patch.object(hb, "quit_sketchup", return_value="") as quit_sketchup,
-            patch.object(hb, "sketchup_pids", return_value=[]),
-            patch.object(hb, "frontmost_process", return_value=None),
-            patch.object(hb.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)),
-            patch.object(hb, "wait", side_effect=hb.StoppedAtWelcome("stopped at its Welcome window")),
-            patch("builtins.print"),
-            self.assertRaisesRegex(hb.BridgeError, "stopped at its Welcome window"),
+            patch.object(host_windows, "read_windows", return_value=[Node(title="house - SketchUp 2027")]),
+            patch.object(host_windows, "act", side_effect=AssertionError("something was pressed")),
         ):
-            hb.launch("2027", Path("/tmp/absent.skp"), None, 60.0)
-        self.assertEqual(quit_sketchup.call_count, 2)
+            host_windows.quit_from_welcome(PID, hb.WELCOME_WINDOW)
 
     def test_a_sketchup_at_its_welcome_window_is_quit_by_closing_it(self) -> None:
         # It has no bridge to ask, and the kill is the last resort.

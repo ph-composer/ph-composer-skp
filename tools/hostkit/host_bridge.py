@@ -982,6 +982,21 @@ def wait_for_launch(version: str, timeout: float) -> dict[str, Any]:
         raise TimeoutError(f"no host bridge within {timeout:.0f}s{note}") from None
 
 
+def leave_welcome(version: str) -> None:
+    """End a SketchUp that still shows only its Welcome window, since the next launch would be refused. One that has
+    opened a Model by now is left alone: nothing is closed unsaved or killed here."""
+    for pid in sketchup_pids(version):
+        if stopped_at_welcome(pid):
+            with contextlib.suppress(host_windows.WindowError, OSError):  # SketchUp 2027 goes at once
+                host_windows.quit_from_welcome(pid, WELCOME_WINDOW)
+    for _ in range(10):
+        if not sketchup_pids(version):
+            print(f"SketchUp {version} was quit from its Welcome window")
+            return
+        time.sleep(1.0)
+    print(f"SketchUp {version} is still running")
+
+
 def launch(
     version: str, model: Path, fresh_from: Path | None, timeout: float, *, discard_open_documents: bool = False
 ) -> dict[str, Any]:
@@ -1014,7 +1029,7 @@ def launch(
         try:
             state = wait_for_launch(version, timeout)
         except StoppedAtWelcome:
-            print(quit_sketchup(version, discard_open_documents=True))  # it has nothing open, and blocks a relaunch
+            leave_welcome(version)
             raise
         except TimeoutError as error:
             raise TimeoutError(
