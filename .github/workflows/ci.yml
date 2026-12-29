@@ -84,19 +84,23 @@ jobs:
       - name: make ci
         run: make ci RUBY="$(command -v ruby)"
 
+      # The API comparison and the browser checks give one answer on any Ruby, so they run once, on the
+      # floor. The PHX round trips build some of their Models in Ruby, so they run on each.
       - name: Compare API declarations and run affected integration suites
         env:
           PUSH_BEFORE: ${{ github.event.before }}
+          DIFF_TARGET: ${{ matrix.ruby-version == '3.2.2' && 'ci-diff' || 'phx-diff' }}
+          FULL_TARGETS: ${{ matrix.ruby-version == '3.2.2' && 'phx-check preview-check' || 'phx-check' }}
         run: |
           base="$PUSH_BEFORE"
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             base=HEAD^1
           fi
           if [[ "$GITHUB_EVENT_NAME" == push ]] && ! git rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
-            echo "::warning::No previous push available for API comparison. Running both optional suites."
-            make phx-check preview-check
+            echo "::warning::No previous push available for comparison. Running $FULL_TARGETS."
+            make $FULL_TARGETS RUBY="$(command -v ruby)"
           else
-            make ci-diff BASE="$base" RUBY="$(command -v ruby)"
+            make "$DIFF_TARGET" BASE="$base" RUBY="$(command -v ruby)"
           fi
 
   gate:

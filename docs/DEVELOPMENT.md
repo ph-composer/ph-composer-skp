@@ -43,6 +43,7 @@ route. For a change spanning several commits, pass its base commit. On GitHub, t
 checks** job logs the selected route.
 
 The full route also runs `make ci-diff BASE=origin/main` (use the first parent on a merge).
+On Ruby 3.4.9 it runs only that target's PHX round trips, `make phx-diff`; the rest does not depend on Ruby.
 It compares offline API declarations in separate Ruby processes, runs the pinned PHX round trips
 for Ruby source, translation, test input or Python dependency changes, and runs
 `make ui-checks` for panel assets and executable JS edits. JS token comparisons retain line

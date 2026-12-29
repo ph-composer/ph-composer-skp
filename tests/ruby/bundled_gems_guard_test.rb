@@ -7,22 +7,31 @@ require_relative "../test_helper"
 class BundledGemsGuardTest < PhComposerTestCase
   BUNDLED = %w[abbrev base64 bigdecimal csv drb getoptlong matrix mutex_m net/ftp net/imap net/pop net/smtp nkf
                observer prime racc resolv-replace rinda syslog].freeze
-  REQUIRE = /^\s*require\s*\(?\s*["']([^"']+)["']/.freeze
+  REQUIRE = /^\s*(?:Kernel\.)?require[\s(]+["']([^"']+)["']/.freeze
 
   def test_shipping_ruby_requires_no_library_that_ruby_3_4_ships_only_as_a_gem
     offenders = Dir[File.join(SOURCE_ROOT, "**", "*.rb")].sort.flat_map do |path|
-      File.foreach(path).with_index(1).filter_map do |line, number|
-        library = line[REQUIRE, 1]
-        "#{path.delete_prefix("#{SOURCE_ROOT}/")}:#{number}: #{library}" if library && bundled?(library)
-      end
+      bundled_requires(File.read(path)).map { |library| "#{path.delete_prefix("#{SOURCE_ROOT}/")}: #{library}" }
     end
 
     assert_empty offenders, "Use core Ruby instead, such as unpack1(\"m0\") for base64:\n#{offenders.join("\n")}"
   end
 
+  def test_the_check_reads_each_way_to_write_a_require
+    ['require "base64"', "require 'base64'", '  require("base64")', 'Kernel.require "base64"', 'require "base64.rb"',
+     "require(\n  \"base64\"\n)", 'require "csv/table"'].each do |source|
+      assert_equal 1, bundled_requires(source).length, source
+    end
+    ['# require "base64"', 'require "json"', 'require "base64_helpers"', 'require_relative "base64"'].each do |source|
+      assert_empty bundled_requires(source), source
+    end
+  end
+
   private
 
-  def bundled?(library)
-    BUNDLED.any? { |name| library == name || library.start_with?("#{name}/") }
+  def bundled_requires(source)
+    source.scan(REQUIRE).flatten.select do |library|
+      BUNDLED.any? { |name| library.delete_suffix(".rb") == name || library.start_with?("#{name}/") }
+    end
   end
 end

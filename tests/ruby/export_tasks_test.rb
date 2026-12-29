@@ -1044,6 +1044,7 @@ class ExportTasksTest < PhComposerTestCase
       drain
       outcome = status(task).fetch("outcome")
       assert_equal ["export.exporter_failed", "unknown"], [outcome["code"], outcome.dig("value", "exporter", "stage")]
+      assert_includes outcome.fetch("message"), PhComposer::Export::ExporterOutput::UNREADABLE
       refute File.exist?(metr_path)
     end
   end
