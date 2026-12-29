@@ -1,0 +1,368 @@
+"""SketchUp 2027, where one window holds every Model as a tab: what counts as an open Model, one click to show one,
+and the bridge commands that differ from 2026. The trees copy what Accessibility returned on 27.0.300."""
+
+from __future__ import annotations
+
+import contextlib
+import fcntl
+import re
+import shutil
+import subprocess
+import unittest
+from collections.abc import Generator
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+import host_bridge as hb
+import host_windows
+from host_windows import Node, WindowError
+
+PID, MAIL = 2700, 100
+MAIN = "QApplication.SketchUpMainWindow.QWidget.Group.SketchUpStackWidget"
+FLOATING = "QApplication.SketchUpFloatingWindowWidget.DropArea.Group.SketchUpStackWidget"
+
+
+def view(prefix: str) -> Node:
+    """The part of a window that draws a Model."""
+    bar = Node("AXStaticText", f"{prefix}.qt_tabwidget_stackedwidget.ViewDockWidget.ViewerWidget.SketchUpStatusBar")
+    return Node("AXGroup", f"{prefix}.qt_tabwidget_stackedwidget", children=(bar,))
+
+
+def main_window(*titles: str, views: int | None = None) -> Node:
+    """The main window with one tab for each title; a title keeps its `*` and its description does not."""
+    tabs = tuple(
+        Node("AXRadioButton", title=title, description=title.removesuffix("*"), frame=(100.0 * n, 98.0, 100.0, 32.0))
+        for n, title in enumerate(titles)
+    )
+    shown = min(len(titles), 1) if views is None else views
+    tab_bar = Node("AXTabGroup", f"{MAIN}._SketchUpTabBarWidget_", children=tabs)
+    tray = Node("AXGroup", MAIN, children=(Node("AXCheckBox", f"{MAIN}.Tray", title="Expand"),))
+    return Node("AXWindow", title="beta - SketchUp 2027", children=(*[view(MAIN)] * shown, tab_bar, tray))
+
+
+def floating(title: str, *parts: Node) -> Node:
+    return Node("AXWindow", title=title, frame=(10.0, 200.0, 800.0, 600.0), children=(view(FLOATING), *parts))
+
+
+def names(*windows: Node) -> list[str]:
+    return [model.name for model in host_windows.open_models(windows)]
+
+
+class OpenModelsTest(unittest.TestCase):
+    """A Model left out of this list could be closed unsaved."""
+
+    def test_tabs_and_pulled_out_windows_are_all_listed_without_their_unsaved_mark(self) -> None:
+        dialog = Node("AXWindow", title="PH-Composer - SketchUp", children=(Node("AXStaticText"),))
+
+        self.assertEqual(
+            names(floating("gamma*"), dialog, main_window("alpha", "Untitled*")), ["gamma", "alpha", "Untitled"]
+        )
+        self.assertEqual(names(main_window()), [])
+
+    def test_a_pulled_out_window_with_tabs_of_its_own_lists_each_of_them(self) -> None:
+        tabs = (Node("AXRadioButton", description="gamma"), Node("AXRadioButton", description="delta"))
+        window = floating("delta", Node("AXTabGroup", f"{FLOATING}._SketchUpTabBarWidget_", children=tabs))
+
+        self.assertEqual(names(main_window("alpha"), window), ["alpha", "gamma", "delta"])
+
+    def test_a_list_that_may_be_short_is_an_error(self) -> None:
+        nameless = Node("AXTabGroup", f"{MAIN}.SketchUpTabBarWidget", children=(Node("AXRadioButton"),))
+        cases = (
+            ((), "main window is not listed"),
+            ((floating("gamma"),), "main window is not listed"),
+            ((main_window("alpha", views=2),), "in no tab bar"),
+            ((Node("AXWindow", children=(nameless,)),), "no readable name"),
+        )
+        for windows, message in cases:
+            with self.subTest(message), self.assertRaisesRegex(WindowError, message):
+                host_windows.open_models(windows)
+
+
+class ClickModelTest(unittest.TestCase):
+    """The pointer moves first, clicks once, and goes back. Two clicks would pull the tab out of its window."""
+
+    def click(
+        self, name: str, *windows: Node, covered: bool = False, failing: str | None = None
+    ) -> list[tuple[object, ...]]:
+        self.steps: list[tuple[object, ...]] = []
+
+        def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+            tool, pid, gesture, x, y = command
+            self.assertEqual((tool, pid), ("/pointer", str(PID)))
+            self.steps.append((gesture, float(x), float(y)))
+            return subprocess.CompletedProcess(command, int(gesture == failing), "", "SketchUp lost focus")
+
+        with (
+            patch.object(host_windows, "pointer_tool", return_value=Path("/pointer")),
+            patch.object(host_windows, "read_windows", return_value=list(windows)),
+            patch.object(
+                host_windows, "raise_window", side_effect=lambda window: self.steps.append(("raise", window.title))
+            ),
+            patch.object(host_windows, "is_at", return_value=not covered),
+            patch.object(host_windows, "pointer_location", return_value=(5.0, 6.0)),
+            patch.object(host_windows.subprocess, "run", side_effect=run),
+            patch.object(host_windows.time, "sleep"),
+        ):
+            host_windows.click_model(PID, name)
+        return self.steps
+
+    def test_a_tab_or_a_pulled_out_title_bar_gets_one_click_and_the_pointer_goes_back(self) -> None:
+        windows = (main_window("alpha", "beta"), floating("gamma"))
+        for name, window, x, y in (("beta", "beta - SketchUp 2027", 124.0, 114.0), ("gamma", "gamma", 90.0, 216.0)):
+            moves = [("move", x - 6, y - 2), ("move", x, y), ("click", x, y), ("move", 5.0, 6.0)]
+            self.assertEqual(self.click(name, *windows), [("raise", window), *moves])
+
+    def test_a_covered_tab_or_two_of_one_name_is_never_clicked(self) -> None:
+        with self.assertRaisesRegex(WindowError, "something else covers 'alpha'"):
+            self.click("alpha", main_window("alpha"), covered=True)
+        self.assertEqual(self.steps, [("raise", "beta - SketchUp 2027")])
+        with self.assertRaisesRegex(WindowError, "2 open Models are named 'alpha'"):
+            self.click("alpha", main_window("alpha"), floating("alpha"))
+        self.assertEqual(self.steps, [])
+
+    def test_a_click_that_fails_is_an_error_and_is_not_repeated(self) -> None:
+        with self.assertRaisesRegex(WindowError, "the pointer click failed: SketchUp lost focus"):
+            self.click("alpha", main_window("alpha"), failing="click")
+        self.assertEqual([step[0] for step in self.steps], ["raise", "move", "move", "click", "move"])
+
+
+class TabbedHost(unittest.TestCase):
+    """A running SketchUp 2027 with these windows, whose active Model is `active`."""
+
+    FIXTURE = "/private/tmp/agent/alpha.skp"
+
+    @contextlib.contextmanager
+    def host(
+        self, *windows: Node, active: str | None = FIXTURE, known: int = 1, error: Exception | None = None
+    ) -> Generator[None]:
+        title = Path(active).stem if active else ""
+        document = {"open": active is not None, "path": active, "title": title}
+
+        def evaluate(_version: str, code: str, **_options: float) -> object:
+            return {hb.ACTIVE_DOCUMENT: document, hb.TabPerModel.KNOWN_MODELS: known}[code]
+
+        with (
+            patch.object(hb, "sketchup_pids", return_value=[PID]),
+            patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
+            patch.object(hb, "evaluate", side_effect=evaluate),
+            patch.object(host_windows, "read_windows", return_value=list(windows), side_effect=error),
+        ):
+            yield
+
+
+class TabbedGuardTest(TabbedHost):
+    def test_one_disposable_fixture_is_allowed_without_the_flag_edited_or_not(self) -> None:
+        for windows in ((main_window("alpha"),), (main_window("alpha*"),), (main_window(), floating("alpha*"))):
+            with self.host(*windows):
+                hb.guard_open_documents("2027", "quit")
+        with self.host(main_window(), active=None, known=0):
+            hb.guard_open_documents("2027", "quit")
+
+    def test_anything_else_is_refused_and_named(self) -> None:
+        cases = (
+            ("a second tab", (main_window("alpha", "house"),), self.FIXTURE, 2, "alpha, house"),
+            ("a pulled-out Model", (main_window("alpha"), floating("house")), self.FIXTURE, 2, "alpha, house"),
+            ("a user's Model", (main_window("house"),), "/Users/someone/house.skp", 1, "house.skp"),
+            ("never saved", (main_window("Untitled*"),), "", 1, "Untitled \\(unsaved\\)"),
+            ("another tab than the active Model", (main_window("house"),), self.FIXTURE, 1, "'house' does not match"),
+            ("no active Model", (main_window("house"),), None, 1, "house"),
+            (
+                "a Model in no window",
+                (main_window("alpha"),),
+                self.FIXTURE,
+                2,
+                "has 2 Models open and its windows show 1",
+            ),
+            (
+                "no tab for the active Model",
+                (main_window(),),
+                self.FIXTURE,
+                1,
+                "has 1 Models open and its windows show 0",
+            ),
+            ("no window listed", (), self.FIXTURE, 1, "main window is not listed"),
+        )
+        for name, windows, active, known, expected in cases:
+            with (
+                self.subTest(name),
+                self.host(*windows, active=active, known=known),
+                self.assertRaisesRegex(hb.BridgeError, expected) as raised,
+            ):
+                hb.guard_open_documents("2027", "quit")
+            self.assertIn(hb.DISCARD_FLAG, str(raised.exception))
+
+    def test_an_unreadable_window_list_is_refused(self) -> None:
+        with (
+            self.host(error=WindowError("AXWindows could not be read: SketchUp did not answer")),
+            self.assertRaisesRegex(hb.BridgeError, "could not be read .*SketchUp did not answer"),
+        ):
+            hb.guard_open_documents("2027", "launch")
+
+
+class TabbedShowModelTest(TabbedHost):
+    def show(self, wanted: str, *titles: str, click: Exception | None = None) -> dict[str, object]:
+        """`titles` answers each read of the active Model's title, the last one from then on."""
+        reads = list(titles)
+        fronted: list[str] = []
+
+        def osascript(script: str, *args: str) -> tuple[bool, str]:
+            if script == hb.FRONT_PROCESS:
+                fronted.append(args[0])
+            return True, str(MAIL)
+
+        with (
+            self.host(main_window("alpha", "beta"), known=2),
+            patch.object(hb, "osascript", side_effect=osascript),
+            patch.object(hb, "bridge_read", return_value=lambda *_a: reads.pop(0) if len(reads) > 1 else reads[0]),
+            patch.object(host_windows, "click_model", side_effect=click) as self.click,
+            patch.object(hb.time, "sleep"),
+        ):
+            result = hb.show_model("2027", wanted, 0.5)
+        self.fronted = fronted
+        return result
+
+    def test_another_tab_is_clicked_once_and_focus_goes_back(self) -> None:
+        result = self.show("bet", "alpha", "alpha", "beta")
+
+        self.assertEqual((result["ending"], result["shown"], result["restored"]), ("shown", "beta", True))
+        self.click.assert_called_once_with(PID, "beta")
+        self.assertEqual(self.fronted, [str(PID), str(MAIL)])
+
+    def test_the_active_model_is_shown_without_a_click_or_the_front(self) -> None:
+        self.assertEqual(self.show("beta", "beta")["ending"], "shown")
+        self.click.assert_not_called()
+        self.assertNotIn(str(PID), self.fronted)
+
+    def test_a_refused_click_is_reported_and_focus_goes_back(self) -> None:
+        result = self.show("beta", "alpha", click=WindowError("something else covers 'beta'"))
+
+        self.assertEqual((result["ending"], result["restored"]), ("raise_failed", True))
+        self.assertIn("something else covers", str(result["error"]))
+        self.click.assert_called_once()
+
+
+class TabbedSwapTest(TabbedHost):
+    def setUp(self) -> None:
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.model = Path(directory.name) / "next.skp"
+        self.model.write_text("next")
+
+    def test_a_file_any_sketchup_has_open_is_refused_before_it_is_overwritten(self) -> None:
+        # SketchUp 2027 locks each file it opens, and asks a question that blocks Ruby about a locked one.
+        source = self.model.with_name("blank.skp")
+        source.write_text("fresh")
+        with (
+            self.host(main_window("alpha")),
+            patch.object(hb, "refuse_stale_install"),
+            patch.object(hb.TabPerModel, "replace") as replace,
+            self.model.open("rb") as held,
+        ):
+            fcntl.flock(held, fcntl.LOCK_SH)
+            with self.assertRaisesRegex(hb.BridgeError, r"next\.skp is already open in a SketchUp"):
+                hb.swap("2027", self.model, source, 60.0)
+            replace.assert_not_called()
+            self.assertEqual(self.model.read_text(), "next")
+            with (
+                patch.object(hb, "quit_sketchup", return_value=""),
+                patch.object(hb, "sketchup_pids", return_value=[]),
+                patch("builtins.print"),
+                self.assertRaisesRegex(hb.BridgeError, "refusing to launch"),
+            ):
+                hb.launch("2027", self.model, source, 60.0)
+            self.assertEqual(self.model.read_text(), "next")
+        hb.refuse_locked(self.model, "swap")
+
+    @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the step")
+    def test_the_old_model_is_closed_before_the_next_opens_and_no_other_is_touched(self) -> None:
+        stub = (
+            "class M; attr_reader :path; def initialize(path); @path = path; end; def active_path; nil; end; "
+            "def close(discard); $steps << [:close, path, discard]; $open.shift; end; end; "
+            "module Sketchup; module Model; LOAD_STATUS_SUCCESS = 0; LOAD_STATUS_SUCCESS_MORE_RECENT = 1; end; "
+            "def self.active_model; $open.first; end; "
+            "def self.open_file(path, with_status:); $steps << [:open, path]; $status; end; end; "
+        )
+        cases = (
+            (["/a"], 0, 'true [[:close, "/a", true], [:open, "/b"]]'),
+            (["/a"], "false", r'could not open b .*old Model is closed.* \[\[:close, "/a", true\], \[:open, "/b"\]\]'),
+            (["/other"], 0, r"nothing was closed \[\]"),
+            (["/a", "/c"], 0, r'b was not opened \[\[:close, "/a", true\]\]'),
+        )
+        for documents, status, expected in cases:
+            script = (
+                f"{stub}$steps = []; $status = {status}; $open = {documents}.map {{ |path| M.new(path) }}; "
+                f"said = begin; {hb.TabPerModel.CLOSE_THEN_OPEN}.call('/a', '/b'); rescue => e; e.message; end; "
+                'puts "#{said} #{$steps.inspect}"'
+            )
+            done = subprocess.run(["ruby", "-e", script], capture_output=True, text=True, check=True)
+            self.assertRegex(done.stdout, expected if status != 0 or documents != ["/a"] else re.escape(expected))
+
+
+class WelcomeTest(unittest.TestCase):
+    """SketchUp that is not signed in stops at its Welcome window, where no wait can end well."""
+
+    def wait(self, *readings: list[str] | Exception) -> float:
+        """The seconds until `wait` gave up; each reading is one second's window titles, the last from then on."""
+        now, left = [0.0], list(readings)
+
+        def read_windows(_pid: int, depth: int) -> list[Node]:
+            self.assertEqual(depth, 0)
+            reading = left.pop(0) if len(left) > 1 else left[0]
+            if isinstance(reading, Exception):
+                raise reading
+            return [Node("AXWindow", title=title) for title in reading]
+
+        with (
+            patch.object(hb, "read_state", return_value=None),
+            patch.object(hb, "sketchup_pids", return_value=[PID]),
+            patch.object(host_windows, "read_windows", side_effect=read_windows),
+            patch.object(hb.time, "monotonic", side_effect=lambda: now[0]),
+            patch.object(hb.time, "sleep", side_effect=lambda seconds: now.__setitem__(0, now[0] + seconds)),
+        ):
+            try:
+                hb.wait("2027", 60.0)
+            except (hb.BridgeError, TimeoutError) as error:
+                self.error = error
+        return now[0]
+
+    def test_a_launch_stuck_at_the_welcome_window_ends_early_and_says_what_to_do(self) -> None:
+        self.assertEqual(self.wait([hb.WELCOME_WINDOW]), hb.WELCOME_GRACE_S)
+        self.assertIsInstance(self.error, hb.BridgeError)
+        self.assertRegex(str(self.error), f"Launch again with {hb.DISCARD_FLAG}; .* sign in to SketchUp 2027")
+
+    def test_a_passing_welcome_window_a_model_or_an_unreadable_list_keeps_waiting(self) -> None:
+        passing = ([hb.WELCOME_WINDOW], [hb.WELCOME_WINDOW], [])
+        opened = ([hb.WELCOME_WINDOW, "alpha - SketchUp 2027"],)
+        for readings in (passing, opened, (WindowError("SketchUp did not answer"),)):
+            self.assertEqual(self.wait(*readings), 60.0)
+            self.assertIsInstance(self.error, TimeoutError)
+
+    def test_a_sketchup_at_its_welcome_window_is_quit_by_closing_it(self) -> None:
+        # It has no bridge to ask, and the kill is the last resort.
+        running = iter([[PID], []])
+        with (
+            patch.object(hb, "read_state", return_value=None),
+            patch.object(hb, "sketchup_pids", side_effect=lambda _version: next(running)),
+            patch.object(host_windows, "read_windows", return_value=[Node("AXWindow", title=hb.WELCOME_WINDOW)]),
+            patch.object(host_windows, "quit_from_welcome", side_effect=WindowError("gone")) as leave,
+            patch.object(hb.time, "sleep"),
+        ):
+            self.assertRegex(hb.quit_sketchup("2027", discard_open_documents=True), "quit cleanly")
+        leave.assert_called_once_with(PID, hb.WELCOME_WINDOW)
+
+
+class VersionDifferencesTest(unittest.TestCase):
+    def test_only_the_version_section_asks_which_sketchup_it_is(self) -> None:
+        # One place to delete when SketchUp 2026 is dropped.
+        source = (hb.REPO_ROOT / "tools/hostkit/host_bridge.py").read_text()
+        start, end = (source.index(f"- {title}\n") for title in ("SketchUp version differences", "lifecycle"))
+        outside = source[:start] + source[end:]
+
+        self.assertNotRegex(outside, r"int\(version\)|FIRST_TABBED_VERSION|WindowPerModel|TabPerModel")
+        self.assertIs(hb.model_layout("2026"), hb.WindowPerModel)
+        self.assertIs(hb.model_layout("2027"), hb.TabPerModel)
+
+
+if __name__ == "__main__":
+    unittest.main()
