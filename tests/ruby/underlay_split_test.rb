@@ -118,13 +118,30 @@ class UnderlaySplitTest < PhComposerTestCase
     assert_refused "target.foreign_records", id, SOUTH
   end
 
-  def test_a_failure_part_way_rolls_back_and_a_preview_of_another_view_does_not_match
+  def test_a_preview_of_another_view_does_not_match
     id = import_drawing("A-201.dxf", SHEET)
     assert_changed_preview "#{PREFIX}.split", { "id" => id, "views" => [SOUTH] }, { "id" => id, "views" => [NORTH] }
-    @model.entities.define_singleton_method(:erase_entities) { |*| raise "erase failed" }
-    outcome = split(id, SOUTH)
+  end
+
+  # The sheet is erased and the first view drawn before the second fails.
+  def test_a_failure_at_the_second_view_brings_the_sheet_back_and_leaves_nothing_of_the_first
+    id = import_drawing("A-201.dxf", SHEET)
+    whole = ->(model) { [model.layers.map(&:name), model.definitions.map(&:name), model.entities.length] }
+    before = whole.call(@model)
+    edges = edges_of(id)
+    add_tag = PhComposer::Underlays::Drawing.method(:add_tag)
+    seen = []
+    failing = lambda do |model, name|
+      seen << [drawing(id).nil?, name]
+      name == NORTH.fetch("name") ? raise("draw failed") : add_tag.call(model, name)
+    end
+    outcome = PhComposer::Underlays::Drawing.stub(:add_tag, failing) { split(id, SOUTH, NORTH) }
     assert_equal %w[failed rolled_back], outcome.values_at("status", "effect"), outcome.inspect
-    assert_equal id, STORE.read(underlay_group).fetch("id")
+    assert_equal [[true, "South elevation"], [true, "North elevation"]], seen
+    assert_equal before, whole.call(@model)
+    assert underlay_group.locked?
+    assert_equal [id, "A-201"], [STORE.read(underlay_group).fetch("id"), underlay_group.layer.name]
+    assert_equal edges, edges_of(id)
   end
 
   private

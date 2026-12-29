@@ -2402,8 +2402,9 @@ replaced by one underlay for each of `views`, a `name` and a `box_m`: two opposi
 coordinates, in either order. A view takes every Edge with an end inside its box, whole and at any depth, the rule
 `.edges.list` reads `box_m` by (`Underlays::Views.cut`). An Edge with an end in two boxes goes to both views. One no
 view takes goes with the sheet, and so does one whose ends are up to 0.001 in apart, which SketchUp cannot draw;
-`edges_left` counts them. Each view's `edges` counts the Edges it takes; of two with the same ends one is drawn. Blocks
-are drawn as their Edges
+`edges_left` counts them. Each view's `edges` counts the Edges it takes. Fewer may be drawn: of two with the same ends one is, and an Edge under
+0.002 in long is lost where both its ends lie within SketchUp's 0.001 in of a point already drawn. Blocks are drawn as
+their Edges
 ([Drawing many Edges](SKETCHUP_HOST_BEHAVIOR.md#drawing-many-edges)), so no component is changed. Each view is a locked
 Group on a tag of its own, stands where the sheet stood and keeps its coordinates, so points read on the sheet still
 fit and place the view. Its record is the sheet's, with `kind`, `file_name`, `source_sha256`, `user_data` and

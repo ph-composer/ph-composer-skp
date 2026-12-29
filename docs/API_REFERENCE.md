@@ -56932,7 +56932,7 @@ Params:
       },
       "minItems": 2,
       "maxItems": 2,
-      "description": "Lower-left and upper-right corners, metres."
+      "description": "Two opposite corners in either order, metres."
     },
     "limit": {
       "type": "number",
@@ -120212,7 +120212,7 @@ Example params:
 
 Replace an underlay that holds several views, such as a sheet of elevations, with one underlay a view, each locked and on a tag of its own. A view takes every Edge with an end inside its box, whole, the rule ph_composer.underlays.edges.list reads box_m by; an Edge with an end in two boxes goes to both, and one no view takes goes with the sheet. The views keep the sheet's coordinates, place in the Model, kind, file name and checksum, and are not placed. One Undo step. Owner: `ph_composer.underlays`.
 
-Undo step: Split Underlay. Erases the sheet's Group and its tag, and adds a Group and a tag a view.
+Undo step: Split Underlay. Erases the sheet's Group, and its own tag when it is not the active tag and nothing else is on it, and adds a Group and a tag a view.
 
 Refuses: `target.ambiguous`, `target.changed`, `target.foreign_records`, `target.not_found`, `underlay.empty`, `underlay.group_open`, `underlay.holds_other`, and the `action` common set.
 
@@ -120304,7 +120304,8 @@ Result:
           },
           "edges": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "How many of the sheet's Edges the view takes. Of two with the same ends one is drawn, and one under 0.002 in long may merge into a point beside it."
           }
         }
       }

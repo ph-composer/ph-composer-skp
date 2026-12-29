@@ -11,28 +11,29 @@ module PhComposer
 
       module_function
 
-      # `boxes`: one [corner, opposite corner] in metres a view. An Edge too short for SketchUp to draw is left.
-      def cut(group, boxes)
+      # `corners`: two opposite corners in metres a view. An Edge too short for SketchUp to draw is left.
+      def cut(group, corners)
+        boxes = corners.map { |pair| Drawing::Box.between(pair) }
         taken = boxes.map { [] }
         left = 0
         Drawing.each_edge(group) do |start, finish|
           ends = [Drawing.metres(start), Drawing.metres(finish)]
-          takers = start == finish ? [] : boxes.each_index.select { |index| holds?(boxes[index], ends) }
+          takers = start == finish ? [] : boxes.each_index.select { |index| boxes[index].takes?(*ends) }
           takers.each { |index| taken[index] << [start, finish] }
           left += 1 if takers.empty?
         end
         Cut.new(:taken => taken, :left => left)
       end
 
-      def holds?(box, ends)
-        ends.any? { |point| Drawing.inside?(point, box) }
-      end
-
-      # Refuses a sheet Split cannot replace: one holding another feature's record, or anything but Edges, Groups
-      # and components, which would go with the sheet unseen.
+      # Refuses a sheet Split cannot replace: one holding another feature's record, or anything but lines.
       def check_sheet!(found)
         Records::EntityStore.check_subtree_removal!(found.group, found.path, :owned => [Schema::STORE])
-        return if Markable.count_edges(found.group.entities, {})
+        check_contents!(found.group)
+      end
+
+      # Anything but Edges, Groups and components would go with the sheet unseen.
+      def check_contents!(group)
+        return if Markable.count_edges(group.entities, {})
 
         raise CodedError.new("underlay.holds_other", "The drawing holds more than Edges, Groups and components, " \
                                                      "which a split would lose.")
@@ -64,7 +65,8 @@ module PhComposer
       def apply(model, _slots)
         Drawing.check_closed!(model)
         found = Steps.current!(model, @id, @before)
-        Views.check_sheet!(found)
+        # Removal looks for another feature's record before it erases.
+        Views.check_contents!(found.group)
         transformation = found.group.transformation
         cut = Views.cut(found.group, @views.map { |view| view.fetch("box_m") })
         # The sheet goes first, so a view can take its name for its own tag.

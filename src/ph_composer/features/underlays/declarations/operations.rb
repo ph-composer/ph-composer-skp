@@ -96,6 +96,8 @@ module PhComposer
         "box_m" => described(Schema::PAIR_2D, "Two opposite corners in the drawing's own coordinates, metres, as " \
                                               "#{PREFIX}.edges.list reads them.")
       })).merge("minItems" => 1, "maxItems" => 50).freeze
+      EDGES_TAKEN = described(COUNT, "How many of the sheet's Edges the view takes. Of two with the same ends one is " \
+                                     "drawn, and one under 0.002 in long may merge into a point beside it.").freeze
       EXAMPLE_ID = "und_Ab12Cd34Ef56"
       EXAMPLE_FIT = { "kind" => "plan", "drawing_m" => [[0, 0], [9.144, 0]],
                       "model_m" => [[0, 0, 3.2], [9.144, 0, 3.2]] }.freeze
@@ -255,10 +257,11 @@ module PhComposer
                        :params => object({ "id" => ID,
                                            "views" => described(VIEWS, "The views to split off, each by its box.") }),
                        :result => object({
-                         "views" => list(object({ "id" => ID, "name" => TEXT, "edges" => COUNT })),
+                         "views" => list(object({ "id" => ID, "name" => TEXT, "edges" => EDGES_TAKEN })),
                          "edges_left" => described(COUNT, "How many of the sheet's Edges no view took.")
                        }), :undo_name => "Split Underlay",
-                       :side_effects => "Erases the sheet's Group and its tag, and adds a Group and a tag a view.",
+                       :side_effects => "Erases the sheet's Group, and its own tag when it is not the active tag and " \
+                                        "nothing else is on it, and adds a Group and a tag a view.",
                        :examples => [{ "id" => EXAMPLE_ID,
                                        "views" => [{ "name" => "South elevation", "box_m" => [[0, 0], [12, 9]] },
                                                    { "name" => "North elevation",
@@ -302,7 +305,7 @@ module PhComposer
                       :refuses => %w[target.not_found target.ambiguous query.limit_invalid query.cursor_expired],
                       :params => object({
                         "id" => ID,
-                        "box_m" => described(Schema::PAIR_2D, "Lower-left and upper-right corners, metres."),
+                        "box_m" => described(Schema::PAIR_2D, "Two opposite corners in either order, metres."),
                         "limit" => Pages::LIMIT, "cursor" => Pages::CURSOR
                       }, :optional => %w[box_m limit cursor]),
                       :result => object({ "id" => ID, "edges_m" => list(EDGE), "total" => Pages::TOTAL,

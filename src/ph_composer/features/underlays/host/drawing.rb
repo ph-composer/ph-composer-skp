@@ -9,6 +9,25 @@ module PhComposer
       INCHES_PER_M = 1.0 / 0.0254
       # One found underlay: the Group, its root path and its record, nil when the mark cannot be read.
       Found = Data.define(:group, :path, :record)
+      # A box on a drawing, in metres in its own coordinates. `edges.list` and Split take an Edge by one rule: an end
+      # inside it, its sides included.
+      Box = Data.define(:left, :bottom, :right, :top) do
+        # From two opposite corners, in either order.
+        def self.between(corners)
+          (left, right), (bottom, top) = corners.transpose.map(&:minmax)
+          new(:left => left, :bottom => bottom, :right => right, :top => top)
+        end
+
+        # Whether an Edge with these two ends, [x, y] each, is taken.
+        def takes?(start, finish)
+          holds?(start) || holds?(finish)
+        end
+
+        def holds?(point)
+          x, y = point
+          x >= left && x <= right && y >= bottom && y <= top
+        end
+      end
 
       module_function
 
@@ -148,11 +167,6 @@ module PhComposer
         elsif entity.is_a?(Sketchup::ComponentInstance)
           entity.definition.entities
         end
-      end
-
-      # Whether `point`, [x, y] in metres, is inside the box between two opposite corners, in either order.
-      def inside?(point, box)
-        point.each_index.all? { |axis| point[axis].between?(*box.map { |corner| corner[axis] }.minmax) }
       end
 
       # SketchUp 26.1 on Mac can hand Ruby an object of the wrong class for a new Edge
