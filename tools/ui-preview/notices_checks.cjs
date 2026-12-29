@@ -26,8 +26,8 @@ async function fullyVisible(locator, label) {
   assert.deepEqual(result.hits, [true, true, true, true, true], `${label} is not covered`);
 }
 
-/* A dialog of each layout: one that scrolls whole, one that scrolls its body above a nested footer, and one whose
-   footer is static. */
+/* A dialog of each layout: one that scrolls whole, one that scrolls its body above a nested footer, one whose
+   form scrolls with the footer inside it, and one whose footer is static. */
 const DIALOGS = [
   { name: "New Material", fixture: "rich", open: async page => {
     await page.locator("[data-tab='library']").click();
@@ -35,6 +35,11 @@ const DIALOGS = [
   } },
   { name: "CAD underlays", fixture: "authoring", open: page =>
     page.getByRole("button", { name: "CAD underlays", exact: true }).click() },
+  { name: "Add device", fixture: "programs", open: async page => {
+    await page.locator("[data-tab='programs']").click();
+    await page.getByRole("tab", { name: "Equipment Sets" }).click();
+    await page.locator(".pgm-add-device:visible:enabled").click();
+  } },
   { name: "Manage Levels", fixture: "zoneoptions", open: async page => {
     await page.getByRole("button", { name: "Level column menu", exact: true }).click();
     await page.getByRole("button", { name: "Manage Levels…", exact: true }).click();
@@ -65,6 +70,9 @@ async function clearOfFooter(page, dialog, count, label) {
     await dialog.evaluate((node, to) => { node.scrollTop = to === "top" ? 0 : node.scrollHeight; }, end);
     await setPanelSize(page, page.viewportSize().width, page.viewportSize().height);
     const footer = await dialog.locator(".phc-dialog-actions:visible").boundingBox();
+    const button = await dialog.locator(".phc-dialog-actions:visible button").last().boundingBox();
+    const gap = (await messages.first().boundingBox()).y - (button.y + button.height);
+    assert.ok(gap <= 24.5, `${label}, scrolled to the ${end}: the buttons sit just above the message (${gap})`);
     const frame = await dialog.boundingBox();
     let above = footer.y + footer.height;
     for (let index = 0; index < count; index += 1) {

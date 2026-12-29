@@ -186,7 +186,9 @@
 /* The device dialog (device_dialog.js): sections of label-beside-control rows, stacked below 500 px. */
 .pgm-device-dialog { display: flex; flex-direction: column; overflow: hidden; }
 .pgm-device-dialog[hidden] { display: none; }
-.pgm-device-dialog form { min-height: 0; overflow: auto; }
+/* The form scrolls with its footer inside, so messages under the form already shorten it: the footer is not raised
+   for them again (overlay.css). */
+.pgm-device-dialog form { min-height: 0; overflow: auto; --dialog-messages-height: 0px; }
 .pgm-device-body { min-width: 0; }
 .pgm-device-section { padding: 10px 0 12px; border-top: 1px solid var(--line); }
 .pgm-device-section h3 { margin: 0 0 8px; font-size: var(--text-md); }

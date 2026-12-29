@@ -714,7 +714,7 @@ test("the way out shows inside an open form, where it can be reached", function 
   p.timers[0]();
   assert.strictEqual(p.recovery().parentNode.parentNode, form);
   form.closeModal();
-  assert.notStrictEqual(p.recovery().parentNode.parentNode, form,
+  assert.strictEqual(p.recovery().parentNode, p.query("[data-notice-layer]"),
     "back above the page as the form closes, with no render");
   form.openModal();
   assert.strictEqual(p.recovery().parentNode.parentNode, form, "and into a form as it opens");

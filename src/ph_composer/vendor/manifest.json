@@ -441,9 +441,9 @@
       "sha256": "0cab0b54d0cb35a58ac89e6cca25dad97b9954a4dd1381a0b1b983b0ebe39159"
     },
     "html/features/programs/programs.css": {
-      "bytes": 16944,
+      "bytes": 17127,
       "mime": "text/css; charset=utf-8",
-      "sha256": "0f8a5f6df86e51e84aea76f2442a52190dbc833e84113010e35a8670aa69cee3"
+      "sha256": "6b0ed8983faede115eb2ba630faf2b7a11a5b6c950f39eb9a09cd81e6f39a49a"
     },
     "html/features/programs/record_page.js": {
       "bytes": 16867,
