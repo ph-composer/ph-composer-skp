@@ -9,6 +9,25 @@ module PhComposer
       INCHES_PER_M = 1.0 / 0.0254
       # One found underlay: the Group, its root path and its record, nil when the mark cannot be read.
       Found = Data.define(:group, :path, :record)
+      # A box on a drawing, in metres in its own coordinates. `edges.list` and Split take an Edge by one rule: an end
+      # inside it, its sides included.
+      Box = Data.define(:left, :bottom, :right, :top) do
+        # From two opposite corners, in either order.
+        def self.between(corners)
+          (left, right), (bottom, top) = corners.transpose.map(&:minmax)
+          new(:left => left, :bottom => bottom, :right => right, :top => top)
+        end
+
+        # Whether an Edge with these two ends, [x, y] each, is taken.
+        def takes?(start, finish)
+          holds?(start) || holds?(finish)
+        end
+
+        def holds?(point)
+          x, y = point
+          x >= left && x <= right && y >= bottom && y <= top
+        end
+      end
 
       module_function
 
@@ -102,25 +121,32 @@ module PhComposer
         end
       end
 
+      # The two ends of every Edge in the drawing, at any depth, once per occurrence: native points in the
+      # drawing's own coordinates, yielded as they are read.
+      def each_edge(group, &block)
+        walk_edges(group.entities, nil, &block)
+      end
+
       # Every Edge in the drawing, at any depth, once per occurrence, as `edge_m` gives it, yielded as it is read:
       # nothing is collected, keyed or ordered, so the grid check reads a large drawing in one pass. Without a
       # block, an Enumerator that walks the drawing when it is run.
-      def each_edge_m(group, &block)
-        return enum_for(:each_edge_m, group) unless block
+      def each_edge_m(group)
+        return enum_for(:each_edge_m, group) unless block_given?
 
-        walk_edges_m(group.entities, nil, &block)
+        each_edge(group) { |start, finish| yield [metres(start), metres(finish)] }
         nil
       end
 
-      def walk_edges_m(entities, transform, &block)
+      # Yields the two ends of every Edge under `entities`, native points in the coordinates `transform` leads to.
+      def walk_edges(entities, transform, &block)
         entities.each do |entity|
           if entity.is_a?(Sketchup::Edge)
             start = entity.start.position
             finish = entity.end.position
             start, finish = start.transform(transform), finish.transform(transform) if transform
-            yield [metres(start), metres(finish)]
+            yield start, finish
           elsif (contents = contents(entity))
-            walk_edges_m(contents, transform ? transform * entity.transformation : entity.transformation, &block)
+            walk_edges(contents, transform ? transform * entity.transformation : entity.transformation, &block)
           end
         end
       end
@@ -141,6 +167,13 @@ module PhComposer
         elsif entity.is_a?(Sketchup::ComponentInstance)
           entity.definition.entities
         end
+      end
+
+      # SketchUp 26.1 on Mac can hand Ruby an object of the wrong class for a new Edge
+      # (context/SKETCHUP_HOST_BEHAVIOR.md, "CAD import"), so what was drawn cannot be read back or tagged.
+      def inconsistent!
+        raise CodedError.new("underlay.import_failed", "SketchUp reported inconsistent drawing geometry. " \
+                                                       "Reopen the Model and try again.")
       end
 
       # A fit's matrix, translation in metres, as the Group's transformation in inches.

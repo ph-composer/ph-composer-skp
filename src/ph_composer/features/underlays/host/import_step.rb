@@ -113,14 +113,14 @@ module PhComposer
       # and remove the original, now unused. Only a definition the import made gets here, so no definition or
       # instance that was in the Model before changes. Fails, erasing nothing, when the copy reads wrong too.
       def rewrap(original, before, seen)
-        inconsistent! unless original.instances.all? { |instance| instance.is_a?(Sketchup::ComponentInstance) }
+        Drawing.inconsistent! unless original.instances.all? { |instance| instance.is_a?(Sketchup::ComponentInstance) }
         temporary = @wrapper.entities.add_instance(original, Geom::Transformation.new)
         temporary.make_unique
         copy = temporary.definition
         @wrapper.entities.erase_entities([temporary])
-        inconsistent! unless rewrapped?(copy, original, before)
+        Drawing.inconsistent! unless rewrapped?(copy, original, before)
         original.instances.each { |instance| instance.definition = copy }
-        inconsistent! unless original.instances.empty?
+        Drawing.inconsistent! unless original.instances.empty?
         @model.definitions.remove(original)
         seen[copy.persistent_id] = true
         copy
@@ -129,11 +129,6 @@ module PhComposer
       def rewrapped?(copy, original, before)
         copy.is_a?(Sketchup::ComponentDefinition) && !copy.equal?(original) && !before.key?(copy.persistent_id) &&
           !miswrapped?(copy.entities)
-      end
-
-      def inconsistent!
-        raise CodedError.new("underlay.import_failed", "SketchUp reported inconsistent drawing geometry. " \
-                                                       "Reopen the Model and try again.")
       end
 
       # The tags the import made, never the active tag or one that was there before.

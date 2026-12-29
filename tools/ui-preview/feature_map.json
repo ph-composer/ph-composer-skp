@@ -1483,6 +1483,7 @@
         "ph_composer.underlays.place",
         "ph_composer.underlays.rename",
         "ph_composer.underlays.remove",
+        "ph_composer.underlays.split",
         "ph_composer.underlays.list",
         "ph_composer.underlays.selection",
         "ph_composer.underlays.set_visible",

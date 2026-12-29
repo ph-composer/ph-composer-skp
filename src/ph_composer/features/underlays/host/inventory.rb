@@ -33,17 +33,12 @@ module PhComposer
       # only the page's Edges are converted when there is no box.
       def edges(request)
         found = Drawing.find!(request.model, request.params.fetch("id"))
-        box = request.params["box_m"]
+        box = request.params["box_m"] && Drawing::Box.between(request.params["box_m"])
         rows = Drawing.edge_occurrences(found.group).sort_by(&:key)
-        rows = rows.select { |row| Drawing.edge_m(row).any? { |point| inside?(point, box) } } if box
+        rows = rows.select { |row| box.takes?(*Drawing.edge_m(row)) } if box
         convert = ->(sliced) { sliced.map { |row| Drawing.edge_m(row) } }
         page, next_cursor = Pages.bounded(request, EDGES_QUERY, rows, :key => :key.to_proc, :prepare => convert)
         { "id" => found.record.fetch("id"), "edges_m" => page, "total" => rows.length, "next_cursor" => next_cursor }
-      end
-
-      def inside?(point, box)
-        low, high = box
-        point[0].between?(low[0], high[0]) && point[1].between?(low[1], high[1])
       end
     end
   end

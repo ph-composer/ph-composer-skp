@@ -302,6 +302,17 @@ the fix's assumptions in the conductor's first full-screen hold, 2026-11-26
 | `Entities#add_group` over selected loose Edges in one collection keeps every Edge's persistent id and attribute dictionaries inside the new Group, as one Undo step; Undo restores the loose Edges with the same ids. | Make Piping group and Make Ducting group keep each line's id and any record on it, and one Undo takes the group away. | `test_make_wraps_loose_lines_in_a_new_group_keeping_their_ids_and_records_in_one_undo_step` |
 | With a labelled Piping group open, the native Line tool adds its Edges to that group, and a new line meeting an Edge part way along splits it there (18 Edges became 20, three meeting at the new vertex). Undo "Draw Line" restores the 18. | The user draws more pipes or ducts into a group by opening it; the panel never opens one for drawing. Whether the split halves both carry an assigned Edge's record, and whether two crossing loose lines split each other, is still owed to `M13b`. | Host case `M13b` |
 
+## Drawing many Edges
+
+Measured in PH-Composer on 26.1.188, 2026-12-28, in a disposable Model through the bridge, for splitting a CAD sheet.
+
+| Fact | Consequence |
+| --- | --- |
+| `Entities#build` with `EntitiesBuilder#add_edge` drew 5,000 Edges in 0.02 s, against 0.27 s for `add_line`, and 100,000 in 0.48 s. Erasing a locked 100,000-Edge drawing and drawing its Edges into two new Groups took 0.76 s with the commit. One Undo brought the drawing back, locked, with every Edge; an abort left no Group or definition. | `Underlays::SplitStep` draws each view with the builder. |
+| The builder leaves crossing, touching and overlapping Edges whole, draws one Edge where two have the same ends in either order, and makes no Face from a closed loop. `add_line` split the overlapping ones. | A view holds the drawing's own Edges. Count what was drawn from the Group, since a repeated line is drawn once. |
+| `add_edge` raises `ArgumentError` ("Duplicate points") for two points up to 0.001 in apart, exactly those `Geom::Point3d#==` calls equal. Two points further apart that both merge into one existing vertex draw nothing and raise nothing. | Leave out an Edge whose ends are equal before drawing. Stub `Entities#build` and `Point3d#==` |
+| Edges the builder draws take the Model's active tag, as `add_group` does. None of 200,000 came back as an object of the wrong Ruby class, as four of 100,000 drawn Edges did on 2026-12-19 ([CAD import](#cad-import)). | Put them on Untagged after drawing, and check their class first. |
+
 ## Re-placing a Group's definition
 
 Measured in PH-Composer on 26.1.188, 2026-10-15
