@@ -15,7 +15,6 @@ import functools
 import hashlib
 import os
 import subprocess
-import tempfile
 import time
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
@@ -28,6 +27,7 @@ FLOATING_WINDOW = "SketchUpFloatingWindowWidget"
 MODEL_VIEW = "ViewDockWidget"
 UNSAVED_MARK = "*"
 POINTER_SOURCE = Path(__file__).resolve().parent / "native_pointer.swift"
+CACHE = Path.home() / "Library" / "Caches" / "ph_composer_hostkit"
 SETTLE_S = 0.3
 # Windows, their parts, and the parts of those: a tab and a Model's view are both two levels down.
 READ_DEPTH = 2
@@ -133,12 +133,12 @@ def run_pointer(tool: Path, pid: int, gesture: str, x: float, y: float, *, requi
 
 
 def pointer_tool() -> Path:
-    """`native_pointer.swift`, compiled once per version of its source into this account's temporary folder."""
+    """`native_pointer.swift`, compiled once per version of its source into this account's caches."""
     digest = hashlib.sha256(POINTER_SOURCE.read_bytes()).hexdigest()[:12]
-    tool = Path(tempfile.gettempdir()) / "ph_composer_hostkit" / f"native_pointer-{digest}"
+    tool = CACHE / f"native_pointer-{digest}"
     if tool.is_file():
         return tool
-    tool.parent.mkdir(mode=0o700, exist_ok=True)
+    CACHE.mkdir(mode=0o700, parents=True, exist_ok=True)
     partial = tool.with_name(f"{tool.name}.{os.getpid()}")
     command = ["swiftc", str(POINTER_SOURCE), "-o", str(partial)]
     try:

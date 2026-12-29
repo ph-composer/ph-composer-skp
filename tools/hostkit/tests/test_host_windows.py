@@ -19,6 +19,7 @@ import host_windows
 from host_windows import Node, WindowError
 
 PID, MAIL = 2700, 100
+MODEL = "AXStandardWindow"
 MAIN = "QApplication.SketchUpMainWindow.QWidget.Group.SketchUpStackWidget"
 FLOATING = "QApplication.SketchUpFloatingWindowWidget.DropArea.Group.SketchUpStackWidget"
 
@@ -311,7 +312,7 @@ class WelcomeTest(unittest.TestCase):
             reading = left.pop(0) if len(left) > 1 else left[0]
             if isinstance(reading, Exception):
                 raise reading
-            return [Node("AXWindow", title=title) for title in reading]
+            return [Node(title=title, subrole="AXDialog" if title == hb.WELCOME_WINDOW else MODEL) for title in reading]
 
         with (
             patch.object(hb, "read_state", return_value=None),
@@ -329,14 +330,28 @@ class WelcomeTest(unittest.TestCase):
     def test_a_launch_stuck_at_the_welcome_window_ends_early_and_says_what_to_do(self) -> None:
         self.assertEqual(self.wait([hb.WELCOME_WINDOW]), hb.WELCOME_GRACE_S)
         self.assertIsInstance(self.error, hb.BridgeError)
-        self.assertRegex(str(self.error), f"Launch again with {hb.DISCARD_FLAG}; .* sign in to SketchUp 2027")
+        self.assertRegex(str(self.error), "launch again. If it stops here again, open SketchUp 2027 and sign in")
 
     def test_a_passing_welcome_window_a_model_or_an_unreadable_list_keeps_waiting(self) -> None:
         passing = ([hb.WELCOME_WINDOW], [hb.WELCOME_WINDOW], [])
         opened = ([hb.WELCOME_WINDOW, "alpha - SketchUp 2027"],)
-        for readings in (passing, opened, (WindowError("SketchUp did not answer"),)):
+        untitled = ([hb.WELCOME_WINDOW, ""],)
+        for readings in (passing, opened, untitled, (WindowError("SketchUp did not answer"),)):
             self.assertEqual(self.wait(*readings), 60.0)
             self.assertIsInstance(self.error, TimeoutError)
+
+    def test_a_launch_stuck_there_quits_the_sketchup_it_started_so_the_next_launch_is_not_refused(self) -> None:
+        with (
+            patch.object(hb, "quit_sketchup", return_value="") as quit_sketchup,
+            patch.object(hb, "sketchup_pids", return_value=[]),
+            patch.object(hb, "frontmost_process", return_value=None),
+            patch.object(hb.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)),
+            patch.object(hb, "wait", side_effect=hb.StoppedAtWelcome("stopped at its Welcome window")),
+            patch("builtins.print"),
+            self.assertRaisesRegex(hb.BridgeError, "stopped at its Welcome window"),
+        ):
+            hb.launch("2027", Path("/tmp/absent.skp"), None, 60.0)
+        self.assertEqual(quit_sketchup.call_count, 2)
 
     def test_a_sketchup_at_its_welcome_window_is_quit_by_closing_it(self) -> None:
         # It has no bridge to ask, and the kill is the last resort.

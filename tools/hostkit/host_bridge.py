@@ -82,6 +82,10 @@ class BridgeError(RuntimeError):
     pass
 
 
+class StoppedAtWelcome(BridgeError):
+    pass
+
+
 # ----------------------------------------------------------------------------- transport
 
 
@@ -141,10 +145,12 @@ def request(state: dict[str, Any], payload: dict[str, Any], timeout: float, *, w
 def stopped_at_welcome(pid: int) -> bool:
     """Whether this SketchUp shows its Welcome window and no Model. An unreadable window list is not a yes."""
     try:
-        titles = [window.title for window in host_windows.read_windows(pid, depth=0)]
+        windows = host_windows.read_windows(pid, depth=0)
     except (host_windows.WindowError, OSError):
         return False
-    return WELCOME_WINDOW in titles and not any(DOCUMENT_MARK in title for title in titles)
+    # A Model's window is a standard window whatever its title, which 2027 leaves empty at times.
+    model_window = any(window.subrole == "AXStandardWindow" for window in windows)
+    return not model_window and any(window.title == WELCOME_WINDOW for window in windows)
 
 
 def wait(version: str, timeout: float) -> dict[str, Any]:
@@ -166,10 +172,10 @@ def wait(version: str, timeout: float) -> dict[str, Any]:
         elif at_welcome_since is None:
             at_welcome_since = time.monotonic()
         elif time.monotonic() - at_welcome_since >= WELCOME_GRACE_S:
-            raise BridgeError(
+            raise StoppedAtWelcome(
                 f"SketchUp {version} stopped at its {WELCOME_WINDOW!r} window, so it opened no Model and loaded no "
-                f"extension. Usually its sign-in was refused, which can pass by the next start. Launch again with "
-                f"{DISCARD_FLAG}; if it stops here again, sign in to SketchUp {version} in that window first"
+                f"extension. Usually its sign-in was refused, which can pass by the next start: launch "
+                f"again. If it stops here again, open SketchUp {version} and sign in"
             )
         time.sleep(1.0)
     raise TimeoutError(f"no host bridge within {timeout:.0f}s")
@@ -981,6 +987,9 @@ def launch(
             raise BridgeError(f"could not open {model} with {app}")
         try:
             state = wait_for_launch(version, timeout)
+        except StoppedAtWelcome:
+            print(quit_sketchup(version, discard_open_documents=True))  # it has nothing open, and blocks a relaunch
+            raise
         except TimeoutError as error:
             raise TimeoutError(
                 f"{error}; a SketchUp prompt may be waiting, possibly on another display. "
