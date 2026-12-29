@@ -35,6 +35,8 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import ctypes
+import errno
 import json
 import math
 import os
@@ -179,18 +181,31 @@ def evaluate_in_background(version: str, code: str) -> subprocess.Popen[bytes]:
 # ----------------------------------------------------------------------------- macOS control
 
 
+def executable_path(pid: int) -> str | None:
+    """The file a process runs, asked of the kernel: `ps` can show only the name it was started with. None when
+    the process has gone."""
+    libproc = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True)
+    path = ctypes.create_string_buffer(4096)
+    if libproc.proc_pidpath(pid, path, len(path)) > 0:
+        return os.fsdecode(path.value)
+    if (code := ctypes.get_errno()) == errno.ESRCH:
+        return None
+    raise BridgeError(f"SketchUp process {pid} could not be identified: {os.strerror(code)}")
+
+
 def sketchup_pids(version: str) -> list[int]:
     """The processes of this SketchUp version. Every version's process is named `SketchUp`, so they are told
-    apart by the path of the executable. An unreadable process list raises: read as "not running", it would
-    let a launch or a quit go ahead unchecked."""
-    command = ["ps", "-axww", "-o", "pid=,comm="]
+    apart by the path of the executable. A process that cannot be listed or identified raises: read as "not
+    running", it would let a launch or a quit go ahead unchecked."""
+    command = ["ps", "-ax", "-o", "pid=,ucomm="]
     try:
         done = subprocess.run(command, capture_output=True, text=True, errors="replace", check=True, timeout=15)
     except (subprocess.SubprocessError, OSError) as error:
         raise BridgeError(f"the process list could not be read: {error}") from error
     executable = f"{str(APP).format(version=version)}/Contents/MacOS/SketchUp"
     processes = (line.strip().partition(" ") for line in done.stdout.splitlines())
-    return [int(pid) for pid, _, path in processes if path.strip() == executable]
+    named = [int(pid) for pid, _, name in processes if name.strip() == "SketchUp"]
+    return [pid for pid in named if executable_path(pid) == executable]
 
 
 def refuse_several(version: str, pids: list[int], command: str) -> None:
@@ -218,12 +233,9 @@ SEND_KEY = f"on run argv\n{TELL_PROCESS} to key code ((item 2 of argv) as intege
 
 def send_key(version: str, key_code: int) -> None:
     """Send a key to SketchUp through System Events (needs Accessibility for the terminal app)."""
-    subprocess.run(
-        ["osascript", "-e", SEND_KEY, "--", str(sketchup_pid(version)), str(key_code)],
-        capture_output=True,
-        check=False,
-        timeout=15,
-    )
+    ok, detail = osascript(SEND_KEY, str(sketchup_pid(version)), str(key_code))
+    if not ok:
+        raise BridgeError(f"the key was not sent: {detail}")
 
 
 def sketchup_bundle(version: str) -> str:
@@ -350,8 +362,10 @@ def focus_handed_back(version: str) -> Generator[None]:
     already_in_front = previous in sketchup_pids(version)
 
     def hand_back() -> None:
-        if previous is not None and not already_in_front and frontmost_process() in sketchup_pids(version):
-            restore_process(previous)
+        # Best effort: a failed lookup must not replace the error that ended the action.
+        with contextlib.suppress(BridgeError):
+            if previous is not None and not already_in_front and frontmost_process() in sketchup_pids(version):
+                restore_process(previous)
 
     try:
         yield
@@ -479,7 +493,7 @@ def run_with_dialog_guard(version: str, code: str, timeout: float = 120.0, escap
     while child.poll() is None:
         time.sleep(1.0)
         if time.monotonic() - started > escape_after:
-            with contextlib.suppress(BridgeError):  # a SketchUp that has gone ends the child with its own error
+            with contextlib.suppress(BridgeError):  # the child reports what matters: its own error, or the timeout
                 send_key(version, ESCAPE_KEY_CODE)
         if time.monotonic() - started > timeout:
             child.kill()
@@ -733,7 +747,10 @@ def quit_sketchup(version: str, *, discard_open_documents: bool = False) -> str:
     if pids[0] in sketchup_pids(version):
         with contextlib.suppress(ProcessLookupError):
             os.kill(pids[0], signal.SIGKILL)
-    return f"SketchUp did not quit within 30s; killed ({note}; its documents may be restored on the next launch)"
+            return (
+                f"SketchUp did not quit within 30s; killed ({note}; its documents may be restored on the next launch)"
+            )
+    return f"SketchUp quit cleanly ({note})"
 
 
 def recovery_copy(version: str, model: Path) -> Path | None:
@@ -801,13 +818,15 @@ def launch(
         guard_open_documents(version, "launch")
     fresh_bytes = fresh_from.read_bytes() if fresh_from is not None else None
     print(quit_sketchup(version, discard_open_documents=True))
-    if fresh_bytes is not None:
-        model.write_bytes(fresh_bytes)
-    set_recovery_copy_aside(version, model)
     for _ in range(20):
         if not sketchup_pids(version):
             break
         time.sleep(1.0)
+    else:
+        raise BridgeError(f"refusing to launch: a SketchUp {version} is still running after the quit")
+    if fresh_bytes is not None:
+        model.write_bytes(fresh_bytes)
+    set_recovery_copy_aside(version, model)
     state_path(version).unlink(missing_ok=True)
     app = Path(str(APP).format(version=version))
     with focus_handed_back(version):

@@ -16,6 +16,7 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -532,14 +533,18 @@ class FocusHandedBackTest(unittest.TestCase):
     """`open -a` fronts SketchUp, so a launch gives the screen back however it ends."""
 
     def launch(self, desk: Desk, wait: Callable[..., dict[str, int]]) -> None:
+        running: list[int] = []
+
         def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[bytes]:
             if command[0] == "open":
                 desk.front = SKETCHUP
+                running.append(SKETCHUP)
             return subprocess.CompletedProcess(command, 0)
 
         with (
             TemporaryDirectory() as folder,
             desk.patched(),
+            patch.object(hb, "sketchup_pids", return_value=running),
             patch.object(hb, "SUPPORT", Path(folder)),
             patch.object(hb, "guard_open_documents"),
             patch.object(hb, "quit_sketchup", return_value="SketchUp not running"),
@@ -603,8 +608,21 @@ class FocusHandedBackTest(unittest.TestCase):
     def test_sketchup_or_an_unreadable_process_in_front_beforehand_is_not_restored(self) -> None:
         for front in (SKETCHUP, None):
             desk = Desk(front)
-            self.launch(desk, lambda *_args: {"port": 1, "pid": 2})
+            with desk.patched(), hb.focus_handed_back("2026"):
+                desk.front = SKETCHUP
             self.assertEqual(desk.moves, [], front)
+
+    def test_a_failed_process_lookup_on_the_way_out_keeps_the_action_s_own_error(self) -> None:
+        desk = Desk(MAIL)
+        with (
+            desk.patched(),
+            patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]) as lookup,
+            self.assertRaises(TimeoutError),
+            hb.focus_handed_back("2026"),
+        ):
+            desk.front = SKETCHUP
+            lookup.side_effect = hb.BridgeError("the process list could not be read")
+            raise TimeoutError
 
 
 class SwapTest(unittest.TestCase):
@@ -1061,13 +1079,11 @@ class SketchUpProcessTest(unittest.TestCase):
 
         def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
             self.assertEqual(command[0], "ps", "only the process list may be read here")
-            rows = [
-                f"{pid:>5} /Applications/SketchUp {v}/SketchUp.app/Contents/MacOS/SketchUp"
-                for pid, v in running.items()
-            ]
-            helper = "/Applications/SketchUp 2026/SketchUp.app/Contents/Frameworks/SketchUp Helper.app/Contents/MacOS"
-            rows += ["    1 /sbin/launchd", f"  900 {helper}/SketchUp Helper", "  901 /Applications/Other.app/SketchUp"]
+            rows = ["    1 launchd", "  900 SketchUp Helper", *(f"{pid:>5} SketchUp" for pid in running)]
             return subprocess.CompletedProcess(command, 0, "\n".join(rows) + "\n", "")
+
+        def executable(pid: int) -> str:
+            return f"/Applications/SketchUp {running[pid]}/SketchUp.app/Contents/MacOS/SketchUp"
 
         def terminate(_state: object, payload: dict[str, str], **_options: float) -> dict[str, object]:
             self.assertIn("terminate:", payload["code"])
@@ -1082,6 +1098,7 @@ class SketchUpProcessTest(unittest.TestCase):
 
         with (
             patch.object(hb.subprocess, "run", side_effect=run),
+            patch.object(hb, "executable_path", side_effect=executable),
             patch.object(hb, "read_state", return_value={"port": 1, "token": "t", "pid": SKETCHUP}),
             patch.object(hb, "evaluate", return_value=self.FIXTURE),
             patch.object(hb, "osascript", return_value=(True, "a09.skp - SketchUp 2026")) as self.osascript,
@@ -1147,6 +1164,47 @@ class SketchUpProcessTest(unittest.TestCase):
             ):
                 hb.quit_sketchup("2026")
 
+    def test_a_process_that_cannot_be_identified_is_an_error_and_one_that_has_gone_is_skipped(self) -> None:
+        with self.machine({SKETCHUP: "2026"}), patch.object(hb, "executable_path", return_value=None) as path:
+            self.assertEqual(hb.sketchup_pids("2026"), [])
+            path.side_effect = hb.BridgeError("could not be identified: Operation not permitted")
+            with self.assertRaisesRegex(hb.BridgeError, "could not be identified"):
+                hb.quit_sketchup("2026", discard_open_documents=True)
+
+    @unittest.skipUnless(sys.platform == "darwin", "asks the macOS kernel")
+    def test_a_process_is_identified_by_its_file_and_not_by_the_name_it_was_started_with(self) -> None:
+        child = subprocess.Popen(["./SketchUp", "30"], executable="/bin/sleep")
+        try:
+            self.assertEqual(hb.executable_path(child.pid), "/bin/sleep")
+        finally:
+            child.kill()
+            child.wait()
+        self.assertIsNone(hb.executable_path(child.pid))
+
+    def test_a_process_that_ends_before_the_kill_is_reported_as_a_clean_quit(self) -> None:
+        with self.machine({SKETCHUP: "2026"}), patch.object(hb.os, "kill", side_effect=ProcessLookupError):
+            self.assertIn("quit cleanly", hb.quit_sketchup("2026", discard_open_documents=True))
+
+    def test_a_launch_is_refused_when_a_process_of_that_version_survives_the_quit(self) -> None:
+        with TemporaryDirectory() as folder, self.machine({SKETCHUP: "2026"}), patch("builtins.print"):
+            model, source = Path(folder) / "a09.skp", Path(folder) / "blank.skp"
+            model.write_text("kept")
+            source.write_text("fresh")
+            with (
+                patch.object(hb, "quit_sketchup", return_value="SketchUp quit cleanly"),
+                self.assertRaisesRegex(hb.BridgeError, "still running after the quit"),
+            ):
+                hb.launch("2026", model, source, 5.0)
+            self.assertEqual(model.read_text(), "kept")
+
+    def test_a_key_that_was_not_sent_is_an_error(self) -> None:
+        with self.machine({SKETCHUP: "2026", SKETCHUP_2027: "2027"}):
+            hb.send_key("2026", 53)
+            self.osascript.assert_called_once_with(hb.SEND_KEY, str(SKETCHUP), "53")
+            self.osascript.return_value = (False, "not allowed assistive access")
+            with self.assertRaisesRegex(hb.BridgeError, "not allowed assistive access"):
+                hb.send_key("2026", 53)
+
     def test_focus_goes_back_to_another_sketchup_version(self) -> None:
         # By name, the other version looked like the SketchUp being driven, so it lost the screen.
         desk = Desk(SKETCHUP_2027)
@@ -1154,18 +1212,31 @@ class SketchUpProcessTest(unittest.TestCase):
             hb.activate_sketchup_once("2026")
         self.assertEqual(desk.moves, [SKETCHUP, SKETCHUP_2027])
 
+    BY_NAME: ClassVar[re.Pattern[str]] = re.compile(
+        r"""\b(?:pgrep|pkill|killall)\b|\b(?:process|application|name\s+(?:is|=|contains))\s+\\?["']SketchUp"""
+    )
+
     def test_no_host_kit_source_selects_sketchup_by_its_shared_name(self) -> None:
-        by_name = re.compile(r"""\b(?:pgrep|pkill|killall)\b|process\s+\\?["']SketchUp|application\s+\\?["']SketchUp""")
         folder = Path(hb.__file__).parent
         sources = [path for suffix in ("*.py", "*.rb", "*.sh", "*.swift") for path in folder.glob(suffix)]
         self.assertGreater(len(sources), 5)
         for path in sources:
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 self.assertIsNone(
-                    by_name.search(line),
+                    self.BY_NAME.search(line),
                     f"{path.name}:{number} selects SketchUp by name, which every version shares; "
                     f"use sketchup_pids(version) and address the process by id",
                 )
+
+    def test_the_name_check_knows_each_way_to_select_by_name(self) -> None:
+        for line in (
+            '["pkill", "-9", "-x", "SketchUp"]',
+            'tell process "SketchUp"',
+            'tell application \\"SketchUp\\"',
+            'first process whose name is "SketchUp"',
+        ):
+            self.assertIsNotNone(self.BY_NAME.search(line), line)
+        self.assertIsNone(self.BY_NAME.search('windows whose name contains " - SketchUp"'))
 
 
 class OpenDocumentGuardTest(unittest.TestCase):
