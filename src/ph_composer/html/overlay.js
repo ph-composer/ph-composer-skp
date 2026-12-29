@@ -396,9 +396,9 @@ PhComposerUI.define("overlay", ["dom", "icons"], function (dom, icons) {
   /* Record forms open above a stationary page. The hidden flag mirrors the open state, so owners keep one flag;
      Escape runs the owner's cancel, which may refuse while a request is pending. */
   var dialogSequence = 0;
-  /* Callers told whenever a form dialog opens or closes, such as the panel, which keeps a way out of an
-     unanswered request inside whatever modal is open. */
-  var modalWatchers = [];
+  /* Callers told whenever a form dialog opens or closes, such as the panel, which keeps its messages inside
+     whatever modal is on top. */
+  var modalWatchers = [], modalOrder = 0;
   function onModalChange(watcher) { modalWatchers.push(watcher); }
   function modalChanged() { modalWatchers.slice().forEach(function (watcher) { watcher(); }); }
   /* Every dialog carries the same top-right close control, and it does what Escape and the dialog's own
@@ -422,6 +422,8 @@ PhComposerUI.define("overlay", ["dom", "icons"], function (dom, icons) {
         if (!heading.id) heading.id = "phc-form-dialog-" + (++dialogSequence);
         node.setAttribute("aria-labelledby", heading.id);
       }
+      // The order dialogs were opened in, which is the order they stack in and may not be the document's.
+      if (!node.open) node.modalOrder = ++modalOrder;
       node.hidden = false; if (!node.open && node.showModal) node.showModal();
       modalChanged();
     };

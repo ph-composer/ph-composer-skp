@@ -835,16 +835,20 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
       persistent: current.tone === "warning" || current.tone === "error" });
   }
 
-  /** @returns {HTMLDialogElement | null} */
+  /* The open modal on top: the one opened last, whatever its place in the document. */
+  /** @returns {PanelDialogElement | null} */
   function openModal() {
-    return Array.prototype.filter.call(document.querySelectorAll("dialog"),
-      /** @param {HTMLDialogElement} node */ function (node) {
-        return node.open;
-      }).pop() || null;
+    /** @type {PanelDialogElement | null} */
+    var top = null;
+    Array.prototype.forEach.call(document.querySelectorAll("dialog"),
+      /** @param {PanelDialogElement} node */ function (node) {
+        if (node.open && (!top || (node.modalOrder || 0) >= (top.modalOrder || 0))) top = node;
+      });
+    return top;
   }
 
   /* Where a message shows. An open modal makes the page behind it inert, so a message, and any way out it offers,
-     sits in the modal, in one holder that moves to whichever modal is open. Two sticky boxes do not stack, so the
+     sits in the modal, in one holder that moves to whichever modal is on top. Two sticky boxes do not stack, so the
      footer above the holder is raised by its height (overlay.css); that is set on the page because an observer
      hears of no change when the holder moves between two modals at one height. */
   /** @type {HTMLDivElement | null} */
@@ -1076,7 +1080,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     host = messageHost(layer);
     if (recovery.parentNode !== host) host.appendChild(recovery);
   }
-  ui.onModalChange(renderRecovery);
+  ui.onModalChange(function () { renderNotice(); renderRecovery(); });
   /** @param {{ channel: PanelRequestChannel, id: string }} item */
   function recoveryRow(item) {
     var channel = item.channel, action = channel.message === "action.invoke";

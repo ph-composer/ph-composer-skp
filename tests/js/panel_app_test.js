@@ -712,12 +712,45 @@ test("the way out shows inside an open form, where it can be reached", function 
   channel.run("example.create", {});
 
   p.timers[0]();
-  assert.strictEqual(p.recovery().parentNode.parentNode, form);
+  assert.ok(p.recovery().parentNode.parentNode === form);
   form.closeModal();
-  assert.strictEqual(p.recovery().parentNode, p.query("[data-notice-layer]"),
+  assert.ok(p.recovery().parentNode === p.query("[data-notice-layer]"),
     "back above the page as the form closes, with no render");
   form.openModal();
-  assert.strictEqual(p.recovery().parentNode.parentNode, form, "and into a form as it opens");
+  assert.ok(p.recovery().parentNode.parentNode === form, "and into a form as it opens");
+});
+
+test("a warning follows a form that opens or closes, with no render", function () {
+  var p = timedPage();
+  var form = p.modules.workspace.formDialog("example-form", function () { form.closeModal(); });
+  p.context.document.body.appendChild(form);
+  p.receive("panel.notice", { session: "session-a", message: "Nothing was written.", tone: "warning" });
+  var notice = p.notice(), layer = p.query("[data-notice-layer]");
+  assert.ok(notice.parentNode === layer);
+  form.openModal();
+  assert.ok(notice.parentNode.parentNode === form);
+  form.closeModal();
+  assert.ok(notice.parentNode === layer);
+  assert.strictEqual(notice.message.textContent, "Nothing was written.");
+});
+
+test("messages show in the form opened last, whatever its place in the document", function () {
+  var p = timedPage();
+  var kept = p.modules.workspace.formDialog("kept-form", function () { kept.closeModal(); });
+  var later = p.modules.workspace.formDialog("later-form", function () { later.closeModal(); });
+  p.context.document.body.appendChild(kept);
+  p.context.document.body.appendChild(later);
+  p.receive("panel.notice", { session: "session-a", message: "Nothing was written.", tone: "warning" });
+  p.modules.request.channel("session-a", p.panel.send, "form").run("example.create", {});
+  p.timers[p.timers.length - 1]();
+
+  later.openModal();
+  kept.openModal();
+  assert.ok(p.notice().parentNode.parentNode === kept);
+  assert.ok(p.recovery().parentNode.parentNode === kept);
+  kept.closeModal();
+  assert.ok(p.notice().parentNode.parentNode === later, "back to the form beneath");
+  assert.ok(p.recovery().parentNode.parentNode === later);
 });
 
 test("restoring with a pending form keeps the draft and request through catch-up", function () {
@@ -745,7 +778,7 @@ test("restoring with a pending form keeps the draft and request through catch-up
   assert.strictEqual(p.panel.state.revision, 5);
   assert.deepStrictEqual(types(p.sent), ["action.invoke", "panel.visibility", "panel.visibility"]);
   p.timers[0]();
-  assert.strictEqual(p.recovery().parentNode.parentNode, form);
+  assert.ok(p.recovery().parentNode.parentNode === form);
   recoveryButton(p).listeners.click({});
   assert.deepStrictEqual(p.sent[3], { type: "action.status", payload: { request_id: id, session: "session-a" } });
   p.receive("action.result", { session: "session-a", request_id: id, outcome: { status: "completed" } });
