@@ -383,7 +383,7 @@ test("Escape in the Split step stops a pick, then goes back to the Place step, w
     assert.strictEqual(d.title(), "Place second-floor");
   });
 
-test("a Split refused as stale keeps the views and sends the newer revision next; a changed sheet is counted again",
+test("a Split refused as stale keeps the views and their counts, and sends the newer revision next",
   function () {
     var d = harness().imported();
     d.click("Split into views…");
@@ -394,8 +394,7 @@ test("a Split refused as stale keeps the views and sends the newer revision next
     d.answer("list", { underlays: [row] });
     d.act("split", { status: "refused", code: "revision.stale", message: "The Model changed since it was read." });
     assert.match(d.status(), /The Model changed/);
-    assert.strictEqual(d.asked("edges.list").length, 2, "its lines may have changed with it");
-    d.answer("edges.list", { id: NEW.id, edges_m: [], total: 200, next_cursor: null });
+    assert.strictEqual(d.asked("edges.list").length, 1, "a count reads the whole sheet, and split checks it anyway");
     d.click("Split into 1 view");
     assert.strictEqual(d.last("split").expected_revision, 6);
     d.act("split", { status: "refused", code: "underlay.holds_other", message: "It holds more than lines." });
@@ -404,6 +403,55 @@ test("a Split refused as stale keeps the views and sends the newer revision next
     assert.strictEqual(d.title(), "CAD underlays");
     assert.match(d.status(), /no longer in the Model/);
   });
+
+test("a sheet placed by another caller holds Split, before it is sent and after it is refused", function () {
+  var placed = Object.assign(plain(ROWS[0]), NEW);
+  [false, true].forEach(function (sent) {
+    var d = harness().imported();
+    d.click("Split into views…");
+    pickView(d, [[0, 0], [9, 6]], 212);
+    if (sent) d.click("Split into 1 view");
+    d.move();
+    d.answer("list", { underlays: [placed] });
+    if (sent) d.act("split", { status: "refused", code: "revision.stale", message: "The Model changed." });
+    assert.strictEqual(d.button("Split into 1 view").disabled, true);
+    assert.match(text(d.root()), /placed meanwhile/);
+    d.click("Cancel");
+    assert.strictEqual(d.title(), "Place second-floor");
+    assert.strictEqual(d.button("Cancel import"), null, "its Cancel no longer removes the drawing");
+  });
+});
+
+test("a count the host refuses holds Split until the view is removed", function () {
+  var d = harness().imported();
+  d.click("Split into views…");
+  d.click("Pick a view");
+  d.pick([[0, 0], [9, 6]]);
+  d.answer("edges.list", null, { status: "refused", message: "The lines could not be read." });
+  assert.match(text(d.root()), /The lines could not be read/);
+  assert.strictEqual(d.button("Split into 1 view").disabled, true);
+  d.click("Remove View 1");
+  assert.ok(d.button("Pick a view"));
+});
+
+test("a second Escape waits for the first one's stop, so a refused stop leaves Stop picking in reach", function () {
+  var d = harness().imported();
+  d.click("Split into views…");
+  d.click("Pick a view");
+  d.pick([]);
+  d.escape(); d.escape();
+  assert.strictEqual(d.title(), "Split second-floor");
+  d.view("point_tool.stop", { status: "failed", message: "The point tool did not stop." });
+  assert.ok(d.button("Stop picking"));
+});
+
+test("the reason Split waits is kept while it is unchanged, so an open explanation stays open", function () {
+  var d = harness().imported();
+  d.click("Split into views…");
+  var reason = d.button("Why Split is unavailable");
+  d.consume();
+  assert.ok(d.button("Why Split is unavailable") === reason);
+});
 
 test("only a drawing not yet placed offers the Split step, and a dispose ends its pick", function () {
   var d = harness().open();

@@ -100,7 +100,8 @@ class UnderlayPointToolTest < PhComposerTestCase
     assert_equal "Pick the opposite corner. Escape takes the first one back.", Sketchup.status_texts.last
     tool.onMouseMove(0, 940, 700, @view)
     tool.draw(@view)
-    ring = @view.draws.last[1].map { |point| [point.x.round, point.y.round] }.uniq
+    # Drawn on the screen, so a corner beyond the Model's bounds is not clipped; the stub's screen is seen from above.
+    ring = @view.screen_draws.last[1].map { |point| [point.x.round, point.y.round] }.uniq
     assert_equal [[1000, 500], [1000, 700], [940, 700], [940, 500]].sort, ring.sort
     tool.onLButtonDown(0, 940, 700, @view)
     first, second = tool.state.fetch("points_m")

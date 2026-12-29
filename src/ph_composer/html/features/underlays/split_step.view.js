@@ -2,12 +2,14 @@
    views, each picked by two opposite corners in SketchUp and named, then replaced by an underlay a view through
    `split`, one Undo step.
 
-   Each view's box is asked about with `edges.list`, whose box_m takes the lines `split` will, so its row says how
-   many lines the view holds before anything is written. The boxes are in the drawing's own coordinates, so moving
-   the sheet meanwhile leaves them right; a sheet changed meanwhile is counted again.
+   Each view's box is asked about once with `edges.list`, whose box_m takes the lines `split` will, so its row says
+   how many lines the view holds before anything is written. The boxes are in the drawing's own coordinates, so
+   moving the sheet meanwhile leaves them right. A change to the Model asks for no new count: each one reads the whole
+   sheet, and `split` checks every view against the sheet as it then is.
 
-   Split writes against the revision the step last read the sheet at. Cancel and Escape write nothing and go back to
-   the Place step. */
+   Split writes against the revision the step last read the sheet at, and waits when another caller has placed the
+   sheet meanwhile, since the views would lose that placement. Cancel and Escape write nothing and go back to the
+   Place step. */
 PhComposerUI.define("features/underlays/split_step.view", ["workspace", "request"], function (ui, requests) {
   "use strict";
   var PREFIX = "ph_composer.underlays.";
@@ -92,9 +94,8 @@ PhComposerUI.define("features/underlays/split_step.view", ["workspace", "request
     this.pickButton.focus();
   };
 
-  /* Asks how many lines the view's box takes; only the answer to its latest question is kept. */
+  /* Asks how many lines the view's box takes. */
   SplitStep.prototype.count = function (view) {
-    view.count = null; view.problem = "";
     view.asked = this.reads.send(PREFIX + "edges.list", { id: this.row.id, box_m: view.box, limit: 1 });
   };
 
@@ -138,19 +139,21 @@ PhComposerUI.define("features/underlays/split_step.view", ["workspace", "request
   SplitStep.prototype.update = function (row, revision) {
     if (this.edits.busy()) { this.deferred = { row: row, revision: revision }; return; }
     if (!row) { this.leave({ gone: true }); return; }
-    var changed = row.drawing_state !== this.row.drawing_state;
     this.row = row; this.revision = revision;
-    if (changed) this.views.forEach(this.count, this);
     this.paint();
   };
 
   /* What Split waits for, in the words of what to do. */
   SplitStep.prototype.missing = function () {
-    if (this.picking) return "Finish picking the view, or stop picking.";
+    if (this.row.placed) return "This drawing was placed meanwhile. Cancel goes back to where it stands.";
+    if (this.picking || this.tool.stopPending()) return "Finish picking the view, or stop picking.";
     if (!this.views.length) return "Pick a view first.";
     if (this.views.some(function (view) { return !view.input.value.trim(); })) return "Type a name for each view.";
     if (this.views.some(function (view) { return view.count === 0; })) return "Remove the view that holds no line.";
-    if (this.views.some(function (view) { return view.asked; })) return "Counting the lines in each view.";
+    if (this.views.some(function (view) { return view.problem; })) {
+      return "Remove the view whose lines could not be counted, then pick it again.";
+    }
+    if (this.views.some(function (view) { return view.count === null; })) return "Counting the lines in each view.";
     return "";
   };
 
@@ -163,11 +166,14 @@ PhComposerUI.define("features/underlays/split_step.view", ["workspace", "request
     this.paint();
   };
 
-  SplitStep.prototype.cancel = function () { if (!this.edits.busy()) this.leave({}); };
+  SplitStep.prototype.cancel = function () {
+    if (!this.edits.busy() && !this.tool.stopPending()) this.leave({});
+  };
 
-  /* Escape: a running pick first, then the step itself. */
+  /* Escape: a running pick first, then the step itself, which stays while a stop is on its way: the host may refuse
+     it, and the pick would run on with nothing here to stop it. */
   SplitStep.prototype.escape = function () {
-    if (this.edits.busy()) return;
+    if (this.edits.busy() || this.tool.stopPending()) return;
     if (this.tool.picking()) { this.tool.stop(); this.picking = false; this.paint(); return; }
     this.leave({});
   };
@@ -209,9 +215,12 @@ PhComposerUI.define("features/underlays/split_step.view", ["workspace", "request
     this.status.textContent = this.message;
     this.splitButton.textContent = this.views.length ? "Split into " + views(this.views.length) : "Split";
     this.splitButton.disabled = busy || Boolean(missing);
-    this.cancelButton.disabled = busy;
-    var reason = this.actions.querySelector(".phc-blocked-reason-anchor");
-    if (reason) reason.parentNode.removeChild(reason);
+    this.cancelButton.disabled = busy || this.tool.stopPending();
+    // Rebuilt only for another reason, so an open explanation outlives a snapshot that changes nothing.
+    if (missing === this.reason) return;
+    this.reason = missing;
+    var shown = this.actions.querySelector(".phc-blocked-reason-anchor");
+    if (shown) shown.parentNode.removeChild(shown);
     if (missing) this.actions.insertBefore(ui.reasonButton("Split", missing), this.splitButton);
   };
 

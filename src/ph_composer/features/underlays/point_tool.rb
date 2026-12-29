@@ -34,6 +34,8 @@ module PhComposer
       # end of a picked line may be and still be taken. Half the line pick's square would refuse an end the pick
       # itself reached; the square's side reaches every one of them without reaching along a long line.
       SNAP_PX = Pick::LINE_APERTURE
+      # Half the cross at the pointer before the first corner, in logical pixels.
+      CROSS_PX = 6
 
       def initialize(session)
         @session = session
@@ -300,23 +302,35 @@ module PhComposer
       end
 
       # The box from the first corner to the pointer, on the underlay's plane, or a cross at the pointer before it.
+      # Drawn on the screen: what a tool draws in the Model is clipped to the Model's own bounds, and a corner on
+      # blank paper stands outside them.
       def draw_box(view)
-        return unless @hover && standing?
+        return unless @hover && standing? && view.respond_to?(:draw2d) && view.respond_to?(:screen_coords)
 
-        first = @points.first
-        return view.draw_points([@hover.fetch(:world)], 10, 3, Sketchup::Color.new(*LABEL_COLOUR)) unless first
-        return unless view.respond_to?(:draw)
-
-        (left, bottom), (right, top) = [first, @hover].map { |point| point.fetch(:m).map { |v| v * INCHES_PER_M } }
-        ring = [[left, bottom], [right, bottom], [right, top], [left, top]].map do |local|
-          world(local, @group.transformation)
-        end
         view.drawing_color = Sketchup::Color.new(*LABEL_COLOUR)
         view.line_width = 2
-        view.draw(GL_LINES, ColourBy::Tessellation.lift(ring.zip(ring.rotate).flatten, view, 3.0))
+        view.draw2d(GL_LINES, @points.empty? ? cross(view) : box_sides(view))
         view.line_width = 1
       rescue StandardError => error
         report_exception(error, view)
+      end
+
+      def cross(view)
+        at = view.screen_coords(@hover.fetch(:world))
+        [[-CROSS_PX, 0], [CROSS_PX, 0], [0, -CROSS_PX], [0, CROSS_PX]].map do |dx, dy|
+          Geom::Point3d.new(at.x + dx, at.y + dy, 0)
+        end
+      end
+
+      def box_sides(view)
+        (left, bottom), (right, top) = [@points.first, @hover].map do |point|
+          point.fetch(:m).map { |value| value * INCHES_PER_M }
+        end
+        ring = [[left, bottom], [right, bottom], [right, top], [left, top]].map do |local|
+          at = view.screen_coords(world(local, @group.transformation))
+          Geom::Point3d.new(at.x, at.y, 0)
+        end
+        ring.zip(ring.rotate).flatten
       end
 
       # Pixels from the pointer to `world` on screen, or nil for a host that cannot say.

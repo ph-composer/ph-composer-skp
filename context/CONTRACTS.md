@@ -2444,7 +2444,8 @@ coordinates in metres: every container below the Group, not the Group's own tran
 `.edges.list`'s and Place again reads the same points however the drawing is placed. A click first checks the
 underlay is still at the root, and ends the run when it is not. A `corners` run takes two opposite corners of a box
 as Split's `box_m`: each is where the line of sight (`view.pickray`) meets the Group's own plane, snapped to nothing,
-since a corner stands in blank paper. The box follows the pointer. A line of sight along the plane takes nothing, and
+since a corner stands in blank paper. The box follows the pointer, drawn on the screen, since a tool's drawing in the Model is clipped to the Model's bounds.
+A line of sight along the plane takes nothing, and
 neither does a second corner level with the first or straight above it. A model run takes the inference point as
 [x, y, height]. Escape takes point 1 back while it is the only point, then ends the tool; the tool ends by itself at
 point 2. Any other cancel, a suspension and a callback that raised drop point 1 and leave the tool picking; point 2
@@ -2467,8 +2468,9 @@ the step from that placement and turns Cancel import into a Cancel that removes 
 the points it would replace and holds Place until it ends; stopped or refused, the earlier points are fitted again.
 **Split into views…**, on the Place step of a drawing not yet placed, opens the Split step in its place. It picks each
 box with a `corners` run, asks `.edges.list` for the box with `limit` 1 and shows its `total`, and sends one `split`
-against the revision it last read the sheet at. It holds Split while a view has no name or no line. A sheet whose
-`drawing_state` changes is counted again. Its Cancel and Escape write nothing and come back to the Place step, whose
+against the revision it last read the sheet at. It holds Split while a view has no name, no line or no count, and
+when another caller has placed the sheet meanwhile. A change to the Model asks for no new count, since each reads the
+whole sheet and `split` checks every view itself. Its Cancel and Escape write nothing and come back to the Place step, whose
 Cancel import still removes the drawing. The panel's stop names its run and the run stays the panel's until the host answers; a dispose stops a run the
 panel still owns.
 
