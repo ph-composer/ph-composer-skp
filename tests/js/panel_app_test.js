@@ -712,11 +712,12 @@ test("the way out shows inside an open form, where it can be reached", function 
   channel.run("example.create", {});
 
   p.timers[0]();
-  assert.strictEqual(p.recovery().parentNode, form);
+  assert.strictEqual(p.recovery().parentNode.parentNode, form);
   form.closeModal();
-  assert.notStrictEqual(p.recovery().parentNode, form, "back above the page as the form closes, with no render");
+  assert.notStrictEqual(p.recovery().parentNode.parentNode, form,
+    "back above the page as the form closes, with no render");
   form.openModal();
-  assert.strictEqual(p.recovery().parentNode, form, "and into a form as it opens");
+  assert.strictEqual(p.recovery().parentNode.parentNode, form, "and into a form as it opens");
 });
 
 test("restoring with a pending form keeps the draft and request through catch-up", function () {
@@ -744,7 +745,7 @@ test("restoring with a pending form keeps the draft and request through catch-up
   assert.strictEqual(p.panel.state.revision, 5);
   assert.deepStrictEqual(types(p.sent), ["action.invoke", "panel.visibility", "panel.visibility"]);
   p.timers[0]();
-  assert.strictEqual(p.recovery().parentNode, form);
+  assert.strictEqual(p.recovery().parentNode.parentNode, form);
   recoveryButton(p).listeners.click({});
   assert.deepStrictEqual(p.sent[3], { type: "action.status", payload: { request_id: id, session: "session-a" } });
   p.receive("action.result", { session: "session-a", request_id: id, outcome: { status: "completed" } });

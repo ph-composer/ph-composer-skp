@@ -351,16 +351,25 @@
   .phc-selection-bar-clear { order: 1; }
   .phc-selection-bar-controls { order: 2; flex: 1 1 100%; }
 }
-/* A notice shown inside an open modal (panel.js), where the page behind cannot be reached. */
-.phc-dialog > .phc-floating-notice { max-width: 100%; margin: 12px 0 0; }
+/* Messages shown inside an open modal (panel.js), where the page behind cannot be reached: under the footer and
+   pinned with it. The top margin gives back what the footer's negative bottom margin takes. */
+.phc-dialog-messages { position: sticky; bottom: calc(-1 * var(--dialog-padding)); z-index: 2; flex: none;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  margin: var(--dialog-padding) 0 calc(-1 * var(--dialog-padding)); padding: 0 0 var(--dialog-padding);
+  background: var(--surface); }
+.phc-dialog-messages:not(:has(> .phc-floating-notice:not([hidden]))) { display: none; }
+.phc-dialog-messages > .phc-floating-notice { max-width: 100%; margin: 0; }
 /* Unanswered requests and their ways out (panel.js): kept apart from the notice slot and never dismissed. */
 .phc-recovery { display: flex; flex-direction: column; gap: 8px; padding-right: 14px; }
 .phc-recovery[hidden] { display: none; }
 .phc-recovery-row { display: flex; align-items: center; gap: 12px; }
 .phc-workspace .phc-recovery-row button { flex: none; width: auto; }
-/* A dialog taller than its window scrolls its body; the footer stays in view at the bottom edge. */
+/* A dialog taller than its window scrolls its body; the footer stays in view at the bottom edge, above any
+   messages. */
 .phc-workspace .phc-dialog .phc-dialog-actions { position: sticky; bottom: calc(-1 * var(--dialog-padding)); z-index: 2;
   margin: 8px 0 calc(-1 * var(--dialog-padding)); padding: 12px 0 var(--dialog-padding); background: var(--surface); }
+.phc-workspace .phc-dialog:has(> .phc-dialog-messages) .phc-dialog-actions {
+  bottom: calc(var(--dialog-messages-height, 0px) - var(--dialog-padding)); }
 /* A toggle in a menu shows its state in a leading check slot, so a focused item never reads as the chosen one. */
 .phc-workspace .phc-action-menu .phc-action-menu-item.phc-setting-choice::before { content: ""; flex: 0 0 14px; width: 14px;
   height: 14px; background: transparent;

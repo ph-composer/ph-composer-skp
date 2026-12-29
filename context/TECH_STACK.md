@@ -606,7 +606,9 @@ request offers only Stop waiting: the channel answers it itself as failed with e
 settles; the host's late answer is ignored. These ways out sit in their own
 bar, one row per unanswered request, apart from the single notice slot, so no other notice and no
 dismissal removes them; each acts only on the request that raised it and goes when that request
-settles. The bar shows inside an open modal form, where the page behind cannot be reached.
+settles. The bar and the notice show inside an open modal form, where the page behind cannot be
+reached: both sit in one holder pinned under the form's footer, so they stay on screen while the
+form scrolls (`messageHost` in `panel.js`).
 The Export tab sends each `export.*` message on a channel of its own, so a lost reply there has the
 same way out: Check again repeats a check that was not answered, and a start, status or cancel that
 was not answered makes the tab read the latest task again. While one is unanswered the section renders

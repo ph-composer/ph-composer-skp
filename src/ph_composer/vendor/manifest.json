@@ -976,9 +976,9 @@
       "sha256": "e90d60e42f93fc550adb4c6e851fd6302f5f2ed730059d870ffb03d8aa21278b"
     },
     "html/overlay.css": {
-      "bytes": 17486,
+      "bytes": 18187,
       "mime": "text/css; charset=utf-8",
-      "sha256": "80444e4bb15293cb3e8af5604b7b157dba54aa4cabf4a79ea4ffbaa0b1e89ede"
+      "sha256": "c59039d65cd83c11aab196c283a54d72f8e92683066486255ac57c7a73b79012"
     },
     "html/overlay.js": {
       "bytes": 29301,
@@ -991,9 +991,9 @@
       "sha256": "d13884a436faec8c0e461b0598043b09d5af4a47147a0a48a867a99874085f39"
     },
     "html/panel.js": {
-      "bytes": 58534,
+      "bytes": 59484,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "9b143e56e97bba9807d1292ff44c5c539c7976cfa87ca4d8ae3f7f81a537460c"
+      "sha256": "34bfb2ff3f855dba550f10376c3f89ead6c4cbe0d247a9c404fb6dee0e3d1ca9"
     },
     "html/pill_row.js": {
       "bytes": 2839,
