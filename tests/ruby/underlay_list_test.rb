@@ -40,6 +40,21 @@ class UnderlayListTest < PhComposerTestCase
     assert_equal ids.first(3), completed(query(LIST, "limit" => 3)).fetch("underlays").map { |row| row.fetch("id") }
   end
 
+  # Neither has an id of its own to resume from: the cursor names the Group.
+  def test_a_page_can_end_on_an_unreadable_mark_and_between_two_copies_of_one_drawing
+    id = placed_underlay("Plan")
+    record = STORE.read(drawing(id))
+    unreadable = edge_group("Unreadable")
+    unreadable.set_attribute(STORE.dictionary, STORE.key, "{not json")
+    copy = edge_group("Plan copy")
+    STORE.write(copy, record)
+
+    rows = rows_of(LIST, { "limit" => 1 }, "underlays", :pages => 3)
+    assert_equal [id, nil, id], rows.map { |row| row.fetch("id") }
+    assert_equal [drawing(id), unreadable, copy].map { |group| [group.persistent_id] },
+                 rows.map { |row| row.fetch("entity_path") }
+  end
+
   def test_a_page_after_a_change_starts_again_and_a_bad_limit_is_refused
     3.times { |index| placed_underlay("Plan #{index}") }
     cursor = completed(query(LIST, "limit" => 2)).fetch("next_cursor")

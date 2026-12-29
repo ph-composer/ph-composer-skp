@@ -1,7 +1,8 @@
 /* The CAD Underlays dialog (docs/PRODUCT.md, "Bring in CAD drawings"), opened from the Zones page header and from
    Extensions > PH-Composer > CAD Underlays…. It works with no Zone in the Model.
 
-   The list reads `list` when the dialog opens and again whenever the Model changes or a row's Show or Hide answers.
+   The list reads `all`, every underlay in one answer, when the dialog opens and again whenever the Model changes or a
+   row's Show or Hide answers.
    Import drawing… asks for the file in the native picker (`files.choose`, a setup command the user approves there),
    imports it (`import`, one Undo step) and opens the Place step on it. Mark selected Group marks the root Group
    selected in SketchUp where it stands (`selection`, then `mark`). Every write here applies at once, so the list ends
