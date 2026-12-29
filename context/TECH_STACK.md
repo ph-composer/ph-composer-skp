@@ -12,7 +12,8 @@ The [agent interface](AGENT_INTERFACE.md) defines the external adapter and acces
 ## Runtime compatibility
 
 - Target SketchUp 2026, which embeds Ruby 3.2.2 and runs the panel in Chromium 137. Use Ruby 3.2 source
-  and the Chromium 137 panel baseline. Run the offline gate on Ruby 3.2.2.
+  and the Chromium 137 panel baseline. Run the offline gate on Ruby 3.2.2. CI also runs it on Ruby 3.4.9, which
+  SketchUp 2027 embeds. That is offline evidence only: SketchUp 2027 is not a tested host.
   [Sketchup::Overlay](https://ruby.sketchup.com/Sketchup/Overlay.html) (2023.0) is below the floor.
 - The host evidence names the SketchUp version tested. The
   [native case ledger](../planning/native-acceptance/README.md) records host and build identity.

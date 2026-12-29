@@ -13,11 +13,11 @@ require_relative "support/fixture_files"
 require_relative "support/hosted_library_fixtures"
 require_relative "support/managed_zone_fixtures"
 
-# SketchUp 2026, the compatibility floor and the proving host, embeds Ruby 3.2.2. A loop running on
-# another Ruby cannot see what the host will do.
-SUPPORTED_RUBY = (Gem::Version.new("3.2")...Gem::Version.new("3.3")).freeze
-unless SUPPORTED_RUBY.cover?(Gem::Version.new(RUBY_VERSION[/\A\d+\.\d+/]))
-  raise "The offline suite runs on Ruby 3.2; this is #{RUBY_VERSION}. " \
+# The Rubies SketchUp embeds: 3.2.2 in 2026, the compatibility floor and the proving host, and 3.4.9 in 2027.
+# A loop running on another Ruby cannot see what a host will do.
+SUPPORTED_RUBIES = %w[3.2 3.4].freeze
+unless SUPPORTED_RUBIES.include?(RUBY_VERSION[/\A\d+\.\d+/])
+  raise "The offline suite runs on Ruby #{SUPPORTED_RUBIES.join(' or ')}; this is #{RUBY_VERSION}. " \
         "See docs/DEVELOPMENT.md \"Set up the checkout\"."
 end
 

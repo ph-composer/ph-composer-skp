@@ -5,8 +5,8 @@
 source "https://rubygems.org"
 
 # Pinned, not floated: `Gemfile.lock` has to resolve and run on Ruby 3.2.2, what SketchUp 2026, the
-# floor, embeds. RuboCop 1.91.0 supports `TargetRubyVersion: 3.2`. The upgrade's checks are recorded
-# in planning/archive/rubocop-layout.md.
+# floor, embeds, and on 3.4.9, what SketchUp 2027 embeds. RuboCop 1.91.0 supports
+# `TargetRubyVersion: 3.2`. The upgrade's checks are recorded in planning/archive/rubocop-layout.md.
 gem "rubocop", "1.91.0"
 gem "rbs", "4.1.3"
 gem "rbs-inline", "0.14.0"

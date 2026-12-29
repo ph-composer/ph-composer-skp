@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "base64"
 require "digest"
 require "securerandom"
 
@@ -39,7 +38,7 @@ module PhComposer
           return failed(exporter, UNREADABLE)
         end
 
-        new(exporter, :content => Base64.strict_decode64(content), :findings => findings,
+        new(exporter, :content => content.unpack1("m0"), :findings => findings,
                       :software => software)
       rescue ArgumentError
         failed(exporter, UNREADABLE)

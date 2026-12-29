@@ -52,9 +52,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 3.2.2 is what SketchUp 2026 embeds, the compatibility floor and the proving host. A matrix of
-        # one, so a second embedded Ruby is one more entry.
-        ruby-version: ["3.2.2"]
+        # The Rubies SketchUp embeds: 3.2.2 in 2026, the compatibility floor and the proving host, and
+        # 3.4.9 in 2027.
+        ruby-version: ["3.2.2", "3.4.9"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

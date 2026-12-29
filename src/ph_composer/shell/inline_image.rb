@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "base64"
-
 module PhComposer
   # An image a completed result carries for an agent to look at, beside its JSON (context/AGENT_INTERFACE.md,
   # "Focused reads and visual context"). A view command declared under the `capture` grant offers one by
@@ -27,7 +25,7 @@ module PhComposer
     module_function
 
     def of(bytes, mime_type: "image/png")
-      { "mime_type" => mime_type, "data" => Base64.strict_encode64(bytes) }
+      { "mime_type" => mime_type, "data" => [bytes].pack("m0") }
     end
 
     # The decoded size of padded base64 `data`, from its length alone: three bytes per four characters, less
