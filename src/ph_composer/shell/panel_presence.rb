@@ -11,18 +11,22 @@ module PhComposer
 
     module_function
 
-    # Answers a page message, then reports a switch no callback announced. An answer can show the page the new
-    # Model, so the switch must count as reported by then; it comes second so that a feature failing on it cannot
-    # change the answer. The feedback form reads no Model.
+    # Answers a page message, then reports a switch no callback announced. The report comes second so that a feature
+    # failing on it cannot change the answer. It is made even if SketchUp has gone back by then, since the answer
+    # can show the page the Model that was active meanwhile. Focus asks nothing, so its report is the answer. The
+    # feedback form reads no Model.
     def after_answering(type)
+      return yield if PanelFeedback::MESSAGES.include?(type)
+
+      Sessions.report_unannounced_activation if type == "panel.focus"
+      missed = Sessions.unannounced_activation?
       yield
-      Sessions.report_unannounced_activation unless PanelFeedback::MESSAGES.include?(type)
+      Sessions.report_unannounced_activation(:missed => missed)
     end
 
     # Every page message but the feedback form's passes here first. The watch runs from the page being ready until
     # its window closes, except while the page reports itself hidden.
     def heard(page, type, payload, ready:)
-      Sessions.report_unannounced_activation if type == "panel.focus"
       case type
       when "panel.ready" then PanelModelWatch.start
       when "panel.visibility" then payload.fetch("state") == "hidden" ? PanelModelWatch.stop : PanelModelWatch.start

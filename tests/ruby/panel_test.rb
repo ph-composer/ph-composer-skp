@@ -1461,6 +1461,24 @@ class PanelTest < PhComposerTestCase
     end
   end
 
+  def test_a_return_to_the_first_model_while_the_page_is_being_sent_the_other_is_followed
+    dialog = open_panel
+    other = PhComposer::Sessions.for(Sketchup::Model.new)
+    UI.run_timers
+    Sketchup.active_model = other.model
+    deliver = dialog.method(:execute_script)
+    return_during_delivery = lambda do |script|
+      deliver.call(script)
+      Sketchup.active_model = @model if decode(script).dig("payload", "session") == other.id
+    end
+
+    dialog.stub(:execute_script, return_during_delivery) { create(dialog, "stale", :wait => false) }
+    UI.run_timers
+
+    shown = messages(dialog, "panel.snapshot").map { |snapshot| snapshot.fetch("session") }
+    assert_equal [@session.id, other.id, @session.id], shown
+  end
+
   def test_a_switch_the_callback_announced_is_not_reported_again
     dialog = open_panel
     other = PhComposer::Sessions.for(Sketchup::Model.new)
