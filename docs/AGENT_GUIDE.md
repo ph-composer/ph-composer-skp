@@ -366,7 +366,8 @@ A Zone belongs to at most one Building Segment. A Zone in none reads `building_s
 as No Building Segment. The Model keeps at least one Building Segment, and the default is never none.
 
 1. Move Zones in or out with `ph_composer.zones.update_field`, `field` `building_segment` and `value`
-   the Segment's name, or null for No Building Segment. Each target carries the last-read
+   the Segment's id or name, or null for No Building Segment. `field` `level` takes a Level's id or
+   name the same way, or null for no Level. Each target carries the last-read
    `expected_values` with `building_segment_id` and `level_id` (not name strings); one Undo step covers
    the batch.
 2. Delete a Segment with `ph_composer.zones.options.remove`, `collection` `building_segment`. A Segment

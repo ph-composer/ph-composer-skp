@@ -284,11 +284,17 @@ module PhComposer
         proposal.add_step(RewriteStep.new(writes), :scopes => Operations::EntityScope.for_members(paths))
       end
 
-      def existing_name(engine, collection, name)
-        wanted = name_key(name)
-        matches = records(engine, KINDS.fetch(collection).id).select { |row| name_key(row.fetch("name")) == wanted }
-        refuse("reference.invalid", "Choose an existing #{collection.tr('_', ' ')} option") unless matches.length == 1
-        matches.first.fetch("id")
+      # The id of the one option `value` names, by its id or its name. A value that is one option's id and
+      # another's name is unclear, so it refuses as an unknown one does. A number is never a name.
+      def existing_id(engine, collection, value)
+        kind = KINDS.fetch(collection)
+        wanted = value.is_a?(String) ? name_key(value) : nil
+        matches = records(engine, kind.id).select do |row|
+          row.fetch("id") == value || name_key(row.fetch("name")) == wanted
+        end
+        return matches.first.fetch("id") if matches.length == 1
+
+        refuse("reference.invalid", "Choose one existing #{kind.label} by its id or its name")
       end
     end
   end

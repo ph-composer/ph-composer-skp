@@ -142119,7 +142119,7 @@ Params:
         "number",
         "null"
       ],
-      "description": "The new value: text for name, building_segment and level (null clears level, and moves the Zone to No Building Segment for building_segment), a number in mm for ground_depth_mm."
+      "description": "The new value: text for name; the id or the name of an existing option for building_segment and level (null clears level, and moves the Zone to No Building Segment for building_segment); a number in mm for ground_depth_mm."
     }
   }
 }
@@ -152905,3 +152905,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.201 | 2026-12-28 | ph_composer.underlays.split is new: it replaces an underlay that holds several views with one underlay a view. ph_composer.underlays.edges.list takes the corners of box_m in either order. |
 | 1.202 | 2026-12-28 | ph_composer.underlays.point_tool.start takes the purpose corners: two opposite corners of a box on one underlay, as split takes box_m. |
 | 1.203 | 2026-12-28 | ph_composer.underlays.list answers a bounded page and takes limit and cursor, with total and next_cursor beside the rows; it returned every underlay in one answer before. ph_composer.underlays.all is new: every row in one unbounded read. |
+| 1.204 | 2026-12-29 | ph_composer.zones.update_field takes a Level or a Building Segment by its id as well as by its name. A value that is not one existing option still refuses reference.invalid, and the message now says that an id or a name is expected; a number refuses the same way instead of failing with operation.failed. |

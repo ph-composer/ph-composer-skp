@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 203
+    MINOR = 204
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1201,7 +1201,12 @@ module PhComposer
       { "minor" => 203, "date" => "2026-12-28",
         "change" => "ph_composer.underlays.list answers a bounded page and takes limit and cursor, with total and " \
                     "next_cursor beside the rows; it returned every underlay in one answer before. " \
-                    "ph_composer.underlays.all is new: every row in one unbounded read." }
+                    "ph_composer.underlays.all is new: every row in one unbounded read." },
+      { "minor" => 204, "date" => "2026-12-29",
+        "change" => "ph_composer.zones.update_field takes a Level or a Building Segment by its id as well as by its " \
+                    "name. A value that is not one existing option still refuses reference.invalid, and the message " \
+                    "now says that an id or a name is expected; a number refuses the same way instead of failing " \
+                    "with operation.failed." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
