@@ -30,6 +30,7 @@ module PhComposer
         if defined?(Sketchup::Pages) && Sketchup::Pages.respond_to?(:add_frame_change_observer)
           @frame_change_id = Sketchup::Pages.add_frame_change_observer(HostObservers::FrameChangeObserver.new)
         end
+        @activated_model = Sketchup.active_model
         @installed = true
       end
 
@@ -68,6 +69,26 @@ module PhComposer
         sessions[model.object_id] = session
         session.host_event(:session_created)
         session
+      end
+
+      def opened(model)
+        @activated_model = Sketchup.active_model
+        self.for(model).host_event(:model_opened)
+      end
+
+      # SketchUp now shows `model`, or no Model when it is nil.
+      def activated(model)
+        @activated_model = model
+        session = self.for(model)
+        session&.host_event(:model_activated)
+        notify_refresh(session)
+      end
+
+      # Reports the active Model when no callback announced it. It runs on a repeating timer, so an unchanged
+      # Model costs one comparison and reaches no session.
+      def report_unannounced_activation
+        model = Sketchup.active_model
+        activated(model) unless model.equal?(@activated_model)
       end
 
       # The session an Undo or Redo callback belongs to. SketchUp reports the transactions of an operation on a

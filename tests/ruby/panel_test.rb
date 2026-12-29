@@ -1425,6 +1425,91 @@ class PanelTest < PhComposerTestCase
     assert_equal other_session.id, messages(dialog, "panel.snapshot").last.fetch("session")
   end
 
+  # ------------------------------------------------------------------ a switch no callback announced
+
+  def test_an_open_panel_follows_a_model_switch_that_arrives_with_no_callback
+    dialog = open_panel
+    other = PhComposer::Sessions.for(Sketchup::Model.new)
+    UI.run_timers
+    activations = []
+    unsubscribe = PhComposer::Sessions.on_host_event(:model_activated) { |session| activations << session.id }
+    before = messages(dialog, "panel.snapshot").length
+
+    Sketchup.active_model = other.model
+    3.times { UI.run_timers }
+
+    shown = messages(dialog, "panel.snapshot").drop(before).map { |snapshot| snapshot.fetch("session") }
+    assert_equal [other.id], shown, "one snapshot however many ticks follow"
+    assert_equal [other.id], activations, "features hear the switch once"
+  ensure
+    unsubscribe&.call
+  end
+
+  def test_a_switch_the_callback_announced_is_not_reported_again
+    dialog = open_panel
+    other = PhComposer::Sessions.for(Sketchup::Model.new)
+    UI.run_timers
+    Sketchup.active_model = other.model
+    PhComposer::HostObservers::AppObserver.new.onActivateModel(other.model)
+    sent = dialog.scripts.length
+
+    UI.run_timers
+
+    assert_equal other.id, messages(dialog, "panel.snapshot").last.fetch("session")
+    assert_equal sent, dialog.scripts.length
+  end
+
+  def test_closing_the_last_model_shows_no_model_with_or_without_the_callback
+    dialog = open_panel
+    @model.close
+    Sketchup.active_model = nil
+    PhComposer::HostObservers::AppObserver.new.onActivateModel(nil)
+    assert_nil messages(dialog, "panel.snapshot").last.fetch("session")
+
+    Sketchup.active_model = Sketchup::Model.new
+    UI.run_timers
+    refute_nil messages(dialog, "panel.snapshot").last.fetch("session")
+    Sketchup.active_model = nil
+    UI.run_timers
+    assert_nil messages(dialog, "panel.snapshot").last.fetch("session")
+  end
+
+  def test_nothing_watches_the_active_model_while_the_panel_is_closed_or_hidden
+    assert_empty model_watches
+    dialog = open_panel
+    assert_equal 1, model_watches.length
+    visibility(dialog, "hidden")
+    assert_empty model_watches
+
+    other = PhComposer::Sessions.for(Sketchup::Model.new)
+    Sketchup.active_model = other.model
+    UI.run_timers
+    refute_equal other.id, messages(dialog, "panel.snapshot").last.fetch("session")
+    visibility(dialog, "visible")
+    UI.run_timers
+    assert_equal other.id, messages(dialog, "panel.snapshot").last.fetch("session")
+    assert_equal 1, model_watches.length
+
+    dialog.fire("ph_composer_message", envelope("panel.ready", {}))
+    assert_equal 1, model_watches.length, "a reloaded page keeps the one watch"
+    dialog.close
+    assert_empty model_watches
+  end
+
+  def test_a_write_from_a_panel_the_switch_has_not_reached_is_refused
+    dialog = open_panel
+    other = PhComposer::Sessions.for(Sketchup::Model.new)
+    revisions = [@session, other].map(&:revision)
+    Sketchup.active_model = other.model
+
+    create(dialog, "stale")
+
+    outcome = messages(dialog, "action.result").last.fetch("outcome")
+    assert_equal ["session.inactive", "none"], outcome.values_at("code", "effect")
+    assert_equal revisions, [@session, other].map(&:revision)
+    assert_equal other.id, messages(dialog, "panel.snapshot").last.fetch("session")
+  end
+
   # ------------------------------------------------------------------ failures while answering
 
   def test_a_section_that_fails_to_read_reports_itself_and_the_action_result_still_arrives
@@ -2409,6 +2494,10 @@ class PanelTest < PhComposerTestCase
 
   def send_message(dialog, type, payload)
     dialog.fire("ph_composer_message", envelope(type, payload))
+  end
+
+  def model_watches
+    UI.timer_intervals.select { |_id, interval| interval == PhComposer::PanelModelWatch::INTERVAL }
   end
 
   def visibility(dialog, state)

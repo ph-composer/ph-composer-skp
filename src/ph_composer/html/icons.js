@@ -26,6 +26,7 @@ PhComposerUI.define("icons", ["dom"], function (dom) {
     variant: '<path d="M12 3v18M3 12h18M5 5l14 14M19 5 5 19"/>',
     sidebar: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
     database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>',
+    file: '<path d="M6 2h8l5 5v15H6ZM14 2v6h5"/>',
     document: '<path d="M5 3h9l5 5v13H5ZM14 3v6h5M8 13h8M8 17h8"/>',
     search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
     chevron: '<path d="m6 9 6 6 6-6"/>',

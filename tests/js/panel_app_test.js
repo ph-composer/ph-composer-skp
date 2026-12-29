@@ -576,6 +576,27 @@ test("a snapshot of no Model hides the panes behind one line, and window focus a
   assert.deepStrictEqual(types(p.sent).slice(-1), ["panel.focus"]);
 });
 
+test("the first line names the Model the panel shows, and keeps the end of a long name whole", function () {
+  var p = page();
+  var long = "0412 Maple Street Retrofit - Option B with rear addition and dormer_v12.skp";
+  function shown(session, file) {
+    p.receive("panel.snapshot", snapshot(session, 1, { file_name: file }));
+    var name = p.query("[data-section='model_name']").firstChild;
+    return { label: name.getAttribute("aria-label"), hint: name.getAttribute("data-tooltip"),
+      parts: name.children.slice(1).map(function (part) { return part.textContent; }), text: name.textContent };
+  }
+  assert.strictEqual(p.query("[data-section='model_name']").children.length, 0, "nothing is claimed before a snapshot");
+  assert.deepStrictEqual(shown("session-a", long).parts,
+    ["0412 Maple Street Retrofit - Option B with rear addition and ", "dormer_v12"]);
+  assert.strictEqual(shown("session-a", long).label, "Model: " + long);
+  assert.strictEqual(shown("session-a", long).hint, long);
+  assert.deepStrictEqual(shown("session-a", "House.SKP").parts, ["", "House"], "a save under a new name shows at once");
+  var unsaved = shown("session-b", "");
+  assert.deepStrictEqual(unsaved.parts, ["", "Untitled", "not saved"]);
+  assert.strictEqual(unsaved.label, "Model: Untitled, not saved");
+  assert.strictEqual(shown(null, null).text, "No Model open");
+});
+
 test("a dialog the closed Model's screen held open closes when no Model is active", function () {
   var p = page(["overlay"]);
   p.receive("panel.snapshot", snapshot("session-a", 7));

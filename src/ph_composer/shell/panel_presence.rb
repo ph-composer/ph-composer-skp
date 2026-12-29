@@ -1,14 +1,32 @@
 # frozen_string_literal: true
 
+require_relative "panel_model_watch"
+
 module PhComposer
-  # What the panel says when the Model it showed is gone. Closing the active document with others open fires
-  # no Ruby callback and leaves no active Model (context/SKETCHUP_HOST_BEHAVIOR.md), so the panel learns it
-  # from the next thing it hears, a request or its window gaining focus, and then shows that no Model is
-  # active instead of the closed Model's last snapshot.
+  # Which Model the panel shows as Models open, close and change places, and what it says when the one it showed is
+  # gone. SketchUp does not announce every change (context/SKETCHUP_HOST_BEHAVIOR.md), so besides the activation
+  # callback the panel learns it from PanelModelWatch and from the page's own messages.
   module PanelPresence
     CLOSED = "That Model is closed. Click a document window to show it here."
 
     module_function
+
+    # Every page message but the feedback form's passes here first. The watch runs from the page being ready until
+    # its window closes, except while the page reports itself hidden.
+    def heard(page, type, payload, ready:)
+      case type
+      when "panel.ready" then PanelModelWatch.start
+      when "panel.visibility" then payload.fetch("state") == "hidden" ? PanelModelWatch.stop : PanelModelWatch.start
+      when "panel.focus" then Sessions.report_unannounced_activation
+      end
+      catch_up(type, page.presence_session, page.method(:publish)) if ready
+    end
+
+    # No window is left to follow a Model or to take a native route waiting for one.
+    def page_closed
+      PanelModelWatch.stop
+      PanelOutbox.forget_route
+    end
 
     # Why a request for a Model the panel no longer shows was refused: it closed, or another is shown now.
     def inactive_message
