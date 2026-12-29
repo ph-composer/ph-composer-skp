@@ -1079,10 +1079,17 @@ class SketchUpProcessTest(unittest.TestCase):
 
         def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
             self.assertEqual(command[0], "ps", "only the process list may be read here")
-            rows = ["    1 launchd", "  900 SketchUp Helper", *(f"{pid:>5} SketchUp" for pid in running)]
+            rows = [
+                "    1 launchd",
+                "  900 SketchUp Helper",
+                "  901 SketchUp",
+                *(f"{pid:>5} SketchUp" for pid in running),
+            ]
             return subprocess.CompletedProcess(command, 0, "\n".join(rows) + "\n", "")
 
         def executable(pid: int) -> str:
+            if pid == 901:  # another program that happens to share the name
+                return "/Applications/Other.app/Contents/MacOS/SketchUp"
             return f"/Applications/SketchUp {running[pid]}/SketchUp.app/Contents/MacOS/SketchUp"
 
         def terminate(_state: object, payload: dict[str, str], **_options: float) -> dict[str, object]:
