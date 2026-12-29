@@ -101,6 +101,7 @@ class SelectionTest < PhComposerTestCase
   def test_value_that_is_not_one_option_refuses_and_says_that_it_takes_an_id_or_a_name
     [@level_id, "2"].each { |name| create_zone_option("level", name) }
     read = query("ph_composer.zones.selection")
+    before = [@groups.map { |group| ZONES::ZONE_STORE.read(group) }, @model.operations.length]
     # An id no Level has, one Level's id that is another's name, a number that reads
     # like a Level's name, and a Level's id as a Segment.
     [["level", "lvl_AAAAAAAAAAAA", "Level"], ["level", @level_id, "Level"], ["level", 2, "Level"],
@@ -110,7 +111,7 @@ class SelectionTest < PhComposerTestCase
       assert_equal %w[refused reference.invalid none], result.values_at("status", "code", "effect"), result.inspect
       assert_equal "Choose one existing #{label} by its id or its name. Nothing was written.", result.fetch("message")
     end
-    assert_equal [nil, nil], @groups.map { |group| ZONES::ZONE_STORE.read(group).fetch("level_id") }
+    assert_equal before, [@groups.map { |group| ZONES::ZONE_STORE.read(group) }, @model.operations.length]
   end
 
   def test_mixed_locked_shared_and_ambiguous_selected_zone_sets_refuse
