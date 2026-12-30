@@ -142,6 +142,20 @@ class LibraryCredentialStoreTest < PhComposerTestCase
     assert_equal "first again", first.read(PROVIDER, CONNECTION)
   end
 
+  # Builds up to 0.2.0a6 kept one item for every version. Reading another version's can ask for the login password,
+  # and an older build may still use it, so the store never looks it up.
+  def test_an_item_from_before_each_program_had_its_own_is_left_alone
+    keychain = SyntheticKeychain.new
+    before = { ["ph-composer.test.hosted", CONNECTION] => SyntheticKeychain::Item.new("com.example.Host.2026", "old") }
+    keychain.items.update(before)
+    with_native_api(Store::Keychain, keychain.api("com.example.Host.2027")) do
+      assert_nil Store.read(PROVIDER, CONNECTION)
+      refute Store.delete(PROVIDER, CONNECTION)
+    end
+    assert_equal ["ph-composer.test.hosted/com.example.Host.2027"], keychain.services.uniq
+    assert_equal before, keychain.items
+  end
+
   def test_a_program_without_an_identifier_stores_nothing
     keychain = SyntheticKeychain.new
     with_native_api(Store::Keychain, keychain.api(nil)) do
@@ -193,10 +207,12 @@ class LibraryCredentialStoreTest < PhComposerTestCase
   class SyntheticKeychain
     REFUSED = -25_293
     Item = Struct.new(:owner, :value)
-    attr_reader :items, :changes
+    # `services` lists every service looked up, found or not.
+    attr_reader :items, :changes, :services
 
     def initialize
       @items = {}
+      @services = []
       @changes = []
     end
 
@@ -204,10 +220,12 @@ class LibraryCredentialStoreTest < PhComposerTestCase
     def api(program)
       items = @items
       changes = @changes
+      services = @services
       handles = {}
       api = Module.new
       LibraryCredentialStoreTest.identify(api, program)
       api.define_singleton_method(:SecKeychainFindGenericPassword) do |_, _, service, _, account, length, content, slot|
+        services << service
         item = items[[service, account]]
         next Store::Keychain::NOT_FOUND unless item
         next REFUSED if content && item.owner != program
