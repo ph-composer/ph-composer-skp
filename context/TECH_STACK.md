@@ -920,8 +920,8 @@ Windows ignores the POSIX modes given to a new file or folder. Its access rules 
   on Windows both take the access rules of the roaming folder.
 - A file that cannot be read, is over 256 KiB, or was written by a later schema version is left as
   stored: reads report it and writes refuse. A read never creates the folder or the file.
-- Windows names the roaming folder in `APPDATA`, a redirected one included. When the variable is missing or
-  relative, or the folder is not there now, the service is unavailable and nothing is guessed: another folder
+- Windows names the roaming folder in `APPDATA`. A share is accepted, but a folder that an administrator
+  redirected has not been tested. When the variable is missing or relative, or the folder is not there now, the service is unavailable and nothing is guessed: another folder
   would hide the user's settings or start a second file. The Windows branch is written and tested offline and
   has not run in SketchUp.
 

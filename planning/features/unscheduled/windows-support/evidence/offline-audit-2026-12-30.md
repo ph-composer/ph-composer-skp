@@ -45,11 +45,17 @@ and so did every climate folder.
 | Reserved characters | `a?.hbjson` is refused with an error. `a:b.hbjson` would write a hidden stream, but only the Save dialog can name a file, and it has to refuse the colon: on the [checklist](../HOST_PASS.md) |
 | Names outside ASCII | Folder and file names, `APPDATA`, and the lists Ruby reads were UTF-8. [8] |
 | Windows Credential Manager | The code wrote, read, replaced and deleted a synthetic item of 3 and of 2,560 bytes in the real store, with no change |
+| The diagnostic log | New lines are written as binary. The clean-up at load rewrites the log as text, so its line ends become CRLF. It is read as text again, so no line is lost |
 | Library exports and support reports | Already written as binary. Their rename now waits too |
 | A run lost between the two renames | A process ended there was recovered by the next run |
 
 ## Known limits, not fixed
 
+- **A redirected roaming folder.** The code takes what `APPDATA` says, a share included. No computer with a redirected
+  folder was available, and Microsoft's page gives `%APPDATA%` only as the default path [9]. It is on the checklist.
+- **A file name in another case.** This was there before, and macOS has it too. After a crash during an export to
+  `model.hbjson`, an export to `MODEL.hbjson` finds the same journal and refuses it as another file's. Exporting to the
+  name as first written recovers it.
 - **Number format.** On Windows the digit grouping follows SketchUp's language, not the Windows region. The
   decimal sign comes from SketchUp and is right.
 - **Agent Access, Connect.** It works on macOS only. A connection listed from a client's own settings still shows the

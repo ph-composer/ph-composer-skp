@@ -86,7 +86,7 @@ module PhComposer
         HostFiles.windows? ? roaming_folder : File.join(Dir.home, "Library", "Application Support")
       end
 
-      # APPDATA is where Windows says the user's roaming folder is, a redirected one included. A value that is
+      # APPDATA is where Windows says the user's roaming folder is, and it may be on a share. A value that is
       # missing, relative or not there now is refused: a guess would hide the user's settings or start a second
       # file somewhere else.
       def roaming_folder

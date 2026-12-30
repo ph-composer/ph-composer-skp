@@ -99,6 +99,12 @@ These rows are the Windows part of `CM03`, `CM04` and `CM08`.
 | 5.8 | Rename and remove a folder. Restart | Both changes stay |
 | 5.9 | Close SketchUp. Start it from a Command Prompt after `set APPDATA=`, and open the Climate tab | It says the settings are not available on this computer. No settings file is made anywhere. If SketchUp does not start, write that down and skip this row |
 
+One more row needs a computer whose administrator has redirected the roaming folder to a server. Skip it if there is none.
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 5.10 | Compare `APPDATA` with the folder the server holds, then repeat 5.1 to 5.3 | The settings file is in the redirected folder. With the server unreachable, the Climate tab says the settings are not available, and no second file is made |
+
 ## 6. Credential Manager
 
 Paste each line into the Ruby Console.
