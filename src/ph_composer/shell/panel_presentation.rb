@@ -383,9 +383,6 @@ module PhComposer
     end
 
     def visibility_changed(state)
-      # Both visibility transitions have been verified on this host (context/SKETCHUP_HOST_BEHAVIOR.md).
-      return unless Sketchup.platform == :platform_osx && Sketchup.version == "26.1.188"
-
       hidden = state == "hidden"
       return if hidden == @hidden
 

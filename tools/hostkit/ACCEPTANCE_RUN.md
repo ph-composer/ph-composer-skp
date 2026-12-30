@@ -49,7 +49,7 @@ an observation and reconsider reuse whenever they change.
 ```json
 {
   "host": {
-    "sketchup": "26.1.188", "ruby": "3.2.2", "os": "macOS",
+    "sketchup": "27.0.300", "ruby": "3.4.9", "os": "macOS",
     "controller": "observed controller/version", "session_id": "actual session",
     "fixture_sha256": "actual 64-character lowercase SHA256",
     "rbz_sha256": "actual 64-character lowercase SHA256", "composition": "normal"
@@ -129,7 +129,7 @@ If that RBZ is unavailable, retain an exact copy of the installed loader and ext
 Record the copy's path, build and source commit, and compare its files with the starting installation.
 
 Use the sitting's SketchUp version for installation, the Plugins directory, and every bridge
-command. The example below uses `closeout_sketchup_version=2026`.
+command. The example below uses `closeout_sketchup_version=2027`.
 
 - **Work merged.** Install the package built from the merged `main` commit. On a checkout of that
   commit with clean shipped sources, `make install SKETCHUP_VERSION="$closeout_sketchup_version"`

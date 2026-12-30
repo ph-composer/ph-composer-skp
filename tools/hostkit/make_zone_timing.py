@@ -1,6 +1,6 @@
 """Run Make Zone timings beside CAD drawings, one fresh SketchUp process per sample series (make_zone_timing.rb).
 
-    uv run tools/hostkit/make_zone_timing.py run <plan.json> <results.jsonl>
+    uv run tools/hostkit/make_zone_timing.py run <plan.json> <results.jsonl> [--sketchup-version 2026]
     uv run tools/hostkit/make_zone_timing.py summary <results.jsonl> <baseline arm>
 
 A plan holds `blank`, a saved Model the process starts on, `repetitions`, and `arms`: name to
@@ -24,7 +24,6 @@ from typing import Any
 import host_bridge as bridge
 
 DRIVER = Path(__file__).with_suffix(".rb")
-VERSION = "2026"
 # A launch behind another app can stall before the bridge starts; activate SketchUp sooner than the bridge does.
 bridge.ACTIVATE_AFTER = 8.0
 
@@ -34,31 +33,42 @@ def schedule(arms: list[str], repetitions: int) -> list[tuple[int, str]]:
     return [(rep, arm) for rep in range(1, repetitions + 1) for arm in (arms if rep % 2 else reversed(arms))]
 
 
-def open_seed(blank: Path, seed: Path, before: Path | None) -> None:
+def open_seed(version: str, blank: Path, seed: Path, before: Path | None) -> None:
     """Start on `blank`, run `before`, then open and show `seed`, so `before` acts ahead of every open callback."""
-    bridge.launch(VERSION, blank, None, 60.0)
+    bridge.launch(version, blank, None, 60.0)
     if before is not None:
-        bridge.evaluate(VERSION, f"load {json.dumps(str(before))}")
-    bridge.evaluate(VERSION, f"load {json.dumps(str(DRIVER))}; Sketchup.open_file({json.dumps(str(seed))}); true")
-    bridge.show_model(VERSION, seed.stem, 15.0)
-    active = bridge.evaluate(VERSION, "File.basename(Sketchup.active_model.path)")
+        bridge.evaluate(version, f"load {json.dumps(str(before))}")
+    bridge.evaluate(version, f"load {json.dumps(str(DRIVER))}; Sketchup.open_file({json.dumps(str(seed))}); true")
+    bridge.show_model(version, seed.stem, 15.0)
+    active = bridge.evaluate(version, "File.basename(Sketchup.active_model.path)")
     if active != seed.name:
         raise bridge.BridgeError(f"{seed.name} is not the active document ({active})")
     time.sleep(1.0)
 
 
-def close_seed(seed: Path, blank: Path) -> None:
+def close_seed(version: str, seed: Path, blank: Path) -> None:
     """Close the seed unsaved, by name, and show the blank one, which the next launch checks before it quits."""
     code = (
         f"m = Sketchup.active_model; raise m.path unless m.path == {json.dumps(str(seed))}; "
         "m.active_path = nil if m.active_path; m.close(true); true"
     )
-    bridge.evaluate(VERSION, code)
-    bridge.show_model(VERSION, blank.stem, 15.0)
+    bridge.evaluate(version, code)
+    bridge.show_model(version, blank.stem, 15.0)
 
 
-def run(plan: dict[str, Any], output: Path) -> None:
-    done = {(row["repetition"], row["arm"]) for row in read_rows(output)} if output.exists() else set()
+def recorded_builds(rows: list[dict[str, Any]]) -> set[str]:
+    """The SketchUp builds the samples were taken on. Samples of two builds cannot be paired."""
+    return {row["result"]["sketchup"] for row in rows if "sketchup" in row["result"]}
+
+
+def run(version: str, plan: dict[str, Any], output: Path) -> None:
+    rows = read_rows(output) if output.exists() else []
+    if other := {build for build in recorded_builds(rows) if not build.startswith(f"{version[2:]}.")}:
+        raise SystemExit(
+            f"{output} holds samples from SketchUp {', '.join(sorted(other))}; continue it with that "
+            f"--sketchup-version, or name a new file for SketchUp {version}"
+        )
+    done = {(row["repetition"], row["arm"]) for row in rows}
     blank = Path(plan["blank"]).resolve()
     for repetition, arm in schedule(list(plan["arms"]), plan["repetitions"]):
         if (repetition, arm) in done:
@@ -66,9 +76,9 @@ def run(plan: dict[str, Any], output: Path) -> None:
         spec = plan["arms"][arm]
         seed = Path(spec["seed"]).resolve()
         before = Path(spec["before"]).resolve() if spec.get("before") else None
-        open_seed(blank, seed, before)
-        result = bridge.evaluate(VERSION, f"PhComposerMakeZoneTiming.measure({spec['measure']})")
-        close_seed(seed, blank)
+        open_seed(version, blank, seed, before)
+        result = bridge.evaluate(version, f"PhComposerMakeZoneTiming.measure({spec['measure']})")
+        close_seed(version, seed, blank)
         row = {"repetition": repetition, "arm": arm, "order": len(done), "at": f"{datetime.now():%F %T}"}
         row["load"] = os.getloadavg()[0]
         with output.open("a") as file:
@@ -98,6 +108,8 @@ def summarize(rows: list[dict[str, Any]], baseline: str) -> list[dict[str, Any]]
     A pair is one repetition; the difference of a pair is the mean over calls at the same position, so the growth of
     the Model over the calls cancels. The spread is the least and greatest of the pairs.
     """
+    if len(builds := recorded_builds(rows)) > 1:
+        raise SystemExit(f"these samples were taken on different SketchUp builds: {', '.join(sorted(builds))}")
     by_arm: dict[str, dict[int, dict[str, Any]]] = {}
     for row in rows:
         by_arm.setdefault(row["arm"], {})[row["repetition"]] = row
@@ -141,12 +153,13 @@ def main() -> int:
     runner = commands.add_parser("run")
     runner.add_argument("plan", type=Path)
     runner.add_argument("results", type=Path)
+    runner.add_argument("--sketchup-version", default=bridge.DEFAULT_VERSION, help="default: %(default)s")
     reader = commands.add_parser("summary")
     reader.add_argument("results", type=Path)
     reader.add_argument("baseline")
     args = parser.parse_args()
     if args.command == "run":
-        run(json.loads(args.plan.read_text()), args.results)
+        run(args.sketchup_version, json.loads(args.plan.read_text()), args.results)
         return 0
     print("arm | runs | live Edges | median | p95 | total | GC | major/minor | paired diff [range] | less GC [range]")
     for line in summarize(read_rows(args.results), args.baseline):

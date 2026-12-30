@@ -20,6 +20,9 @@ require "time"
 
 module PhComposerHostBridge
   PUMP_INTERVAL = 0.05
+  # SketchUp runs Ruby threads only while the main thread waits, so the timer waits a moment for the socket thread.
+  # Without it a request takes about 1.3 s in SketchUp 2027 (context/SKETCHUP_HOST_BEHAVIOR.md).
+  THREAD_TURN = 0.0005
   MAX_REQUEST_BYTES = 4_000_000
   INSPECT_LIMIT = 200_000
 
@@ -188,6 +191,7 @@ module PhComposerHostBridge
       @pump_timer = @timer_api.start_timer(PUMP_INTERVAL, false) do
         @pump_timer = nil
         begin
+          sleep(THREAD_TURN)
           pump
         ensure
           schedule_pump

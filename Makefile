@@ -1,4 +1,4 @@
-.PHONY: ci ci-run ci-docs syntax lint lint-ruby lint-architecture lint-js lint-css lint-python lint-citations lint-paths lint-docs verify test test-ruby test-js fixtures fixtures-check coverage hostkit-test python-check \
+.PHONY: ci ci-run ci-docs syntax lint lint-ruby lint-architecture lint-versions lint-js lint-css lint-python lint-citations lint-paths lint-docs verify test test-ruby test-js fixtures fixtures-check coverage hostkit-test python-check \
         panel-manifest panel-manifest-check typecheck-js rbs-generate typecheck-ruby ui-preview ui-deps ui-checks ui-fuzz ui-gallery mockup-new rbz rbz-check install clean bridge-install \
         bridge-uninstall runtime-check runtime-pin-check runtime-manifest runtime-browser-check \
         hooks hooks-auto help help-check
@@ -47,7 +47,8 @@ else
 ESLINT := node_modules/.bin/eslint
 TSC := node_modules/.bin/tsc
 endif
-SKETCHUP_VERSION ?= 2026
+# The SketchUp that `install`, `bridge-install` and `bridge-uninstall` act on; SKETCHUP_VERSION=2026 names the other.
+SKETCHUP_VERSION ?= 2027
 
 # Every target docs/DEVELOPMENT.md claims for the offline loop that exists today. `ci` holds a machine-wide
 # lock (tools/gate_lock.py) so two gates never run at once; `ci-run` is the gate itself.
@@ -147,8 +148,12 @@ lint-ruby:
 	  echo "lint-ruby: skipped, rubocop is not installed (run 'bundle install')"; \
 	fi
 
-lint-architecture:
+# With it, the check that keeps differences between SketchUp versions in one file and counts them.
+lint-architecture: lint-versions
 	@$(RUBY) tools/lint_architecture.rb $(ARCH_LINT_ARGS)
+
+lint-versions:
+	@$(RUBY) tools/lint_sketchup_versions.rb
 
 lint-js:
 	@if [ -x "$(ESLINT)" ]; then \

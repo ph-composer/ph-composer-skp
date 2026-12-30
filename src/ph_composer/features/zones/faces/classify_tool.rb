@@ -105,13 +105,9 @@ module PhComposer
         end
 
         # Native cursor images are never released by SketchUp. Cache once across Model sessions.
-        # UI.create_cursor uses PDF on macOS and SVG on Windows; keep the hotspot near the origin
-        # for the SketchUp 2023.1 macOS hotspot defect (ruby.sketchup.com/UI#create_cursor-class_method).
+        # SketchUp draws an SVG on macOS too (context/SKETCHUP_HOST_BEHAVIOR.md, "Toolbar vector icons").
         def self.cursor
-          return @cursor if @cursor
-
-          format = Sketchup.platform == :platform_win ? "svg" : "pdf"
-          @cursor = UI.create_cursor(File.join(__dir__, "cursors", "classify.#{format}"), 1, 1)
+          @cursor ||= UI.create_cursor(File.join(__dir__, "cursors", "classify.svg"), 1, 1)
         end
 
         def activate

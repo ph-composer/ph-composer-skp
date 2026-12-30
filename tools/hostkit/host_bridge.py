@@ -68,6 +68,9 @@ ESCAPE_KEY_CODE = 53
 WELCOME_WINDOW = "Welcome to SketchUp"
 WELCOME_GRACE_S = 6.0
 DISCARD_FLAG = "--discard-open-documents"
+# The version every host kit command drives unless told otherwise. `make install` and `make bridge-install` have the
+# same default, which a test compares.
+DEFAULT_VERSION = "2027"
 # A wait poll's reply is a small projection; anything larger is not one, and parsing it could outlast the budget.
 MAX_WHOLE_REPLY_BYTES = 1024 * 1024
 # Side-effect-free active document identity for the open-document guard: works even when SketchUp was
@@ -1467,7 +1470,7 @@ COMMANDS: dict[str, tuple[Callable[[argparse.ArgumentParser], None], Callable[..
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--sketchup-version", default="2026")
+    parser.add_argument("--sketchup-version", default=DEFAULT_VERSION, help="default: %(default)s")
     parser.add_argument("--timeout", type=float, default=300.0, help="seconds to wait for a reply or a completion")
     sub = parser.add_subparsers(dest="command", required=True)
     for name, (configure, _run) in COMMANDS.items():

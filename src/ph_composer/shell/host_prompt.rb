@@ -3,15 +3,16 @@
 module PhComposer
   # Prompts for SketchUp's `UI.inputbox`, shared by every native route that asks for a value.
   module HostPrompt
-    # Widens a prompt whose last word must show: UI.inputbox on macOS otherwise wraps it out of sight
-    # (context/SKETCHUP_HOST_BEHAVIOR.md, "Saving, dialogs and the panel").
-    PADDING = " " * 16
+    # Widens a prompt whose last word must show, where SketchUp would cut it (HostVersions.cuts_prompts?).
+    PADDING = " " * 16 # 2026 only
 
     module_function
 
     # A measured value's prompt: its label and the display unit it is entered in, as "Supply (cfm)".
     def measured(label, quantity:, system:)
-      "#{label} (#{Units.label(:quantity => quantity, :system => system)})#{PADDING}"
+      prompt = "#{label} (#{Units.label(:quantity => quantity, :system => system)})"
+      prompt += PADDING if HostVersions.cuts_prompts? # 2026 only
+      prompt
     end
 
     # Whether a field's text, stripped, is what the dialog showed, or the same number written another way ("35.30"

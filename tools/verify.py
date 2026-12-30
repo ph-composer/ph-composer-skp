@@ -35,6 +35,7 @@ TOOL_TESTS = {
     "tools/js_test_stdout.js": "tests/js/js_test_stdout_test.js",
     "tools/lint_architecture.rb": "tests/ruby/architecture_lint_test.rb",
     "tools/lint_css.js": "tests/js/lint_css_test.js",
+    "tools/lint_sketchup_versions.rb": "tests/ruby/sketchup_version_lint_test.rb",
     "tools/panel_changes.cjs": "tests/js/feature_map_test.js",
     "tools/panel_manifest.js": "tests/js/load_order_test.js",
     "tools/panel_rules.cjs": "tests/js/feature_map_test.js",

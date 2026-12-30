@@ -61,8 +61,15 @@ class OpenModelsTest(unittest.TestCase):
         )
         self.assertEqual(names(main_window()), [])
 
+    def test_a_tab_is_called_what_its_title_says_since_save_as_leaves_the_description_behind(self) -> None:
+        tab = Node("AXRadioButton", title="renamed*", description="alpha")
+        window = main_window()
+        bar = Node("AXTabGroup", f"{MAIN}._SketchUpTabBarWidget_", children=(tab,))
+
+        self.assertEqual(names(Node("AXWindow", children=(view(MAIN), bar, *window.children[1:]))), ["renamed"])
+
     def test_a_pulled_out_window_with_tabs_of_its_own_lists_each_of_them(self) -> None:
-        tabs = (Node("AXRadioButton", description="gamma"), Node("AXRadioButton", description="delta"))
+        tabs = (Node("AXRadioButton", title="gamma"), Node("AXRadioButton", title="delta"))
         window = floating("delta", Node("AXTabGroup", f"{FLOATING}._SketchUpTabBarWidget_", children=tabs))
 
         self.assertEqual(names(main_window("alpha"), window), ["alpha", "gamma", "delta"])

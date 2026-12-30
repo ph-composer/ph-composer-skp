@@ -18,7 +18,7 @@ from typing import Any
 from zipfile import ZipFile
 
 from acceptance_run import installed_package
-from host_bridge import evaluate, read_state
+from host_bridge import DEFAULT_VERSION, evaluate, read_state
 from host_diagnostics import ruby_string
 
 PROBE = Path(__file__).with_name("interaction_probe.rb")
@@ -947,7 +947,7 @@ def run(args: argparse.Namespace) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", default="2026")
+    parser.add_argument("--version", default=DEFAULT_VERSION, help="default: %(default)s")
     subcommands = parser.add_subparsers(dest="command", required=True)
     capture = subcommands.add_parser("run")
     capture.add_argument("spec", type=Path)

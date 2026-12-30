@@ -250,7 +250,7 @@ def check_archive() -> None:
 
 def plugins_directory(sketchup_version: str) -> Path:
     if len(sketchup_version) != 4 or not sketchup_version.isdigit():
-        raise SystemExit("SketchUp version must be a four-digit year, such as 2026")
+        raise SystemExit("SketchUp version must be a four-digit year, such as 2027")
     return Path.home() / f"Library/Application Support/SketchUp {sketchup_version}/SketchUp/Plugins"
 
 
@@ -284,7 +284,7 @@ def main() -> int:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--install", action="store_true")
     parser.add_argument("--clean", action="store_true")
-    parser.add_argument("--sketchup-version", default="2026")
+    parser.add_argument("--sketchup-version", default="2027", help="default: %(default)s")
     parser.add_argument("--ruby", default=os.environ.get("RUBY", "ruby"))
     args = parser.parse_args()
 

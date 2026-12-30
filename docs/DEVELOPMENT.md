@@ -130,7 +130,8 @@ the pinned HBJSON translation outside SketchUp.
 
 ```sh
 make rbz       # dist/ph_composer.rbz
-make install  # replaces this extension in SketchUp's Plugins folder
+make install  # replaces this extension in SketchUp 2027's Plugins folder
+make install SKETCHUP_VERSION=2026
 ```
 
 You can also install the RBZ through Extension Manager. Restart SketchUp after replacing the
@@ -178,7 +179,8 @@ for assertions that depend on SketchUp gestures, pixels or windows. Record the o
 and verify restoration of the normal build after fault cases.
 
 The development bridge evaluates Ruby in SketchUp. Install and remove it with
-`make bridge-install` and `make bridge-uninstall`. On a development machine the bridge stays
+`make bridge-install` and `make bridge-uninstall`. Like `make install` and the host kit, they act on SketchUp 2027;
+add `SKETCHUP_VERSION=2026` for the other version. On a development machine the bridge stays
 installed. A check that removes it, such as the release check below, ends with
 `make bridge-install` as soon as the check is recorded. Reinstalling needs no approval. The bridge
 loads at the next SketchUp start. Keep host fixtures and raw evidence in
@@ -262,7 +264,8 @@ needs no stored secret.
    of pull requests merged since the previous tag on the tagged commit's history. Just before it creates the draft, it stops if
    the tag no longer points to the commit it built. The run's summary page shows the notes as
    written; keep it as the record of the build. Do not move a tag while its run is in progress.
-4. **Host check** on the draft's asset, not a local build. Run `make bridge-uninstall`, uninstall
+4. **Host check** on the draft's asset, not a local build, in each SketchUp version the notes name. For
+   SketchUp 2026 add `SKETCHUP_VERSION=2026` to both `make` commands. Run `make bridge-uninstall`, uninstall
    any PH-Composer build in Extension Manager, restart SketchUp and confirm that neither the bridge
    state file nor the extension is present. Download the asset with
    `gh release download v<version> --pattern ph_composer.rbz`. Confirm that its SHA-256

@@ -232,7 +232,7 @@ module PhComposer
                           :in_setup, :summary, :extensions_menu, keyword_init: true)
 
     # One button on the PH-Composer SketchUp toolbar (context/EXTENSIBILITY.md, "Toolbar items").
-    # `icon_mac` is a path to a macOS vector PDF icon; `icon_win` is a path to a Windows SVG icon.
+    # `icon_mac` is a path to a vector icon for macOS, a PDF or an SVG; `icon_win` is a path to a Windows SVG icon.
     # `handler` is `->(session) { }` when `requires_session` is true (default) or `-> { }` when false.
     # `state` is an optional `->(session) { MF_ENABLED | MF_GRAYED | MF_CHECKED | MF_UNCHECKED }`.
     ToolbarItem = Struct.new(:name, :owner, :label, :tooltip, :status_bar_text, :icon_mac, :icon_win,

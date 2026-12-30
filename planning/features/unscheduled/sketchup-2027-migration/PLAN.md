@@ -33,24 +33,28 @@ The maintainer authorized `SU27-00` and `SU27-01` on 2026-12-29. Every other sta
 
 ---
 
-## Complexity ledger (measured in `SU27-02`, 2026-12-29)
+## Complexity ledger (measured in `SU27-02`, settled in `SU27-03c`, 2026-12-29)
 
-What each place needs now that both versions are [measured](evidence/host-checks-2026-12-29.md). "2026-only" means code that could be deleted if SketchUp 2026 were dropped.
+What each place needs now that both versions are [measured](evidence/host-checks-2026-12-29.md), and what was done. "2026-only" means code that could be deleted if SketchUp 2026 were dropped.
 
-| Site | File | Measured in 27.0.300 | What the code needs | Version-specific places | 2026-only lines |
+| Site | File | Measured in 27.0.300 | What the code does | Version-specific places | 2026-only lines |
 | --- | --- | --- | --- | --- | --- |
-| Dual `.pdf` / `.svg` icons and cursors | [commands.rb](../../../../src/ph_composer/shell/commands.rb), [classify_tool.rb](../../../../src/ph_composer/features/zones/faces/classify_tool.rb) | SVG and PDF both draw, in 2026 too | SVG only for PH-Composer's own mark and Classify cursor. Keep `icon_mac` and `icon_win` for icons other extensions supply | 0 | 0 |
-| Model-close fallback | [panel_presence.rb](../../../../src/ph_composer/shell/panel_presence.rb), [active_model_watch.rb](../../../../src/ph_composer/session/active_model_watch.rb) | Both versions can switch Models without a callback ([#1054](https://github.com/ph-composer/ph-composer-skp/issues/1054)) | The same check in both. Done in [#1057](https://github.com/ph-composer/ph-composer-skp/pull/1057); it runs with the panel closed too since [#1058](https://github.com/ph-composer/ph-composer-skp/issues/1058) | 0 | 0 |
-| `UI.inputbox` prompt padding | [host_prompt.rb](../../../../src/ph_composer/shell/host_prompt.rb) | Not needed. The padded label is whole but sits to the left | Pad in 2026 only | 1 | 2 |
+| Dual `.pdf` / `.svg` icons and cursors | [commands.rb](../../../../src/ph_composer/shell/commands.rb), [classify_tool.rb](../../../../src/ph_composer/features/zones/faces/classify_tool.rb) | SVG and PDF both draw, in 2026 too | SVG only for PH-Composer's own mark and Classify cursor. `icon_mac` and `icon_win` stay for icons other extensions supply | 0 | 0 |
+| Model-close fallback | [panel_presence.rb](../../../../src/ph_composer/shell/panel_presence.rb), [active_model_watch.rb](../../../../src/ph_composer/session/active_model_watch.rb) | Both versions can switch Models without a callback ([#1054](https://github.com/ph-composer/ph-composer-skp/issues/1054)) | The same check in both. Done in [#1057](https://github.com/ph-composer/ph-composer-skp/pull/1057); it runs with the panel closed too since [#1058](https://github.com/ph-composer/ph-composer-skp/issues/1058). `onCloseModel` is not used, see below | 0 | 0 |
+| `UI.inputbox` prompt padding | [host_prompt.rb](../../../../src/ph_composer/shell/host_prompt.rb) | Not needed. The padded label is whole but sits to the left | Pads in 2026 only | 1 | 5 |
 | `UI.savepanel` replace question | [native_approval.rb](../../../../src/ph_composer/shell/native_approval.rb), [workflow.rb](../../../../src/ph_composer/export/workflow.rb) | The panel asks, as in 2026 | Nothing | 0 | 0 |
-| Panel hidden and restored | [panel_presentation.rb](../../../../src/ph_composer/shell/panel_presentation.rb) | Never reported | Drop the version test | 0 | 0 |
+| Panel hidden and restored | [panel_presentation.rb](../../../../src/ph_composer/shell/panel_presentation.rb) | Never reported | Acts on what the page reports, in every version | 0 | 0 |
 | Line quiet period, navigation-only commits | [model_session.rb](../../../../src/ph_composer/session/model_session.rb), [panel_generations.rb](../../../../src/ph_composer/session/panel_generations.rb) | Both hold | One shared list of measured builds, in place of two tests | 1 | 1 |
-| Clipboard keys in the panel | `src/ph_composer/html/` | Do nothing | About 35 lines for 2027. Acting only when no `paste` event follows needs no version test | 0, or 1 with a version test | 0 |
-| Runtime window freed after an export | [runtime_host.rb](../../../../src/ph_composer/runtime/runtime_host.rb) | Ends SketchUp | Keep closed windows, without the export task behind them, in both versions | 0 | 0 |
-| Typed `sill=` and `offset=` | [tool_measurements.rb](../../../../src/ph_composer/features/windows/placement/tool_measurements.rb) | Cannot be typed | Accept values that begin with a digit, in both versions | 0 | 0 |
-| Replacing a secret the other version stored | [credential_store.rb](../../../../src/ph_composer/library/connection/credential_store.rb) | Cannot be read back, in either version | Not settled. Replacing must stay one step | 0, or 1 with an item per version | 0 |
+| Which version is called supported | [support_report.rb](../../../../src/ph_composer/shell/support_report.rb) | | The comparison moved as it was. It changes what Help & Diagnostics says and nothing else. `SU27-06` replaces it | 1 | 1 |
+| Clipboard keys in the panel | [clipboard_keys.js](../../../../src/ph_composer/html/clipboard_keys.js) | Do nothing | The page acts only when no native event follows the key ([#1070](https://github.com/ph-composer/ph-composer-skp/pull/1070)) | 0 | 0 |
+| Runtime window freed after an export | [kept_dialogs.rb](../../../../src/ph_composer/shell/kept_dialogs.rb) | Ends SketchUp | Closed windows are kept in both versions ([#1065](https://github.com/ph-composer/ph-composer-skp/pull/1065)) | 0 | 0 |
+| Escape after the menu item of an open window | [window_raise.rb](../../../../src/ph_composer/shell/window_raise.rb) | Ends the window | The page is asked whether it has the keyboard, in both versions ([#1073](https://github.com/ph-composer/ph-composer-skp/pull/1073)) | 0 | 0 |
+| Typed `sill=` and `offset=` | [tool_measurements.rb](../../../../src/ph_composer/features/windows/placement/tool_measurements.rb) | Cannot be typed | Values that begin with a digit are accepted in both versions ([#1069](https://github.com/ph-composer/ph-composer-skp/pull/1069)) | 0 | 0 |
+| Replacing a secret the other version stored | [credential_store.rb](../../../../src/ph_composer/library/connection/credential_store.rb) | Cannot be read back, in either version | Not settled ([#1064](https://github.com/ph-composer/ph-composer-skp/issues/1064)). Replacing must stay one step | 0, or 1 with an item per version | 0 |
 
-**Count: 2 version-specific places and 3 lines of 2026-only code, against the limit of 5 and 50.** It is 4 places if the clipboard and keychain fixes both depend on the version. Today the extension has 3 places, each a test for `26.1.188`.
+**Count: 3 version-specific places and 7 lines of 2026-only code, against the limit of 5 and 50.** All three are methods of [host_versions.rb](../../../../src/ph_composer/core/host_versions.rb). `make lint-versions` counts them and fails when a version test appears in another file. The estimate in `SU27-02` was 2 and 3. It left out the comparison in `support_report.rb`, and it did not count the lines of the method that the padding needs.
+
+**`AppObserver#onCloseModel` is not used.** Nothing needs it. SketchUp 2026 does not have it, so the present way of noticing a closed Model has to stay: a closed Model is not `valid?`, every read of the sessions drops it, `ActiveModelWatch` looks every 0.25 s, and work queued for it is dropped when it runs ([#1059](https://github.com/ph-composer/ph-composer-skp/issues/1059)). The callback would add a second way for 2027 only, and it would not free a closed Model's memory, which is held for another reason ([#1066](https://github.com/ph-composer/ph-composer-skp/issues/1066)).
 
 Outside the extension, and outside the limit: CI runs Ruby 3.2.2 beside 3.4.9, and the host kit has one class of about 60 lines for 2026 (`WindowPerModel` in [host_bridge.py](../../../../tools/hostkit/host_bridge.py)).
 

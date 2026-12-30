@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -34,6 +36,18 @@ def test_a_difference_is_paired_by_repetition_and_by_position() -> None:
 def test_calls_that_do_not_line_up_are_refused() -> None:
     with pytest.raises(ValueError, match="zip"):
         timing.summarize([row("plain", 1, [1.0, 2.0]), row("marked", 1, [1.0])], "plain")
+
+
+def test_samples_from_two_sketchup_builds_are_never_paired(tmp_path: Path) -> None:
+    old, new = row("plain", 1, [1.0]), row("marked", 1, [3.0])
+    old["result"]["sketchup"], new["result"]["sketchup"] = "26.1.188", "27.0.300"
+    with pytest.raises(SystemExit, match=r"26\.1\.188, 27\.0\.300"):
+        timing.summarize([old, new], "plain")
+
+    results = tmp_path / "results.jsonl"
+    results.write_text(json.dumps(old) + "\n")
+    with pytest.raises(SystemExit, match=r"holds samples from SketchUp 26\.1\.188"):
+        timing.run("2027", {"blank": "blank.skp", "arms": {"plain": {}}, "repetitions": 1}, results)
 
 
 def test_an_uninstrumented_control_has_no_collection_time_to_drop() -> None:
