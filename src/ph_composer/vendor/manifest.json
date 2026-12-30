@@ -46,9 +46,9 @@
       "sha256": "c955978508c0c65ae5955d20787769b398059d5a084e4517997d59224ec19ba8"
     },
     "html/clipboard_keys.js": {
-      "bytes": 6110,
+      "bytes": 6141,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "6b19d55f3fb1d46901a0c55571339b77aef76386593d2d5c645418db9cfaa304"
+      "sha256": "e677a47a38b749fe2bc39f16435bec9b66e336b3a1075c4b1d38167b71d2880c"
     },
     "html/column_menu.js": {
       "bytes": 5796,

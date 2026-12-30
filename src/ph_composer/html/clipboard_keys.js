@@ -89,6 +89,7 @@ PhComposerUI.define("clipboard_keys", [], function () {
     var now = press;
     if (!now || now.request === null || now.request !== request) return;
     forget();
+    if (text === null) return;
     var field = now.field;
     if (document.activeElement !== field || !allowed("paste", field) || contents(field) !== now.contents) return;
     inserted = { field: field, at: performance.now() };

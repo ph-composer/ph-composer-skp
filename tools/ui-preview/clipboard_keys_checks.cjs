@@ -26,9 +26,9 @@ async function keys(page) {
     press: async name => { await send(name, []); await page.waitForTimeout(SETTLED); },
     quick: name => send(name, []),
     native: async name => { await send(name, [NATIVE[name]]); await page.waitForTimeout(SETTLED); },
-    // The browser's own paste with no key of the user's, as one that arrives late does.
+    // The browser's own paste with no other key pressed, as one that arrives late does.
     late: async () => {
-      await client.send("Input.dispatchKeyEvent", { type: "keyDown", key: "F13", commands: ["paste"] });
+      await client.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Meta", commands: ["paste"] });
       await page.waitForTimeout(SETTLED);
     }
   };
@@ -120,11 +120,21 @@ check({ name: "clipboard_keys", output }, async ({ newPage, step }) => {
 
   await clipboard(page, "PASTED", true);
   probe = await field(page, "<input value='one'>", [3, 3]);
+  // The field's own listener keeps the text out, so only the cancelled request can explain an unchanged field.
+  await probe.node.evaluate(node => node.addEventListener("paste", event => event.preventDefault(), { once: true }));
   await key.press("v");
   assert.equal(await asked(page), 1);
   await key.late();
   await reply(page);
-  assert.equal(await probe.value(), "oneonenative", "a native paste while Ruby reads is the only one");
+  assert.equal(await probe.value(), "one", "a native paste while Ruby reads is the only one");
+
+  step("a press after one that found no text asks again");
+  await clipboard(page, null);
+  await key.press("v");
+  assert.equal(await probe.value(), "one");
+  await clipboard(page, "PASTED");
+  await key.press("v");
+  assert.equal(await probe.value(), "onePASTED");
 
   step("two quick presses paste twice");
   probe = await field(page, "<input>");

@@ -29,17 +29,21 @@ module PhComposer
 
       private
 
-      # A press that cannot be answered pastes nothing, as an empty clipboard does.
+      # Every request is answered, so the page never waits for a paste that will not come.
       def answer(dialog, request)
-        return unless request.is_a?(Numeric) && clipboard.seconds_since_key <= KEY_WITHIN
+        return unless request.is_a?(Integer) || (request.is_a?(Float) && request.finite?)
 
-        text = clipboard.text(MAX_BYTES)
-        return unless text
-
-        text = text.dup.force_encoding(Encoding::UTF_8).scrub
         dialog.execute_script("PhComposerUI.get(\"clipboard_keys\").receive(#{request.to_i}, #{JSON.generate(text)})")
+      end
+
+      # The text to paste; nil when there is none, it is too long, no key was just pressed or it cannot be read.
+      def text
+        return if clipboard.seconds_since_key > KEY_WITHIN
+
+        clipboard.text(MAX_BYTES)&.dup&.force_encoding(Encoding::UTF_8)&.scrub
       rescue StandardError, LoadError => error
         Diagnostics.exception("clipboard_read", error)
+        nil
       end
 
       def clipboard
@@ -58,9 +62,11 @@ module PhComposer
       PLAIN_TEXT = "public.utf8-plain-text"
       UTF8 = 4 # NSUTF8StringEncoding
 
-      def initialize
+      # `pasteboard` names another than the user's own clipboard, for a test.
+      def initialize(pasteboard = nil)
         require "fiddle"
         Fiddle.dlopen(APPKIT)
+        @pasteboard = pasteboard
       end
 
       def seconds_since_key
@@ -70,9 +76,7 @@ module PhComposer
 
       # The plain text on the clipboard; nil when it holds none, or more than `limit` bytes, which are not copied.
       def text(limit)
-        board = send_message(named("NSPasteboard"), "generalPasteboard")
-        string = send_message(board, "stringForType:", send_message(named("NSString"), "stringWithUTF8String:",
-                                                                    PLAIN_TEXT))
+        string = send_message(board, "stringForType:", nsstring(PLAIN_TEXT))
         return if string.null?
 
         bytes = function(OBJECTIVE_C, "objc_msgSend", [Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP, Fiddle::TYPE_LONG],
@@ -81,6 +85,16 @@ module PhComposer
       end
 
       private
+
+      def board
+        return send_message(named("NSPasteboard"), "generalPasteboard") unless @pasteboard
+
+        send_message(named("NSPasteboard"), "pasteboardWithName:", nsstring(@pasteboard))
+      end
+
+      def nsstring(text)
+        send_message(named("NSString"), "stringWithUTF8String:", text)
+      end
 
       def named(name)
         function(OBJECTIVE_C, "objc_getClass", [Fiddle::TYPE_VOIDP], Fiddle::TYPE_VOIDP).call(name)
