@@ -43,9 +43,13 @@ module PhComposer
 
       # One entry per client: its id and name, the setup forms (each a title and the text to paste), and the
       # commands that check and remove the entry. The first form is what Connect sets up and names the file
-      # PH-Composer keeps the client's token in, never the token; the last carries the token itself.
+      # PH-Composer keeps the client's token in, never the token; the last carries the token itself. Windows has
+      # neither Connect nor the `/bin/cat` its form runs, so only the last is given there.
       def for(port:, token:)
-        [claude_code(port, token), codex(port, token)]
+        clients = [claude_code(port, token), codex(port, token)]
+        return clients unless HostFiles.windows?
+
+        clients.map { |client| client.merge("forms" => client.fetch("forms").last(1)) }
       end
 
       # The server as Claude Code's `add-json` takes it: its header comes from the helper, run each time
@@ -60,8 +64,8 @@ module PhComposer
             { "title" => "What Connect runs. If it cannot, run this in Terminal once. It names the file " \
                          "PH-Composer keeps the token in, not the token.",
               "text" => setup_text("claude_code", port) },
-            { "title" => "Or, one command with the token itself, kept in Claude Code's settings file and your " \
-                         "shell history. A new token then means running it again.",
+            { "title" => "#{HostFiles.windows? ? 'One' : 'Or, one'} command with the token itself, kept in Claude " \
+                         "Code's settings file and your shell history. A new token then means running it again.",
               "text" => "claude mcp add --transport http --scope user #{SERVER_NAME} #{url(port)} " \
                         "--header \"Authorization: Bearer #{token}\"" }
           ],
@@ -86,8 +90,8 @@ module PhComposer
             { "title" => "What Connect adds to ~/.codex/config.toml. If it cannot, paste this there. It names " \
                          "the file PH-Composer keeps the token in, not the token.",
               "text" => codex_block(port) },
-            { "title" => "Or this block instead, with the token itself kept in ~/.codex/config.toml. A new " \
-                         "token then means editing it again.",
+            { "title" => "#{HostFiles.windows? ? 'This block' : 'Or this block instead'}, with the token itself " \
+                         "kept in ~/.codex/config.toml. A new token then means editing it again.",
               "text" => "#{codex_table(port)}http_headers = { Authorization = \"Bearer #{token}\" }" }
           ],
           "check" => "codex mcp get #{SERVER_NAME}",

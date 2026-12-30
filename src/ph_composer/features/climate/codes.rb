@@ -14,8 +14,8 @@ module PhComposer
         Folders::Store::UNREADABLE => "This computer's climate data settings cannot be read, or a later version of " \
                                       "PH-Composer wrote them. They are left as stored; reads report it and changes " \
                                       "refuse.",
-        Folders::Store::UNAVAILABLE => "This computer's settings file cannot be used: it is kept on macOS only for " \
-                                       "now, or it could not be saved. Nothing was written.",
+        Folders::Store::UNAVAILABLE => "This computer's settings file cannot be used: its folder could not be " \
+                                       "found, or it could not be saved. Nothing was written.",
         Folders::Operations::NOT_FOUND => "No climate data folder has that id, or the chosen folder is not there. " \
                                           "Nothing was written.",
         Folders::Operations::OVERLAPS => "The chosen folder is, holds or sits inside a listed climate data folder, " \

@@ -69,7 +69,7 @@ module PhComposer
 
         yield if block_given?
         verify_unchanged!
-        File.rename(stage, @destination)
+        HostFiles.wait_while_held { File.rename(stage, @destination) }
         stage = nil
         true
       rescue SystemCallError, IOError

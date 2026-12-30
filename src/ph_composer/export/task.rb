@@ -325,11 +325,11 @@ module PhComposer
       end
 
       # A pair error can carry the filesystem's own message, which names the destination; the outcome
-      # says what failed in fixed words and the log keeps the error class. Half a prior pair keeps its
-      # own fixed message, since the user must act on it.
+      # says what failed in fixed words and the log keeps the error class. A DestinationError keeps its own
+      # message, which names no path, since the user must act on it.
       def pair_step
         yield
-      rescue ArtifactPair::IncompletePriorPairError
+      rescue ArtifactPair::DestinationError
         raise
       rescue ArtifactPair::PairError => error
         Diagnostics.exception("export_pair", error)

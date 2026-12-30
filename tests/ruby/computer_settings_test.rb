@@ -28,14 +28,19 @@ class ComputerSettingsTest < PhComposerTestCase
   # neither loses the other's section, however their writes interleave.
   def test_two_processes_writing_different_sections_lose_neither
     writes = 40
-    child = fork do
-      writes.times { |count| Settings.write("ph_composer.child") { { "count" => count + 1 } } }
-      exit!(0)
+    child = start_other_process(<<~'RUBY', Settings.directory, writes.to_s)
+      PhComposer::ComputerSettings.directory = ARGV.fetch(0)
+      ARGV.fetch(1).to_i.times do |count|
+        PhComposer::ComputerSettings.write("ph_composer.child") { { "count" => count + 1 } }
+      end
+    RUBY
+    writes.times do |count|
+      Settings.write("ph_composer.parent") { { "count" => count + 1 } }
+      assert_equal({ "count" => count + 1 }, Settings.read("ph_composer.parent"))
     end
-    writes.times { |count| Settings.write("ph_composer.parent") { { "count" => count + 1 } } }
-    _pid, status = Process.wait2(child)
+    child.close
 
-    assert_predicate status, :success?
+    assert_predicate $?, :success?
     assert_equal({ "count" => writes }, Settings.read("ph_composer.child"))
     assert_equal({ "count" => writes }, Settings.read("ph_composer.parent"))
   end
@@ -98,14 +103,66 @@ class ComputerSettingsTest < PhComposerTestCase
     assert_equal "unreadable", Settings.state
   end
 
-  def test_on_a_platform_other_than_macos_the_service_is_unavailable_and_creates_nothing
+  # A share is spelled `//server/share`, which macOS and Linux read as `/server/share`, so a scratch folder stands
+  # in for a redirected one. The brackets would be a pattern to a glob.
+  def test_on_windows_the_file_is_in_the_roaming_folder_windows_names
+    Dir.mktmpdir("computer_settings") do |root|
+      roaming = File.join(root, "Zoë 東 [old]").tap { |path| Dir.mkdir(path) }
+      named = roaming.start_with?("/") ? "/#{roaming}" : roaming
+      with_appdata(named.tr("/", "\\")) do
+        assert_equal "readable", Settings.state
+        assert_empty Dir.children(roaming), "A read must not create the folder."
+        stale = File.join(roaming, "PH-Composer", ".settings.json.abc123.tmp")
+        Settings.write("ph_composer.first") { { "name" => "Zoë" } }
+        File.write(stale, "partial")
+        Settings.write("ph_composer.second") { { "b" => 1 } }
+
+        assert_equal File.join(named, "PH-Composer"), Settings.directory
+        assert_equal({ "name" => "Zoë" }, Settings.read("ph_composer.first"))
+        assert_equal %w[settings.json settings.lock], Dir.children(File.dirname(stale)).sort
+      end
+    end
+  end
+
+  def test_a_windows_value_in_another_encoding_names_the_same_folder
+    value = "C:\\Data\\Zoë\\AppData\\Roaming"
+    File.stub(:directory?, true) do
+      [value, value.encode(Encoding::Windows_1252)].each do |text|
+        with_appdata(text) { assert_equal "C:/Data/Zoë/AppData/Roaming/PH-Composer", Settings.directory }
+      end
+    end
+  end
+
+  # No folder is guessed: a wrong one would hide the user's settings or start a second file.
+  def test_without_a_usable_roaming_folder_the_service_is_unavailable_and_creates_nothing
+    gone = File.join(Dir.tmpdir, "gone-#{SecureRandom.hex(6)}")
+    gone = "/#{gone}" if gone.start_with?("/")
+    [nil, "", "AppData\\Roaming", "C:AppData", "\\AppData", "%USERPROFILE%\\AppData", "C:\\Zo\xEB", "C:\\a\0b",
+     gone].each do |value|
+      with_appdata(value) do
+        read = assert_raises(Settings::Refused) { Settings.read("ph_composer.first") }
+        written = assert_raises(Settings::Refused) { Settings.write("ph_composer.first") { {} } }
+
+        assert_equal %i[unavailable unavailable], [read.reason, written.reason], value.inspect
+        assert_equal "unavailable", Settings.state
+        refute_includes read.message, value if value.to_s.length > 1
+      end
+    end
+    refute File.exist?(gone)
+  end
+
+  # Another SketchUp reading the file, or a scanner, makes Windows refuse the rename for a moment.
+  def test_on_windows_a_write_waits_for_a_reader_to_let_the_file_go
     Sketchup.platform_value = :platform_win
+    refusals = 2
+    rename = File.method(:rename)
+    held = lambda do |from, to|
+      raise Errno::EACCES, to if (refusals -= 1) >= 0
 
-    read = assert_raises(Settings::Refused) { Settings.read("ph_composer.first") }
-    written = assert_raises(Settings::Refused) { Settings.write("ph_composer.first") { {} } }
+      rename.call(from, to)
+    end
+    File.stub(:rename, held) { Settings.write("ph_composer.first") { { "a" => 1 } } }
 
-    assert_equal %i[unavailable unavailable], [read.reason, written.reason]
-    assert_equal "unavailable", Settings.state
-    refute File.exist?(Settings.directory)
+    assert_equal({ "a" => 1 }, Settings.read("ph_composer.first"))
   end
 end

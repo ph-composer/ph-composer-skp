@@ -103,9 +103,47 @@ jobs:
             make "$DIFF_TARGET" BASE="$base" RUBY="$(command -v ruby)"
           fi
 
+  # The Ruby that writes files, on real Windows. No SketchUp runs here, so a pass is not a claim that PH-Composer
+  # works on Windows (docs/DEVELOPMENT.md, "The Windows job").
+  windows:
+    name: File and settings tests on Windows
+    needs: scope
+    if: needs.scope.outputs.route == 'full'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      # The test inputs are compared byte for byte, and this image would check them out with CRLF line ends.
+      - run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # SketchUp 2027's Ruby version, in RubyInstaller's build. These tests need only the gems Ruby ships with.
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "3.4.9"
+
+      # Windows ships with long paths off; this image turns them on.
+      - name: Limit paths to 259 characters
+        shell: cmd
+        run: reg add HKLM\SYSTEM\CurrentControlSet\Control\FileSystem /v LongPathsEnabled /t REG_DWORD /d 0 /f
+
+      - name: Run the tests
+        shell: bash
+        run: |
+          failed=0
+          for name in host_files windows_host computer_settings climate_folders climate_stations artifact_pair \
+              export_tasks file_export library_export library_credential_store approved_locations; do
+            echo "::group::$name"
+            ruby -Itests "tests/ruby/${name}_test.rb" || failed=1
+            echo "::endgroup::"
+          done
+          exit $failed
+
   gate:
     name: CI gate
-    needs: [scope, offline]
+    needs: [scope, offline, windows]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     steps:
@@ -119,12 +157,13 @@ jobs:
           ROUTE: ${{ needs.scope.outputs.route }}
           SCOPE_RESULT: ${{ needs.scope.result }}
           OFFLINE_RESULT: ${{ needs.offline.result }}
+          WINDOWS_RESULT: ${{ needs.windows.result }}
         run: |
-          echo "route=$ROUTE scope=$SCOPE_RESULT offline=$OFFLINE_RESULT"
+          echo "route=$ROUTE scope=$SCOPE_RESULT offline=$OFFLINE_RESULT windows=$WINDOWS_RESULT"
           if [[ "$SCOPE_RESULT" != success ]]; then
             exit 1
           fi
-          case "$ROUTE:$OFFLINE_RESULT" in
-            docs:skipped|full:success) exit 0 ;;
+          case "$ROUTE:$OFFLINE_RESULT:$WINDOWS_RESULT" in
+            docs:skipped:skipped|full:success:success) exit 0 ;;
             *) exit 1 ;;
           esac

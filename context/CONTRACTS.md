@@ -1898,7 +1898,7 @@ live in one JSON file kept by `shell/computer_settings.rb` (placement and write 
 
 A feature owns the section under its own id and validates it on every read. `ComputerSettings.read`
 answers `{}` for an absent section or file. It raises `ComputerSettings::Refused` with a `reason`:
-`unavailable` (not macOS), `unreadable`, `later_version`, `too_large` or `unwritable`. Its message
+`unavailable` (Windows names no usable roaming application data folder), `unreadable`, `later_version`, `too_large` or `unwritable`. Its message
 never holds a path. A file that is unreadable or from a later version is left as stored: reads and
 writes both refuse. The owning feature maps the reason to its own code.
 
@@ -1909,7 +1909,8 @@ no listed folder reads as null. A section that fails validation reads as
 `climate.settings_unreadable` and is never replaced. `location` never leaves the section: the
 `ph_composer.climate.folders.*` operations answer `display_location` instead, `~/` and the rest under
 the home folder, the volume's name and the rest under `/Volumes/`, and otherwise `…/` and the last
-two names. The reasons map to `climate.settings_unreadable` (`unreadable`, `later_version`) and
+two names, without a Windows drive letter. A Windows `location` is a drive and folder or a network share, with
+forward slashes. The Windows branches are tested offline and have not run in SketchUp. The reasons map to `climate.settings_unreadable` (`unreadable`, `later_version`) and
 `climate.settings_unavailable` (the rest).
 
 ## The Phius station reader

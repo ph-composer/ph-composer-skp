@@ -81,7 +81,12 @@ module PhComposer
           id, name, location = row.values_at("id", "name", "location")
           [id, name, location].all? { |value| value.is_a?(String) } &&
             Records::Identity.pattern(ID_PREFIX).match?(id) && valid_name?(name) &&
-            location.start_with?("/") && !location.include?("\0") && location.bytesize <= MAX_LOCATION_BYTES
+            absolute?(location) && !location.include?("\0") && location.bytesize <= MAX_LOCATION_BYTES
+        end
+
+        # As `File.expand_path` writes one on macOS or Windows.
+        def absolute?(location)
+          location.start_with?("/") || HostFiles.windows_absolute?(location)
         end
 
         def valid_name?(name)
@@ -92,7 +97,7 @@ module PhComposer
           code = %i[unreadable later_version].include?(refused.reason) ? UNREADABLE : UNAVAILABLE
           CodedError.new(code, refused.message)
         end
-        private_class_method :valid_section, :valid?, :valid_row?, :coded
+        private_class_method :valid_section, :valid?, :valid_row?, :absolute?, :coded
       end
     end
   end

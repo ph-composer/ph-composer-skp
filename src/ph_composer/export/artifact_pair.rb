@@ -13,9 +13,14 @@ module PhComposer
     # called at each named step.
     module ArtifactPair
       class PairError < UserError; end
-      class IncompletePriorPairError < PairError; end
+      # A PairError whose message says what the user can change, so the export shows it as written.
+      class DestinationError < PairError; end
+      class IncompletePriorPairError < DestinationError; end
+      class LongPathError < DestinationError; end
 
       INCOMPLETE = "Only one destination artifact exists. Move or rename it before replacing the coordinated pair."
+      LONG_PATH = "The export folder and file name are too long for Windows by %d characters. Choose a shorter " \
+                  "folder or name. The destination was left as it was."
 
       # `files` is each committed file's SHA-256 and byte size, by "hbjson" and "report", from the bytes the
       # final verification read.
@@ -61,14 +66,14 @@ module PhComposer
           verify_staged!(paths, hbjson, report_html)
 
           if prior
-            File.rename(@hbjson_path, paths.fetch("hbjson_backup"))
+            rename(@hbjson_path, paths.fetch("hbjson_backup"))
             trip(:after_hbjson_backup)
-            File.rename(@report_path, paths.fetch("report_backup"))
+            rename(@report_path, paths.fetch("report_backup"))
             trip(:after_report_backup)
           end
-          File.rename(paths.fetch("hbjson_stage"), @hbjson_path)
+          rename(paths.fetch("hbjson_stage"), @hbjson_path)
           trip(:after_hbjson_commit)
-          File.rename(paths.fetch("report_stage"), @report_path)
+          rename(paths.fetch("report_stage"), @report_path)
           trip(:after_report_commit)
           files = verify_final!(hbjson, report_html)
           mark_committed(paths, journal)
@@ -82,9 +87,7 @@ module PhComposer
           end
           restore_from_journal
           @owned.each { |path| safe_delete(path) }
-          raise error if error.is_a?(PairError)
-
-          raise PairError, "The coordinated artifact pair could not be committed (#{error.class}: #{error.message})."
+          raise pair_error(error)
         ensure
           @owned = []
         end
@@ -96,6 +99,24 @@ module PhComposer
         end
 
         private
+
+        # The PairError a commit that raised `error` ends on.
+        def pair_error(error)
+          return error if error.is_a?(PairError)
+
+          excess = path_excess
+          return LongPathError.new(format(LONG_PATH, excess)) if error.is_a?(Errno::ENOENT) && excess.positive?
+
+          PairError.new("The coordinated artifact pair could not be committed (#{error.class}: #{error.message}).")
+        end
+
+        # How far the longest path this run uses passes what Windows takes; zero or less elsewhere. Asked only
+        # once a write has failed, since a computer set up for long paths takes them.
+        def path_excess
+          return 0 unless HostFiles.windows?
+
+          (@owned + [@report_path]).map(&:length).max - HostFiles::WINDOWS_PATH_LENGTH
+        end
 
         def owned_paths
           token = @run_id.gsub(/[^A-Za-z0-9_-]/, "_") + "-" + SecureRandom.hex(6)
@@ -137,7 +158,7 @@ module PhComposer
         def restore_from_journal
           return unless File.file?(journal_path)
 
-          journal = JSON.parse(File.read(journal_path))
+          journal = JSON.parse(File.binread(journal_path))
           validate_journal!(journal)
           paths = journal.transform_values do |value|
             value.is_a?(String) && value.start_with?(".") ? File.join(@directory, value) : value
@@ -153,8 +174,8 @@ module PhComposer
           if journal["prior_pair"]
             safe_delete(@hbjson_path) if File.exist?(hb_backup) && File.exist?(@hbjson_path)
             safe_delete(@report_path) if File.exist?(report_backup) && File.exist?(@report_path)
-            File.rename(hb_backup, @hbjson_path) if File.exist?(hb_backup)
-            File.rename(report_backup, @report_path) if File.exist?(report_backup)
+            rename(hb_backup, @hbjson_path) if File.exist?(hb_backup)
+            rename(report_backup, @report_path) if File.exist?(report_backup)
           else
             safe_delete(@hbjson_path)
             safe_delete(@report_path)
@@ -200,7 +221,7 @@ module PhComposer
 
         def write_exclusive(path, content)
           # The final files take the user's ordinary permissions (0666 less the umask), like any saved file.
-          File.open(path, File::WRONLY | File::CREAT | File::EXCL, 0o666) do |file|
+          File.open(path, HostFiles::NEW_FILE, 0o666) do |file|
             file.write(content)
             file.flush
             file.fsync
@@ -209,7 +230,7 @@ module PhComposer
 
         def write_journal(paths, journal)
           write_exclusive(paths.fetch("journal_stage"), JSON.generate(journal))
-          File.rename(paths.fetch("journal_stage"), paths.fetch("journal"))
+          rename(paths.fetch("journal_stage"), paths.fetch("journal"))
         end
 
         def verify_staged!(paths, hbjson, report_html)
@@ -248,7 +269,7 @@ module PhComposer
           committed = journal.merge("state" => "committed")
           write_exclusive(paths.fetch("journal_stage"), JSON.generate(committed))
           trip(:after_committed_journal_stage)
-          File.rename(paths.fetch("journal_stage"), paths.fetch("journal"))
+          rename(paths.fetch("journal_stage"), paths.fetch("journal"))
         end
 
         def cleanup_committed(paths)
@@ -268,7 +289,11 @@ module PhComposer
         def safe_delete(path)
           return unless path && File.file?(path)
 
-          File.delete(path)
+          HostFiles.wait_while_held { File.delete(path) }
+        end
+
+        def rename(from, to)
+          HostFiles.wait_while_held { File.rename(from, to) }
         end
 
         def trip(point)

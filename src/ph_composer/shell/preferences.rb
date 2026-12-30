@@ -257,9 +257,11 @@ module PhComposer
       end
 
       # macOS keeps the region the user chose in AppleLocale; SketchUp's own locale is its UI language.
-      # Elsewhere, or when the read fails, SketchUp's locale stands.
+      # Elsewhere, or when the read fails, SketchUp's locale stands. Windows would look for `/usr/bin/defaults` on
+      # the current drive, where another user can put a program, so nothing runs there.
       def apple_locale
         return @apple_locale_reader.call if @apple_locale_reader
+        return nil unless Sketchup.platform == :platform_osx
 
         output, _error, status = Open3.capture3("/usr/bin/defaults", "read", "-g", "AppleLocale")
         status.success? ? output.to_s.lines.first.to_s.strip : nil

@@ -211,7 +211,7 @@ module PhComposer
       def write_report(path, text)
         partial = "#{path}.partial-#{SecureRandom.hex(4)}"
         File.binwrite(partial, text)
-        File.rename(partial, path)
+        HostFiles.wait_while_held { File.rename(partial, path) }
       ensure
         FileUtils.rm_f(partial) if partial && File.exist?(partial)
       end
@@ -228,8 +228,13 @@ module PhComposer
         result(action, "completed", "Opened.")
       end
 
+      # `/folder`, `C:/folder` or `//server/share`: only the last names a host after the two slashes.
       def file_url(path)
-        "file://#{URI::DEFAULT_PARSER.escape(path)}"
+        prefix = if path.start_with?("//") then "file:"
+                 elsif path.start_with?("/") then "file://"
+                 else "file:///"
+                 end
+        "#{prefix}#{URI::DEFAULT_PARSER.escape(path)}"
       end
 
       # The answer goes to whichever window is open when it arrives; closing the window cancels the check.

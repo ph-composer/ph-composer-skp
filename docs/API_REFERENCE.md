@@ -152355,7 +152355,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `climate.not_checked` | The climate was entered by hand without station coordinates, so the Phius limit check was not made. |
 | `climate.not_found` | The Model holds no climate to edit, restore or clear. Nothing was written. |
 | `climate.outside_phius_limits` | The attached station is farther from the site than Phius allows, by distance, elevation or both. |
-| `climate.settings_unavailable` | This computer's settings file cannot be used: it is kept on macOS only for now, or it could not be saved. Nothing was written. |
+| `climate.settings_unavailable` | This computer's settings file cannot be used: its folder could not be found, or it could not be saved. Nothing was written. |
 | `climate.settings_unreadable` | This computer's climate data settings cannot be read, or a later version of PH-Composer wrote them. They are left as stored; reads report it and changes refuse. |
 | `climate.site_not_set` | The site's latitude, longitude and elevation are not set. The station list, attach and Apply to SketchUp refuse, reading and writing nothing; export leaves a climate out of the HBJSON with this finding. |
 | `climate.station_not_found` | No station file with that key is in the climate data folder now, or it could not be opened. Nothing was written. |

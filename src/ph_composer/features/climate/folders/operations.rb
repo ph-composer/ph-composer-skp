@@ -106,7 +106,7 @@ module PhComposer
         # The Setup view's line: how many folders and stations, or why there are none to count.
         def setup_summary
           case Store.state
-          when "unavailable" then "Not available on this computer yet"
+          when "unavailable" then "Not available on this computer"
           when "unreadable" then "The climate data settings cannot be read"
           else
             count = Store.read.fetch("folders").length
@@ -118,7 +118,8 @@ module PhComposer
         end
 
         # Where a folder is, for display, never as an absolute path: under the home folder `~/` and the rest,
-        # on another volume the volume's name and the rest, anywhere else the last two names after `…/`.
+        # on another volume the volume's name and the rest, anywhere else, a Windows drive or share included, the
+        # last two names after `…/`.
         def display_location(location, home = Dir.home)
           home = home.to_s.chomp("/")
           return "~" if !home.empty? && location == home
@@ -127,7 +128,7 @@ module PhComposer
           volume = %r{\A/Volumes/([^/]+)(?:/(.+))?\z}.match(location)
           return [volume[1], volume[2]].compact.join("/") if volume
 
-          tail = location.split("/").reject(&:empty?).last(2)
+          tail = location.sub(/\A[A-Za-z]:/, "").split("/").reject(&:empty?).last(2)
           tail.empty? ? "…" : "…/#{tail.join('/')}"
         end
 
@@ -191,11 +192,12 @@ module PhComposer
         # The folder's real path, so a link and its target compare equal (on macOS the real path also takes the
         # case the disk holds). A folder that is not there now resolves its nearest existing parent and keeps
         # the rest, so it still compares with folders under the same linked parent. No trailing separator: the
-        # root becomes empty, so it holds every folder.
+        # root becomes empty, so it holds every folder. The search ends at a root that is not there too, such as a
+        # Windows drive that is not connected. Windows names compare without case, which its real path keeps as given.
         def comparable(location)
           existing = location
           rest = []
-          until existing == "/" || File.exist?(existing)
+          until File.dirname(existing) == existing || File.exist?(existing)
             rest.unshift(File.basename(existing))
             existing = File.dirname(existing)
           end
@@ -204,7 +206,8 @@ module PhComposer
           rescue SystemCallError
             existing
           end
-          File.join(real, *rest).chomp("/")
+          resolved = File.join(real, *rest).chomp("/")
+          HostFiles.windows? ? resolved.downcase : resolved
         end
 
         def home

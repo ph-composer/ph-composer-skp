@@ -69,11 +69,12 @@ module PhComposer
     # path however short, so `/tmp` and `/Users` redact. A slash that appears after whitespace is
     # user text in a record name until it carries two or more segments, so `North /Facade` survives
     # and `plan /Users/example` does not.
-    # A drive letter takes either slash (Ruby writes `C:/Users`), a UNC share starts `\\`, a home path
+    # A drive letter takes either slash (Ruby writes `C:/Users`), a UNC share starts `\\` or, as Ruby writes it,
+    # `//` before a server and a share (never after the colon of a web address), a home path
     # starts `~/`, and a path may follow punctuation as well as a space (`saved to:/Users/example/x`).
     ABSOLUTE_PATH_PATTERNS = [
       %r{\A/[^/\s]+}, %r{[\s(=:,;"'\[](?:/[^/\s]+){2,}}, %r{(?:\A|[^A-Za-z0-9])[A-Za-z]:[\\/]},
-      %r{(?:\A|\s)\\\\[^\\\s]+}, %r{(?:\A|\s)~/}, %r{file://}
+      %r{(?:\A|\s)\\\\[^\\\s]+}, %r{(?:\A|[\s(=,;"'\[])//[^/\s]+/[^/\s]}, %r{(?:\A|\s)~/}, %r{file://}
     ].freeze
 
     class << self

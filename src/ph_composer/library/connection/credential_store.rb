@@ -10,8 +10,8 @@ module PhComposer
       # macOS keeps one generic-password item per connection in the login keychain (service
       # `ph-composer.<provider id>`, account the connection id), replaced in place by one modify call,
       # so a crash mid-write leaves the last complete value. Windows keeps a generic credential with
-      # target `ph-composer/<provider id>/<connection id>`; that path is written and not yet observed on a
-      # host. Both are reached through Fiddle, loaded on first use, so a platform without them loads
+      # target `ph-composer/<provider id>/<connection id>`; that path runs in CI's Windows job and has not
+      # run in SketchUp. Both are reached through Fiddle, loaded on first use, so a platform without them loads
       # this file and reports `library.credential_store_unavailable` instead.
       #
       # A failed write raises `library.credential_store_failed`; the extension reports it as
@@ -179,7 +179,7 @@ module PhComposer
         end
 
         # Windows Credential Manager (`advapi32.dll`) generic credentials, persisted per machine user.
-        # Written to the documented API; no Windows host has run it yet.
+        # Written to the documented API and run in CI's Windows job; not yet run in SketchUp.
         class CredentialManager
           CRED_TYPE_GENERIC = 1
           CRED_PERSIST_LOCAL_MACHINE = 2

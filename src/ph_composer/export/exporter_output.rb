@@ -112,7 +112,7 @@ module PhComposer
         self.class.clear_stale(path)
         token = "#{run_id.to_s.gsub(/[^A-Za-z0-9_-]/, '_')}-#{SecureRandom.hex(6)}"
         staged = File.join(File.dirname(path), "#{self.class.stage_prefix(path)}#{token}.stage")
-        File.open(staged, File::WRONLY | File::CREAT | File::EXCL, 0o666) do |file|
+        File.open(staged, HostFiles::NEW_FILE, 0o666) do |file|
           file.write(@content)
           file.flush
           file.fsync
@@ -128,7 +128,7 @@ module PhComposer
       # Renames the staged file, whose bytes `stage` verified, over `path` in one step, and answers their
       # receipt. A rename that fails leaves what was at `path`.
       def place(staged, path)
-        File.rename(staged, path)
+        HostFiles.wait_while_held { File.rename(staged, path) }
         { "sha256" => Digest::SHA256.hexdigest(@content), "bytes" => @content.bytesize }
       end
 

@@ -1346,8 +1346,8 @@ elevation without writing anything.
 ### Climate data folders
 
 The climate data folders are kept in PH-Composer's own settings file on this computer, not in a
-Model, and serve every Model opened on it. This works on macOS only for now; elsewhere every call
-below is refused with `climate.settings_unavailable`.
+Model, and serve every Model opened on it. When that file's folder cannot be found, every call below is
+refused with `climate.settings_unavailable`. On Windows this has not been tested in SketchUp.
 
 `ph_composer.climate.folders.list` gives each folder's `id`, its `name` (the dataset name), its
 `display_location` and whether it is `found` now, and the `last_dataset_id`. The display location is
