@@ -153,6 +153,18 @@ A second pass on 27.0.300 and 26.1.188 on 2026-12-29, with both open at once, me
 | Selecting a Scene saved with hidden objects shows a Group hidden since; one saved with `use_hidden_objects` false does not. Measured in PH-Composer on 26.1.188, 2026-12-11 ([host spikes](../planning/features/unscheduled/building-versions/evidence/host-spikes.md)). | A Scene restores version visibility only when it saves hidden objects | Recorded; no stub rule |
 | Selecting a Scene (tab click, View > Animation, `Pages#selected_page=`) restores hidden flags but never a lock, adds no Undo entry, calls `FrameChangeObserver#frameChange` once per frame with `percent_done` ending at exactly 1.0 (once at 1.0 with transitions off), and calls `PagesObserver#onContentsModified` twice. Measured in PH-Composer on 26.1.188, 2026-12-12 ([BV-S1](../planning/features/unscheduled/building-versions/evidence/bv-s1-host-checks.md)). | A Scene change is heard at `percent_done` 1.0; correcting visibility after it either joins the previous Undo entry or adds one | Recorded; no stub rule |
 
+## Models that have closed
+
+Measured on 26.1.188 and 27.0.300, 2026-12-30, on synthetic Models ([#1066](https://github.com/ph-composer/ph-composer-skp/issues/1066)), with `tools/hostkit/session_memory.rb`.
+
+| Fact | Consequence | Pinned by |
+| --- | --- | --- |
+| A session kept after its Model closed cost about 28,000 Ruby objects and 2 MB of Ruby memory for a 200-Zone Model with Colour by on, the same in both versions. SketchUp 26.1.188 itself kept about 11 MB for each such Model, with no session left. | The session is what PH-Composer can free. The rest is SketchUp's. | None: a measurement |
+| SketchUp keeps a `Sketchup::Overlay` object after its Model has closed, and the closed Model's `overlays` cannot be asked to remove it. | An overlay that refers to its owner keeps the owner, and through it the Model's session, until SketchUp quits. It clears that reference when the session detaches. | `ColourBy::Overlay#release`, `LocateHighlight::Overlay#release`; `test_the_colour_by_overlay_does_not_keep_a_closed_models_session`, `test_the_locate_overlay_does_not_keep_a_closed_models_session` |
+| SketchUp keeps the block given to `Menu#add_item` and to `set_validation_proc` until it quits, for the Extensions menu and for a right-click menu. A Ruby block keeps every local variable where it is written, used or not. | The Extensions menu kept the session of the first Model opened. The method that hands SketchUp a menu block has no variable that leads to a session. | `Commands.add_menu_item`, `ContextMenuEntries`; `test_the_extensions_menu_does_not_keep_the_first_models_session`, `test_a_right_click_menu_does_not_keep_a_closed_models_session` |
+| In 26.1.188 an `EntitiesObserver` and an `EntityObserver` can stay in memory after their Model has closed: their collection refuses the removal. Seen for one session of four. Not seen in 27.0.300. | They clear the reference to their owner too, in both versions. | `ContainerWatch::Observer#release`, `Zones::Names::Observer#release`; `test_the_container_and_zone_name_observers_do_not_keep_a_closed_models_session` |
+| No callback announces the close in 26.1.188 (the row on closing the active document under [Observers and edit contexts](#observers-and-edit-contexts)). | With the panel closed and no agent connected, nothing read the session list, so a closed Model's session stayed in it. `ActiveModelWatch` drops closed sessions four times a second. | `Sessions.drop_closed`; `test_a_closed_model_is_let_go_with_no_panel_open_and_nothing_read` |
+
 ## Driving the host from a script
 
 | Fact | Consequence | Pinned by |

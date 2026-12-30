@@ -22,7 +22,15 @@ module PhComposer
         @service = service
       end
 
+      # SketchUp keeps this object after its Model has closed, so it lets go of the service, and through it
+      # the session (context/SKETCHUP_HOST_BEHAVIOR.md, "Models that have closed"). It draws nothing after that.
+      def release
+        @service = nil
+      end
+
       def draw(view)
+        return unless @service
+
         draw_readout_lines(view)
         top = HUD_ORIGIN.last
         if @service.active?

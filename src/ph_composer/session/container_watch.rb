@@ -27,17 +27,23 @@ module PhComposer
         @watch = watch
       end
 
+      # SketchUp keeps this object after its Model has closed (context/SKETCHUP_HOST_BEHAVIOR.md, "Models that
+      # have closed").
+      def release
+        @watch = nil
+      end
+
       def onElementAdded(_entities, entity)
-        @watch.element_added(entity)
+        @watch&.element_added(entity)
       end
 
       def onElementModified(_entities, entity)
-        @watch.modified(entity)
+        @watch&.modified(entity)
       end
 
       # Activating a section plane raises no transaction, and this is the one observer on the Model's entities.
       def onActiveSectionPlaneChanged(_entities)
-        @watch.section_changed
+        @watch&.section_changed
       end
     end
 
@@ -146,6 +152,7 @@ module PhComposer
       @timer.cancel
       @arrival.cancel
       @observed.each_value { |observed| unobserve(observed) }
+      @observer.release
       @observed = {}
       @record_free.clear
     end

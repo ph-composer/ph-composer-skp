@@ -101,6 +101,12 @@ in one state object, `session.feature_state(:name) { ... }`. A module never hold
 hash. The session detaches and settles every state object that responds to `detach` or `settle`,
 so a new feature adds no line to the session.
 
+SketchUp keeps the overlays, observers and menu blocks it was given after their Model has closed
+([measured](SKETCHUP_HOST_BEHAVIOR.md#models-that-have-closed)). An overlay or observer that refers to its state
+object defines `release`, which clears that reference, and the state object's `detach` calls it; `make lint-architecture`
+refuses one without it. A right-click entry needs nothing: the shell gives SketchUp a stand-in
+(`shell/context_menu_entries.rb`) that is emptied when the session ends.
+
 ### Join the user's Undo step
 
 Automatic work caused by a SketchUp action uses a transparent operation so it joins the source

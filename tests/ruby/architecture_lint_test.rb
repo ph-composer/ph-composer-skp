@@ -234,6 +234,68 @@ class ArchitectureLintTest < PhComposerTestCase
     end
   end
 
+  def test_an_overlay_or_observer_that_refers_to_its_owner_can_let_go_of_it
+    with_synthetic_tree do |root|
+      write(root, "src/ph_composer/session/good_watch.rb", <<~RUBY)
+        class Observer < Sketchup::EntitiesObserver
+          def initialize(watch)
+            @watch = watch
+          end
+
+          def release
+            @watch = nil
+          end
+        end
+
+        class ToolsObserver < Sketchup::ToolsObserver
+          def initialize(model)
+            @model = model
+          end
+        end
+      RUBY
+
+      assert_empty ArchitectureLint.scan(root)
+    end
+  end
+
+  def test_an_overlay_or_observer_that_keeps_its_owner_is_refused
+    with_synthetic_tree do |root|
+      write(root, "src/ph_composer/session/bad_watch.rb", <<~RUBY)
+        class Overlay < Sketchup::Overlay
+          def initialize(service)
+            @service = service
+          end
+        end
+
+        class Feature::Overlay < ::Sketchup::Overlay
+          def draw(_view)
+            @service ||= Service.new
+          end
+
+          def release; end
+        end
+
+        class Observer < Sketchup::EntityObserver
+          def initialize(state)
+            @state = state
+          end
+
+          class Helper
+            def release
+              @state = nil
+            end
+          end
+        end
+      RUBY
+
+      findings = ArchitectureLint.scan(root)
+      assert_equal [["src/ph_composer/session/bad_watch.rb"], ["kept-objects"], [1, 7, 15]],
+                   [findings.map(&:file).uniq, findings.map(&:check).uniq, findings.map(&:line)]
+      assert_includes findings.first.message, "its @service"
+      assert_includes findings.first.message, "Define `release`"
+    end
+  end
+
   def test_only_window_raise_brings_a_window_to_the_front
     with_synthetic_tree do |root|
       write(root, "src/ph_composer/shell/window_raise.rb", "dialog.bring_to_front\n")

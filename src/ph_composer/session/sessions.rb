@@ -5,7 +5,8 @@ module PhComposer
   #
   # Every open Model keeps its session while it stays open, so switching between documents neither
   # ends a session nor invalidates its callers. A closed Model's session is dropped the next time the
-  # registry is read. Reopening a file creates a new Model, and so a new session identity.
+  # registry is read, or by ActiveModelWatch within a quarter of a second. Reopening a file creates a
+  # new Model, and so a new session identity.
   module Sessions
     # What the host observers publish for a session.
     # `container_added` carries the added Group or ComponentInstance and `instance_modified` the changed
@@ -148,13 +149,17 @@ module PhComposer
 
       # Every open session, in the order the Models opened.
       def all
-        closed = sessions.values.reject(&:valid?)
-        closed.each { |session| detach(session.model) }
+        drop_closed
         sessions.values
       end
 
+      # Detaches the session of every Model that has closed.
+      def drop_closed
+        sessions.values.reject(&:valid?).each { |session| detach(session.model) }
+      end
+
       # Every open session, read without pruning: detaching a closed one runs contributed subscribers, which a
-      # host callback or a finished install must not set off. `all` detaches it on the next ordinary read.
+      # host callback or a finished install must not set off. `drop_closed` detaches it soon after.
       def open_sessions
         sessions.values.select(&:valid?)
       end

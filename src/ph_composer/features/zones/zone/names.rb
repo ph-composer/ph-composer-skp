@@ -45,12 +45,18 @@ module PhComposer
           @state = state
         end
 
+        # SketchUp keeps this object after its Model has closed (context/SKETCHUP_HOST_BEHAVIOR.md, "Models that
+        # have closed").
+        def release
+          @state = nil
+        end
+
         def onChangeEntity(entity)
-          @state.name_changed(entity)
+          @state&.name_changed(entity)
         end
 
         def onEraseEntity(_entity)
-          @state.schedule
+          @state&.schedule
         end
       end
 
@@ -138,6 +144,7 @@ module PhComposer
         def detach
           @work.detach
           @groups.each_value { |group| unobserve(group) }
+          @observer.release
           @groups.clear
           @last_valid.clear
           @seen_native.clear
