@@ -286,18 +286,14 @@ def raise_window(window: Node) -> None:
     act(window, "AXRaise")
 
 
-def quit_from_welcome(pid: int, welcome: str) -> None:
-    """End a SketchUp that shows only its Welcome window. Closing that window ends SketchUp 2027, whose Quit item
-    does nothing while it is open. SketchUp 2026 then waits with no window, and its Quit item ends it."""
-    shown = [window for window in read_windows(pid, depth=1) if window.title == welcome]
-    buttons = [part for window in shown for part in window.children if part.subrole == "AXCloseButton"]
-    if not buttons:
-        return
-    for button in buttons:
-        act(button, "AXPress")
-    time.sleep(1.0)
-    if not read_windows(pid, depth=0):  # a window now is a Model someone opened, or a question about one
-        press_quit(pid)
+def close_window(pid: int, title: str) -> bool:
+    """Press the close button of the window called `title`. False when it has gone."""
+    for window in read_windows(pid, depth=1):
+        for part in window.children:
+            if window.title == title and part.subrole == "AXCloseButton":
+                act(part, "AXPress")
+                return True
+    return False
 
 
 def press_quit(pid: int) -> None:
