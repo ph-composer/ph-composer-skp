@@ -113,18 +113,16 @@ module AuthoringWalkthrough
     Sketchup.active_model.entities.grep(Sketchup::Group).select { |group| group.name.start_with?(PREFIX) }
   end
 
-  # Make Zone renames each Group to its Zone name, so the Zones are found by record, not by PREFIX.
-  # No Zone at all is not agreement.
+  # Make Zone renames each Group and puts it in the Building Group, so the Zones are found as PH-Composer finds
+  # them, not by PREFIX or at the Model's root. No Zone at all is not agreement.
   def stamps_agree?
-    zones = Sketchup.active_model.entities.grep(Sketchup::Group)
-                    .select { |group| PhComposer::Zones::ZONE_STORE.read(group) }
-    !zones.empty? && zones.all? do |group|
-      zone = PhComposer::Zones::ZONE_STORE.read(group)
-      group.entities.grep(Sketchup::Face).all? do |face|
-        assignment = PhComposer::Zones::Faces::FACE_STORE.read(face)
-        next true unless assignment
+    occurrences = PhComposer::Zones::Occurrences
+    zones = occurrences.zones(Sketchup.active_model)
+    !zones.empty? && zones.all? do |zone|
+      occurrences.faces(zone).all? do |face|
+        next true unless PhComposer::Zones::Faces::FACE_STORE.read(face.entity)
 
-        PhComposer::Zones::STAMP_STORE.read(face)&.fetch("zone_id", nil) == zone&.fetch("id", nil)
+        PhComposer::Zones::STAMP_STORE.read(face.entity)&.fetch("zone_id", nil) == zone.record.fetch("id")
       end
     end
   end

@@ -72,7 +72,7 @@ class ClassifyToolTest < PhComposerTestCase
     assert_equal 1, UI.created_cursors.length
     assert_equal 1, UI.last_cursor
     path, hot_x, hot_y = UI.created_cursors.first
-    assert File.file?(path)
+    assert path.end_with?("classify.svg") && File.file?(path)
     assert_equal [1, 1], [hot_x, hot_y]
   end
 

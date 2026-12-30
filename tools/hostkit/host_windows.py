@@ -81,7 +81,7 @@ def open_models(windows: Sequence[Node]) -> list[OpenModel]:
         bars = [part for part in window.children if part.role == "AXTabGroup" and TAB_BAR in part.identifier]
         views = [part for part in window.children if any(MODEL_VIEW in inner.identifier for inner in part.children)]
         tabs = [tab for bar in bars for tab in bar.children if tab.role == "AXRadioButton"]
-        found += [OpenModel(tab.description or without_mark(tab.title), tab, window) for tab in tabs]
+        found += [OpenModel(without_mark(tab.title), tab, window) for tab in tabs]
         if len(views) > len(bars):
             if bars or len(views) > 1 or not any(FLOATING_WINDOW in part.identifier for part in views):
                 raise WindowError(f"window {window.title!r} shows a Model that is in no tab bar")

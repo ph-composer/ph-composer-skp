@@ -40,6 +40,23 @@ def window_list(ok: bool, titles: str) -> contextlib.AbstractContextManager[Magi
     return patch.object(hb.host_windows, "read_windows", return_value=windows, side_effect=failure)
 
 
+class DefaultVersionTest(unittest.TestCase):
+    """Every command acts on the same SketchUp when none is named. A bridge installed into one version and a launch of
+    another would look like a bridge that does not answer."""
+
+    def test_the_installers_and_the_host_kit_default_to_the_same_version(self) -> None:
+        makefile = (hb.REPO_ROOT / "Makefile").read_text()
+        build = (hb.REPO_ROOT / "tools" / "rbz" / "build.py").read_text()
+
+        self.assertIn(f"\nSKETCHUP_VERSION ?= {hb.DEFAULT_VERSION}\n", makefile)
+        self.assertIn(f'"--sketchup-version", default="{hb.DEFAULT_VERSION}"', build)
+
+    def test_no_other_host_kit_tool_has_a_version_of_its_own(self) -> None:
+        for tool in sorted((hb.REPO_ROOT / "tools" / "hostkit").glob("*.py")):
+            with self.subTest(tool.name):
+                self.assertNotRegex(tool.read_text(), r"""(?m)default=["']20\d\d|^VERSION = """)
+
+
 class FakeSocket:
     """A connection that answers once, in as many chunks as the test asks for."""
 
@@ -1620,7 +1637,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
             patch("builtins.print"),
         ):
             self.assertEqual(hb.main(), 0)
-        quit_mock.assert_called_once_with("2026", discard_open_documents=True)
+        quit_mock.assert_called_once_with(hb.DEFAULT_VERSION, discard_open_documents=True)
 
         with (
             patch.object(hb.sys, "argv", ["host_bridge.py", "launch", "/private/tmp/a.skp", hb.DISCARD_FLAG]),

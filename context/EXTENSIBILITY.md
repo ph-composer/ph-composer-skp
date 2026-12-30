@@ -1248,7 +1248,7 @@ end
 `toolbar_item` in registration order without feature-specific branching in `shell/commands.rb`.
 Third-party extensions that call `Registry.install` after PH-Composer starts have their toolbar
 items appended automatically to the live toolbar without recreating it.
-`icon_mac` (PDF) and `icon_win` (SVG) supply SketchUp's platform vector icons. By default
+`icon_mac` (PDF or SVG) and `icon_win` (SVG) supply SketchUp's platform vector icons. One SVG can serve both. By default
 `requires_session` is `true`, the handler receives the current `ModelSession`, and the button is
 greyed (`MF_GRAYED`) when no Model is active; setting `requires_session: false` runs the handler
 even when no Model is active and passes `nil` to `state` when no Model is active. Because SketchUp

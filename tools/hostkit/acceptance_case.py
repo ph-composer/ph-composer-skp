@@ -39,7 +39,7 @@ import host_faults  # ty: ignore[unresolved-import]
 # sys.path at run time, so these sibling imports resolve when run and not for ty.
 from acceptance_ledger import RESULTS, read_catalog, snapshot, validate_result  # ty: ignore[unresolved-import]
 from acceptance_run import capture, installed_package, observe, write_once  # ty: ignore[unresolved-import]
-from host_bridge import BridgeError, evaluate  # ty: ignore[unresolved-import]
+from host_bridge import DEFAULT_VERSION, BridgeError, evaluate  # ty: ignore[unresolved-import]
 
 ROOT = Path(__file__).resolve().parents[2]
 ENVIRONMENT_KEYS = ["sketchup", "ruby", "os", "controller", "fixture_sha256", "rbz_sha256", "composition"]
@@ -291,7 +291,7 @@ def main() -> None:
     )
     start.add_argument("--controller", default="development bridge plus computer-use (Claude)")
     start.add_argument("--composition", default="normal", choices=["normal", "synthetic"])
-    start.add_argument("--sketchup-version", default="2026")
+    start.add_argument("--sketchup-version", default=DEFAULT_VERSION, help="default: %(default)s")
     start.add_argument("--rbz", type=Path, help="default: <root>/dist/ph_composer.rbz")
     start.add_argument("--plugins", type=Path, help="default: the Plugins folder of --sketchup-version")
     end = commands.add_parser("finish")

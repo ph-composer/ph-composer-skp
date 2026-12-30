@@ -15,8 +15,8 @@ module PhComposer
     COLOUR_BY = "Colour by"
     COLOUR_BY_OFF = "Off"
     SETUP = "Setup"
-    ICONS_DIR = File.expand_path("../icons", __dir__)
-    OPEN_PANEL_ICON = "mark"
+    # SketchUp draws an SVG on macOS too (context/SKETCHUP_HOST_BEHAVIOR.md, "Toolbar vector icons").
+    OPEN_PANEL_ICON = File.expand_path("../icons/mark.svg", __dir__)
 
     class << self
       attr_reader :open_panel, :help, :colour_by_menu, :feature_menus, :toolbar, :toolbar_commands
@@ -28,7 +28,7 @@ module PhComposer
         @open_panel.menu_text = OPEN_PANEL
         @open_panel.tooltip = OPEN_PANEL
         @open_panel.status_bar_text = "Open the PH-Composer panel for the active Model"
-        assign_vector_icon(@open_panel, icon_path(OPEN_PANEL_ICON))
+        assign_vector_icon(@open_panel, OPEN_PANEL_ICON)
         submenu = UI.menu("Extensions").add_submenu(EXTENSION_NAME)
         submenu.add_item(@open_panel)
         install_colour_by(submenu)
@@ -112,12 +112,6 @@ module PhComposer
       def assign_vector_icon(command, path)
         command.small_icon = path
         command.large_icon = path
-      end
-
-      # SketchUp vector toolbar icons: PDF on macOS, SVG on Windows (context/SKETCHUP_HOST_BEHAVIOR.md).
-      def icon_path(stem)
-        ext = Sketchup.platform == :platform_osx ? "pdf" : "svg"
-        File.join(ICONS_DIR, "#{stem}.#{ext}")
       end
 
       # Built from whatever modes are registered, in registration order, so a feature that declares

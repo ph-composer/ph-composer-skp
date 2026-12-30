@@ -476,7 +476,7 @@ module PhComposer
       # @rbs (String name, menu: Symbol | String, ?available: untyped) ?{ (*untyped) -> untyped } -> String
       def menu_entries: (String name, menu: Symbol | String, ?available: untyped) ?{ (*untyped) -> untyped } -> String
 
-      # One button on the PH-Composer SketchUp toolbar. `icon_mac` (PDF) and `icon_win` (SVG) are paths
+      # One button on the PH-Composer SketchUp toolbar. `icon_mac` (PDF or SVG) and `icon_win` (SVG) are paths
       # to vector icon files. By default the handler receives the current ModelSession.
       #
       # @rbs (String name, label: String, icon_mac: String, icon_win: String, ?tooltip: String?,

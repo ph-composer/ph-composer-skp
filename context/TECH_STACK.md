@@ -20,6 +20,26 @@ The [agent interface](AGENT_INTERFACE.md) defines the external adapter and acces
 - The runtime manifest under `src/ph_composer/vendor/` pins Pyodide 0.24.1 and nine
   Python wheels: eight for HBJSON translation and PHX for METr conversion.
 
+### SketchUp versions
+
+The code is written to run in the current SketchUp version and the one before it. Which of them is called supported is a
+separate statement (see [Help & Diagnostics](#help--diagnostics)). `src/ph_composer/core/host_versions.rb` holds
+every difference between them, and is the only shipped file that tests the version. Prefer code that acts on what
+SketchUp or the page does, as the [clipboard keys](#clipboard-keys) do. Where only the version can tell:
+
+- Add a method to `HostVersions`, named for the behaviour and ending in `?`, with the measured build and the reason beside it. Add a build
+  to a list only after measuring it there. Any layer may call the method.
+- End each line that goes when SketchUp 2026 does with `# 2026 only`, in any file. On a `def` line the mark covers the
+  whole method. The check refuses a mark on any other line that opens a block.
+- `make lint-versions`, part of `make lint`, refuses a version test anywhere else in the shipped Ruby and the panel's
+  JavaScript. It counts the methods as places and the marked lines, and fails above 5 places or 50 lines. The maintainer
+  then decides again whether to keep SketchUp 2026, so do not raise the limits.
+- Showing the version is not a test: `"sketchup" => Sketchup.version.to_s` and `"Ruby #{RUBY_VERSION}"` pass, and so
+  does `"SketchUp " + host.sketchup` in the panel. The check cannot see a version worked out some other way, such as from a method only a later SketchUp has.
+
+The host kit keeps its own differences in one section of
+[`host_bridge.py`](../tools/hostkit/.index.md#sketchup-2026-and-2027), outside these limits.
+
 ## Namespace
 
 Use `PhComposer` for the Ruby module, `ph_composer` for attribute dictionaries and operation
@@ -284,8 +304,9 @@ Collection resumes a detached geometry traversal in slices of at most 100 entiti
 budget. One native Face capture and one contributor callback are indivisible. The task checks a
 separate export content generation during collection, on translation return and before canonical
 commit. Camera, selection and edit-path navigation do not invalidate it; content commits and
-Undo/Redo do. SketchUp 26.1's navigation-only commit and the preceding content-commit ordering
-are measured in [P1-E evidence](../planning/archive/phase-01-faces-and-zones/evidence/p1-e-export-workflow.md).
+Undo/Redo do. SketchUp's navigation-only commit and the preceding content-commit ordering
+are measured on 26.1.188 in [P1-E evidence](../planning/archive/phase-01-faces-and-zones/evidence/p1-e-export-workflow.md)
+and hold on 27.0.300.
 
 The HBJSON and its report are written as one pair or not at all (`export/artifact_pair.rb`). Both
 are staged beside the destination and verified, a journal records the plan, the previous pair moves
@@ -763,10 +784,10 @@ nested reads, before adding work to the interaction path. Repainting a pane also
 state consequences. Preserve correlated results, drafts, inspector choices and focus
 when reducing render work.
 
-On macOS SketchUp 26.1.188, `visibilitychange` reports native minimization and restoration.
-The page also reports its initial state after `panel.ready` and repeats a `visible` signal
-on focus while visible. Ordinary delivery applies until a dialog reports hidden and on
-unverified builds. A confirmed hidden dialog defers background publication before the
+In SketchUp 26.1.188 on macOS, `visibilitychange` reports native minimization and restoration. In 27.0.300
+the page never reports hidden. The page also reports its initial state after `panel.ready` and repeats a
+`visible` signal on focus while visible. Ordinary delivery applies until a dialog reports hidden, whatever
+the build. A hidden dialog defers background publication before the
 snapshot build. Model events, revision checks and explicit snapshots keep running. Results waiting
 on a hidden panel's data can follow an explicit usable snapshot or its refresh on restore.
 

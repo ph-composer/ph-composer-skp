@@ -749,7 +749,7 @@ module PhComposer
         @staging.add(:declared_menu_items, id, name, declaration)
       end
 
-      # One button on the PH-Composer SketchUp toolbar. `icon_mac` (PDF) and `icon_win` (SVG) are paths
+      # One button on the PH-Composer SketchUp toolbar. `icon_mac` (PDF or SVG) and `icon_win` (SVG) are paths
       # to vector icon files. By default the handler receives the current ModelSession.
       #
       # @rbs (String name, label: String, icon_mac: String, icon_win: String, ?tooltip: String?,

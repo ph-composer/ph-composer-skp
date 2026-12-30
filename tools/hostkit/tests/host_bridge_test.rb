@@ -29,6 +29,14 @@ class HostBridgeTest < PhComposerTestCase
     assert_equal "hello\n", reply.fetch("stdout")
   end
 
+  def test_the_timer_gives_the_socket_thread_a_turn_each_time_it_runs
+    turns = []
+    @server.define_singleton_method(:sleep) { |seconds| turns << seconds }
+
+    2.times { UI.run_next_timer }
+    assert_equal [Bridge::THREAD_TURN] * 2, turns
+  end
+
   def test_rejects_a_wrong_token_and_reports_ruby_errors
     forbidden = exchange("token" => "nope", "code" => "1")
     refute forbidden.fetch("ok")

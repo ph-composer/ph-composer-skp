@@ -216,7 +216,7 @@ module PhComposer
     def host_event(kind, *arguments)
       previous = @revision
       path = Array(model.active_path)
-      # SketchUp 26.1 emits a commit for the new edit path immediately before its path callback.
+      # SketchUp emits a commit for the new edit path immediately before its path callback (HostVersions).
       # It commits preceding content changes separately while the old path is still active.
       navigation_commit = kind == :transaction_committed && path != @export_path
       owned_operation = if kind == :transaction_undone
@@ -284,15 +284,14 @@ module PhComposer
 
     private
 
-    # On the measured host Line remains in state 1 between segment commits, even after the last
+    # On a measured host Line remains in state 1 between segment commits, even after the last
     # point. Only those commits delay a background publication. Undo and Redo clear that delay.
     def record_line_commit(kind, native_content:)
       return unless %i[transaction_committed transaction_undone transaction_redone].include?(kind)
       return if kind == :transaction_committed && !native_content
 
       if kind == :transaction_committed && @tool_state == LINE_TOOL_DRAWING &&
-         active_tool_name == LINE_TOOL_DRAWING.first &&
-         Sketchup.platform == :platform_osx && Sketchup.version == "26.1.188"
+         active_tool_name == LINE_TOOL_DRAWING.first && HostVersions.commits_measured?
         @line_quiet_until = Process.clock_gettime(Process::CLOCK_MONOTONIC) + LINE_QUIET_SECONDS
       else
         @line_quiet_until = nil

@@ -13,14 +13,14 @@ class ToolbarCommandsTest < PhComposerTestCase
     super
   end
 
-  def test_install_selects_platform_icons_and_shows_or_restores_toolbar
+  def test_install_draws_its_svg_mark_on_each_platform_and_shows_or_restores_toolbar
     Sketchup.platform_value = :platform_osx
     PhComposer::Commands.reset_for_test
     PhComposer::Commands.install
     assert PhComposer::Commands.toolbar.shown
     refute PhComposer::Commands.toolbar.restored
     mac_icon = PhComposer::Commands.open_panel.small_icon
-    assert mac_icon.end_with?("mark.pdf") && File.file?(mac_icon)
+    assert mac_icon.end_with?("mark.svg") && File.file?(mac_icon)
 
     Sketchup.platform_value = :platform_win
     UI::Toolbar.last_state = 0

@@ -60,7 +60,8 @@ module PhComposer
     # Measured native Group entry can make its definition unique and replace the member ids.
     # Compare active containers with the last authoritative Model build, not only the path ids.
     def remember_definitions(generation)
-      return unless measured_host? && generation == model_generation && @definition_generation != generation
+      return unless HostVersions.commits_measured?
+      return unless generation == model_generation && @definition_generation != generation
 
       inventory = yield
       return unless generation == model_generation
@@ -75,11 +76,11 @@ module PhComposer
     def committed(owned_operation)
       instances = Array(@model.active_path)
       current = path_ids(instances)
-      # Only the measured host commits an Open/Close with the destination path already visible,
+      # Only a measured host (HostVersions) commits an Open/Close with the destination path already visible,
       # then delivers its path callback. Content immediately preceding it commits under the old path.
       # See context/SKETCHUP_HOST_BEHAVIOR.md, "Observers and edit contexts".
-      if !owned_operation && @pending_path.nil? && current && current != @path && measured_host? &&
-         same_definitions?(instances)
+      if !owned_operation && @pending_path.nil? && current && current != @path &&
+         HostVersions.commits_measured? && same_definitions?(instances)
         @pending_path = current
       else
         model_changed
@@ -120,10 +121,6 @@ module PhComposer
 
     def valid?(instance)
       !instance.respond_to?(:valid?) || instance.valid?
-    end
-
-    def measured_host?
-      Sketchup.platform == :platform_osx && Sketchup.version == "26.1.188"
     end
   end
 end

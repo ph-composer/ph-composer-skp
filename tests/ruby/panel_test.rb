@@ -533,21 +533,22 @@ class PanelTest < PhComposerTestCase
     end
   end
 
-  def test_background_refresh_continues_when_host_visibility_is_unverified
-    dialog = open_panel
-    count_snapshot_builds do |builds|
-      visibility(dialog, "hidden")
-      @model.selection.add(@model.entities.add_group)
-      UI.run_timers
-      Sketchup.version_value = "26.1.188"
-      Sketchup.platform_value = :platform_win
-      visibility(dialog, "hidden")
-      visibility(dialog, "visible")
-      @model.selection.clear
-      UI.run_timers
+  def test_a_page_that_reports_hidden_defers_background_refresh_on_any_host
+    [[:platform_osx, "26.1.188"], [:platform_osx, "27.0.300"], [:platform_win, "27.0.300"]].each do |platform, build|
+      Sketchup.platform_value = platform
+      Sketchup.version_value = build
+      Panel.reset_for_test
+      dialog = open_panel
+      count_snapshot_builds do |builds|
+        visibility(dialog, "hidden")
+        @model.selection.add(@model.entities.add_group)
+        UI.run_timers
+        assert_empty builds, build
+        visibility(dialog, "visible")
+        UI.run_timers
 
-      assert_equal 2, builds.length
-      assert_equal [2, 3], messages(dialog, "panel.delta").map { |shown| shown.fetch("presentation_sequence") }
+        assert_equal 1, builds.length, build
+      end
     end
   end
 
