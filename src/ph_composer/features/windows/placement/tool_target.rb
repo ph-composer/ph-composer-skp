@@ -8,15 +8,29 @@ module PhComposer
     module Placement
       # Zone state is read at choose/button-down. A pointer move reads at most one Zones `host_context`
       # row per newly picked path, which scans only the collections on that path, kept until the next
-      # refresh, and previews on the Face the pick already holds. That read goes through the public
-      # API, so while the session is busy a hover reports the refusal instead of a preview.
+      # refresh, and previews on the Face the pick already holds. A path with no row in the active Building
+      # Version costs one `containment` read, for the reason. Both go through the public API, so while the
+      # session is busy a hover reports the refusal instead of a preview.
       class ToolTarget
+        ON_WINDOW = "That is already a Window. Click a wall or roof Face beside it."
+        # Why no Zone read answers for the picked Face, and what to click instead.
+        NO_HOST = {
+          "outside_zone" => "That Face is in no Zone. Click a wall or roof Face of a Zone.",
+          "outside_version" => "That Face is outside the active Building Version. Click a Face in one of its Zones.",
+          "outside_envelope" => "That Face is not part of its Zone's envelope. Click a wall or roof Face that is.",
+          "cutting_instance" => "That Face is part of a component that cuts an opening. " \
+                                "Click a wall or roof Face of a Zone.",
+          "not_found" => "That Face could not be found in the Model. Click another Face."
+        }.freeze
+
         def initialize(session, context)
           @session, @context = session, context
         end
 
         def refresh(type_id)
           @rows = {}
+          @refusals = {}
+          @scope = nil
           @zone_states = Hosts.zone_states(query(Hosts::ZONES).fetch("zones"))
           @plan = Units::DefinitionPlan.build(type_values(type_id))
           @revision = @session.revision
@@ -37,10 +51,7 @@ module PhComposer
           entities = picked.fetch(:path)
           path = entities.map(&:persistent_id)
           row = row(path)
-          unless row
-            raise CodedError.new("target.wrong_zone",
-                                 "That Face is in no Zone. Make it a Zone before placing a Window.")
-          end
+          raise CodedError.new("target.wrong_zone", refusal(entities, path)) unless row
           if fixed_host && fixed_host != row.fetch("reference")
             raise CodedError.new("target.changed", "Point at the Face chosen for this Place tool.")
           end
@@ -69,6 +80,23 @@ module PhComposer
           return @rows[path] if @rows.key?(path)
 
           @rows[path] = query(Hosts::CONTEXT, "paths" => [path]).fetch("faces").first
+        end
+
+        # What the picked Face is, and what to click instead, when no Zone read answers for it.
+        def refusal(entities, path)
+          @refusals[path] ||= if entities.any? { |entity| Units::STORE.marks?(entity) }
+                                ON_WINDOW
+                              else
+                                NO_HOST.fetch(absence_reason(path))
+                              end
+        end
+
+        # Zones answers `not_found` for a Face outside the active Building Version too, so the Scope is asked first.
+        # Finding it walks the Model's versions, so one lookup serves every refusal until the next refresh.
+        def absence_reason(path)
+          @scope ||= Scope.active(@session.model)
+          ScopeAbsence.reason(@scope, path) ||
+            query(Hosts::CONTAINMENT, "paths" => [path]).fetch("paths").first.fetch("reason")
         end
 
         def type_values(type_id)
