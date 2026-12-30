@@ -320,7 +320,8 @@ and hold on 27.0.300.
 The HBJSON and its report are written as one pair or not at all (`export/artifact_pair.rb`). Both
 are staged beside the destination and verified, a journal records the plan, the previous pair moves
 aside and the new pair is renamed into place; the next run to the same destination rolls back an
-interrupted one from the journal. Blocking findings write no canonical files, HBJSON and report are
+interrupted one from the journal. The file system decides what is the same destination: where it ignores case,
+`model.hbjson` and `MODEL.hbjson` are one. Blocking findings write no canonical files, HBJSON and report are
 always selected together, and Export never saves the SKP (P1-Q4, confirmed 2026-09-29).
 
 On export, the runtime installs the local wheels listed in the manifest. Feature contributors
