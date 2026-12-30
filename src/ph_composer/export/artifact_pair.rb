@@ -53,14 +53,17 @@ module PhComposer
           !File.file?(journal_path) && File.exist?(@hbjson_path) != File.exist?(@report_path)
         end
 
-        def commit(hbjson, report_html)
+        # `replaces` is the digests (ArtifactPair.digests) of the two files the user agreed to replace, taken when
+        # the caller checked them; without it, those of the files there now. A file that no longer matches is kept
+        # and the commit undone.
+        def commit(hbjson, report_html, replaces: nil)
           @committed = false
           recover
           assert_prior_pair!
+          replaces ||= ArtifactPair.digests(@hbjson_path)
           paths = owned_paths
           @owned = paths.values
           prior = File.exist?(@hbjson_path)
-          replaced = [@hbjson_path, @report_path].map { |path| ArtifactPair.digest(path) }
           journal = journal_payload(paths, prior)
           write_journal(paths, journal)
           trip(:after_journal)
@@ -71,9 +74,9 @@ module PhComposer
           verify_staged!(paths, hbjson, report_html)
 
           if prior
-            set_aside(@hbjson_path, paths.fetch("hbjson_backup"), replaced.first)
+            set_aside(@hbjson_path, paths.fetch("hbjson_backup"), replaces[0])
             trip(:after_hbjson_backup)
-            set_aside(@report_path, paths.fetch("report_backup"), replaced.last)
+            set_aside(@report_path, paths.fetch("report_backup"), replaces[1])
             trip(:after_report_backup)
           end
           rename(paths.fetch("hbjson_stage"), @hbjson_path)
@@ -301,8 +304,8 @@ module PhComposer
           HostFiles.wait_while_held { File.delete(path) }
         end
 
-        # Moves a prior file out of the way, only while it is still the one this commit found: the user agreed to
-        # replace that one, and another program can change it during the wait.
+        # Moves a prior file out of the way, only while it is still the one the user agreed to replace: another
+        # program can change it before the first try or between two.
         def set_aside(path, backup, digest)
           HostFiles.wait_while_held do
             unless ArtifactPair.digest(path) == digest
@@ -338,13 +341,22 @@ module PhComposer
       # consent names it: one SHA-256 over the HBJSON's and the report's, and each file in `beside` (an
       # exporter's file written with the pair), or nil when none exists.
       def state(hbjson_path, beside: [])
-        digests = [hbjson_path, report_path(hbjson_path), *beside].map { |path| digest(path) }
+        state_of(digests(hbjson_path, :beside => beside))
+      end
+
+      # The state `digests` add up to, so a caller can keep each file's digest from the read it compared.
+      def state_of(digests)
         digests.all?(&:empty?) ? nil : Digest::SHA256.hexdigest(digests.join(":"))
+      end
+
+      # The digest of the HBJSON, of its report and of each file in `beside`, in that order.
+      def digests(hbjson_path, beside: [])
+        [hbjson_path, report_path(hbjson_path), *beside].map { |path| digest(path) }
       end
 
       # The SHA-256 of a file's bytes, or "" when there is none.
       def digest(path)
-        File.file?(path) ? Digest::SHA256.file(path).hexdigest : ""
+        HostFiles.wait_while_held { File.file?(path) ? Digest::SHA256.file(path).hexdigest : "" }
       end
 
       def report_path(hbjson_path)

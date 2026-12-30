@@ -136,7 +136,7 @@ class ArtifactPairTest < PhComposerTestCase
                          .commit(model("one"), report_html("one"))
       end
 
-      error = assert_raises(Pair::LongPathError) { commit.call("n" * 150) }
+      error = assert_raises(Pair::LongPathError) { commit.call("n" * (230 - directory.length)) }
       assert_match(/too long for Windows by \d+ characters/, error.message)
       refute_includes error.message, directory
       refute_kind_of Pair::DestinationError, assert_raises(Pair::PairError) { commit.call("n") }

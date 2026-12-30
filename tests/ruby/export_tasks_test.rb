@@ -1090,20 +1090,48 @@ class ExportTasksTest < PhComposerTestCase
     assert_empty @tasks.instance_variable_get(:@tasks)
   end
 
-  # The user agreed to replace the METr file as it was, so one changed while the rename waits is kept.
-  def test_a_metr_file_changed_while_its_rename_waits_is_not_replaced
+  # The user agreed to replace the METr file as it was, so an edit made while the pair waits for a held file is kept.
+  def test_a_metr_file_changed_while_the_pair_waits_is_not_replaced
+    PhComposer::Diagnostics.strict = false
+    finish_metr = lambda do |task|
+      @runtime.success
+      @runtime.exported(complete(METR_TEXT))
+      drain
+      status(task).fetch("outcome").values_at("status", "code")
+    end
+    assert_equal %w[completed export.complete], finish_metr.call(start_metr)
     Sketchup.platform_value = :platform_win
-    path = File.join(@directory, "test.metr.json")
-    File.write(path, "earlier METr")
-    output = PhComposer::Export::ExporterOutput.new(nil, :content => "new METr")
-    staged = output.stage(path, "run")
-    changing = lambda do |_from, to|
-      File.write(to, "edited")
-      raise Errno::EACCES, to
+    rename = File.method(:rename)
+    held = lambda do |from, to|
+      if from == @destination && File.read(metr_path) != "edited"
+        File.write(metr_path, "edited")
+        raise Errno::EACCES, from
+      end
+      rename.call(from, to)
     end
 
-    File.stub(:rename, changing) { assert_raises(IOError) { output.place(staged, path) } }
-    assert_equal "edited", File.read(path)
+    outcome = File.stub(:rename, held) { finish_metr.call(start_metr(:replace => true)) }
+
+    assert_equal %w[completed export.exporter_not_written], outcome
+    assert_equal "edited", File.read(metr_path)
+  end
+
+  # Windows can refuse the reads that compare the files for a moment too.
+  def test_a_destination_that_cannot_be_read_for_a_moment_is_read_again
+    Sketchup.platform_value = :platform_win
+    File.write(metr_path, "earlier METr")
+    refusals = 1
+    read = Digest::SHA256.method(:file)
+    held = lambda do |path|
+      raise Errno::EACCES, path if (refusals -= 1) >= 0
+
+      read.call(path)
+    end
+
+    digests = Digest::SHA256.stub(:file, held) do
+      PhComposer::Export::ArtifactPair.digests(@destination, :beside => [metr_path])
+    end
+    assert_equal ["", "", Digest::SHA256.hexdigest("earlier METr")], digests
   end
 
   # An interrupted run's staged METr file is removed by the next run that writes one to the same destination,

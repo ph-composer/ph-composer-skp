@@ -77,11 +77,11 @@ module PhComposer
 
       # Renames the staged file into place once the pair is written and adds its receipt to `artifacts` under
       # the exporter's name: the receipt, or nil when it was not staged or the rename failed, which leaves the
-      # previous file.
-      def place(staged, artifacts)
+      # previous file. `replaces` is the digest of the file the user agreed to replace.
+      def place(staged, artifacts, replaces)
         return nil unless staged
 
-        artifacts[name] = { "path" => @path }.merge(@output.place(staged, @path))
+        artifacts[name] = { "path" => @path }.merge(@output.place(staged, @path, replaces))
       rescue StandardError => error
         logged(error, "exporter_place")
       end
