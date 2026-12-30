@@ -99,7 +99,8 @@ module PhComposer
       end
 
       # Whether any Model is open. SketchUp 2026 names none as active for a while after the active one closes, even
-      # with others open (context/SKETCHUP_HOST_BEHAVIOR.md), so the sessions are asked then.
+      # with others open (context/SKETCHUP_HOST_BEHAVIOR.md), so the sessions are asked then. SketchUp lists no open
+      # Models: one open since before PH-Composer loaded and never shown since has no session and is not counted.
       def model_open?
         !Sketchup.active_model.nil? || open_sessions.any?
       end
