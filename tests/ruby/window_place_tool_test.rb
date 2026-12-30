@@ -268,7 +268,7 @@ class WindowPlaceToolTest < PhComposerTestCase
   # Each entry with the length SketchUp's parser must be given and the value it sets. The Measurements box passes on
   # an entry that begins with a digit in every supported version.
   TYPED = {
-    "1m" => ["1m", "sill"], "3' 6\"" => ["3' 6\"", "sill"], "3'6\"" => ["3'6\"", "sill"], " 12 " => ["12", "sill"],
+    "1m" => ["1m", "sill"], "3' 6\"" => ["3' 6\"", "sill"], "3'6\"" => ["3' 6\"", "sill"], " 12 " => ["12", "sill"],
     "900 mm sill" => ["900 mm", "sill"], "300mm edge" => ["300mm", "offset"], "300mmedge" => ["300mm", "offset"],
     "3' 6\" edge" => ["3' 6\"", "offset"], "3 1/2\" Edge" => ["3 1/2\"", "offset"], "1yd edge" => ["1yd", "offset"],
     ".5m edge" => [".5m", "offset"], "1m offset" => ["1m", "offset"], "12 edge" => ["12", "offset"],
@@ -283,10 +283,11 @@ class WindowPlaceToolTest < PhComposerTestCase
     end
   end
 
-  # SketchUp's parser reads an empty text as zero and ".5m ofset" as a length, so neither may reach it.
+  # SketchUp's parser reads an empty text as zero and ".5m x" as a length, so neither may reach it.
   def test_typed_measurements_without_a_length_or_with_an_unknown_word_are_refused
     reads_anything = Hash.new(10).tap { |values| def values.fetch(*) = 10 }
-    ["", "  ", "edge", "offset", "sill=", "=1m", "-1m", ".5m ofset", "1m sill edge", "edge 1m"].each do |entry|
+    ["", "  ", "edge", "offset", "sill=", "=1m", "-1m", ".5m ofset", ".5m x", "1m2 edge", "sill=1m.", "1m sill edge",
+     "edge 1m"].each do |entry|
       measurements = W::Placement::ToolMeasurements.new
       parser(reads_anything) do
         assert_raises(PhComposer::CodedError, entry.inspect) { measurements.set(entry) }
@@ -438,8 +439,8 @@ class WindowPlaceToolTest < PhComposerTestCase
 
   def test_invalid_measurement_cancels_gesture_and_locate_changes_only_view
     choose
-    # The first is refused by the tool. SketchUp's parser is given the second's "6in" and answers nil.
-    ["sill=bad", "6in edge"].each do |entry|
+    # The first is refused by the tool. SketchUp's parser is given the second's "2,5m" and answers nil.
+    ["sill=bad", "2,5m edge"].each do |entry|
       down
       parser({}) { @tool.onUserText(entry, @view) }
       up
