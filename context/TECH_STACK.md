@@ -677,7 +677,8 @@ The panel is one client of `PhComposer::API`, not the owner of any Model behavio
   policy: no inline script or event handler, and only the extension's own files. The panel and its two
   dialogs reach no network. For Check for updates, Ruby sends one GET to the fixed address
   `https://ph-composer.com/latest.json` with no identifier, Model data, installed version or headers of
-  its own, cancels it after 15 seconds, and opens only links that are constants of `shell/update_check.rb`. The
+  its own, cancels it after 15 seconds, and opens only the addresses in `shell/update_check.rb`. Download and Release notes
+  open the version that was checked, so a build published since is never fetched unchecked. The
   file's `oldest_sketchup` is the oldest version the published build supports. In an older SketchUp the check names
   that build and does not offer it. A missing or malformed value is ignored.
   [Feedback](#feedback) also sends through Ruby. The runtime page reaches only its own loopback asset

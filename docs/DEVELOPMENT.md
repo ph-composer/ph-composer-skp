@@ -351,7 +351,7 @@ last release in the release notes and in the table on the site.
 | Failure | What to do |
 | --- | --- |
 | The workflow fails | Nothing is published. Delete any draft the run left, which may have no asset (`gh release list` shows drafts), then an admin deletes the tag. The fix merges to `main` and the same version is tagged again. A version that was never published may be tagged again. |
-| The host check fails | Delete the draft and the tag. Merge the fix and tag the same version again. |
+| The host check fails | Delete the draft and the tag. Merge the fix and tag the same version again. If this release added a SketchUp version and the fix has to wait, take the version out of the list and run `make supported-versions`, because the README on `main` already names it. |
 | A defect is found after publishing | The release stays. The fix ships as the next version. |
 | The workflow is unavailable | Cut the release by hand, as below, and say so in the status row. |
 

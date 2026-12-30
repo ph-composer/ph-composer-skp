@@ -85,6 +85,9 @@ def test_dropping_a_version_moves_the_oldest_one_needed(checkout: Path) -> None:
         ("docs/USER_DATA.md", "This requires\nSketchUp 2027."),
         (".github/ISSUE_TEMPLATE/bug_report.yml", "# SketchUp 2026 is the only tested version"),
         ("src/ph_composer/shell/panel.rb", 'TEXT = "Works in SketchUp 2026 and later"'),
+        ("docs/PRODUCT.md", "Tested only on macOS with SketchUp 2026 or newer."),
+        ("docs/PRODUCT.md", "Tested only on macOS with SketchUp 2026, 2027."),
+        ("docs/PRODUCT.md", "Tested only on macOS with SketchUp 2026 to 2028."),
         ("tools/release_notes.md", "Host check on macOS, verified with SketchUp 2026."),
     ],
 )

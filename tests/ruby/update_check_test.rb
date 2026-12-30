@@ -52,8 +52,21 @@ class UpdateCheckTest < PhComposerTestCase
     assert_equal "available", updates.last["outcome"]
     send_message("support.open_update_link", "name" => "download")
     send_message("support.open_update_link", "name" => "notes")
-    assert_equal ["https://github.com/ph-composer/ph-composer-skp/releases/latest/download/ph_composer.rbz",
-                  "https://github.com/ph-composer/ph-composer-skp/releases/latest"], UI.opened_urls
+    # The build that was checked, whatever has been published since.
+    assert_equal ["https://github.com/ph-composer/ph-composer-skp/releases/download/v9.0.0/ph_composer.rbz",
+                  "https://github.com/ph-composer/ph-composer-skp/releases/tag/v9.0.0"], UI.opened_urls
+  end
+
+  def test_a_download_is_refused_until_a_check_has_named_a_build
+    send_message("support.open_update_link", "name" => "download")
+    check_answering(404, "")
+    send_message("support.open_update_link", "name" => "notes")
+    check_answering(200, latest("9.0.0"))
+    send_message("support.check_updates", {})
+    send_message("support.open_update_link", "name" => "download")
+
+    assert_equal %w[refused] * 3, messages("support.result").map { |result| result["status"] }
+    assert_empty UI.opened_urls
   end
 
   # The test host is SketchUp 26.0.0. The build is named, so the user knows it exists, and there is no download.
@@ -64,6 +77,8 @@ class UpdateCheckTest < PhComposerTestCase
                    "message" => "9.0.0 is available, but it needs SketchUp 2027 or newer. " \
                                 "Keep #{PhComposer::VERSION} in this SketchUp.",
                    "links" => [{ "name" => "notes", "label" => "Release notes" }] }, updates.last)
+    send_message("support.open_update_link", "name" => "notes")
+    assert_equal ["https://github.com/ph-composer/ph-composer-skp/releases/tag/v9.0.0"], UI.opened_urls
   end
 
   def test_a_build_this_sketchup_can_run_is_offered_and_the_newest_stays_the_newest

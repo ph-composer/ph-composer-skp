@@ -20,16 +20,21 @@ from release import SUPPORTED, ReleaseError, supported_years, years_text
 
 ROOT = Path(__file__).resolve().parents[1]
 YEARS = r"20\d\d(?:(?:,\s+20\d\d)*\s+and\s+20\d\d)?"
+# No more versions may follow: "2026 or newer" and "2026, 2027" say more than the list does.
+END = r"(?!\s*(?:,|and|or|to|through|-)\s*(?:20\d\d|newer|later|other|up)\b)"
 # The words a statement is found by. Group 1 is what the list decides: every version, or the oldest one.
 TESTED = (
-    re.compile(rf"\btested\s+(?:only\s+)?on\s+macOS\s+with\s+SketchUp\s+({YEARS})", re.IGNORECASE),
+    re.compile(rf"\btested\s+(?:only\s+)?on\s+macOS\s+with\s+SketchUp\s+({YEARS}){END}", re.IGNORECASE),
     re.compile(rf'\bsupported_text: "SketchUp ({YEARS}) on macOS"'),
 )
 OLDEST = (re.compile(r"\bSketchUp\s+(20\d\d)\s+(?:or\s+newer|compatibility\s+floor)"),)
 TABLE = re.compile(r"(<!-- supported-versions -->\n).*?(<!-- /supported-versions -->)", re.DOTALL)
-# Any other sentence that says which SketchUp is tested, supported or needed.
+# Any other sentence that says which SketchUp is tested. "Tested with SketchUp 2026 or newer" is one of them, so these
+# are looked for before the statements of the oldest version are set aside.
+TESTED_CLAIM = re.compile(r"\b(?:tested|verified)\b[^.|`]{0,60}?\bSketchUp\s+20\d\d", re.IGNORECASE)
+# Any other sentence that says which SketchUp is supported or needed.
 CLAIM = re.compile(
-    r"\b(?:tested|verified|supported|supports|requires?|needs)\b[^.|`]{0,60}?\bSketchUp\s+20\d\d"
+    r"\b(?:supported|supports|requires?|needs)\b[^.|`]{0,60}?\bSketchUp\s+20\d\d"
     r"|\bSketchUp\s+20\d\d\b[^.|`]{0,40}?\b(?:tested|verified|supported|or\s+later|and\s+(?:later|newer|up))\b",
     re.IGNORECASE,
 )
@@ -72,9 +77,9 @@ def written(text: str, years: list[int]) -> str:
     return TABLE.sub(lambda match: match[1] + table(years) + match[2], text)
 
 
-def known(text: str) -> str:
-    """The text with every statement this tool keeps current blanked, line breaks kept."""
-    for pattern in (*TESTED, *OLDEST, TABLE):
+def without(text: str, *patterns: re.Pattern[str]) -> str:
+    """The text with what these match blanked, line breaks kept."""
+    for pattern in patterns:
         text = pattern.sub(lambda match: re.sub(r"[^\n]", " ", match[0]), text)
     return text
 
@@ -91,8 +96,8 @@ def problems(name: str, text: str, years: list[int]) -> list[str]:
         for pattern in REQUIRED.get(name, ())
         if not pattern.search(text)
     ]
-    rest = known(text)
-    for match in CLAIM.finditer(rest):
+    rest = without(text, *TESTED, TABLE)
+    for match in (*TESTED_CLAIM.finditer(rest), *CLAIM.finditer(without(rest, *OLDEST))):
         words = " ".join(match[0].split())
         found.append(
             f"{name}:{rest.count(chr(10), 0, match.start()) + 1}: {words!r} names a supported SketchUp by hand. Say "

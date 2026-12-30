@@ -37,6 +37,23 @@ class HostVersionsTest < PhComposerTestCase
     end
   end
 
+  # The words are written out here, since every statement in the extension is made of them.
+  def test_the_list_reads_as_words_from_one_version_to_several
+    { [2026] => "2026", [2026, 2027] => "2026 and 2027", [2026, 2027, 2028] => "2026, 2027 and 2028" }
+      .each do |years, words|
+        Dir.mktmpdir do |folder|
+          FileUtils.mkdir_p(File.join(folder, "core"))
+          FileUtils.cp(File.join(SOURCE_ROOT, "ph_composer", "core", "host_versions.rb"), File.join(folder, "core"))
+          File.write(File.join(folder, "supported_sketchup.json"), JSON.generate("sketchup" => years))
+          load File.join(folder, "core", "host_versions.rb"), (read = Module.new)
+
+          assert_equal [years, 2026, words], [:SUPPORTED, :OLDEST, :SUPPORTED_YEARS].map { |name|
+            read::PhComposer::HostVersions.const_get(name)
+          }
+        end
+      end
+  end
+
   def test_a_sketchup_is_older_than_every_later_year_and_no_other
     Sketchup.version_value = "26.2.243"
 

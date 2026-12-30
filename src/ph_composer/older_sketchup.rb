@@ -14,7 +14,8 @@ module PhComposer
 
     class << self
       # SketchUp's own notification box, which stops nothing. Either button means the user has read it, and it is
-      # then not shown again for this version of PH-Composer. Left alone, it shows again at the next start.
+      # then not shown again for this version of PH-Composer. Left alone, it goes after about 11 seconds and shows
+      # again at the next start (context/SKETCHUP_HOST_BEHAVIOR.md, "Saving, dialogs and the panel").
       def tell
         return if Sketchup.read_default(EXTENSION_ID, READ) == VERSION
 
