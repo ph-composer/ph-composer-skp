@@ -141,7 +141,7 @@ PhComposerUI.define("support/page", ["clipboard_keys", "dom", "overlay", "page_h
     buildLabel.tooltip(this.identity, about);
     this.installation.replaceChildren.apply(this.installation, [
       row("SketchUp " + host.sketchup + " on " + host.platform,
-        host.supported ? "Supported" : "Not supported (" + host.supported_text + ")",
+        host.supported ? "Supported" : "Not tested. PH-Composer is tested on " + host.supported_text + ".",
         host.supported ? null : "warning"),
       row("Diagnostic log", log.writing ? "Writing" : "Not writing (" + (log.last_error || "unknown error") +
         "). Recent events from this session are still shown.", log.writing ? null : "warning")

@@ -34,19 +34,19 @@ class SupportDialogTest < PhComposerTestCase
     assert_equal({ "writing" => true, "last_error" => nil }, state.dig("about", "log"))
   end
 
-  def test_the_host_status_matches_the_verified_alpha_platform_and_version
+  def test_the_host_status_matches_the_list_of_supported_versions
+    years = PhComposer::HostVersions::SUPPORTED
     [
-      [:platform_osx, "23.0.0", false],
-      [:platform_osx, "25.0.0", false],
-      [:platform_osx, "26.1.188", true],
-      [:platform_osx, "27.0.0", false],
-      [:platform_win, "26.1.188", false]
+      [:platform_osx, "#{years.first - 2000}.1.188", true],
+      [:platform_osx, "#{years.last - 1999}.0.0", false],
+      [:platform_win, "#{years.first - 2000}.1.188", false]
     ].each do |platform, version, supported|
       Sketchup.platform_value = platform
       Sketchup.version_value = version
 
       host = PhComposer::SupportReport.about.fetch("host")
-      assert_equal [supported, "SketchUp 2026 on macOS"], host.values_at("supported", "supported_text")
+      assert_equal [supported, "SketchUp #{PhComposer::HostVersions::SUPPORTED_YEARS} on macOS"],
+                   host.values_at("supported", "supported_text")
     end
   end
 

@@ -7,6 +7,13 @@ Open this guide from Help & Diagnostics. The offline copy ships with your build.
 Tested only on macOS with SketchUp 2026. Windows and other SketchUp versions are not yet
 verified. Use Help & Diagnostics to check the version and platform of the running host.
 
+PH-Composer needs SketchUp 2026 or newer. In an older SketchUp it does not load, and a message says so. The
+last release built for SketchUp 2023 to 2025 is 0.2.0a5, at
+https://github.com/ph-composer/ph-composer-skp/releases/tag/v0.2.0a5. It was never tested in those versions.
+
+In a SketchUp newer than the tested ones PH-Composer loads, and Help & Diagnostics says that the version is
+not tested.
+
 ## Installing and updating
 
 PH-Composer is in alpha. Download the newest build from
@@ -31,8 +38,9 @@ build left behind; PH-Composer does not load them.
 
 To see whether a newer build is published, choose Check for updates in Help & Diagnostics. It asks
 https://ph-composer.com/latest.json once and answers in the window: you have the newest build, a newer
-build is available (with Download and Release notes), or it could not check (with a link to the
-releases page). The request includes normal network metadata such as your IP address and
+build is available (with Download and Release notes), a newer build needs a later SketchUp than yours, or
+it could not check (with a link to the releases page). When the newer build needs a later SketchUp, keep the
+build you have. The request includes normal network metadata such as your IP address and
 SketchUp's User-Agent. The installed PH-Composer version is compared on your computer. PH-Composer
 checks only when you ask.
 

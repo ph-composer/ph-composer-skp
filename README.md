@@ -37,6 +37,12 @@ PH-Composer is a free, open-source SketchUp extension for authoring Phius passiv
 
 > **Public alpha:** Tested on macOS with SketchUp 2026 only. Back up your `.skp` file before opening it in an alpha build. Models saved with one alpha may fail to open in another. Check the release notes for model compatibility and [project status](planning/STATUS.md) for platform verification.
 
+<!-- supported-versions -->
+| PH-Composer | SketchUp | Computer | Mac |
+| --- | --- | --- | --- |
+| [Newest release](https://github.com/ph-composer/ph-composer-skp/releases/latest) | 2026 | macOS. Windows is not tested | Apple silicon. Intel is not tested |
+<!-- /supported-versions -->
+
 1. Download [`ph_composer.rbz`](https://github.com/ph-composer/ph-composer-skp/releases/latest/download/ph_composer.rbz). In Terminal, run `shasum -a 256 ph_composer.rbz` from the download folder and compare the result with the SHA-256 in the [matching release notes](https://github.com/ph-composer/ph-composer-skp/releases). Install only if they match.
 2. In SketchUp, open **Extensions > Extension Manager**, choose **Install Extension**, and select the `.rbz`. Alpha packages are unsigned by Trimble. If your policy blocks the extension, choose **Approve Unidentified Extensions** in Extension Manager settings, restart SketchUp, and approve PH-Composer. See [installation help](docs/HELP.md).
 3. To upgrade, uninstall the old build in Extension Manager, restart SketchUp, then install the new one.

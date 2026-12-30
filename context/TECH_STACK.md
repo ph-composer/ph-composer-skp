@@ -13,8 +13,11 @@ The [agent interface](AGENT_INTERFACE.md) defines the external adapter and acces
 
 - Target SketchUp 2026, which embeds Ruby 3.2.2 and runs the panel in Chromium 137. Use Ruby 3.2 source
   and the Chromium 137 panel baseline. Run the offline gate on Ruby 3.2.2. CI also runs it on Ruby 3.4.9, which
-  SketchUp 2027 embeds. That is offline evidence only: SketchUp 2027 is not a tested host.
+  SketchUp 2027 embeds. That is offline evidence only. PH-Composer is tested only on macOS with SketchUp 2026.
   [Sketchup::Overlay](https://ruby.sketchup.com/Sketchup/Overlay.html) (2023.0) is below the floor.
+- PH-Composer needs SketchUp 2026 or newer. In an older one the loader registers `older_sketchup.rb` in place of
+  `extension.rb`: it loads nothing else and says once which SketchUp is needed. Those files and `core/host_versions.rb` run
+  on Ruby 2.7.2, which SketchUp 2021 to 2023 embed. `make older-sketchup-check` runs them there, and CI has a job for it.
 - The host evidence names the SketchUp version tested. The
   [native case ledger](../planning/native-acceptance/README.md) records host and build identity.
 - The runtime manifest under `src/ph_composer/vendor/` pins Pyodide 0.24.1 and nine
@@ -518,8 +521,10 @@ identify the running installation. Both show the recorded build ID, Development 
 Build unavailable. A recorded commit ending in `-dirty` marks the displayed build as dirty source.
 The commit is available in a tooltip when recorded.
 
-Help & Diagnostics, the support report and feedback context use the alpha's verified host scope,
-SketchUp 2026 on macOS, which is also the compatibility floor.
+Help & Diagnostics, the support report and feedback context call a host supported when its version is in the
+[one list](../docs/DEVELOPMENT.md#supported-sketchup-versions) and it runs on macOS. On any other SketchUp that loads
+PH-Composer, Help & Diagnostics says that the host is not tested and names the tested ones. The oldest version in the
+list is the compatibility floor.
 
 A package's `build.json` also lists its shipped Ruby files, and the composition root loads only those
 from the foundation directories (`BuildIdentity.foundation_files`). Installing over an older build
@@ -672,7 +677,10 @@ The panel is one client of `PhComposer::API`, not the owner of any Model behavio
   policy: no inline script or event handler, and only the extension's own files. The panel and its two
   dialogs reach no network. For Check for updates, Ruby sends one GET to the fixed address
   `https://ph-composer.com/latest.json` with no identifier, Model data, installed version or headers of
-  its own, cancels it after 15 seconds, and opens only links that are constants of `shell/update_check.rb`.
+  its own, cancels it after 15 seconds, and opens only the addresses in `shell/update_check.rb`. Download and Release notes
+  open the version that was checked, so a build published since is never fetched unchecked. The
+  file's `oldest_sketchup` is the oldest version the published build supports. In an older SketchUp the check names
+  that build and does not offer it. A missing or malformed value is ignored.
   [Feedback](#feedback) also sends through Ruby. The runtime page reaches only its own loopback asset
   server and allows `'unsafe-eval'` for Pyodide. The outline map
   (`html/outline_map.js`) loads no map tiles: its borders ship as a generated panel module

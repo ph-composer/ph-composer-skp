@@ -14,6 +14,8 @@ class LoaderTest < PhComposerTestCase
     assert_equal "PH-Composer", extension.name
     assert_equal PhComposer::VERSION, extension.version
     assert_equal File.join(EXTENSION_ROOT, "extension"), extension.path
+    assert_equal "Phius passive building model authoring for SketchUp. Alpha build, tested only on macOS with " \
+                 "SketchUp #{PhComposer::HostVersions::SUPPORTED_YEARS}.", extension.description
   end
 
   # The release scheme of docs/DEVELOPMENT.md: MAJOR.MINOR.PATCH with an optional aN, bN or rcN
@@ -28,6 +30,8 @@ class LoaderTest < PhComposerTestCase
     walked = PhComposer::FOUNDATION_DIRECTORIES
     sources = Dir[File.join(EXTENSION_ROOT, "**", "*.rb")].reject { |path| path.include?("/vendor/") }
     sources.delete(File.join(EXTENSION_ROOT, "extension.rb"))
+    # Loaded in place of the composition root in a SketchUp that is too old (older_sketchup_test.rb).
+    sources.delete(File.join(EXTENSION_ROOT, "older_sketchup.rb"))
     sources.reject! { |path| path.start_with?(File.join(EXTENSION_ROOT, "features") + "/") }
 
     sources.each do |path|

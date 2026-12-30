@@ -1,7 +1,7 @@
 .PHONY: ci ci-run ci-docs syntax lint lint-ruby lint-architecture lint-versions lint-js lint-css lint-python lint-citations lint-paths lint-docs verify test test-ruby test-js fixtures fixtures-check coverage hostkit-test python-check \
         panel-manifest panel-manifest-check typecheck-js rbs-generate typecheck-ruby ui-preview ui-deps ui-checks ui-fuzz ui-gallery mockup-new rbz rbz-check install clean bridge-install \
         bridge-uninstall runtime-check runtime-pin-check runtime-manifest runtime-browser-check \
-        hooks hooks-auto help help-check
+        hooks hooks-auto help help-check supported-versions supported-versions-check older-sketchup-check
 
 # `.ruby-version` pins 3.2.2, the Ruby the current proving host embeds. rbenv resolves it when it
 # is installed; without rbenv this falls back to whatever `ruby` is on PATH, and the suite's own
@@ -55,7 +55,7 @@ SKETCHUP_VERSION ?= 2027
 ci:
 	@python3 tools/gate_lock.py $(MAKE) --no-print-directory ci-run
 
-ci-run: hooks-auto syntax lint test fixtures-check panel-manifest-check typecheck-js typecheck-ruby help-check runtime-check runtime-pin-check \
+ci-run: hooks-auto syntax older-sketchup-check lint test fixtures-check panel-manifest-check typecheck-js typecheck-ruby help-check runtime-check runtime-pin-check \
     hostkit-test python-check rbz rbz-check ledger-check
 
 # Comparison checks use committed revisions. CI calls this on the tested merge or main push.
@@ -86,6 +86,23 @@ ci-docs: hooks-auto lint-citations lint-paths lint-docs help-check
 
 syntax:
 	@$(RUBY) tools/ruby_syntax.rb $(RB_FILES)
+
+# What a SketchUp older than PH-Composer supports runs, on Ruby 2.7, which SketchUp 2021 to 2023 embed. It uses
+# rbenv's 2.7 and says so when there is none and the check is skipped. CI names OLD_RUBY, and then a missing Ruby or
+# another version is a failure.
+OLD_RUBY = $(lastword $(sort $(wildcard $(or $(RBENV_ROOT),$(HOME)/.rbenv)/versions/2.7.*/bin/ruby)))
+older-sketchup-check:
+ifeq ($(origin OLD_RUBY)$(OLD_RUBY),file)
+	@echo "older-sketchup-check: SKIPPED, no Ruby 2.7 here, so nothing showed that the loader runs in SketchUp 2023."
+	@echo "older-sketchup-check: install it with 'rbenv install 2.7.2'. CI has a job that runs this check."
+else
+	@version=$$("$(OLD_RUBY)" -e 'print RUBY_VERSION') || { echo "older-sketchup-check: cannot run '$(OLD_RUBY)'"; exit 1; }; \
+	case "$$version" in \
+	  2.7.*) ;; \
+	  *) echo "older-sketchup-check: needs Ruby 2.7, and $(OLD_RUBY) is $$version"; exit 1 ;; \
+	esac; \
+	"$(OLD_RUBY)" tests/ruby/older_sketchup_test.rb && echo "older-sketchup-check: ok on Ruby $$version"
+endif
 
 # JavaScript tests run under tools/js_test_guard.js, which kills the test process tree once its resident
 # memory passes JS_TEST_MAX_RSS_MB, and each test has a time limit. A failing assertion that printed a stub
@@ -194,8 +211,17 @@ lint-paths:
 
 # References from code to documents and from instructions to targets and files, public prose, skill links, the
 # planning indexes and the size of what an agent loads (tools/lint_docs.py).
-lint-docs:
+lint-docs: supported-versions-check
 	@python3 tools/lint_docs.py
+
+# The one list of supported SketchUp versions, src/ph_composer/supported_sketchup.json, written into every document
+# that states it (docs/DEVELOPMENT.md, "Supported SketchUp versions").
+supported-versions:
+	@python3 tools/supported_versions.py --write
+	@$(MAKE) --no-print-directory help
+
+supported-versions-check:
+	@python3 tools/supported_versions.py
 
 # What the files changed on this branch need before a commit (the `verify` skill). VERIFY_ARGS=--plan prints it.
 verify:

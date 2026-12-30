@@ -15,7 +15,7 @@ module PhComposer
     FORMAT = 1
     MAX_LOG_BYTES = 256 * 1024
     MAX_PROBLEMS = 20
-    SUPPORTED_TEXT = "SketchUp 2026 on macOS"
+    SUPPORTED_TEXT = "SketchUp #{HostVersions::SUPPORTED_YEARS} on macOS".freeze
     OMITTED = "Model geometry and names, file paths, library contents, request and response data, " \
               "screenshots, tokens, environment variables and project data"
     # What a problem line says, by the event that recorded it; the event name itself stays in the log.

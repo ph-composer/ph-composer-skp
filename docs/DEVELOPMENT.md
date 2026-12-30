@@ -64,6 +64,12 @@ nothing about SketchUp for Windows: no SketchUp runs there, the Ruby is not the 
 runner is not Windows 11. It has no redirected folder or network share, and it does not test antivirus
 software. PH-Composer has not been run in SketchUp on Windows.
 
+### The Ruby 2.7 job
+
+SketchUp 2021 to 2023 embed Ruby 2.7.2. They read `src/ph_composer.rb`, which must run there to say that PH-Composer
+needs a later SketchUp. `make older-sketchup-check` starts the loader on Ruby 2.7 as those versions do. It is part of
+`make ci`, which skips it with a message when rbenv has no 2.7. The CI job has 2.7.2 and never skips it.
+
 `make ledger-check` validates the tracked native results. CI compares the log with its base to
 prevent rewriting earlier rows. See the [fault evidence procedure](../tools/hostkit/ACCEPTANCE_RUN.md).
 `make fixtures-check` records each generating test even if its output is unchanged. Use
@@ -263,7 +269,9 @@ needs no stored secret.
 ### Release steps
 
 1. **Bump pull request.** Change `VERSION` in `src/ph_composer.rb` and nothing else that states a
-   version. Merge it when the CI gate is green.
+   PH-Composer version. If this release adds a SketchUp version, also change the list and run
+   `make supported-versions` (see [Supported SketchUp versions](#supported-sketchup-versions)). Merge it when the CI gate
+   is green.
 2. **Tag.** An admin tags the merge commit and pushes the tag:
    `git tag v<version> <commit>` then `git push origin v<version>`.
 3. **Release workflow.** The tag starts it. It stops unless the tag is `v` followed by `VERSION`
@@ -272,7 +280,7 @@ needs no stored secret.
    stops if the archive's `build.json` records another commit or a `-dirty` tree. It then
    creates a draft release named `PH-Composer <version>` with one asset, `ph_composer.rbz`. The
    notes come from [the release notes template](../tools/release_notes.md), filled with the
-   version, build, commit and the asset's SHA-256 by `tools/release.py`, followed by GitHub's list
+   supported SketchUp versions, version, build, commit and the asset's SHA-256 by `tools/release.py`, followed by GitHub's list
    of pull requests merged since the previous tag on the tagged commit's history. Just before it creates the draft, it stops if
    the tag no longer points to the commit it built. The run's summary page shows the notes as
    written; keep it as the record of the build. Do not move a tag while its run is in progress.
@@ -307,16 +315,43 @@ needs no stored secret.
    [project status](../planning/STATUS.md) with the host check.
 6. **Site.** Rebuild ph-composer.com so that Check for updates sees the release:
    `gh workflow run deploy.yml -R ph-composer/ph-composer.github.io`. When the run finishes, confirm
-   that `curl -sS https://ph-composer.com/latest.json` shows the new version. The site also rebuilds
+   that `curl -sS https://ph-composer.com/latest.json` shows the new version, and that `oldest_sketchup` is the first year
+   in the list. The site also rebuilds
    once a day, so a missed step corrects itself within a day. GitHub Pages lets the file be cached for
    up to ten minutes.
+
+### Supported SketchUp versions
+
+`src/ph_composer/supported_sketchup.json` is the one list of SketchUp versions that PH-Composer supports and is tested
+on, on macOS, by year and oldest first. These read it:
+
+| Reader | What it takes from the list |
+| --- | --- |
+| The loader | It does not load PH-Composer in a SketchUp older than the first year |
+| Extension Manager, Help & Diagnostics, support reports, feedback | Which versions are tested, and whether this one is |
+| `tools/release.py` | "Tested on" in the release notes, with one host check for each version |
+| `make supported-versions` | It writes the README and its table, [Help](HELP.md) and its offline copy, and the other documents |
+| ph-composer.com | `oldest_sketchup` in `latest.json`, and its table. It reads the file at the tag of the latest release, so keep the path and the shape |
+
+`make lint-docs` fails when a document says something else, or names a supported version in words the tool cannot keep
+current. Until a version is in the list, PH-Composer loads there and says that it is not tested.
+
+**To add a version** in the release pull request, once its host checks have passed:
+
+1. Add the year to the list, for example `"sketchup": [2026, 2027]`.
+2. Run `make supported-versions` and review the diff.
+
+**To drop the oldest version**, remove its year and run the same command. Then edit what the list does not decide:
+the last release that supported it in `src/ph_composer/older_sketchup.rb` (a test fails until you do), the same
+sentence in Help, the Ruby and Chromium versions named beside the old floor, and the code marked `2026 only`. Name that
+last release in the release notes and in the table on the site.
 
 ### When a step fails
 
 | Failure | What to do |
 | --- | --- |
 | The workflow fails | Nothing is published. Delete any draft the run left, which may have no asset (`gh release list` shows drafts), then an admin deletes the tag. The fix merges to `main` and the same version is tagged again. A version that was never published may be tagged again. |
-| The host check fails | Delete the draft and the tag. Merge the fix and tag the same version again. |
+| The host check fails | Delete the draft and the tag. Merge the fix and tag the same version again. If this release added a SketchUp version and the fix has to wait, take the version out of the list and run `make supported-versions`, because the README on `main` already names it. |
 | A defect is found after publishing | The release stays. The fix ships as the next version. |
 | The workflow is unavailable | Cut the release by hand, as below, and say so in the status row. |
 
