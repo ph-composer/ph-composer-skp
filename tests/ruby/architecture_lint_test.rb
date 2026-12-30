@@ -229,8 +229,21 @@ class ArchitectureLintTest < PhComposerTestCase
       findings = ArchitectureLint.scan(root)
       assert_equal [["src/ph_composer/shell/bad_window.rb"], [1, 2, 3, 4]],
                    [findings.map(&:file).uniq, findings.map(&:line)]
-      assert_equal %w[kept-dialogs], findings.map(&:check).uniq
+      assert_equal %w[window-calls], findings.map(&:check).uniq
       assert_includes findings.first.message, "KeptDialogs.on_closed(dialog)"
+    end
+  end
+
+  def test_only_window_raise_brings_a_window_to_the_front
+    with_synthetic_tree do |root|
+      write(root, "src/ph_composer/shell/window_raise.rb", "dialog.bring_to_front\n")
+      write(root, "src/ph_composer/shell/good_window.rb", "WindowRaise.request(@dialog)\n")
+      write(root, "src/ph_composer/shell/bad_window.rb", "@dialog.bring_to_front\n@dialog.tap(&:bring_to_front)\n")
+
+      findings = ArchitectureLint.scan(root)
+      assert_equal [["src/ph_composer/shell/bad_window.rb", 1], ["src/ph_composer/shell/bad_window.rb", 2]],
+                   findings.map { |finding| [finding.file, finding.line] }
+      assert_includes findings.first.message, "WindowRaise.request(dialog)"
     end
   end
 

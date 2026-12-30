@@ -830,7 +830,7 @@ class PanelTest < PhComposerTestCase
     write = dialog.method(:execute_script)
     deliver = ->(script) do
       write.call(script)
-      if decode(script).fetch("type") == "panel.notice"
+      if script.include?("\"panel.notice\"")
         Panel.open_at(other, "test.fixture", { "record" => "newer" })
       end
     end

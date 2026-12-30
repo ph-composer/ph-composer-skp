@@ -42,6 +42,7 @@ module PhComposer
       def show(incident: nil)
         valid_incident = incident.is_a?(String) && incident.ascii_only? && Diagnostics::INCIDENT.match?(incident)
         @incident = valid_incident ? incident : nil
+        closed(@dialog) if @dialog && WindowRaise.ended?(@dialog)
         return bring_forward if @dialog
 
         @ready = false
@@ -99,7 +100,7 @@ module PhComposer
       private
 
       def bring_forward
-        @dialog.bring_to_front
+        WindowRaise.request(@dialog)
         publish_state
         @dialog
       end
@@ -113,7 +114,7 @@ module PhComposer
         dialog.set_file(PAGE)
         dialog.add_action_callback(CALLBACK) { |_context, raw| receive(dialog, raw) }
         KeptDialogs.on_closed(dialog) { closed(dialog) }
-        ClipboardKeys.attach(dialog)
+        ClipboardKeys.attach(WindowRaise.attach(dialog))
       end
 
       def closed(dialog)

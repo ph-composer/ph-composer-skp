@@ -71,10 +71,10 @@ module PhComposer
 
       # Opens the panel, or brings an open one forward. Only a user command calls this.
       def show
-        return @dialog.tap(&:bring_to_front) if @dialog
+        closed(@dialog) if @dialog && WindowRaise.ended?(@dialog)
+        return @dialog.tap { |dialog| WindowRaise.request(dialog) } if @dialog
 
-        @dialog = build_dialog
-        @dialog.tap(&:show)
+        (@dialog = build_dialog).tap(&:show)
       end
 
       def open?
@@ -158,7 +158,7 @@ module PhComposer
         @ready = false
         reply = ->(type, payload) { publish(type, payload, :dialog => dialog) }
         @publications = PanelPublications.new(-> { @ready && @dialog.equal?(dialog) }, reply, method(:context_for))
-        ClipboardKeys.attach(dialog)
+        ClipboardKeys.attach(WindowRaise.attach(dialog))
       end
 
       def closed(dialog)
