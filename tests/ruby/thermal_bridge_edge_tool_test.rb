@@ -7,6 +7,7 @@ require_relative "../test_helper"
 # Colour-by mode it holds while it runs, and its view commands and menu items.
 class ThermalBridgeEdgeToolTest < PhComposerTestCase
   API = PhComposer::API
+  BV = PhComposer::BuildingVersions
   TB = PhComposer::ThermalBridges
   STORE = TB::Assignment::STORE
   TOOL = "#{TB::FEATURE_ID}.edge_tool".freeze
@@ -175,7 +176,7 @@ class ThermalBridgeEdgeToolTest < PhComposerTestCase
     point(:a, [@zone_a, @edges[0]])
     operations = @model.operations.length
     click(:root)
-    assert_equal "That Edge cannot take a thermal bridge: it is not inside a Zone. Nothing was written.",
+    assert_equal "That Edge is in no Zone. Click an Edge inside a Zone. Nothing was written.",
                  Sketchup.status_texts.last
     assert_equal :warning, @notices.last.last
     click(:unit)
@@ -187,6 +188,41 @@ class ThermalBridgeEdgeToolTest < PhComposerTestCase
     release
     assert_equal operations, @model.operations.length
     assert_nil STORE.read(@edges[0])
+  end
+
+  # With Building Versions, Zones reads only the active one and answers `not_found` for anything outside it.
+  def test_an_edge_outside_the_active_building_version_refuses_with_what_it_is
+    building = version(300, "bvr_111111111111", [zone("zon_CCCCCCCCCCCC", 310, [edge(311)])])
+    other = version(400, "bvr_222222222222", [zone("zon_DDDDDDDDDDDD", 410, [other_edge = edge(411)])])
+    @model.entities << building << other
+    @model.set_attribute(BV::MODEL_DICTIONARY, BV::MODEL_KEY,
+                         JSON.generate("schema_version" => 1, "active_id" => "bvr_111111111111",
+                                       "order" => %w[bvr_111111111111 bvr_222222222222]))
+    tool.choose(@parapet)
+    point(:loose, [@loose])
+    point(:other, [other, other.entities.to_a.first, other_edge])
+    point(:stray_zone, [@zone_a, @edges[0]])
+    point(:gone, [edge(9999)])
+    operations = @model.operations.length
+
+    { :loose => "That Edge is in no Zone. Click an Edge inside a Zone.",
+      :other => "That Edge is outside the active Building Version. Click an Edge in one of its Zones.",
+      :stray_zone => "That Edge is outside the active Building Version. Click an Edge in one of its Zones.",
+      :gone => "That Edge could not be found in the Model. Click another Edge." }.each do |name, reason|
+      click(name)
+      assert_equal "#{reason} Nothing was written.", @notices.last.first, name
+      assert_equal "#{reason} Nothing was written.", Sketchup.status_texts.last, name
+    end
+    assert_equal operations, @model.operations.length
+  end
+
+  def test_an_edge_of_a_component_that_cuts_an_opening_says_so
+    @unit.definition.behavior.cuts_opening = true
+    tool.choose(@parapet)
+    point(:unit, [@zone_a, @unit, @unit_edge])
+    click(:unit)
+    assert_equal "That Edge is part of a component that cuts an opening, such as a Window. Click an Edge of a Zone. " \
+                 "Nothing was written.", @notices.last.first
   end
 
   # An Edge whose stored text is not a JSON object, null and a value that is not text included, hovers red and
@@ -275,7 +311,7 @@ class ThermalBridgeEdgeToolTest < PhComposerTestCase
     tool.draw(@view)
     drawn = @view.draws.last[2]
     assert_equal TB::EdgeTool::REFUSED_COLOUR, [drawn.red, drawn.green, drawn.blue]
-    assert_match(/not inside a Zone/, @view.tooltip)
+    assert_match(/in no Zone/, @view.tooltip)
   end
 
   def test_choosing_turns_the_type_mode_on_and_stopping_puts_back_the_mode_before
@@ -418,6 +454,12 @@ class ThermalBridgeEdgeToolTest < PhComposerTestCase
 
   def edge(id)
     Sketchup::Edge.new(id, Geom::Point3d.new(0, 0, 0), Geom::Point3d.new(100, id, 0))
+  end
+
+  def version(persistent_id, id, children)
+    group = Sketchup::Group.new(persistent_id, Sketchup::Entities.new(children))
+    BV::VERSION_STORE.write(group, "schema_version" => 1, "id" => id, "name" => id, "existing" => false)
+    group
   end
 
   def zone(id, persistent_id, children)

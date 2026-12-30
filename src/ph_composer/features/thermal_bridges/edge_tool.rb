@@ -26,9 +26,14 @@ module PhComposer
       COLLECTED_ALPHA = 255
       # The drawing highlight's red, for an Edge under the pointer the tool would refuse.
       REFUSED_COLOUR = [184, 59, 59].freeze
-      REASONS = { "outside_zone" => "it is not inside a Zone", "not_found" => "it could not be found in the Model",
-                  "not_a_drawing_element" => "it is not a drawing element",
-                  "cutting_instance" => "a cutting component holds it" }.freeze
+      # Why no Zone holds the picked Edge, and what to click instead.
+      UNREACHABLE = {
+        "outside_zone" => "That Edge is in no Zone. Click an Edge inside a Zone.",
+        "outside_version" => "That Edge is outside the active Building Version. Click an Edge in one of its Zones.",
+        "cutting_instance" => "That Edge is part of a component that cuts an opening, such as a Window. " \
+                              "Click an Edge of a Zone.",
+        "not_found" => "That Edge could not be found in the Model. Click another Edge."
+      }.freeze
       CANCELLED = "The edge tool gesture was cancelled. Nothing was written."
       MISSING_TYPE = "That Thermal Bridge Type no longer exists. Choose another to assign by clicking."
 
@@ -226,12 +231,12 @@ module PhComposer
       # object, which the tool never writes over.
       def target(entities)
         ids = entities.map(&:persistent_id)
-        row = (@rows[ids] ||= query(CONTAINMENT, "paths" => [ids]).fetch("paths").first)
+        row = (@rows[ids] ||= containment(ids))
         return [:refuse, row.dig("write_refusal", "message")] if row["write_refusal"]
 
         record, problem = Assignment::Target.read(entities.last)
         reference = Assignment::Selection.reference(row, record)
-        return [:refuse, unreachable(row.fetch("reason"))] unless reference
+        return [:refuse, UNREACHABLE.fetch(row.fetch("reason"))] unless reference
         return [:refuse, problem] if problem
 
         [:assign, { "reference" => reference, "expected_values" => Assignment.values(record) }]
@@ -239,8 +244,13 @@ module PhComposer
         [:refuse, error.message]
       end
 
-      def unreachable(reason)
-        "That Edge cannot take a thermal bridge: #{REASONS.fetch(reason, 'no Zone holds it')}."
+      # Zones answers `not_found` for an Edge outside the active Building Version too, so what the Model holds
+      # tells the two apart.
+      def containment(ids)
+        row = query(CONTAINMENT, "paths" => [ids]).fetch("paths").first
+        return row unless row["reason"] == "not_found"
+
+        row.merge("reason" => ScopeAbsence.reason(Scope.active(@session.model), ids) || "not_found")
       end
 
       def complete

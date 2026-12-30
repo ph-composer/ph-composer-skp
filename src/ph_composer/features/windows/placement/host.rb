@@ -14,6 +14,7 @@ module PhComposer
       module Hosts
         FACE_KIND = "ph_composer.zones.faces.face"
         CONTEXT = "ph_composer.zones.faces.host_context"
+        CONTAINMENT = "ph_composer.zones.containment"
         ZONES = "ph_composer.zones.occurrences"
         # The Face types a Window may be placed in.
         SUPPORTED_FACE_TYPES = %w[Wall RoofCeiling].freeze

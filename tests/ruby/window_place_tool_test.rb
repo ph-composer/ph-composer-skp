@@ -339,11 +339,56 @@ class WindowPlaceToolTest < PhComposerTestCase
     assert_empty units
     assert_includes @notices.last.first, "leaves its host"
     assert_includes UI.notifications.last.message, "leaves its host", "the refused placement shows in SketchUp"
-    @picked[:path] = [Sketchup::Face.new(9999)]
+    @model.entities << (loose = Sketchup::Face.new(9998))
+    @picked[:path] = [loose]
     down
     up
-    assert_includes @notices.last.first, "no Zone"
+    assert_equal "That Face is in no Zone. Click a Face of a Zone, or use Make Zone first.", @notices.last.first
     assert_equal before, @model.operations.length
+  end
+
+  def test_a_click_on_a_placed_window_says_it_is_a_window_and_writes_nothing
+    choose
+    down
+    up
+    unit = W::Units::Occurrences.resolve(@model, units.first.fetch("reference")).entity
+    @picked[:path] = [assignment_building, @group, unit, unit.definition.entities.to_a.grep(Sketchup::Face).first]
+    before = @model.operations.length
+    2.times { picked { @tool.onMouseMove(0, 10, 10, @view) } }
+    assert_equal "That is already a Window. Click a wall or roof Face beside it.", Sketchup.status_texts.last
+    down
+    up
+    assert_equal "That is already a Window. Click a wall or roof Face beside it.", @notices.last.first
+    assert_equal 1, units.length
+    assert_equal before, @model.operations.length
+  end
+
+  # Every other Face no Zone answers for: what it is, and that a Face really gone still says so.
+  def test_a_face_that_cannot_host_says_what_it_is
+    definition = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([pane = Sketchup::Face.new(2002)]))
+    definition.behavior.cuts_opening = true
+    door = Sketchup::ComponentInstance.new(2001, definition)
+    shading = Sketchup::Group.new(2010, Sketchup::Entities.new([screen = Sketchup::Face.new(2011)]))
+    PhComposer::Shading::Mark.write(shading)
+    @group.entities << door << shading
+    other = Sketchup::Group.new(2020, Sketchup::Entities.new([other_wall = Sketchup::Face.new(2021)]))
+    PhComposer::BuildingVersions::VERSION_STORE.write(other, "schema_version" => 1, "id" => "bvr_222222222222",
+                                                             "name" => "Other", "existing" => false)
+    @model.entities << other
+    choose
+    { [assignment_building, @group, door, pane] =>
+        "That Face is part of a component that cuts an opening. Click a wall or roof Face of a Zone.",
+      [assignment_building, @group, shading, screen] =>
+        "That Face is not part of its Zone's envelope. Click a wall or roof Face that is.",
+      [other, other_wall] => "That Face is outside the active Building Version. Click a Face in one of its Zones.",
+      [Sketchup::Face.new(9999)] =>
+        "That Face could not be found in the Model. Click another Face." }.each do |path, reason|
+      @picked[:path] = path
+      down
+      up
+      assert_equal reason, @notices.last.first
+    end
+    assert_empty units
   end
 
   # The host read carries Zones' write refusal from the Face's path, so locked storage refuses on hover.
