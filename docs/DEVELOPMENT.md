@@ -274,7 +274,11 @@ needs no stored secret.
    it through Extension Manager and restart SketchUp. Confirm that Help & Diagnostics shows the
    version and build, open the panel and run one HBJSON export. Edit the draft's notes: put the
    SketchUp build you used in "Tested on", and correct "Model compatibility" if this release
-   opens models from earlier builds or breaks more. Then run `make bridge-install`.
+   opens models from earlier builds or breaks more. Then run `make bridge-install` for each version.
+   With the asset installed in SketchUp 2026 and 2027 and the bridge back in both, run
+   `uv run tools/hostkit/release_check.py --rbz ph_composer.rbz`. It builds the same synthetic Model in each version,
+   compares the exports, and opens the Model saved in 2026 in 2027. It takes about a minute and must end with `PASS`.
+   On `FAIL`, do not publish. See [the release check](../tools/hostkit/.index.md#the-release-check).
 5. **Publish.** First confirm the tag still names the built commit:
    `gh api repos/ph-composer/ph-composer-skp/commits/refs/tags/v<version> --jq .sha` must print
    the commit in the run's summary. Then confirm the draft still holds exactly one asset,

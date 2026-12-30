@@ -64,9 +64,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 TEMP_ROOTS = (Path("/tmp"), Path("/private/tmp"), Path("/var/folders"), Path("/private/var/folders"))
 HELPERS = Path(__file__).resolve().parent / "host_helpers.rb"
 ESCAPE_KEY_CODE = 53
-# SketchUp's window when it has opened no Model, which is also where a SketchUp that is not signed in stops.
+# SketchUp's window when it has opened no Model. SketchUp 26.1.188 stops there even when it was given one, and opens
+# it about 2.5 s after that window is closed. A SketchUp that is not signed in stops there too, and opens nothing.
 WELCOME_WINDOW = "Welcome to SketchUp"
-WELCOME_GRACE_S = 6.0
+WELCOME_GRACE_S = 3.0
+OPENS_AFTER_WELCOME_S = 10.0
 DISCARD_FLAG = "--discard-open-documents"
 # The version every host kit command drives unless told otherwise. `make install` and `make bridge-install` have the
 # same default, which a test compares.
@@ -147,13 +149,21 @@ def request(state: dict[str, Any], payload: dict[str, Any], timeout: float, *, w
 
 def stopped_at_welcome(pid: int) -> bool:
     """Whether this SketchUp shows its Welcome window and no Model. An unreadable window list is not a yes."""
+    windows = shown_windows(pid) or []
+    return not shows_model(windows) and any(window.title == WELCOME_WINDOW for window in windows)
+
+
+def shown_windows(pid: int) -> list[host_windows.Node] | None:
+    """The windows of a SketchUp that may have no bridge yet, or None when they cannot be read."""
     try:
-        windows = host_windows.read_windows(pid, depth=0)
+        return host_windows.read_windows(pid, depth=0)
     except (host_windows.WindowError, OSError):
-        return False
-    # A Model's window is a standard window whatever its title, which 2027 leaves empty at times.
-    model_window = any(window.subrole == "AXStandardWindow" for window in windows)
-    return not model_window and any(window.title == WELCOME_WINDOW for window in windows)
+        return None
+
+
+def shows_model(windows: list[host_windows.Node]) -> bool:
+    """A Model's window is a standard window whatever its title, which 2027 leaves empty at times."""
+    return any(window.subrole == "AXStandardWindow" for window in windows)
 
 
 def wait(version: str, timeout: float) -> dict[str, Any]:
@@ -176,7 +186,7 @@ def wait(version: str, timeout: float) -> dict[str, Any]:
             at_welcome_since = time.monotonic()
         elif time.monotonic() - at_welcome_since >= WELCOME_GRACE_S:
             raise StoppedAtWelcome(
-                f"SketchUp {version} stopped at its {WELCOME_WINDOW!r} window, so it opened no Model and loaded no "
+                f"SketchUp {version} stopped at its {WELCOME_WINDOW!r} window and opened no Model, so it loaded no "
                 f"extension. Usually its sign-in was refused, which can pass by the next start: launch "
                 f"again. If it stops here again, open SketchUp {version} and sign in"
             )
@@ -919,9 +929,10 @@ def quit_sketchup(version: str, *, discard_open_documents: bool = False) -> str:
     else:
         note = "no live bridge, so no document could be closed"
     if state is None and stopped_at_welcome(pids[0]):
-        with contextlib.suppress(host_windows.WindowError, OSError):  # SketchUp 2027 goes at once
-            host_windows.quit_from_welcome(pids[0], WELCOME_WINDOW)
         note = "it was at its Welcome window"
+        if opens_past_welcome(version):
+            with contextlib.suppress(BridgeError, TimeoutError):  # it still ends below, by the kill
+                state = wait(version, ACTIVATE_AFTER)
     if state is not None:
         note = close_documents(version) if discard_open_documents else close_checked(version, fixture)
         with contextlib.suppress(BridgeError, OSError, TimeoutError):
@@ -1000,19 +1011,43 @@ def wait_for_launch(version: str, timeout: float) -> dict[str, Any]:
         raise TimeoutError(f"no host bridge within {timeout:.0f}s{note}") from None
 
 
-def leave_welcome(version: str) -> None:
-    """End a SketchUp that still shows only its Welcome window, since the next launch would be refused. One that has
-    opened a Model by now is left alone: nothing is closed unsaved or killed here."""
+def opens_past_welcome(version: str) -> bool:
+    """Close the Welcome window, and say whether SketchUp then opened a Model. One that opens nothing is not signed in,
+    or was given nothing to open. It is ended, since the next launch would be refused: SketchUp 2027 goes with that
+    window and 2026 needs its Quit item, pressed only while no window is left. Nothing is closed unsaved or killed."""
     for pid in sketchup_pids(version):
         if stopped_at_welcome(pid):
             with contextlib.suppress(host_windows.WindowError, OSError):  # SketchUp 2027 goes at once
-                host_windows.quit_from_welcome(pid, WELCOME_WINDOW)
+                host_windows.close_window(pid, WELCOME_WINDOW)
+    deadline = time.monotonic() + OPENS_AFTER_WELCOME_S
+    while pids := sketchup_pids(version):
+        if any(shows_model(shown_windows(pid) or []) for pid in pids):
+            return True
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(0.5)
+    for pid in pids:
+        if shown_windows(pid) == []:  # a window now is a question about a Model, and an unreadable list may hold one
+            with contextlib.suppress(host_windows.WindowError, OSError):
+                host_windows.press_quit(pid)
     for _ in range(10):
         if not sketchup_pids(version):
             print(f"SketchUp {version} was quit from its Welcome window")
-            return
+            return False
         time.sleep(1.0)
     print(f"SketchUp {version} is still running")
+    return False
+
+
+def wait_past_welcome(version: str, timeout: float) -> dict[str, Any]:
+    """Wait for the bridge, closing the Welcome window once if SketchUp stops there."""
+    deadline = time.monotonic() + timeout
+    try:
+        return wait_for_launch(version, timeout)
+    except StoppedAtWelcome:
+        if not opens_past_welcome(version):
+            raise
+    return wait_for_launch(version, deadline - time.monotonic())
 
 
 def launch(
@@ -1045,10 +1080,7 @@ def launch(
         else:
             raise BridgeError(f"could not open {model} with {app}")
         try:
-            state = wait_for_launch(version, timeout)
-        except StoppedAtWelcome:
-            leave_welcome(version)
-            raise
+            state = wait_past_welcome(version, timeout)
         except TimeoutError as error:
             raise TimeoutError(
                 f"{error}; a SketchUp prompt may be waiting, possibly on another display. "

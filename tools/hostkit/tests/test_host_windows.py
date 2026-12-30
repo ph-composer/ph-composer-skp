@@ -414,69 +414,88 @@ class WelcomeTest(unittest.TestCase):
             self.assertEqual(self.wait(*readings), 60.0)
             self.assertIsInstance(self.error, TimeoutError)
 
-    def test_a_launch_stuck_there_ends_that_sketchup_and_leaves_one_that_opened_a_model_since(self) -> None:
-        # The next launch would be refused, but this one was given no leave to discard anything.
-        for titles, ended in (([hb.WELCOME_WINDOW], True), ([hb.WELCOME_WINDOW, "house"], False), (["house"], False)):
-            windows = [Node(title=title, subrole="" if title == hb.WELCOME_WINDOW else MODEL) for title in titles]
-            running = {"pids": []}
+    def past_welcome(self, *readings: list[str] | None, press: Callable[[list[int]], None] | None = None) -> bool:
+        """What `opens_past_welcome` answers. Each reading is one look at the windows, None once SketchUp has gone, and
+        the last holds from then on. `self.pressed` is what was pressed, and `self.waited` the seconds it took."""
+        now, left, running = [0.0], list(readings), [PID]
+        self.pressed: list[str] = []
+
+        def read_windows(_pid: int, depth: int) -> list[Node]:
+            reading = left.pop(0) if len(left) > 1 else left[0]
+            if reading is None:
+                running.clear()
+                raise WindowError("SketchUp did not answer")
+            close = Node("AXButton", subrole="AXCloseButton")
+            return [Node(title=t, subrole="" if t == hb.WELCOME_WINDOW else MODEL, children=(close,)) for t in reading]
+
+        def press_quit(_pid: int) -> None:
+            self.pressed.append("Quit")
+            running.clear()
+
+        with (
+            patch.object(hb, "sketchup_pids", side_effect=lambda _version: list(running)),
+            patch.object(host_windows, "read_windows", side_effect=read_windows),
+            patch.object(host_windows, "act", side_effect=lambda _node, _action: self.pressed.append("close")),
+            patch.object(host_windows, "press_quit", side_effect=press_quit),
+            patch.object(hb.os, "kill", side_effect=AssertionError("SketchUp was killed")),
+            patch.object(hb.time, "monotonic", side_effect=lambda: now[0]),
+            patch.object(hb.time, "sleep", side_effect=lambda seconds: now.__setitem__(0, now[0] + seconds)),
+            patch("builtins.print"),
+        ):
+            opened = hb.opens_past_welcome("2026")
+        self.waited = now[0]
+        return opened
+
+    def test_closing_the_welcome_window_lets_sketchup_open_the_model_it_was_given(self) -> None:
+        # SketchUp 26.1.188 shows no window for two seconds in between, when its Quit item would end it.
+        welcome = [hb.WELCOME_WINDOW]
+        self.assertTrue(self.past_welcome(welcome, welcome, [], [], [], [], ["house.skp - SketchUp 2026"]))
+        self.assertEqual((self.pressed, self.waited), (["close"], 2.0))
+        self.assertTrue(self.past_welcome([*welcome, "house"]))
+        self.assertEqual(self.pressed, [])  # a Model opened by itself
+
+    def test_a_sketchup_with_nothing_to_open_is_ended_soon(self) -> None:
+        welcome = [hb.WELCOME_WINDOW]
+        self.assertFalse(self.past_welcome(welcome, welcome, None))
+        self.assertEqual((self.pressed, self.waited), (["close"], 0.5))  # as SketchUp 2027 ends
+        self.assertFalse(self.past_welcome(welcome, welcome, []))
+        self.assertEqual((self.pressed, self.waited), (["close", "Quit"], hb.OPENS_AFTER_WELCOME_S))
+
+    def test_a_question_left_by_the_welcome_window_is_not_answered_by_quitting(self) -> None:
+        self.assertFalse(self.past_welcome([hb.WELCOME_WINDOW], [hb.WELCOME_WINDOW], [hb.WELCOME_WINDOW]))
+        self.assertEqual(self.pressed, ["close"])
+
+    def test_launch_goes_on_only_when_the_model_opens(self) -> None:
+        stuck, state = hb.StoppedAtWelcome("stopped at its Welcome window"), {"port": 1, "pid": PID}
+        for opened, expected in ((True, state), (False, stuck)):
             with (
-                self.subTest(titles),
-                patch.object(hb, "sketchup_pids", side_effect=lambda _version, now=running: list(now["pids"])),
-                patch.object(hb, "frontmost_process", return_value=None),
-                patch.object(hb.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)),
-                patch.object(hb, "wait", side_effect=self.stuck(running)),
-                patch.object(host_windows, "read_windows", return_value=windows),
-                patch.object(
-                    host_windows, "quit_from_welcome", side_effect=lambda *_args, now=running: now["pids"].clear()
-                ) as leave,
-                patch.object(hb, "close_documents", side_effect=AssertionError("documents were closed")),
-                patch.object(hb.os, "kill", side_effect=AssertionError("SketchUp was killed")),
+                self.subTest(opened),
+                patch.object(hb, "wait_for_launch", side_effect=[stuck, state]),
+                patch.object(hb, "opens_past_welcome", return_value=opened),
+            ):
+                if opened:
+                    self.assertEqual(hb.wait_past_welcome("2026", 60.0), expected)
+                else:
+                    with self.assertRaises(hb.StoppedAtWelcome):
+                        hb.wait_past_welcome("2026", 60.0)
+
+    def test_quitting_at_the_welcome_window_closes_the_model_that_opens_then(self) -> None:
+        # Without a bridge there is nothing to ask before that window goes, and the kill is the last resort.
+        for opened, closed in ((True, 1), (False, 0)):
+            running = iter([[PID], []])
+            with (
+                self.subTest(opened),
+                patch.object(hb, "read_state", return_value=None),
+                patch.object(hb, "sketchup_pids", side_effect=lambda _version, now=running: next(now)),
+                patch.object(hb, "stopped_at_welcome", return_value=True),
+                patch.object(hb, "opens_past_welcome", return_value=opened),
+                patch.object(hb, "wait", return_value={"port": 1}),
+                patch.object(hb, "request"),
+                patch.object(hb, "close_documents", return_value="closed 1 documents") as close,
                 patch.object(hb.time, "sleep"),
-                patch("builtins.print"),
             ):
-                with self.assertRaisesRegex(hb.BridgeError, "stopped at its Welcome window"):
-                    hb.launch("2027", Path("/tmp/absent.skp"), None, 60.0)
-                self.assertEqual((leave.called, running["pids"]), (ended, [] if ended else [PID]))
-
-    @staticmethod
-    def stuck(running: dict[str, list[int]]) -> Callable[..., None]:
-        def wait(_version: str, _timeout: float) -> None:
-            running["pids"].append(PID)
-            raise hb.StoppedAtWelcome("stopped at its Welcome window")
-
-        return wait
-
-    def test_quit_is_never_pressed_once_the_welcome_window_has_gone(self) -> None:
-        with (
-            patch.object(host_windows, "read_windows", return_value=[Node(title="house - SketchUp 2027")]),
-            patch.object(host_windows, "act", side_effect=AssertionError("something was pressed")),
-        ):
-            host_windows.quit_from_welcome(PID, hb.WELCOME_WINDOW)
-        close = Node("AXButton", subrole="AXCloseButton")
-        welcome = Node(title=hb.WELCOME_WINDOW, children=(close,))
-        for after, pressed in (([], True), ([Node(title="house.skp - SketchUp 2026")], False)):
-            with (
-                patch.object(host_windows, "read_windows", side_effect=[[welcome], after]),
-                patch.object(host_windows, "act") as act,
-                patch.object(host_windows, "press_quit") as press_quit,
-                patch.object(host_windows.time, "sleep"),
-            ):
-                host_windows.quit_from_welcome(PID, hb.WELCOME_WINDOW)
-            act.assert_called_once_with(close, "AXPress")
-            self.assertEqual(press_quit.called, pressed)
-
-    def test_a_sketchup_at_its_welcome_window_is_quit_by_closing_it(self) -> None:
-        # It has no bridge to ask, and the kill is the last resort.
-        running = iter([[PID], []])
-        with (
-            patch.object(hb, "read_state", return_value=None),
-            patch.object(hb, "sketchup_pids", side_effect=lambda _version: next(running)),
-            patch.object(host_windows, "read_windows", return_value=[Node("AXWindow", title=hb.WELCOME_WINDOW)]),
-            patch.object(host_windows, "quit_from_welcome", side_effect=WindowError("gone")) as leave,
-            patch.object(hb.time, "sleep"),
-        ):
-            self.assertRegex(hb.quit_sketchup("2027", discard_open_documents=True), "quit cleanly")
-        leave.assert_called_once_with(PID, hb.WELCOME_WINDOW)
+                self.assertRegex(hb.quit_sketchup("2027", discard_open_documents=True), "quit cleanly")
+            self.assertEqual(close.call_count, closed)
 
 
 class VersionDifferencesTest(unittest.TestCase):
