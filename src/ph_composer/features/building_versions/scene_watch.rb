@@ -24,7 +24,7 @@ module PhComposer
       class State
         def initialize(session)
           @session = session
-          @work = DeferredWork.new { |_jobs| run }
+          @work = DeferredWork.new(session) { |_jobs| run }
           @running = false
         end
 

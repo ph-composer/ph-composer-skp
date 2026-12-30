@@ -7,8 +7,10 @@ module PhComposer
   # object and forwards `pending?`, `settle` and `detach`, which `ModelSession` asks every state object,
   # so a pending pass makes reads and writes wait and a closing Model drops it. It names no feature.
   class DeferredWork
-    # `run.call(jobs)` receives the queued `{ key => job }` and is the only place a job is acted on.
-    def initialize(&run)
+    # `run.call(jobs)` receives the queued `{ key => job }` and is the only place a job is acted on. It never runs
+    # once `session`'s Model has closed.
+    def initialize(session, &run)
+      @session = session
       @run = run
       @timer = CoalescedTimer.new
       @jobs = {}
@@ -29,6 +31,7 @@ module PhComposer
     # stays scheduled for the next pass; a `settle` from inside the pass does nothing.
     def settle
       return if @running
+      return cancel unless @session.valid?
 
       @timer.cancel
       return if @jobs.empty?

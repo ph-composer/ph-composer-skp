@@ -34,7 +34,7 @@ module PhComposer
       class State
         def initialize(session)
           @session = session
-          @work = DeferredWork.new { |jobs| run(jobs.fetch(:added)) }
+          @work = DeferredWork.new(session) { |jobs| run(jobs.fetch(:added)) }
           @running = false
           @known_pids = {}
           @tracked_copies = {}

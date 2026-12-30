@@ -5,6 +5,14 @@
 require_relative "catalogs"
 
 module Sketchup
+  # A closed Model answers nil to its readers rather than raising (context/SKETCHUP_HOST_BEHAVIOR.md).
+  module ClosedModel
+    %w[entities selection layers active_path active_view path title definitions pages rendering_options tools
+       attribute_dictionaries attribute_dictionary get_attribute guid materials overlays].each do |reader|
+      class_eval("def #{reader}(*) = nil", __FILE__, __LINE__)
+    end
+  end
+
   class Model
     attr_reader :entities, :operations, :operation_starts, :nested_starts, :path, :selection, :observers, :overlays,
                 :active_view, :active_tool, :layers, :pages, :guid, :definitions, :materials
@@ -342,6 +350,8 @@ module Sketchup
     def close(_ignore_changes = false)
       @valid = false
       Sketchup.active_model = nil if Sketchup.active_model.equal?(self)
+      extend(ClosedModel)
+
       nil
     end
 

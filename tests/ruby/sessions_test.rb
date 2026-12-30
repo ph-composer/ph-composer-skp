@@ -44,7 +44,7 @@ class SessionsTest < PhComposerTestCase
   def test_pruning_a_closed_model_whose_view_raises_still_detaches_its_session
     model = Sketchup::Model.new
     session = Sessions.for(model)
-    deferred = session.feature_state(:test) { PhComposer::DeferredWork.new { |_jobs| nil } }
+    deferred = session.feature_state(:test) { PhComposer::DeferredWork.new(session) { |_jobs| nil } }
     deferred.queue(:job, 1)
     model.define_singleton_method(:valid?) { false }
     model.define_singleton_method(:active_view) { raise TypeError, "reference to deleted Model" }

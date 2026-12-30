@@ -50,6 +50,7 @@ no Undo entry, and no panel churn when current state already matches the contrac
 second job under the same key merges through the caller's block, and one zero-delay pass runs every
 job. A feature keeps one in its state object and forwards `pending?`, `settle` and `detach`, so a
 queued pass makes reads and writes wait (`ModelSession#busy_reason`) and a closing Model drops it.
+A pass takes its session, and does not run if the Model closed first, since a closed Model answers nil.
 Queue a job only for work that may write: a pass that would find nothing to do should not make the
 session busy.
 `session/host_observers.rb` only translates SketchUp callbacks into session host events (an opened

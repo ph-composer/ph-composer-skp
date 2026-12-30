@@ -60,7 +60,7 @@ module PhComposer
       class State
         def initialize(session)
           @session = session
-          @work = DeferredWork.new { |_jobs| pass }
+          @work = DeferredWork.new(session) { |_jobs| pass }
           @observer = Observer.new(self)
           @groups = {}
           @last_valid = {}
