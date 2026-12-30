@@ -62,4 +62,7 @@ tokens, and licensed data out of issues.
   A token limits which models and actions a connected agent can access. See [Agent Access](AGENT_ACCESS.md).
 - **Hosted libraries** contact the third-party provider you configure. The provider's privacy
   policy applies to those requests. If a provider uses an access token, PH-Composer stores it in
-  the operating system's credential store.
+  the operating system's credential store. On macOS each SketchUp version keeps its own, so you connect
+  once in each version you use. PH-Composer 0.2.0a6 and earlier kept one keychain item for all versions.
+  Later builds do not read or delete it. When no SketchUp version on the computer runs an earlier build, you can
+  delete it in Keychain Access. Its name begins with `ph-composer.` and does not contain `com.sketchup`.
