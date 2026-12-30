@@ -163,7 +163,7 @@ class WindowPlaceToolTest < PhComposerTestCase
 
   def test_the_measurements_box_is_labelled_while_placing
     choose
-    assert_equal "sill= or offset=", Sketchup.status_slots[SB_VCB_LABEL]
+    assert_equal "Sill or edge", Sketchup.status_slots[SB_VCB_LABEL]
     @model.select_tool(nil)
     assert_equal "", Sketchup.status_slots[SB_VCB_LABEL], "the next tool gets a clean label"
   end
@@ -265,6 +265,50 @@ class WindowPlaceToolTest < PhComposerTestCase
     assert_in_delta 8 - 0.3048, anchor_point(row).first, 1e-12
   end
 
+  # Each entry with the length SketchUp's parser must be given and the value it sets. The Measurements box passes on
+  # an entry that begins with a digit in every supported version.
+  TYPED = {
+    "1m" => ["1m", "sill"], "3' 6\"" => ["3' 6\"", "sill"], "3'6\"" => ["3'6\"", "sill"], " 12 " => ["12", "sill"],
+    "900 mm sill" => ["900 mm", "sill"], "300mm edge" => ["300mm", "offset"], "300mmedge" => ["300mm", "offset"],
+    "3' 6\" edge" => ["3' 6\"", "offset"], "3 1/2\" Edge" => ["3 1/2\"", "offset"], "1yd edge" => ["1yd", "offset"],
+    ".5m edge" => [".5m", "offset"], "1m offset" => ["1m", "offset"], "12 edge" => ["12", "offset"],
+    "sill=3' 6\"" => ["3' 6\"", "sill"], " Offset = 300mm" => ["300mm", "offset"]
+  }.freeze
+
+  def test_typed_measurements_keep_their_units_apart_from_the_words_after_them
+    TYPED.each do |entry, (length, name)|
+      measurements = W::Placement::ToolMeasurements.new
+      parser(length => 10) { measurements.set(entry) }
+      assert_equal({ name => 0.254 }, measurements.instance_variable_get(:@values), entry)
+    end
+  end
+
+  # SketchUp's parser reads an empty text as zero and ".5m ofset" as a length, so neither may reach it.
+  def test_typed_measurements_without_a_length_or_with_an_unknown_word_are_refused
+    reads_anything = Hash.new(10).tap { |values| def values.fetch(*) = 10 }
+    ["", "  ", "edge", "offset", "sill=", "=1m", "-1m", ".5m ofset", "1m sill edge", "edge 1m"].each do |entry|
+      measurements = W::Placement::ToolMeasurements.new
+      parser(reads_anything) do
+        assert_raises(PhComposer::CodedError, entry.inspect) { measurements.set(entry) }
+      end
+      assert_empty measurements.instance_variable_get(:@values), entry.inspect
+    end
+  end
+
+  def test_sill_and_offset_typed_digit_first_place_the_window
+    choose("anchor" => "sill_left")
+    parser("900mm" => 900 / 25.4, "300mm" => 300 / 25.4) do
+      @tool.onUserText("900mm", @view)
+      @tool.onUserText("300mm edge", @view)
+    end
+    @picked[:point] = Geom::Point3d.new(0.1 / 0.0254, 0, 2 / 0.0254)
+    down
+    up
+    x, _y, z = anchor_point(units.first)
+    assert_in_delta 0.3, x, 1e-12
+    assert_in_delta 0.9, z, 1e-12
+  end
+
   def test_hover_reads_one_host_context_per_face_never_walks_units_and_draws_world_outline
     choose
     reads = host_reads("Hover queried more than the host Face") do
@@ -320,10 +364,13 @@ class WindowPlaceToolTest < PhComposerTestCase
 
   def test_invalid_measurement_cancels_gesture_and_locate_changes_only_view
     choose
-    down
-    parser({}) { @tool.onUserText("sill=bad", @view) }
-    up
-    assert_empty units
+    # The first is refused by the tool. SketchUp's parser is given the second's "6in" and answers nil.
+    ["sill=bad", "6in edge"].each do |entry|
+      down
+      parser({}) { @tool.onUserText(entry, @view) }
+      up
+      assert_empty units, entry
+    end
     down
     up
     before = @model.operations.length

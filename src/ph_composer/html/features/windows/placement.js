@@ -23,7 +23,7 @@ PhComposerUI.define("features/windows/placement", ["request", "snapshot", "works
     });
     this.hint = ui.element("div", "window-placement-hint");
     this.hint.appendChild(ui.element("span", "window-placement-hint-label", "Type in SketchUp's Measurements box"));
-    [["sill=", "opening bottom above the host base"], ["offset=", "anchor inset from the nearest edge"]]
+    [["<length>", "sill above the host base"], ["<length> edge", "anchor offset from the nearest edge"]]
       .forEach(function (entry) {
         var line = ui.element("span", "window-placement-measure");
         line.appendChild(ui.element("code", "", entry[0])); line.appendChild(ui.element("span", "", entry[1]));

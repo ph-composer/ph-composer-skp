@@ -403,7 +403,10 @@ Perimeter edges use the assigned Psi-Install Type or the Model default. The init
 psi-value is 0.04 W/mK.
 
 Choose **Place** from the Builder, Type browser or Schedule. Pick an anchor and click the host
-Face. The measurements box accepts `sill=<length>` and `offset=<length>` for controlled placement.
+Face. For controlled placement, type in the measurements box while the tool is active. A length alone,
+such as `900mm` or `3' 6"`, sets the sill. A length and the word edge, such as `300mm edge` or `12" edge`,
+insets the anchor from the nearest edge of the Face. The earlier `sill=900mm` and `offset=300mm` still work
+where SketchUp passes the letters on. SketchUp 2027 does not.
 Alternatively, draw and select rectangles and use **Convert to Window Type**. Review the proposed
 Types and placements before applying.
 

@@ -6,7 +6,15 @@ module PhComposer
   module Windows
     module Placement
       # Native VCB parsing uses the Model's length display rules; internal placement stays SI.
+      #
+      # The Measurements box runs the shortcuts of some letters, so a value starts with its length and the one word
+      # the hint offers is "edge", whose letters the box takes (context/SKETCHUP_HOST_BEHAVIOR.md).
       class ToolMeasurements
+        NAMES = { "sill" => "sill", "offset" => "offset", "edge" => "offset" }.freeze
+        NAME_FIRST = /\A(?<name>sill|offset)\s*=\s*(?<length>.+)\z/i
+        LENGTH_FIRST = /\A(?<length>[\d.,].*?)\s*(?<name>sill|offset|edge)?\z/i
+        # No unit SketchUp reads has three letters, and its parser reads ".5m ofset" as a length.
+        UNKNOWN_WORD = /[a-z]{3}/i
         # The closest point on one boundary edge, with that edge's direction and length, in plane metres.
         EdgeFoot = Struct.new(:foot, :direction, :length, keyword_init: true)
 
@@ -19,13 +27,14 @@ module PhComposer
         end
 
         def set(text)
-          match = /\A\s*(sill|offset)\s*=\s*(.+)\z/i.match(text.to_s)
-          invalid! unless match
-          length = Sketchup.parse_length(match[2])
+          entry = text.to_s.strip
+          match = NAME_FIRST.match(entry) || LENGTH_FIRST.match(entry)
+          invalid! unless match && !UNKNOWN_WORD.match?(match[:length])
+          length = Sketchup.parse_length(match[:length])
           metres = length && length.to_f * INCH_TO_M
           invalid! unless metres && metres.finite? && metres >= 0
 
-          @values[match[1].downcase] = metres
+          @values[NAMES.fetch((match[:name] || "sill").downcase)] = metres
         rescue ArgumentError
           invalid!
         end
@@ -79,7 +88,8 @@ module PhComposer
         end
 
         def invalid!
-          raise CodedError.new("params.invalid", "Type sill=<length> or offset=<length>, with a nonnegative length.")
+          raise CodedError.new("params.invalid",
+                               "Type <length> for the sill or <length> edge for the offset, with a nonnegative length.")
         end
       end
     end
