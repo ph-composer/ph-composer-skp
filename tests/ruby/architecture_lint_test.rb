@@ -212,6 +212,27 @@ class ArchitectureLintTest < PhComposerTestCase
     end
   end
 
+  def test_only_kept_dialogs_asks_to_hear_that_a_window_closed
+    with_synthetic_tree do |root|
+      write(root, "src/ph_composer/shell/kept_dialogs.rb", "dialog.set_on_closed(&block)\n")
+      write(root, "src/ph_composer/shell/good_window.rb", <<~RUBY)
+        # dialog.set_on_closed { } in a comment
+        KeptDialogs.on_closed(dialog) { closed }
+      RUBY
+      write(root, "src/ph_composer/shell/bad_window.rb", <<~RUBY)
+        dialog.set_on_closed { closed }
+        @dialog&.set_on_closed(&block)
+        dialog.public_send(:set_on_closed) { closed }
+      RUBY
+
+      findings = ArchitectureLint.scan(root)
+      assert_equal [["src/ph_composer/shell/bad_window.rb"], [1, 2, 3]],
+                   [findings.map(&:file).uniq, findings.map(&:line)]
+      assert_equal %w[kept-dialogs], findings.map(&:check).uniq
+      assert_includes findings.first.message, "KeptDialogs.on_closed(dialog)"
+    end
+  end
+
   def test_pure_core_paths_reject_host_constants
     ArchitectureLint::PURE_CORE_PATHS.each { |rel| assert File.file?(File.join(ROOT, rel)), "#{rel} is missing" }
     with_synthetic_tree do |root|

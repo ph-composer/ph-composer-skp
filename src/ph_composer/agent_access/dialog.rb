@@ -182,7 +182,7 @@ module PhComposer
           dialog.set_file(PAGE)
           # Bound to this dialog: a message from a page that has since closed is ignored.
           dialog.add_action_callback(CALLBACK) { |_context, raw| receive(dialog, raw) }
-          dialog.set_on_closed { @dialog = nil if @dialog.equal?(dialog) }
+          KeptDialogs.on_closed(dialog) { @dialog = nil if @dialog.equal?(dialog) }
           dialog
         end
 

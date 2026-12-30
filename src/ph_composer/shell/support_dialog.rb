@@ -112,7 +112,7 @@ module PhComposer
         )
         dialog.set_file(PAGE)
         dialog.add_action_callback(CALLBACK) { |_context, raw| receive(dialog, raw) }
-        dialog.set_on_closed { closed(dialog) }
+        KeptDialogs.on_closed(dialog) { closed(dialog) }
         dialog
       end
 

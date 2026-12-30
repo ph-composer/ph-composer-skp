@@ -19,6 +19,7 @@ require "set"
 #   9. Ruby syntax newer than 2.7: no endless method, pattern matching or hash shorthand
 #  10. Contributed errors: no `rescue StandardError` around a contributed call, since an unimplemented method or a
 #      failed `require` is not one
+#  11. Kept dialogs: `set_on_closed` only in `shell/kept_dialogs.rb`, which keeps the dialog from being freed
 #
 # Usage:
 #   ruby tools/lint_architecture.rb [path ...]
@@ -43,6 +44,7 @@ module ArchitectureLint
     json_value json_walk json_schema canonical_json deep_copy vector3 face_geometry schema_shapes
     records/record_kind records/fields records/authoring_fields
   ].map { |name| "src/ph_composer/core/#{name}.rb" }).freeze
+  KEPT_DIALOGS_PATH = "src/ph_composer/shell/kept_dialogs.rb"
   EDIT_CONTEXT_PATH = "src/ph_composer/session/edit_context.rb"
   ENTITY_STORE_PATH = "src/ph_composer/core/records/entity_store.rb"
   # The named scope adaptations and nested move in context/EXTENSIBILITY.md. One call per file.
@@ -265,6 +267,7 @@ module ArchitectureLint
       host.parse if text.include?("active_path") || TRANSPARENT_ADAPTERS.include?(rel_path)
       findings.concat(check_transaction_boundary(rel_path, sig, host))
       findings.concat(check_host_ownership(rel_path, sig, host))
+      findings.concat(check_kept_dialogs(rel_path, sig))
       findings.concat(check_feature_shortcuts(config, rel_path, sig))
       findings.concat(check_escape_hatches(rel_path, tokens))
       findings.concat(check_error_taxonomy(rel_path, sig))
@@ -601,6 +604,18 @@ module ArchitectureLint
 
   def model_receiver?(tok)
     %i[on_ident on_ivar].include?(tok[1]) && MODEL_RECEIVERS.include?(tok[2])
+  end
+
+  def check_kept_dialogs(rel_path, sig)
+    return [] if rel_path == KEPT_DIALOGS_PATH
+
+    sig.select { |tok| tok[1] == :on_ident && tok[2] == "set_on_closed" }.map do |tok|
+      Finding.new(
+        :file => rel_path, :line => tok[0][0], :check => "kept-dialogs",
+        :message => "SketchUp 2027 crashes when Ruby frees a dialog that has an `on_closed` callback " \
+                    "(context/SKETCHUP_HOST_BEHAVIOR.md). Call `KeptDialogs.on_closed(dialog) { ... }`, which keeps it."
+      )
+    end
   end
 
   def check_feature_shortcuts(config, rel_path, sig)
