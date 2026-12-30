@@ -7,7 +7,7 @@ contract.
 
 ## SketchUp 2027
 
-Every other section is measured on 26.1.188. A [first run on 27.0.300](../planning/features/unscheduled/sketchup-2027-migration/evidence/first-run-2026-12-29.md) on 2026-12-29 found these differences on macOS. SketchUp 2027 is not a tested host yet.
+Every other section is measured on 26.1.188 unless a row names 27.0.300. A [first run on 27.0.300](../planning/features/unscheduled/sketchup-2027-migration/evidence/first-run-2026-12-29.md) on 2026-12-29 found these differences on macOS. SketchUp 2027 is not a tested host yet.
 
 - A click on another Model's tab fires `onActivateModel`, unless a file failed to open since the last one that opened (see [Observers and edit contexts](#observers-and-edit-contexts)). The first run saw only the second case.
 - Closing the active Model fires `onCloseModel`, then `onActivateModel` for the next Model, or with `nil` when none is left.
@@ -32,7 +32,26 @@ A second pass on 27.0.300 and 26.1.188 on 2026-12-29, with both open at once, me
 | With both versions open, a System Events window reference failed with "Can't get window ... of application process SketchUp" (-1728), although the process had been selected by its id. | Read and raise windows through the Accessibility API by process id. |
 | Each start hard-links the executable into a `com.sketchup.SketchUp.<version>.code_sign_clone` folder in the account's temporary area, in both versions. The kernel can then report a running process under a clone's path. It did so for a 26.1.188 that had reported its own path minutes before. | Tell versions apart by the file a process runs, not by its path. |
 | At the Welcome window no extension loads. One start of 2027 stopped there and the next signed in by itself. Closing that window ends 2027, whose Quit item does nothing while it is open. 26.1.188 stays running with no window, and Quit then ends it. It did not appear in any launch that opened its Model. | `launch` gives up after 6 s at that window. |
-| A bridge call takes about 1.5 s in 2027, in front or behind, against 0.03 to 0.1 s in 26.1.188. A repeating 50 ms `UI.start_timer` kept its interval. The cause is not separated; the bridge reads its socket on a Ruby thread. | Expect 2027 host runs to be slower. |
+| A development bridge call takes about 1.3 s in 2027 and 0.05 s in 26.1.188. The bridge's timer never sleeps, so its socket thread rarely runs. With a timer that slept 0.5 ms every 0.1 s, a 2027 call took 0.05 s. 26.1.188 was fast only because a live agent token kept such a timer running; without it a call took 0.36 s. | A server on a Ruby thread needs a timer that sleeps, as `AssetServer#pump` and the Agent Access server have. `Thread.pass` is not enough (0.26 s, worst 1.1 s). |
+
+[Further checks](../planning/features/unscheduled/sketchup-2027-migration/evidence/host-checks-2026-12-29.md) on both builds on 2026-12-29 gave the counts and timings behind these rows.
+
+| Fact on 27.0.300 | Consequence |
+| --- | --- |
+| **SketchUp aborts when Ruby frees an `HtmlDialog` that has a `set_on_closed` callback on any thread but the main one.** The dialog's destructor looks the callback up in a Hash; the first such lookup on a thread allocates, and Ruby 3.4.9 aborts on an allocation during garbage collection. Six plain dialogs did it, and so did the third export of a small Model. 26.1.188 did not crash. | Never let such a dialog become garbage: keep a reference for the life of the process. A callback block that captures the dialog has that effect, as the panel's does. `RuntimeHost` drops its dialog in `stop`, and that is a known defect. |
+| Cmd-A, Cmd-C, Cmd-X and Cmd-V do nothing in a text field of any `HtmlDialog`, and no `paste` event reaches the page. The field's right-click menu pastes. In 26.1.188 all four keys work. In the page, `select()` and `execCommand` for copy and cut work from the key press; `execCommand("paste")` does not. | A page that needs these keys must handle them, and Ruby must read the clipboard for a paste. |
+| A click in the Measurements box does not give it the keyboard. An entry that begins with a letter runs shortcuts, and one that begins with a digit or `=` reaches `onUserText`. In 26.1.188 a click lets any text in. | A tool's typed values must begin with a digit. |
+| `onKeyUp` flags carry the extra bits `0xC000`, and Cmd-Z also sends an `onKeyUp` for Z. Mouse and `onKeyDown` flags match 26.1.188. | Test modifier flags with a mask, in mouse and key-down callbacks. |
+| The page runs at full speed in every window state: 122 frames in 2 s in front, behind another application, minimized, and with SketchUp hidden. | Pausing refresh for a hidden panel never starts in 2027. |
+| The Line tool stays in state 1 after each segment's commit, and a commit that only opens or closes a Group arrives with the new path set, before `onActivePathChanged`. Both match 26.1.188. | The two rules limited to 26.1.188 in `ModelSession` and `PanelGenerations` fit 27.0.300 too. |
+| A new Ruby toolbar starts as a floating window at 40, 102, over the tab strip. The API cannot place it. A moved, docked or hidden toolbar stayed so after a clean restart. | The user docks it once by dragging it to the toolbar row. |
+| `copy:` and `cut:` work with SketchUp in the background; `cut:` removes the objects after it returns. `pasteInPlace:` answers false: there is no such action. In 26.1.188 the three work before they return, only with the Model window in front, and answer true either way. | In 2027 paste through Edit > Paste In Place. |
+| `&&` in a menu title shows one `&`. A single `&` is lost, as in 26.1.188, which loses both. | Keep spelling out "and". |
+| Native Save As wrote the right name in 7 of 7 tries, with and without `.skp`. A fault reported for 27.0.267 did not happen. After Save As, the tab's Accessibility description keeps the old name and its title has the new one. | Read a tab's name from its title. |
+| Nothing written with `Sketchup.write_default` in 26.1.188 is there in 27.0.300. PH-Composer's file in `~/Library/Application Support/PH-Composer` is shared, and 200 writes from each version at once lost nothing. | Settings meant for the computer belong in `ComputerSettings`. |
+| A keychain item written by one version is refused to the other (-25293 with prompts off). The other version can replace it or delete it, and still cannot read what it wrote. A version's own items need no prompt. | To replace an item that another version may have made, delete it and add it. |
+| 26.1.188 opens a Model saved by 27.0.300 after one warning, and asks "Save anyway?" when it saves it. Every PH-Composer record and persistent id survived both directions. | Records need no version step. |
+| Both versions listen for agents on port 46110 by default. The second to start reports the port in use. | Give one of them another port to use both at once. |
 
 ## Observers and edit contexts
 
@@ -467,7 +486,7 @@ through 2026) and matching the extension's cursor assets (`features/zones/faces/
 
 | Fact | Consequence |
 | --- | --- |
-| SketchUp accepts vector toolbar icons as PDF on macOS (`Sketchup.platform == :platform_osx`) and SVG on Windows. | `Commands.install_toolbar` assigns `icon_mac` (`.pdf`) on macOS and `icon_win` (`.svg`) on Windows to both `small_icon` and `large_icon`. Native macOS visual appearance and toggle persistence are verified in the Track 1 host sitting. |
+| The API documents vector toolbar icons as PDF on macOS (`Sketchup.platform == :platform_osx`) and SVG on Windows. On macOS both formats drew the same toolbar icon and the same `UI.create_cursor` cursor, on 26.1.188 and 27.0.300, 2026-12-29. | `Commands.install_toolbar` assigns `icon_mac` (`.pdf`) on macOS and `icon_win` (`.svg`) on Windows to both `small_icon` and `large_icon`. Native macOS visual appearance and toggle persistence are verified in the Track 1 host sitting. |
 | `UI::Toolbar#get_last_state` returns `TB_NEVER_SHOWN` on first load and `TB_VISIBLE` / `TB_HIDDEN` thereafter. | `Commands.install_toolbar` calls `show` only on `TB_NEVER_SHOWN` and `restore` otherwise, preserving whether the user hid or showed the toolbar. |
 
 ## CAD import

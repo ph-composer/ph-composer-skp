@@ -33,18 +33,28 @@ The maintainer authorized `SU27-00` and `SU27-01` on 2026-12-29. Every other sta
 
 ---
 
-## Complexity ledger (updated through `SU27-01` and `SU27-02`)
+## Complexity ledger (measured in `SU27-02`, 2026-12-29)
 
-Baseline inventory from [RESEARCH.md](RESEARCH.md) to measure and settle at the `D-SU27-2` checkpoint:
+What each place needs now that both versions are [measured](evidence/host-checks-2026-12-29.md). "2026-only" means code that could be deleted if SketchUp 2026 were dropped.
 
-| Site | File | Why it exists for 2026 | Size / cost | Removable under Option A? |
-| --- | --- | --- | --- | --- |
-| Dual `.pdf` / `.svg` icons & cursors | [commands.rb](../../../../src/ph_composer/shell/commands.rb), [classify_tool.rb](../../../../src/ph_composer/features/zones/faces/classify_tool.rb) | macOS `< 27` requires `.pdf`; 2027 supports `.svg` on both OSes | ~4 lines + duplicate `.pdf` assets | Yes (`.svg` only) |
-| Model-close fallback | [panel_presence.rb](../../../../src/ph_composer/shell/panel_presence.rb) | `< 27` fires no callback on active Model close; 2027 adds `AppObserver#onCloseModel` | Existing module + fallback path | Yes (use `onCloseModel` only) |
-| `UI.inputbox` prompt padding | [host_prompt.rb](../../../../src/ph_composer/shell/host_prompt.rb) | Cocoa on macOS `< 27` clips last word without 16 trailing spaces | ~2 lines (`PADDING`) | Yes if Qt needs no padding |
-| `UI.savepanel` macOS skip | [native_approval.rb](../../../../src/ph_composer/shell/native_approval.rb), [workflow.rb](../../../../src/ph_composer/export/workflow.rb) | Cocoa save sheet already asks overwrite; verify Qt on 2027 | ~2 lines | Depends on `SU27-02` Qt check |
-| Measured `26.1.188` host gates | [panel_presentation.rb](../../../../src/ph_composer/shell/panel_presentation.rb), [model_session.rb](../../../../src/ph_composer/session/model_session.rb), [panel_generations.rb](../../../../src/ph_composer/session/panel_generations.rb) | Exact `Sketchup.version == "26.1.188"` checks | 3 one-line conditions | Simplifies to unversioned / `>= 27` if 2026 dropped |
-| Dual-Ruby CI leg | [ci.yml](../../../../.github/workflows/ci.yml), [test_helper.rb](../../../../tests/test_helper.rb) | Run offline checks on `3.2.2` alongside `3.4.9` | 2-version CI matrix | Yes (`3.4.9` only) |
+| Site | File | Measured in 27.0.300 | What the code needs | Version-specific places | 2026-only lines |
+| --- | --- | --- | --- | --- | --- |
+| Dual `.pdf` / `.svg` icons and cursors | [commands.rb](../../../../src/ph_composer/shell/commands.rb), [classify_tool.rb](../../../../src/ph_composer/features/zones/faces/classify_tool.rb) | SVG and PDF both draw, in 2026 too | SVG only. Delete the PDFs and the platform tests | 0 | 0 |
+| Model-close fallback | [panel_presence.rb](../../../../src/ph_composer/shell/panel_presence.rb), [panel_model_watch.rb](../../../../src/ph_composer/shell/panel_model_watch.rb) | Both versions can switch Models without a callback ([#1054](https://github.com/ph-composer/ph-composer-skp/issues/1054)) | The same check in both. Done in [#1057](https://github.com/ph-composer/ph-composer-skp/pull/1057) | 0 | 0 |
+| `UI.inputbox` prompt padding | [host_prompt.rb](../../../../src/ph_composer/shell/host_prompt.rb) | Not needed. The padded label is whole but sits to the left | Pad in 2026 only | 1 | 2 |
+| `UI.savepanel` replace question | [native_approval.rb](../../../../src/ph_composer/shell/native_approval.rb), [workflow.rb](../../../../src/ph_composer/export/workflow.rb) | The panel asks, as in 2026 | Nothing | 0 | 0 |
+| Panel hidden and restored | [panel_presentation.rb](../../../../src/ph_composer/shell/panel_presentation.rb) | Never reported | Drop the version test | 0 | 0 |
+| Line quiet period, navigation-only commits | [model_session.rb](../../../../src/ph_composer/session/model_session.rb), [panel_generations.rb](../../../../src/ph_composer/session/panel_generations.rb) | Both hold | One shared list of measured builds, in place of two tests | 1 | 1 |
+| Clipboard keys in the panel | `src/ph_composer/html/` | Do nothing | About 35 lines for 2027. Acting only when no `paste` event follows needs no version test | 0, or 1 with a version test | 0 |
+| Runtime window freed after an export | [runtime_host.rb](../../../../src/ph_composer/runtime/runtime_host.rb) | Ends SketchUp | Keep closed windows, in both versions | 0 | 0 |
+| Typed `sill=` and `offset=` | [tool_measurements.rb](../../../../src/ph_composer/features/windows/placement/tool_measurements.rb) | Cannot be typed | Accept values that begin with a digit, in both versions | 0 | 0 |
+| Replacing a secret the other version stored | [credential_store.rb](../../../../src/ph_composer/library/connection/credential_store.rb) | Cannot be read back, in either version | Delete and add, in both versions | 0 | 0 |
+
+**Count: 2 version-specific places and 3 lines of 2026-only code, against the limit of 5 and 50.** It is 3 places if the clipboard fix tests the version. Today the extension has 3 places, each a test for `26.1.188`.
+
+Outside the extension, and outside the limit: CI runs Ruby 3.2.2 beside 3.4.9, and the host kit has one class of about 60 lines for 2026 (`WindowPerModel` in [host_bridge.py](../../../../tools/hostkit/host_bridge.py)).
+
+None of the four thresholds is met.
 
 ---
 
@@ -73,7 +83,7 @@ in items 1 and 2) landed on its own in [#746](https://github.com/ph-composer/ph-
 
 ### `SU27-02` — macOS SketchUp 2027 install, host probe and Complexity Checkpoint (`D-SU27-2`)
 
-Tracked in [#1050](https://github.com/ph-composer/ph-composer-skp/issues/1050), whose checklist extends the one below. Item 1 is done: 27.0.300 is installed beside 26.1.188. The [first run](evidence/first-run-2026-12-29.md) covers part of item 2.
+Tracked in [#1050](https://github.com/ph-composer/ph-composer-skp/issues/1050), whose checklist extends the one below. It is measured: the [first run](evidence/first-run-2026-12-29.md), [which switches of Model are announced](evidence/panel-follows-model-2026-12-29.md) and [the rest of the checks](evidence/host-checks-2026-12-29.md).
 
 Measure real SketchUp 2027 behavior on macOS before changing host logic or `tools/hostkit/`:
 
@@ -93,7 +103,7 @@ Measure real SketchUp 2027 behavior on macOS before changing host logic or `tool
 
 Tracked in [#1051](https://github.com/ph-composer/ph-composer-skp/issues/1051).
 
-1. Implement host adaptations surfaced by `SU27-02` (add `AppObserver#onCloseModel` in [host_observers.rb](../../../../src/ph_composer/session/host_observers.rb), update icons/cursors/prompts/savepanel per measured Qt behavior, widen the three `26.1.188` host gates to verified `27.0.x` builds — or remove 2026-only guards if `D-SU27-2` pivots to Option A).
+1. Implement host adaptations surfaced by `SU27-02`, starting with the four [defects](evidence/host-checks-2026-12-29.md#defects-found). The ledger above replaces the older list here (add `AppObserver#onCloseModel` in [host_observers.rb](../../../../src/ph_composer/session/host_observers.rb), update icons/cursors/prompts/savepanel per measured Qt behavior, widen the three `26.1.188` host gates to verified `27.0.x` builds — or remove 2026-only guards if `D-SU27-2` pivots to Option A).
 2. Migrate `tools/hostkit/` ([host_bridge.py](../../../../tools/hostkit/host_bridge.py), [Makefile](../../../../Makefile) `SKETCHUP_VERSION ?= 2027`, [interaction_benchmark.py](../../../../tools/hostkit/interaction_benchmark.py) and `hostkit` tests) to target **SketchUp 2027 by default** (the 2026 release check keeps launch, evaluate, save and quit), replacing Cocoa separate-window `AXRaise` logic with Qt/MDI handling.
 3. Run the macOS SketchUp 2027 native acceptance pass.
 

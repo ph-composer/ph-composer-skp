@@ -9,7 +9,7 @@ ISSUE: [#735](https://github.com/ph-composer/ph-composer-skp/issues/735)
 
 Scoped 2026-12-10. Ed confirmed **Option B** provisionally (`D-SU27-1`: drop SketchUp 2023–2025, keep SketchUp 2026 + 2027 compatibility in `src/ph_composer/`, move proving host and `tools/hostkit/` to SketchUp 2027 only) subject to a complexity checkpoint (`D-SU27-2`) before `SU27-03` to revisit Option A (SketchUp 2027-only) if thresholds trip. On 2026-12-10, Ed confirmed all stages and thresholds and asked to hold execution until he purchases the SketchUp 2027 upgrade.
 
-2026-12-29: SketchUp 2027 (`27.0.300`) is installed, so the hold is lifted. `SU27-00` and `SU27-01` are merged. `SU27-02` is in progress: PH-Composer [ran in 2027](evidence/first-run-2026-12-29.md) with no code change. Ed then settled `D-SU27-2`: keep SketchUp 2026, under [five rules](PLAN.md#decisions). The state of each stage, the decision log and the investigations are in the [progress comment on #735](https://github.com/ph-composer/ph-composer-skp/issues/735#issuecomment-8194004057), not here.
+2026-12-29: SketchUp 2027 (`27.0.300`) is installed, so the hold is lifted. `SU27-00` and `SU27-01` are merged. `SU27-02` is measured: PH-Composer [ran in 2027](evidence/first-run-2026-12-29.md) with no code change, and the [rest of the checks](evidence/host-checks-2026-12-29.md) found four defects. The worst ends SketchUp 2027 when exports are repeated. Ed then settled `D-SU27-2`: keep SketchUp 2026, under [five rules](PLAN.md#decisions). The state of each stage, the decision log and the investigations are in the [progress comment on #735](https://github.com/ph-composer/ph-composer-skp/issues/735#issuecomment-8194004057), not here.
 
 ## Stages
 
@@ -37,4 +37,4 @@ Scoped 2026-12-10. Ed confirmed **Option B** provisionally (`D-SU27-1`: drop Ske
 
 ## Next step
 
-Mock up the panel header and fix [#1054](https://github.com/ph-composer/ph-composer-skp/issues/1054) and finish the [#1050](https://github.com/ph-composer/ph-composer-skp/issues/1050) checklist. Then `SU27-03`, which needs Ed's go, and the confirmed release plan in [#1055](https://github.com/ph-composer/ph-composer-skp/issues/1055).
+Fix the [defects](evidence/host-checks-2026-12-29.md#defects-found), the export crash first. Then the rest of `SU27-03`, and the confirmed release plan in [#1055](https://github.com/ph-composer/ph-composer-skp/issues/1055).
