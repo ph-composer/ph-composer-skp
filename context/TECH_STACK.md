@@ -99,7 +99,7 @@ observers, and names no feature. A session lasts while its Model is open; activa
 does not end it, and reopening a file creates a new one. A feature keeps its per-Model state
 in one state object, `session.feature_state(:name) { ... }`. A module never holds a Model-keyed
 hash. The session detaches and settles every state object that responds to `detach` or `settle`,
-so a new feature adds no line to the session.
+so a new feature adds no line to the session. A `detach` that raises is logged, and the others still run.
 
 SketchUp keeps the overlays, observers and menu blocks it was given after their Model has closed
 ([measured](SKETCHUP_HOST_BEHAVIOR.md#models-that-have-closed)). An overlay or observer that refers to its state
