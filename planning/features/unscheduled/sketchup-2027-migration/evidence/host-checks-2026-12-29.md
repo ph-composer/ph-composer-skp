@@ -112,7 +112,20 @@ It matters only if a provider uses the same connection id in both versions.
 
 **No fix is proposed yet.** Deleting the item and adding it again would give the new version the right to read it, but a crash between the two
 steps would lose the secret. `CredentialStore` now replaces it in one call to prevent exactly that. One item per SketchUp version is an
-alternative. Either needs the interrupted-write check first. (Settled 2026-12-30: one item per version, [#1064](https://github.com/ph-composer/ph-composer-skp/issues/1064).)
+alternative. Either needs the interrupted-write check first.
+
+**Settled 2026-12-30:** one item per version ([#1064](https://github.com/ph-composer/ph-composer-skp/issues/1064), [PR #1086](https://github.com/ph-composer/ph-composer-skp/pull/1086)).
+Checked on build `aa626601` in 26.1.188 and 27.0.300, with one connection id for both, synthetic values and macOS prompts
+turned off for each call:
+
+| Step | Result |
+| --- | --- |
+| 2026 writes and reads. 2027 reads, writes and reads. 2026 reads again | 2027 first found nothing. Then each read its own value |
+| Both replace their value, and both restart | Each read its new value |
+| 2027 is ended by force while it replaces a 2,000-byte value over and over | The next process read one whole value. One try |
+| 2027 deletes | The value of 2026 was still there. No synthetic item was left at the end |
+
+Not run: a sign-in through the PH-Elements connector in both versions, which is part of case `LH1`.
 
 ## 1. Ruby threads
 
