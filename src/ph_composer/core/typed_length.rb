@@ -13,7 +13,8 @@ module PhComposer
     ONE_UNIT = /\A(?:#{FRACTION}|#{NUMBER})\s*(?:mm|cm|m|yd|")?\z/i
     # SketchUp misreads a fraction of a foot, so feet take a decimal.
     FEET = /\A#{NUMBER}\s*'\z/
-    FEET_AND_INCHES = /\A(?<feet>\d+)\s*'\s*-?\s*(?<inches>#{FRACTION}|#{NUMBER})\s*"?\z/
+    # A dash that touches both joins them, as in the panel's fields. A spaced one is a minus, and refused.
+    FEET_AND_INCHES = /\A(?<feet>\d+)\s*'(?:\s*|-)(?<inches>#{FRACTION}|#{NUMBER})\s*"?\z/
 
     module_function
 

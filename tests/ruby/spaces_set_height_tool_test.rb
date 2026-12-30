@@ -160,6 +160,17 @@ class SpacesSetHeightToolTest < PhComposerTestCase
     %i[vcb_label= vcb_value= format_length].each { |name| Sketchup.singleton_class.remove_method(name) }
   end
 
+  def test_text_that_is_no_height_typed_during_a_drag_redraws_the_height_the_volume_has
+    press(side_on(0, 1.0))
+    drag_to(side_on(100, 1.5))
+    redraws = 0
+    @view.define_singleton_method(:invalidate) { redraws += 1 }
+    typed({ "3m x" => 3.0 }, "3m x")
+    assert_equal 1, redraws
+    release
+    assert_in_delta 2.5, height, 1e-9
+  end
+
   def test_every_cancel_route_writes_nothing
     start = side_on(0, 1.0)
     away = side_on(100, 2.0)

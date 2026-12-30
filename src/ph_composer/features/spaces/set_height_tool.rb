@@ -177,6 +177,7 @@ module PhComposer
         height = TypedLength.metres(text)
         unless height&.positive?
           show_measurement(candidate.height)
+          view.invalidate if view.respond_to?(:invalidate)
           return refuse(BAD_ENTRY)
         end
 
