@@ -6,7 +6,7 @@ ISSUE: none (local tooling work)
 
 [`cases.json`](cases.json) holds case identities, owning authorities, deferred scope and source
 dependency patterns. [`results.jsonl`](results.jsonl) is an append-only result index with
-15 historical evidence pointers and 384 observed results. Historical pointers are not reconstructed host runs. Detailed case requirements
+15 historical evidence pointers and 403 observed results. Historical pointers are not reconstructed host runs. Detailed case requirements
 and closure remain in [the owning acceptance register](../archive/phase-01-faces-and-zones/ACCEPTANCE.md). Add finer case IDs
 when a gate needs independent reruns; a partial subcase does not close its parent.
 
@@ -38,6 +38,7 @@ not make them disposable.
 
 | Summary | Purpose |
 | --- | --- |
+| [SketchUp 27.0.300](evidence/sketchup-2027-2026-12-30.md) | Issue #1051 on SketchUp 27.0.300 (`b08cfa7b6f67`, `build c444e8e4e86f`): 16 cases chosen for what SketchUp 2027 changed. 14 passed; `T07` failed on one untrue refusal text, which 26.1.188 gives too; `MU01` is blocked until its two METr files are loaded |
 | [Photovoltaics](evidence/photovoltaics-2026-12-24.md) | Issue #776 on SketchUp 26.1.188 and live METr v.1.98/2.75 (`e91445f2`, `build b6c7f5c39eca`): `PV01` to `PV03` passed; `PV04` and `PV05` failed, because METr gives an exported Array no credit until PHX writes `idCPH`, ignores a typed factor and does not apply the off-site factors |
 | [Make Zone beside large drawings](evidence/make-zone-timing-2026-12-23.md) | Issue #912 on SketchUp 26.1.188 (`b13c3fd17989`, `build 5496d19b618c`): what creates the live Edge objects, collection cost to 1,000,000 Edges, Make Zone to 100 Zones, and `CU02` rerun, which failed the 10% Make Zone limit again (`+13.4%`) with identical HBJSON |
 | [Hostkit open-document guard](evidence/issue-928-hostkit-guard-2026-12-20.md) | Issue #928: SketchUp 26.1.188 verification of `host_bridge.py launch` and `quit` guard: fixture launch/relaunch/quit with no flag, non-fixture refusal on `quit` and `launch --fresh-from`, multi-window refusal with an active disposable fixture, unresponsive-bridge refusal, and `--discard-open-documents` override; host tooling check only, no ledger row |
