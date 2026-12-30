@@ -389,6 +389,33 @@ class ExportTasksTest < PhComposerTestCase
     assert_empty Dir.children(@directory)
   end
 
+  # Every runtime window is kept until SketchUp quits (KeptDialogs), so a run's window must not keep its Model.
+  def test_a_closed_models_session_is_freed_after_repeated_exports
+    freeable = ObjectSpace::WeakMap.new
+    # In a fiber, so nothing is left on this stack that refers to the session.
+    Fiber.new do
+      model = Sketchup::Model.new
+      session = PhComposer::Sessions.for(model)
+      exportable_zone(:model => model)
+      tasks = PhComposer::Export::Tasks.for(session)
+      3.times do |index|
+        approval = PhComposer::NativeApproval::Granted.new(:path => File.join(@directory, "run#{index}.hbjson"))
+        id = tasks.start(:owner => OWNER, :approval => approval).fetch("task_id")
+        drain
+        assert_equal "translating", tasks.status(id, OWNER).fetch("stage"), "a real runtime window is open"
+        tasks.cancel(id, OWNER)
+        freeable[tasks.instance_variable_get(:@tasks).fetch(id)] = true
+      end
+      freeable[session] = true
+      model.close
+      PhComposer::Sessions.all
+    end.resume
+    GC.start
+
+    # `keys`, because Ruby 3.4 still counts a freed entry in `size`.
+    assert_empty freeable.keys.map(&:class), "still in memory"
+  end
+
   # REVIEW F05: a runtime that never answered stayed translating, cancellable, with no outcome, after an hour.
   def test_a_runtime_that_never_starts_ends_the_run_after_its_boot_deadline
     task = start

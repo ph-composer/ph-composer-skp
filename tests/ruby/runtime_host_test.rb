@@ -8,6 +8,23 @@ require_relative "../test_helper"
 class RuntimeHostTest < PhComposerTestCase
   RuntimeHost = PhComposer::RuntimeHost
 
+  # Both are modules, because a block would keep the runtime it was written beside, and every window is kept.
+  # A window that reports its close only when the test calls `closed`, as SketchUp does after `close` returns.
+  module ClosesLater
+    attr_reader :closed
+
+    def set_on_closed(&block)
+      @closed = block
+    end
+  end
+
+  # A window that opens no page.
+  module PageRefused
+    def set_url(_url)
+      raise IOError, "no page"
+    end
+  end
+
   def setup
     super
     @received = []
@@ -103,6 +120,50 @@ class RuntimeHostTest < PhComposerTestCase
     assert(@runtime.resources.values.all?(&:zero?))
     page_says("runtime.result", "session" => "s1", "request_id" => "late")
     assert_empty @runtime.results, "a message after stop is ignored"
+  end
+
+  # SketchUp calls `on_closed` after `close` returns; the stub calls it inside `close`. The rule holds for both.
+  def test_only_a_window_the_user_closes_reports_that_the_runtime_closed
+    @runtime.start
+    2.times { @dialog.close }
+    assert_equal [["runtime.closed", { "session" => "s1" }]], @received
+
+    @received.clear
+    dialog = UI::HtmlDialog.new.extend(ClosesLater)
+    runtime = RuntimeHost.new(:session_id => "s1", :dialog_factory => -> { dialog },
+                              :on_message => ->(type, payload) { @received << [type, payload] }).start
+    runtime.stop
+    dialog.closed.call
+    assert_empty @received, "a runtime that was told to stop reports nothing more"
+  end
+
+  # SketchUp 2027 ends when Ruby frees a closed window on a server thread, so every window stays; what it was
+  # opened for must not stay with it.
+  def test_every_window_is_kept_and_lets_its_runtime_go
+    dialogs = []
+    freeable = ObjectSpace::WeakMap.new
+    # In a fiber, so nothing is left on this stack that refers to a runtime.
+    Fiber.new do
+      stopped = ->(runtime, _dialog) { runtime.start.stop }
+      closed_by_user = ->(runtime, dialog) { runtime.start && dialog.close }
+      failed = lambda do |runtime, dialog|
+        dialog.extend(PageRefused)
+        assert_raises(IOError) { runtime.start }
+      end
+      [stopped, closed_by_user, failed].each do |ending|
+        dialogs << dialog = UI::HtmlDialog.new
+        caller_state = Object.new
+        runtime = RuntimeHost.new(:session_id => "s1", :dialog_factory => -> { dialog },
+                                  :on_message => ->(*) { caller_state })
+        [runtime, runtime.instance_variable_get(:@server), caller_state].each { |held| freeable[held] = true }
+        ending.call(runtime, dialog)
+      end
+    end.resume
+    GC.start
+
+    # `keys`, because Ruby 3.4 still counts a freed entry in `size`.
+    assert_empty freeable.keys.map(&:class), "a kept window still refers to these"
+    assert_empty dialogs - PhComposer::KeptDialogs.instance_variable_get(:@dialogs)
   end
 
   def test_a_payload_that_differs_from_its_manifest_is_refused_before_anything_starts

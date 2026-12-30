@@ -154,7 +154,7 @@ module PhComposer
         dialog.set_file(PAGE)
         # Bound to this dialog: a message from a page that has since closed is ignored.
         dialog.add_action_callback("ph_composer_message") { |_context, raw| receive(dialog, raw) }
-        dialog.set_on_closed { closed(dialog) }
+        KeptDialogs.on_closed(dialog) { closed(dialog) }
         @ready = false
         reply = ->(type, payload) { publish(type, payload, :dialog => dialog) }
         @publications = PanelPublications.new(-> { @ready && @dialog.equal?(dialog) }, reply, method(:context_for))
