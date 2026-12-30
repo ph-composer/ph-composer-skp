@@ -11,6 +11,8 @@ Scoped 2026-12-10. Ed confirmed **Option B** provisionally (`D-SU27-1`: drop Ske
 
 2026-12-29: SketchUp 2027 (`27.0.300`) is installed, so the hold is lifted. `SU27-00` and `SU27-01` are merged. `SU27-02` is measured: PH-Composer [ran in 2027](evidence/first-run-2026-12-29.md) with no code change, and the [rest of the checks](evidence/host-checks-2026-12-29.md) found four defects. The worst ends SketchUp 2027 when exports are repeated. Ed then settled `D-SU27-2`: keep SketchUp 2026, under [five rules](PLAN.md#decisions). The state of each stage, the decision log and the investigations are in the [progress comment on #735](https://github.com/ph-composer/ph-composer-skp/issues/735#issuecomment-8194004057), not here.
 
+2026-12-30: three of the four defects are fixed and merged. The fourth, secrets stored by the other version, waits for a decision ([#1064](https://github.com/ph-composer/ph-composer-skp/issues/1064)). The host kit drives SketchUp 2027, and a [scripted check](../../../../tools/hostkit/.index.md#the-release-check) compares the exports of both versions. [Native acceptance on 27.0.300](../../../native-acceptance/evidence/sketchup-2027-2026-12-30.md): 13 of 16 cases passed, `E13` and `T07` each failed on one refusal text, and `MU01` waits for its two files to be loaded into METr. SketchUp 2027 is not a supported version until [#1055](https://github.com/ph-composer/ph-composer-skp/issues/1055) says so.
+
 ## Stages
 
 | Stage | Scope | State | Notes |
@@ -37,4 +39,4 @@ Scoped 2026-12-10. Ed confirmed **Option B** provisionally (`D-SU27-1`: drop Ske
 
 ## Next step
 
-Fix the [defects](evidence/host-checks-2026-12-29.md#defects-found), the export crash first. Then the rest of `SU27-03`, and the confirmed release plan in [#1055](https://github.com/ph-composer/ph-composer-skp/issues/1055).
+Load the two `MU01` files into METr. Then the confirmed release plan in [#1055](https://github.com/ph-composer/ph-composer-skp/issues/1055), which also settles every statement of supported versions. The low-severity [findings](../../../native-acceptance/evidence/sketchup-2027-2026-12-30.md#findings) have no issue yet.
