@@ -245,12 +245,14 @@ module PhComposer
       end
 
       # Zones answers `not_found` for an Edge outside the active Building Version too, so what the Model holds
-      # tells the two apart.
+      # tells the two apart. Finding the Scope walks the Model's versions, so one lookup serves every row until the
+      # next refresh.
       def containment(ids)
         row = query(CONTAINMENT, "paths" => [ids]).fetch("paths").first
         return row unless row["reason"] == "not_found"
 
-        row.merge("reason" => ScopeAbsence.reason(Scope.active(@session.model), ids) || "not_found")
+        @scope ||= Scope.active(@session.model)
+        row.merge("reason" => ScopeAbsence.reason(@scope, ids) || "not_found")
       end
 
       def complete
@@ -301,6 +303,7 @@ module PhComposer
       # Containment rows hold for one revision and edit context.
       def refresh
         @rows = {}
+        @scope = nil
         @read_at = read_at
       end
 

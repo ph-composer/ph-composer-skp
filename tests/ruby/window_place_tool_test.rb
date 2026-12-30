@@ -343,7 +343,7 @@ class WindowPlaceToolTest < PhComposerTestCase
     @picked[:path] = [loose]
     down
     up
-    assert_equal "That Face is in no Zone. Click a Face of a Zone, or use Make Zone first.", @notices.last.first
+    assert_equal "That Face is in no Zone. Click a wall or roof Face of a Zone.", @notices.last.first
     assert_equal before, @model.operations.length
   end
 
@@ -361,6 +361,35 @@ class WindowPlaceToolTest < PhComposerTestCase
     assert_equal "That is already a Window. Click a wall or roof Face beside it.", @notices.last.first
     assert_equal 1, units.length
     assert_equal before, @model.operations.length
+  end
+
+  # A pointer crossing loose geometry meets a new path every move, and each lookup of the active version walks the
+  # Model's root.
+  def test_hovering_faces_outside_every_zone_looks_the_version_up_once_more_and_not_once_per_face
+    faces = (9001..9005).map { |id| Sketchup::Face.new(id) }
+    faces.each { |face| @model.entities << face }
+    choose
+    lookups = 0
+    index = PhComposer::BuildingVersions.method(:index)
+    PhComposer::BuildingVersions.stub(:index, ->(model) { (lookups += 1) && index.call(model) }) do
+      faces.each do |face|
+        @picked[:path] = [face]
+        picked { @tool.onMouseMove(0, 10, 10, @view) }
+      end
+    end
+    assert_includes Sketchup.status_texts.last, "in no Zone"
+    assert_equal faces.length + 1, lookups, "one a Face for the host read, one for the reasons"
+  end
+
+  def test_a_face_picked_with_no_active_building_version_says_how_to_get_one_back
+    choose
+    building = assignment_building
+    versions = PhComposer::BuildingVersions
+    state = versions.state(@model).merge("active_id" => nil)
+    @model.set_attribute(versions::MODEL_DICTIONARY, versions::MODEL_KEY, JSON.generate(state))
+    @picked[:path] = [building, @group, @face]
+    down
+    assert_includes @notices.last.first, "No Building Version is active."
   end
 
   # Every other Face no Zone answers for: what it is, and that a Face really gone still says so.

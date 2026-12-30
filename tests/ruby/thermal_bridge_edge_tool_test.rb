@@ -214,6 +214,12 @@ class ThermalBridgeEdgeToolTest < PhComposerTestCase
       assert_equal "#{reason} Nothing was written.", Sketchup.status_texts.last, name
     end
     assert_equal operations, @model.operations.length
+
+    @model.set_attribute(BV::MODEL_DICTIONARY, BV::MODEL_KEY,
+                         JSON.generate("schema_version" => 1, "active_id" => nil, "order" => []))
+    click(:other)
+    assert_equal "No Building Version is active. Take Undo or Rebuild, or pick another version. Nothing was written.",
+                 @notices.last.first
   end
 
   def test_an_edge_of_a_component_that_cuts_an_opening_says_so
