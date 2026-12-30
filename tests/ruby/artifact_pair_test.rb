@@ -249,8 +249,8 @@ class ArtifactPairTest < PhComposerTestCase
       hbjson = File.join(directory, "model.hbjson")
       Pair::Transaction.new(hbjson, :run_id => "old").commit(model("old"), report_html("old"))
       before = snapshot(directory)
-      %w[MODEL.hbjson model.HBJSON].each do |name|
-        lose_commit(hbjson)
+      { "MODEL.hbjson" => :after_hbjson_commit, "model.HBJSON" => :after_report_backup }.each do |name, point|
+        lose_commit(hbjson, point)
         Pair::Transaction.new(File.join(directory, name), :run_id => "next").recover
         assert_equal before, snapshot(directory), "the prior pair is back under its own names"
       end
@@ -279,6 +279,37 @@ class ArtifactPairTest < PhComposerTestCase
         end
         assert_includes error.message, "targets another artifact"
         assert_equal before, snapshot(directory), name
+      end
+    end
+  end
+
+  # A second link to a journal is another name for the same bytes, not the same destination.
+  def test_a_journal_linked_under_another_name_is_refused
+    Dir.mktmpdir("phc-export-pair") do |directory|
+      hbjson = File.join(directory, "model.hbjson")
+      lose_commit(hbjson)
+      journal = File.join(directory, ".model.hbjson.ph-composer-export-commit.json")
+      File.link(journal, journal.sub("model", "other"))
+      before = snapshot(directory)
+
+      assert_raises(Pair::PairError) do
+        Pair::Transaction.new(File.join(directory, "other.hbjson"), :run_id => "next").recover
+      end
+      assert_equal before, snapshot(directory)
+    end
+  end
+
+  def test_a_journal_that_records_no_usable_file_name_is_refused
+    Dir.mktmpdir("phc-export-pair") do |directory|
+      hbjson = File.join(directory, "model.hbjson")
+      lose_commit(hbjson)
+      path = File.join(directory, ".model.hbjson.ph-composer-export-commit.json")
+      journal = JSON.parse(File.read(path))
+      ["a\0.hbjson", "../model.hbjson", 5, nil].each do |name|
+        File.write(path, JSON.generate(journal.merge("hbjson_final" => name)))
+
+        assert_raises(Pair::PairError, name.inspect) { Pair::Transaction.new(hbjson, :run_id => "next").recover }
+        assert_equal model("lost"), File.read(hbjson), name.inspect
       end
     end
   end
@@ -374,9 +405,9 @@ class ArtifactPairTest < PhComposerTestCase
     "<html><script id=\"phc-export-result\">#{run_id}</script></html>"
   end
 
-  # Ends a commit to `hbjson` between its two final renames, as a crash of SketchUp would.
-  def lose_commit(hbjson)
-    fault = proc { |point| raise Crash, "simulated process loss" if point == :after_hbjson_commit }
+  # Ends a commit to `hbjson` partway, as a crash of SketchUp would; by default between its two final renames.
+  def lose_commit(hbjson, at = :after_hbjson_commit)
+    fault = proc { |point| raise Crash, "simulated process loss" if point == at }
     assert_raises(Crash) do
       Pair::Transaction.new(hbjson, :run_id => "lost", :fault => fault).commit(model("lost"), report_html("lost"))
     end
