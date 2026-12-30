@@ -13,7 +13,7 @@ The [agent interface](AGENT_INTERFACE.md) defines the external adapter and acces
 
 - Target SketchUp 2026, which embeds Ruby 3.2.2 and runs the panel in Chromium 137. Use Ruby 3.2 source
   and the Chromium 137 panel baseline. Run the offline gate on Ruby 3.2.2. CI also runs it on Ruby 3.4.9, which
-  SketchUp 2027 embeds. That is offline evidence only. PH-Composer is tested only on macOS with SketchUp 2026.
+  SketchUp 2027 embeds. That is offline evidence only. PH-Composer is tested only on macOS with SketchUp 2026 and 2027.
   [Sketchup::Overlay](https://ruby.sketchup.com/Sketchup/Overlay.html) (2023.0) is below the floor.
 - PH-Composer needs SketchUp 2026 or newer. In an older one the loader registers `older_sketchup.rb` in place of
   `extension.rb`: it loads nothing else and says once which SketchUp is needed. Those files and `core/host_versions.rb` run

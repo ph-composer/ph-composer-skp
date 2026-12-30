@@ -4,7 +4,7 @@ Open this guide from Help & Diagnostics. The offline copy ships with your build.
 
 ## SketchUp compatibility
 
-Tested only on macOS with SketchUp 2026. Windows and other SketchUp versions are not yet
+Tested only on macOS with SketchUp 2026 and 2027. Windows and other SketchUp versions are not yet
 verified. Use Help & Diagnostics to check the version and platform of the running host.
 
 PH-Composer needs SketchUp 2026 or newer. In an older SketchUp it does not load, and a message says so. The
