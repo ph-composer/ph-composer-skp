@@ -281,6 +281,7 @@ class LibraryExportTest < PhComposerTestCase
   # opens; the panel's native path asks first, and a dismissed dialog writes nothing. On macOS the Save
   # sheet's own question is the consent to replace, so declining it is dismissing the sheet.
   def test_a_scripted_export_is_refused_without_a_dialog_and_a_native_cancel_writes_nothing
+    Sketchup.platform_value = :platform_osx
     File.write(@path, "original")
     UI.stub(:savepanel, ->(*) { flunk "A scripted export must not open a dialog." }) do
       UI.stub(:messagebox, ->(*) { flunk "A scripted export must not ask for consent." }) do

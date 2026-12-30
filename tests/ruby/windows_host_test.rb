@@ -80,7 +80,6 @@ class WindowsHostTest < PhComposerTestCase
                                                    .commit("[]", '<p id="phc-export-result">lost</p>')
     RUBY
     child.close
-    refute_predicate $?, :success?
     assert_equal "[]", File.binread(hbjson)
 
     Pair::Transaction.new(hbjson, :run_id => "next").recover

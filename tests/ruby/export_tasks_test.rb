@@ -627,15 +627,23 @@ class ExportTasksTest < PhComposerTestCase
     task = start
     drain
     @runtime.success
-    File.chmod(0o555, @directory)
-    drain
+    File.stub(:rename, ->(_from, to) { raise Errno::ENOSPC, to }) { drain }
     [@tasks.status(task.fetch("task_id"), OWNER), @tasks.latest(OWNER)].each do |status|
       assert_equal %w[failed export.failed], status.fetch("outcome").values_at("status", "code")
       assert_equal PhComposer::Export::Task::PAIR_FAILED, status.dig("outcome", "message")
       ["test.hbjson", @directory].each { |secret| refute_includes JSON.generate(status), secret }
     end
-  ensure
-    File.chmod(0o755, @directory)
+  end
+
+  # A path too long for Windows is the one failure besides half a pair that the user can act on.
+  def test_a_destination_too_long_for_windows_is_named_as_the_reason
+    task = start
+    drain
+    @runtime.success
+    long = PhComposer::Export::ArtifactPair::LongPathError.new("too long")
+    running(task).instance_variable_get(:@pair).stub(:commit, ->(*) { raise long }) { drain }
+
+    assert_equal ["export.failed", "too long"], status(task).fetch("outcome").values_at("code", "message")
   end
 
   def test_content_and_destination_changes_after_translation_prevent_commit
