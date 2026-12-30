@@ -34,17 +34,19 @@ async function keys(page) {
   };
 }
 
-/* What the page asked Ruby for, and Ruby's answer. */
-async function clipboard(page, text) {
-  await page.evaluate(answer => {
+/* What the page asked Ruby for, and Ruby's answer. With `held`, each answer waits for `reply`. */
+async function clipboard(page, text, held) {
+  await page.evaluate(([answer, wait]) => {
     window.asked = [];
+    window.reply = request => PhComposerUI.get("clipboard_keys").receive(request, answer);
     window.sketchup = Object.assign(window.sketchup || {}, { ph_composer_clipboard: request => {
       window.asked.push(request);
-      setTimeout(() => PhComposerUI.get("clipboard_keys").receive(request, answer), 10);
+      if (!wait) setTimeout(() => window.reply(request), 10);
     } });
-  }, text);
+  }, [text, Boolean(held)]);
 }
 const asked = page => page.evaluate(() => window.asked.length);
+const reply = page => page.evaluate(() => window.asked.forEach(window.reply));
 
 /* A field of the check's own, focused, with its input events counted. */
 async function field(page, markup, selection) {
@@ -116,6 +118,24 @@ check({ name: "clipboard_keys", output }, async ({ newPage, step }) => {
   await key.late();
   assert.equal(await probe.value(), "PASTEDonenative", "one chosen after a click is a new paste");
 
+  await clipboard(page, "PASTED", true);
+  probe = await field(page, "<input value='one'>", [3, 3]);
+  await key.press("v");
+  assert.equal(await asked(page), 1);
+  await key.late();
+  await reply(page);
+  assert.equal(await probe.value(), "oneonenative", "a native paste while Ruby reads is the only one");
+
+  step("two quick presses paste twice");
+  probe = await field(page, "<input>");
+  await clipboard(page, "PASTED", true);
+  await key.quick("v");
+  await key.quick("v");
+  await page.waitForTimeout(SETTLED);
+  await key.press("v");
+  await reply(page);
+  assert.equal(await probe.value(), "PASTEDPASTEDPASTED");
+
   step("the text keeps to the field's own rules");
   await clipboard(page, "one\r\ntwo\rthree");
   probe = await field(page, "<input maxlength='5' value='ab'>", [2, 2]);
@@ -135,7 +155,7 @@ check({ name: "clipboard_keys", output }, async ({ newPage, step }) => {
   step("a read-only or disabled field, or anything but a text field, takes and gives nothing");
   await hold("before");
   for (const markup of ["<input readonly value='kept'>", "<input type='checkbox' value='kept'>",
-    "<button value='kept'>Save</button>"]) {
+    "<button value='kept'>Save</button>", "<input disabled value='kept'>"]) {
     await clipboard(page, "PASTED");
     probe = await field(page, markup);
     await key.press("a");
@@ -146,7 +166,18 @@ check({ name: "clipboard_keys", output }, async ({ newPage, step }) => {
     assert.equal(await held(), "before", markup);
   }
 
+  // A focused field that is disabled keeps the focus in Chromium, and one can close while Ruby reads.
+  for (const change of ["disabled", "readOnly"]) {
+    await clipboard(page, "PASTED", true);
+    probe = await field(page, "<input value='kept'>");
+    await key.press("v");
+    await probe.node.evaluate((node, name) => { node[name] = true; }, change);
+    await reply(page);
+    assert.equal(await probe.value(), "kept", change);
+  }
+
   step("a password or token never reaches the clipboard by key");
+  await clipboard(page, "PASTED");
   probe = await field(page, "<input type='password' value='SYNTHETIC'>");
   for (const name of ["a", "c", "x"]) await key.press(name);
   assert.equal(await held(), "before");
@@ -156,7 +187,9 @@ check({ name: "clipboard_keys", output }, async ({ newPage, step }) => {
   await page.evaluate(state => {
     const shown = PhComposerUI.get("agent_access/page");
     shown.receive(state);
-    shown.receive({ type: "access.issued", payload: { token: "SYNTHETIC-NOT-A-CREDENTIAL", clients: [],
+    shown.receive({ type: "access.issued", payload: { token: "SYNTHETIC-NOT-A-CREDENTIAL",
+      clients: [{ id: "codex", client: "Codex", check: "codex mcp get", forms: [
+        { title: "Without the token", text: "helper" }, { title: "With it", text: "Bearer SYNTHETIC-NOT-A-CREDENTIAL" }] }],
       row: { id: "synthetic", label: "Synthetic", capabilities: ["read"] } } });
   }, STATE);
   const token = page.getByRole("textbox", { name: "token", exact: true });
@@ -164,6 +197,15 @@ check({ name: "clipboard_keys", output }, async ({ newPage, step }) => {
   for (const name of ["a", "c", "x"]) await key.press(name);
   assert.equal(await held(), "before");
   assert.equal(await token.inputValue(), "SYNTHETIC-NOT-A-CREDENTIAL");
+  await page.locator("dialog[open] details summary").click();
+  const setup = page.getByRole("textbox", { name: "Codex setup", exact: true });
+  await setup.last().focus();
+  for (const name of ["a", "c"]) await key.press(name);
+  assert.equal(await held(), "before", "setup text that holds the token");
+  await setup.first().focus();
+  for (const name of ["a", "c"]) await key.press(name);
+  assert.equal(await held(), "helper", "setup text that does not");
+  await hold("before");
   await page.keyboard.press("Escape");
 
   step("only the user's own key gets the text, and only where it was pressed");
@@ -185,14 +227,15 @@ check({ name: "clipboard_keys", output }, async ({ newPage, step }) => {
   await page.waitForTimeout(SETTLED);
   assert.equal(await page.evaluate(() => window.heard), 0, "a script that asks Ruby itself hears nothing");
   assert.equal(await probe.value(), "kept");
-  for (const change of ["blur", "type"]) {
-    await clipboard(page, "PASTED");
+  for (const change of ["blur", "type", "Escape", "expiry"]) {
+    await clipboard(page, "PASTED", true);
     probe = await field(page, "<input value='kept'>");
-    await key.quick("v");
+    await key.press("v");
     if (change === "blur") await page.evaluate(() => document.activeElement.blur());
-    else await page.keyboard.type("!");
-    await page.waitForTimeout(SETTLED);
-    assert.equal(await probe.value(), change === "blur" ? "kept" : "!kept", change);
+    else if (change === "expiry") await page.waitForTimeout(2100);
+    else await page.keyboard.press(change === "type" ? "!" : change);
+    await reply(page);
+    assert.equal(await probe.value(), change === "type" ? "!kept" : "kept", change);
   }
 
   step("nothing acts where Ruby offers no clipboard, as on Windows");
@@ -230,6 +273,13 @@ check({ name: "clipboard_keys", output }, async ({ newPage, step }) => {
   assert.equal(await panel.evaluate(() => previewHost.sent.filter(message => message.type === "action.invoke").length), 2,
     "one update for each Material, none sent twice");
   await panel.screenshot({ path: path.join(output, "table-paste.png") });
+  await clipboard(panel, "Third", true);
+  await cell.focus();
+  await panel.keyboard.press("Enter");
+  await inPanel.press("v");
+  await panel.keyboard.press("Escape");
+  await reply(panel);
+  assert.equal(await cell.inputValue(), "First", "Escape ends the edit and its paste");
   await clipboard(panel, "Third");
   await cell.evaluate(node => { node._gridCell.status = "pending"; });
   await cell.focus();

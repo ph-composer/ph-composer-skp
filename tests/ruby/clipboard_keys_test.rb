@@ -18,11 +18,11 @@ class ClipboardKeysTest < PhComposerTestCase
       @read = 0
     end
 
-    def text
+    def text(limit)
       @read += 1
       raise @text if @text.is_a?(Exception)
 
-      @text
+      @text if @text && @text.bytesize <= limit
     end
   end
 
@@ -50,7 +50,7 @@ class ClipboardKeysTest < PhComposerTestCase
   end
 
   def test_an_empty_or_very_large_clipboard_pastes_nothing
-    assert_empty answer("")
+    assert_empty answer(nil)
     assert_empty answer("x" * (ClipboardKeys::MAX_BYTES + 1))
     assert_equal 1, answer("caf\xE9").length, "a stray byte is replaced, not refused"
   end
@@ -62,6 +62,15 @@ class ClipboardKeysTest < PhComposerTestCase
     end
     assert_equal ["clipboard_read"], events.map(&:first)
     refute_includes events.inspect, "SECRET"
+  end
+
+  # It asks for the text but takes none, so the clipboard of whoever runs this is not read.
+  def test_the_mac_reader_answers_from_the_system
+    skip "The reader is macOS only." unless RUBY_PLATFORM.include?("darwin")
+
+    reader = ClipboardKeys::MacClipboard.new
+    assert_operator reader.seconds_since_key, :>=, 0
+    assert_nil reader.text(0)
   end
 
   def test_the_three_windows_offer_it_on_macos_only

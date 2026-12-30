@@ -730,10 +730,11 @@ hold together ([check in Chromium](../tools/ui-preview/clipboard_keys_checks.cjs
 
 - A native event wins. The page waits 50 ms for one, and drops a native paste that comes after its own. There is no
   version test. Off macOS Ruby offers no callback, so the page does nothing.
-- Ruby answers one window's callback, only within two seconds of a key press on the computer, with at most 1 MB of
-  plain text. It sends the text to `clipboard_keys` and nowhere else. `PhComposerUI` and its modules cannot be replaced.
-- The module takes an answer only for a paste key it saw as a trusted event, while the same field has the focus and
-  is unchanged. A script that calls the callback itself gets nothing. The page policy keeps every other script out.
+- Ruby answers one window's callback, only within two seconds of a key press on the computer, with plain text of
+  1 MB or less. It sends the text to `clipboard_keys` and nowhere else. `PhComposerUI` and its modules cannot be replaced.
+- The module takes an answer only for a paste key it saw as a trusted event, within two seconds, while the same field
+  has the focus and is unchanged. Any other key drops the paste. A script that calls the callback itself gets
+  nothing. Ruby cannot tell which key was pressed, so this rule rests on the page, whose policy keeps other scripts out.
 - A table cell at rest is read-only, and takes a paste when its grid would (`phcTakesPaste`). No other read-only
   field takes one.
 - Copy and cut leave a password field alone, and any field marked `data-phc-secret`. Mark a new field that shows a

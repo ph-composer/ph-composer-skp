@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "json"
-require "open3"
 
 module PhComposer
   # The host half of Command-V in a PH-Composer window. SketchUp 2027 does not pass the clipboard keys to a page
@@ -34,9 +33,10 @@ module PhComposer
       def answer(dialog, request)
         return unless request.is_a?(Numeric) && clipboard.seconds_since_key <= KEY_WITHIN
 
-        text = clipboard.text.dup.force_encoding(Encoding::UTF_8).scrub
-        return if text.empty? || text.bytesize > MAX_BYTES
+        text = clipboard.text(MAX_BYTES)
+        return unless text
 
+        text = text.dup.force_encoding(Encoding::UTF_8).scrub
         dialog.execute_script("PhComposerUI.get(\"clipboard_keys\").receive(#{request.to_i}, #{JSON.generate(text)})")
       rescue StandardError, LoadError => error
         Diagnostics.exception("clipboard_read", error)
@@ -47,33 +47,57 @@ module PhComposer
       end
     end
 
+    # The computer's clipboard and keys, reached through Fiddle as CredentialStore reaches the keychain. `pbpaste`
+    # cannot do this: it answers RTF source when there is no plain text.
     class MacClipboard
+      APPKIT = "/System/Library/Frameworks/AppKit.framework/AppKit"
+      CORE_GRAPHICS = "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics"
+      OBJECTIVE_C = "/usr/lib/libobjc.A.dylib"
       HARDWARE_KEYS = 1 # kCGEventSourceStateHIDSystemState
       KEY_DOWN = 10 # kCGEventKeyDown
+      PLAIN_TEXT = "public.utf8-plain-text"
+      UTF8 = 4 # NSUTF8StringEncoding
 
-      def seconds_since_key
-        api.CGEventSourceSecondsSinceLastEventType(HARDWARE_KEYS, KEY_DOWN)
+      def initialize
+        require "fiddle"
+        Fiddle.dlopen(APPKIT)
       end
 
-      # The plain text on the clipboard; "" when it holds none. SketchUp's own environment names no encoding.
-      def text
-        output, status = Open3.capture2({ "LC_ALL" => "en_US.UTF-8" }, "/usr/bin/pbpaste", "-Prefer", "txt")
-        status.success? ? output : ""
+      def seconds_since_key
+        function(CORE_GRAPHICS, "CGEventSourceSecondsSinceLastEventType", [Fiddle::TYPE_INT, Fiddle::TYPE_INT],
+                 Fiddle::TYPE_DOUBLE).call(HARDWARE_KEYS, KEY_DOWN)
+      end
+
+      # The plain text on the clipboard; nil when it holds none, or more than `limit` bytes, which are not copied.
+      def text(limit)
+        board = send_message(named("NSPasteboard"), "generalPasteboard")
+        string = send_message(board, "stringForType:", send_message(named("NSString"), "stringWithUTF8String:",
+                                                                    PLAIN_TEXT))
+        return if string.null?
+
+        bytes = function(OBJECTIVE_C, "objc_msgSend", [Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP, Fiddle::TYPE_LONG],
+                         Fiddle::TYPE_LONG).call(string, selector("lengthOfBytesUsingEncoding:"), UTF8)
+        send_message(string, "UTF8String")[0, bytes] if bytes.positive? && bytes <= limit
       end
 
       private
 
-      def api
-        @api ||= begin
-          require "fiddle"
-          require "fiddle/import"
-          Module.new do
-            extend Fiddle::Importer
+      def named(name)
+        function(OBJECTIVE_C, "objc_getClass", [Fiddle::TYPE_VOIDP], Fiddle::TYPE_VOIDP).call(name)
+      end
 
-            dlload "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics"
-            extern "double CGEventSourceSecondsSinceLastEventType(int, unsigned int)"
-          end
-        end
+      def selector(name)
+        function(OBJECTIVE_C, "sel_registerName", [Fiddle::TYPE_VOIDP], Fiddle::TYPE_VOIDP).call(name)
+      end
+
+      # An Objective-C message whose arguments and answer are all pointers.
+      def send_message(receiver, name, *arguments)
+        function(OBJECTIVE_C, "objc_msgSend", [Fiddle::TYPE_VOIDP] * (arguments.length + 2), Fiddle::TYPE_VOIDP)
+          .call(receiver, selector(name), *arguments)
+      end
+
+      def function(library, name, arguments, answer)
+        Fiddle::Function.new(Fiddle.dlopen(library)[name], arguments, answer)
       end
     end
   end

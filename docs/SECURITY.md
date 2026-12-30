@@ -44,9 +44,11 @@ PH-Composer reads the clipboard's plain text and pastes it there.
 
 - It reads only after that key press, never when a window opens and never in the background. Ruby also refuses
   when no key was pressed on the computer in the last two seconds.
-- The text goes only to the shared part that saw the key press, which drops it if you have left the field or
-  changed it. Nothing else in the window can ask for it. It is not logged, saved or sent.
-- Command-C and Command-X do not copy a password field or a new agent token. Use the token's **Copy** button.
+- The text goes only to the shared part that saw the key press, which drops it if you have left the field,
+  changed it or pressed another key. Nothing else in the window can ask for it. It is not logged, saved or sent.
+- PH-Composer's own handling of Command-C and Command-X leaves out password fields and any field that shows a new
+  agent token. Use the **Copy** button beside the token. SketchUp 2026 handles these keys itself, and there
+  Command-C still copies a selected token.
 
 Agents have no clipboard operation. On Windows PH-Composer never reads the clipboard.
 

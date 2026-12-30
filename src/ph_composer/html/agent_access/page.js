@@ -452,6 +452,7 @@ PhComposerUI.define("agent_access/page", ["clipboard_keys", "dom", "icons", "ove
           other.appendChild(el("p", "muted", form.title));
           var field = self.copyField(client.client + " setup", "textarea");
           field.value.value = form.text; other.appendChild(field.root);
+          if (form.text.indexOf(self.secret.value) >= 0) field.value.setAttribute("data-phc-secret", "");
         });
         other.appendChild(el("p", "muted", "Check it with " + client.check + "."));
         section.appendChild(other);

@@ -30,7 +30,9 @@ PhComposerUI.define("clipboard_keys", [], function () {
     if (/^password$/i.test(field.type) || field.hasAttribute("data-phc-secret")) return false;
     return command === "copy" || !field.readOnly;
   }
-  function contents(field) { return [field.value, field.selectionStart, field.selectionEnd].join("\n"); }
+  function contents(field) {
+    return [field.readOnly, field.selectionStart, field.selectionEnd, field.value].join("\n");
+  }
   function forget() {
     if (press) clearTimeout(press.timer);
     press = null;
@@ -48,21 +50,27 @@ PhComposerUI.define("clipboard_keys", [], function () {
     running = true;
     try { document.execCommand(now.command); } finally { running = false; }
   }
-  /* A copy or cut still waiting runs before the next key is handled, so Command-C then Command-V keeps its order. */
+  function commandKey(event) {
+    return event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && String(event.key).toLowerCase();
+  }
+  /* Before the next key is handled, a waiting copy or cut runs, so Command-C then Command-V keeps its order. A
+     waiting paste is dropped, so nothing arrives after Escape or Tab; another Command-V only adds to it. */
   function settle(event) {
-    if (event.isTrusted && press && press.command !== "paste") { clearTimeout(press.timer); run(); }
+    if (!event.isTrusted || !press || /^(Meta|Shift|Control|Alt|CapsLock)$/.test(event.key)) return;
+    if (press.command !== "paste") { clearTimeout(press.timer); run(); }
+    else if (commandKey(event) !== "v") forget();
   }
   function key(event) {
-    if (!event.isTrusted || event.defaultPrevented || event.repeat || !event.metaKey || event.ctrlKey ||
-        event.altKey || event.shiftKey || !textField(event.target)) return;
+    var field = event.target, name = commandKey(event), command = COMMANDS[name];
+    if (!name || !event.isTrusted || event.defaultPrevented || event.repeat || !textField(field)) return;
     if (!window.sketchup || !window.sketchup.ph_composer_clipboard) return;
-    var field = event.target, name = String(event.key).toLowerCase(), command = COMMANDS[name];
     // Selecting everything twice is the same as once, so this one needs no wait.
     if (name === "a" && !field.disabled) field.select();
     if (!command || !allowed(command, field)) return;
-    forget();
     inserted = null;
-    press = { command: command, field: field, contents: contents(field), request: null,
+    if (press && press.field === field && press.contents === contents(field)) { press.times += 1; return; }
+    forget();
+    press = { command: command, field: field, contents: contents(field), request: null, times: 1,
       timer: setTimeout(run, WAIT) };
   }
   /* The browser's own copy, cut or paste. It answers the waiting press. A paste that arrives after ours, from a
@@ -89,7 +97,7 @@ PhComposerUI.define("clipboard_keys", [], function () {
     if (!field.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }))) {
       return;
     }
-    if (!field.readOnly) document.execCommand("insertText", false, text.replace(/\r\n?/g, "\n"));
+    if (!field.readOnly) document.execCommand("insertText", false, text.replace(/\r\n?/g, "\n").repeat(now.times));
   }
   /* Each page calls this once, before it builds anything. */
   function listen() {

@@ -11,9 +11,9 @@
       "sha256": "21a9641b731566aad9922341aa2c89b6e175286f9b946627fcd9eb9d42f41ed7"
     },
     "html/agent_access/page.js": {
-      "bytes": 38075,
+      "bytes": 38181,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "51216e5ca294ff7bfb99f8651a66cba4bce7d5599dfbf88f54b8afdc407bec68"
+      "sha256": "9f8d6de3eba8936cce58af84b921a5e9f41ff323b1ec9d9d4911f1edf11368a6"
     },
     "html/base.css": {
       "bytes": 24346,
@@ -46,9 +46,9 @@
       "sha256": "c955978508c0c65ae5955d20787769b398059d5a084e4517997d59224ec19ba8"
     },
     "html/clipboard_keys.js": {
-      "bytes": 5665,
+      "bytes": 6110,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "f2d4e4a73d6aa2672d27efccd726e8794b66bd2e5d7fe4202ca21267c4fc3e06"
+      "sha256": "6b19d55f3fb1d46901a0c55571339b77aef76386593d2d5c645418db9cfaa304"
     },
     "html/column_menu.js": {
       "bytes": 5796,
