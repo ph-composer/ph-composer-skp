@@ -141,8 +141,8 @@ module PhComposer
           }
         end
 
-        def journal_path
-          File.join(@directory, ".#{File.basename(@hbjson_path)}.ph-composer-export-commit.json")
+        def journal_path(name = File.basename(@hbjson_path))
+          File.join(@directory, ".#{name}.ph-composer-export-commit.json")
         end
 
         def journal_stage_path
@@ -174,6 +174,9 @@ module PhComposer
           end
           paths["journal"] = journal_path
           paths["journal_stage"] = journal_stage_path
+          # The names the files had, which can differ from the ones asked for now (same_destination?).
+          hbjson_final, report_final = journal.values_at("hbjson_final", "report_final")
+                                              .map { |name| File.join(@directory, name) }
           hb_backup = paths["hbjson_backup"]
           report_backup = paths["report_backup"]
           if journal["state"] == "committed"
@@ -181,13 +184,13 @@ module PhComposer
             return
           end
           if journal["prior_pair"]
-            safe_delete(@hbjson_path) if File.exist?(hb_backup) && File.exist?(@hbjson_path)
-            safe_delete(@report_path) if File.exist?(report_backup) && File.exist?(@report_path)
-            rename(hb_backup, @hbjson_path) if File.exist?(hb_backup)
-            rename(report_backup, @report_path) if File.exist?(report_backup)
+            safe_delete(hbjson_final) if File.exist?(hb_backup) && File.exist?(hbjson_final)
+            safe_delete(report_final) if File.exist?(report_backup) && File.exist?(report_final)
+            rename(hb_backup, hbjson_final) if File.exist?(hb_backup)
+            rename(report_backup, report_final) if File.exist?(report_backup)
           else
-            safe_delete(@hbjson_path)
-            safe_delete(@report_path)
+            safe_delete(hbjson_final)
+            safe_delete(report_final)
           end
           # The journal stage too: a run lost while marking the journal committed leaves one beside the
           # prepared journal. The journal goes last, so an interruption here is recovered again.
@@ -208,21 +211,26 @@ module PhComposer
             raise PairError, "The prior Export commit journal has an invalid state."
           end
 
-          expected = {
-            "hbjson_final" => File.basename(@hbjson_path),
-            "report_final" => File.basename(@report_path)
-          }
-          expected.each do |key, value|
-            next if journal.fetch(key) == value
-
+          hbjson, report = %w[hbjson_final report_final].map { |key| journal.fetch(key) }
+          unless same_destination?(hbjson) && report == ArtifactPair.report_path(hbjson)
             raise PairError, "The prior Export commit journal targets another artifact."
           end
+
           %w[hbjson_stage report_stage hbjson_backup report_backup].each do |key|
             name = journal.fetch(key)
             unless File.basename(name) == name && name.start_with?(".") && name.include?(".ph-composer-export-")
               raise PairError, "The prior Export commit journal contains an unsafe path."
             end
           end
+        end
+
+        # Whether the HBJSON file name a journal records is the one asked for now. macOS and Windows usually take
+        # `model` and `MODEL` as one file, and macOS two encodings of one accent, so the file system is asked. It is
+        # asked about the journal, since the exported files may not be there.
+        def same_destination?(name)
+          return true if name == File.basename(@hbjson_path)
+
+          name.is_a?(String) && File.basename(name) == name && File.identical?(journal_path(name), journal_path)
         end
 
         def assert_prior_pair!

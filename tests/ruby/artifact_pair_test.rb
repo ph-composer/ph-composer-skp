@@ -242,6 +242,47 @@ class ArtifactPairTest < PhComposerTestCase
     end
   end
 
+  # The file system finds the lost run's journal under either name, so the recovery must take the two as one.
+  def test_next_run_recovers_an_interrupted_commit_when_only_the_case_of_the_name_differs
+    Dir.mktmpdir("phc-export-pair") do |directory|
+      skip "This file system takes names in another case as other files" unless ignores_case?(directory)
+      hbjson = File.join(directory, "model.hbjson")
+      Pair::Transaction.new(hbjson, :run_id => "old").commit(model("old"), report_html("old"))
+      before = snapshot(directory)
+      %w[MODEL.hbjson model.HBJSON].each do |name|
+        lose_commit(hbjson)
+        Pair::Transaction.new(File.join(directory, name), :run_id => "next").recover
+        assert_equal before, snapshot(directory), "the prior pair is back under its own names"
+      end
+
+      lose_commit(hbjson)
+      Pair::Transaction.new(File.join(directory, "MODEL.hbjson"), :run_id => "next")
+                       .commit(model("next"), report_html("next"))
+      assert_equal({ "MODEL.hbjson" => model("next"), "MODEL-export-report.html" => report_html("next") },
+                   snapshot(directory))
+    end
+  end
+
+  def test_a_journal_that_names_a_different_file_is_refused
+    Dir.mktmpdir("phc-export-pair") do |directory|
+      hbjson = File.join(directory, "model.hbjson")
+      lose_commit(hbjson)
+      journal = File.join(directory, ".model.hbjson.ph-composer-export-commit.json")
+      others = ["other.hbjson"]
+      others << "MODEL.hbjson" unless ignores_case?(directory)
+      others.each do |name|
+        FileUtils.cp(journal, journal.sub("model.hbjson", name))
+        before = snapshot(directory)
+
+        error = assert_raises(Pair::PairError, name) do
+          Pair::Transaction.new(File.join(directory, name), :run_id => "next").recover
+        end
+        assert_includes error.message, "targets another artifact"
+        assert_equal before, snapshot(directory), name
+      end
+    end
+  end
+
   # Process loss between staging the committed journal and renaming it leaves the prepared journal and
   # the new stage file. The next run rolls back from the journal and must also clear that stage.
   def test_next_commit_recovers_a_process_lost_while_marking_the_journal_committed
@@ -331,6 +372,22 @@ class ArtifactPairTest < PhComposerTestCase
 
   def report_html(run_id)
     "<html><script id=\"phc-export-result\">#{run_id}</script></html>"
+  end
+
+  # Ends a commit to `hbjson` between its two final renames, as a crash of SketchUp would.
+  def lose_commit(hbjson)
+    fault = proc { |point| raise Crash, "simulated process loss" if point == :after_hbjson_commit }
+    assert_raises(Crash) do
+      Pair::Transaction.new(hbjson, :run_id => "lost", :fault => fault).commit(model("lost"), report_html("lost"))
+    end
+  end
+
+  def ignores_case?(directory)
+    probe = File.join(directory, "probe")
+    File.write(probe, "")
+    File.exist?(File.join(directory, "PROBE"))
+  ensure
+    File.delete(probe)
   end
 
   def with_default_external(encoding)
