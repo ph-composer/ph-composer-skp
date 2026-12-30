@@ -36,8 +36,9 @@ module PhComposer
 
       class << self
         def show
+          @dialog = nil if @dialog && WindowRaise.ended?(@dialog)
           if @dialog
-            @dialog.bring_to_front
+            WindowRaise.request(@dialog)
           else
             @dialog = build_dialog
             @dialog.show
@@ -183,7 +184,7 @@ module PhComposer
           # Bound to this dialog: a message from a page that has since closed is ignored.
           dialog.add_action_callback(CALLBACK) { |_context, raw| receive(dialog, raw) }
           KeptDialogs.on_closed(dialog) { @dialog = nil if @dialog.equal?(dialog) }
-          ClipboardKeys.attach(dialog)
+          ClipboardKeys.attach(WindowRaise.attach(dialog))
         end
 
         def receive(dialog, raw)

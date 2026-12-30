@@ -112,6 +112,7 @@ module UI
     STYLE_UTILITY = 2
 
     attr_reader :options, :callbacks, :scripts, :file, :url, :html, :bring_to_front_count
+    attr_writer :keyboard
 
     def initialize(options = {})
       @options = options
@@ -119,6 +120,7 @@ module UI
       @scripts = []
       @visible = false
       @bring_to_front_count = 0
+      @keyboard = false
     end
 
     def set_file(path)
@@ -153,13 +155,25 @@ module UI
       @bring_to_front_count += 1
     end
 
+    # What Escape can do to a window in SketchUp 27.0.300: it is gone, and neither `on_closed` nor any other
+    # callback runs again, also after another `show`.
+    def end_without_closing
+      @visible = false
+      @on_closed = nil
+      @callbacks = {}
+    end
+
     def close
       @visible = false
       @on_closed.call if @on_closed
     end
 
+    # A page answers whether it has the keyboard; nil stands for a page that has stopped.
     def execute_script(script)
-      @scripts << script
+      asked = script[/\Asketchup\.(\w+)\(document\.hasFocus\(\)\)\z/, 1]
+      return @scripts << script unless asked
+
+      fire(asked, @keyboard) unless @keyboard.nil?
     end
 
     def fire(name, payload = nil)

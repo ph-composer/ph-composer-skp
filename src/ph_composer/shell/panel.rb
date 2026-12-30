@@ -71,10 +71,10 @@ module PhComposer
 
       # Opens the panel, or brings an open one forward. Only a user command calls this.
       def show
-        return @dialog.tap(&:bring_to_front) if @dialog
+        closed(@dialog) if @dialog && WindowRaise.ended?(@dialog)
+        return @dialog.tap { |dialog| WindowRaise.request(dialog) } if @dialog
 
-        @dialog = build_dialog
-        @dialog.tap(&:show)
+        (@dialog = build_dialog).tap(&:show)
       end
 
       def open?
@@ -105,7 +105,7 @@ module PhComposer
 
       # Whether an open, started panel shows this session's Model.
       def showing?(session)
-        @ready && !session.nil? && session.equal?(Sessions.current)
+        @ready && !WindowRaise.ended?(@dialog) && !session.nil? && session.equal?(Sessions.current)
       end
 
       # A session's notice reaches the open panel if it shows that session; otherwise it waits, bounded,
@@ -158,7 +158,7 @@ module PhComposer
         @ready = false
         reply = ->(type, payload) { publish(type, payload, :dialog => dialog) }
         @publications = PanelPublications.new(-> { @ready && @dialog.equal?(dialog) }, reply, method(:context_for))
-        ClipboardKeys.attach(dialog)
+        ClipboardKeys.attach(WindowRaise.attach(dialog))
       end
 
       def closed(dialog)

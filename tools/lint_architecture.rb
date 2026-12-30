@@ -19,7 +19,8 @@ require "set"
 #   9. Ruby syntax newer than 2.7: no endless method, pattern matching or hash shorthand
 #  10. Contributed errors: no `rescue StandardError` around a contributed call, since an unimplemented method or a
 #      failed `require` is not one
-#  11. Kept dialogs: `set_on_closed` only in `shell/kept_dialogs.rb`, which keeps the dialog from being freed
+#  11. Windows: `set_on_closed` only in `shell/kept_dialogs.rb`, which keeps the dialog from being freed, and
+#      `bring_to_front` only in `shell/window_raise.rb`, which leaves the page the keyboard
 #
 # Usage:
 #   ruby tools/lint_architecture.rb [path ...]
@@ -44,7 +45,19 @@ module ArchitectureLint
     json_value json_walk json_schema canonical_json deep_copy vector3 face_geometry schema_shapes
     records/record_kind records/fields records/authoring_fields
   ].map { |name| "src/ph_composer/core/#{name}.rb" }).freeze
-  KEPT_DIALOGS_PATH = "src/ph_composer/shell/kept_dialogs.rb"
+  # Calls on a dialog that SketchUp 2027 makes unsafe: the file that may use each, and what others call instead.
+  WINDOW_CALLS = {
+    "set_on_closed" => [
+      "src/ph_composer/shell/kept_dialogs.rb",
+      "SketchUp 2027 crashes when Ruby frees a dialog that has an `on_closed` callback " \
+      "(context/SKETCHUP_HOST_BEHAVIOR.md). Call `KeptDialogs.on_closed(dialog) { ... }`, which keeps it."
+    ],
+    "bring_to_front" => [
+      "src/ph_composer/shell/window_raise.rb",
+      "SketchUp 2027 takes the keyboard from the page, and Escape then ends the window " \
+      "(context/SKETCHUP_HOST_BEHAVIOR.md). Call `WindowRaise.request(dialog)`, which asks the page first."
+    ]
+  }.freeze
   EDIT_CONTEXT_PATH = "src/ph_composer/session/edit_context.rb"
   ENTITY_STORE_PATH = "src/ph_composer/core/records/entity_store.rb"
   # The named scope adaptations and nested move in context/EXTENSIBILITY.md. One call per file.
@@ -267,7 +280,7 @@ module ArchitectureLint
       host.parse if text.include?("active_path") || TRANSPARENT_ADAPTERS.include?(rel_path)
       findings.concat(check_transaction_boundary(rel_path, sig, host))
       findings.concat(check_host_ownership(rel_path, sig, host))
-      findings.concat(check_kept_dialogs(rel_path, sig))
+      findings.concat(check_window_calls(rel_path, sig))
       findings.concat(check_feature_shortcuts(config, rel_path, sig))
       findings.concat(check_escape_hatches(rel_path, tokens))
       findings.concat(check_error_taxonomy(rel_path, sig))
@@ -606,16 +619,14 @@ module ArchitectureLint
     %i[on_ident on_ivar].include?(tok[1]) && MODEL_RECEIVERS.include?(tok[2])
   end
 
-  def check_kept_dialogs(rel_path, sig)
-    return [] if rel_path == KEPT_DIALOGS_PATH
+  def check_window_calls(rel_path, sig)
+    sig.filter_map do |tok|
+      next unless %i[on_ident on_tstring_content].include?(tok[1])
 
-    named = sig.select { |tok| %i[on_ident on_tstring_content].include?(tok[1]) && tok[2] == "set_on_closed" }
-    named.map do |tok|
-      Finding.new(
-        :file => rel_path, :line => tok[0][0], :check => "kept-dialogs",
-        :message => "SketchUp 2027 crashes when Ruby frees a dialog that has an `on_closed` callback " \
-                    "(context/SKETCHUP_HOST_BEHAVIOR.md). Call `KeptDialogs.on_closed(dialog) { ... }`, which keeps it."
-      )
+      owner, message = WINDOW_CALLS[tok[2]]
+      next if owner.nil? || owner == rel_path
+
+      Finding.new(:file => rel_path, :line => tok[0][0], :check => "window-calls", :message => message)
     end
   end
 
