@@ -105,7 +105,7 @@ module PhComposer
 
       # Whether an open, started panel shows this session's Model.
       def showing?(session)
-        @ready && !session.nil? && session.equal?(Sessions.current)
+        @ready && !WindowRaise.ended?(@dialog) && !session.nil? && session.equal?(Sessions.current)
       end
 
       # A session's notice reaches the open panel if it shows that session; otherwise it waits, bounded,

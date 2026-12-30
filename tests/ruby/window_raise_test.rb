@@ -58,7 +58,25 @@ class WindowRaiseTest < PhComposerTestCase
     end
   end
 
+  def test_a_notice_for_a_panel_that_ended_waits_for_the_next_one
+    session = PhComposer::Sessions.current
+    ended = PhComposer::Panel.show
+    ready(ended)
+    ended.end_without_closing
+
+    PhComposer::Panel.notice(session, "Export finished.", :info)
+    opened = PhComposer::Panel.show
+    ready(opened)
+
+    assert_empty ended.scripts.grep(/Export finished/)
+    assert_equal 1, opened.scripts.grep(/Export finished/).length
+  end
+
   private
+
+  def ready(dialog)
+    dialog.fire("ph_composer_message", JSON.generate("type" => "panel.ready", "payload" => {}))
+  end
 
   # The page's time to answer is up. No other timer runs: Help & Diagnostics closes a page that never loads.
   def stop_waiting

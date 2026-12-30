@@ -8,8 +8,9 @@ module PhComposer
   # asked first, and a window whose page has the keyboard, which is in front already, is left alone.
   module WindowRaise
     CALLBACK = "ph_composer_has_keyboard"
-    # A page answers within a few milliseconds. One that has stopped is raised without an answer.
-    ANSWER_WITHIN = 0.3
+    # A page answers within a few milliseconds, and later while it draws a large table. One that says nothing for
+    # this long has stopped, and is raised without an answer.
+    ANSWER_WITHIN = 2.0
     @waiting = {}.compare_by_identity
 
     class << self
