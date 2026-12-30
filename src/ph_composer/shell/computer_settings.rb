@@ -7,10 +7,10 @@ require "securerandom"
 module PhComposer
   # PH-Composer's own settings on this computer: one JSON file, `{"schema_version": 1, "sections": {...}}`,
   # with one section per feature id. It sits in a PH-Composer folder in the user's application-support
-  # folder, outside SketchUp's versioned folders, so every SketchUp version and every reinstall of the
-  # extension reads the same file (context/TECH_STACK.md, "This computer's settings file"). macOS only:
-  # on any other platform the service is unavailable. Names no feature; the feature that owns a section
-  # maps a Refused reason to its own code.
+  # folder on macOS and roaming application data folder on Windows, outside SketchUp's versioned folders, so
+  # every SketchUp version and every reinstall of the extension reads the same file (context/TECH_STACK.md,
+  # "This computer's settings file"). When Windows does not name that folder the service is unavailable. Names
+  # no feature; the feature that owns a section maps a Refused reason to its own code.
   #
   # A write holds a lock on a sibling file while it re-reads the file, changes one section, writes a sibling
   # file and renames it into place, so two SketchUp processes writing different sections lose neither and a
@@ -20,10 +20,13 @@ module PhComposer
     FOLDER = "PH-Composer"
     FILE_NAME = "settings.json"
     LOCK_NAME = "settings.lock"
+    STAGE_PREFIX = ".#{FILE_NAME}.".freeze
     SCHEMA_VERSION = 1
     MAX_BYTES = 256 * 1024
     # How long a write waits for another process's write to finish before it refuses.
     LOCK_WAIT_SECONDS = 2.0
+    # How long a read on Windows waits for another process to finish replacing the file.
+    READ_WAIT_SECONDS = 0.1
     REASONS = %i[unavailable unreadable later_version too_large unwritable].freeze
 
     # Why a read or a write could not be made. `reason` is one of REASONS; the message never holds a path.
@@ -39,15 +42,12 @@ module PhComposer
     end
 
     class << self
-      # The offline suite points the folder at a scratch one; the platform rule still applies.
+      # The offline suite points the folder at a scratch one.
       attr_writer :directory
 
-      def available?
-        Sketchup.platform == :platform_osx
-      end
-
+      # Raises Refused when this computer names no folder for it. Never creates it.
       def directory
-        @directory || File.join(Dir.home, "Library", "Application Support", FOLDER)
+        @directory || File.join(application_data, FOLDER)
       end
 
       # "readable" (including no file yet), "unreadable", "later_version" or "unavailable". Never raises for a
@@ -82,6 +82,22 @@ module PhComposer
 
       private
 
+      def application_data
+        HostFiles.windows? ? roaming_folder : File.join(Dir.home, "Library", "Application Support")
+      end
+
+      # APPDATA is where Windows says the user's roaming folder is, and it may be on a share. A value that is
+      # missing, relative or not there now is refused: a guess would hide the user's settings or start a second
+      # file somewhere else.
+      def roaming_folder
+        folder = ENV.fetch("APPDATA", "").encode(Encoding::UTF_8).tr("\\", "/")
+        return folder if HostFiles.windows_absolute?(folder) && File.directory?(folder)
+
+        raise unavailable
+      rescue EncodingError, ArgumentError
+        raise unavailable, :cause => nil
+      end
+
       def path
         File.join(directory, FILE_NAME)
       end
@@ -92,18 +108,18 @@ module PhComposer
         raise ArgumentError, "A settings section is named by a feature id."
       end
 
-      def unavailable!
-        return if available?
-
-        raise Refused.new(:unavailable, "PH-Composer keeps its settings on this computer only on macOS for now.")
+      def unavailable
+        Refused.new(:unavailable, "Windows did not give PH-Composer your application data folder, or the folder is " \
+                                  "not there now, so PH-Composer's settings on this computer cannot be used. " \
+                                  "Nothing was written.")
       end
 
       # The whole document; an absent file reads as an empty one at this schema version.
       def read_document
-        unavailable!
-        return { "schema_version" => SCHEMA_VERSION, "sections" => {} } unless File.exist?(path)
+        file = path
+        return { "schema_version" => SCHEMA_VERSION, "sections" => {} } unless File.exist?(file)
 
-        parse(File.open(path, "rb") { |file| file.read(MAX_BYTES + 1) })
+        parse(HostFiles.wait_while_held(READ_WAIT_SECONDS) { File.binread(file, MAX_BYTES + 1) })
       rescue SystemCallError, IOError
         raise Refused.new(:unreadable, "PH-Composer's settings file on this computer could not be read."),
               :cause => nil
@@ -150,15 +166,15 @@ module PhComposer
           raise Refused.new(:too_large, "PH-Composer's settings would exceed their size limit. Nothing was written.")
         end
 
-        Dir.glob(File.join(directory, ".#{FILE_NAME}.*.tmp")).each { |stale| File.unlink(stale) }
-        temporary = File.join(directory, ".#{FILE_NAME}.#{SecureRandom.hex(6)}.tmp")
+        clear_stale
+        temporary = File.join(directory, "#{STAGE_PREFIX}#{SecureRandom.hex(6)}.tmp")
         begin
-          File.open(temporary, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
+          File.open(temporary, HostFiles::NEW_FILE, 0o600) do |file|
             file.write(text)
             file.flush
             file.fsync
           end
-          File.rename(temporary, path)
+          HostFiles.wait_while_held { File.rename(temporary, path) }
         ensure
           File.unlink(temporary) if File.exist?(temporary)
         end
@@ -166,11 +182,17 @@ module PhComposer
         raise unwritable, :cause => nil
       end
 
+      # Matched by name: in a glob, a bracket in the folder's own path would be read as a pattern.
+      def clear_stale
+        Dir.children(directory).each do |name|
+          File.unlink(File.join(directory, name)) if name.start_with?(STAGE_PREFIX) && name.end_with?(".tmp")
+        end
+      end
+
       # Runs the block holding an exclusive lock on the sibling lock file, creating the folder first. Waits up
       # to LOCK_WAIT_SECONDS for another process's write, never longer, so SketchUp is not held on a lock. The
       # block's own errors pass through unchanged.
       def with_lock
-        unavailable!
         lock = open_lock
         begin
           acquire(lock)

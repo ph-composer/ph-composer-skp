@@ -52,6 +52,18 @@ CI installs the pinned Playwright dependency for preview runs. Run `make ui-deps
 Missing Playwright during a CI preview, or missing RuboCop, ESLint or TypeScript in CI, fails the job.
 Native SketchUp acceptance remains separate.
 
+### The Windows job
+
+The full route also runs the tests of the code that writes files on a Windows Server 2025 runner, with
+Ruby 3.4.9 and paths limited to 259 characters. They cover the export files, the settings file, the climate
+data folders, library exports and stored credentials. `tests/ruby/windows_host_test.rb` holds the checks that
+need real Windows. It is skipped elsewhere, and only CI runs its Credential Manager check.
+
+A pass shows that this Ruby code works with real Windows files, file locks and Credential Manager. It shows
+nothing about SketchUp for Windows: no SketchUp runs there, the Ruby is not the one SketchUp embeds, and the
+runner is not Windows 11. It has no redirected folder or network share, and it does not test antivirus
+software. PH-Composer has not been run in SketchUp on Windows.
+
 `make ledger-check` validates the tracked native results. CI compares the log with its base to
 prevent rewriting earlier rows. See the [fault evidence procedure](../tools/hostkit/ACCEPTANCE_RUN.md).
 `make fixtures-check` records each generating test even if its output is unchanged. Use

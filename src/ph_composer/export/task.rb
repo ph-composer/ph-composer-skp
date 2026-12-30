@@ -42,8 +42,8 @@ module PhComposer
         @location = approval.location_id && { "id" => approval.location_id, "label" => approval.label }
         @pair = ArtifactPair::Transaction.new(@destination, :run_id => id)
         pair_step { @pair.recover }
-        @prior = destination_state
-        consent!(approval) if @prior
+        @replaces = destination_digests
+        consent!(approval) if ArtifactPair.state_of(@replaces)
         @runtime_factory = runtime_factory || ->(&callback) {
           RuntimeHost.new(:session_id => session.id, :on_message => callback)
         }
@@ -119,9 +119,9 @@ module PhComposer
 
       private
 
-      # What the destination holds now: the pair and, with an exporter, its file (ArtifactPair.state).
-      def destination_state
-        ArtifactPair.state(@destination, :beside => Array(@exporter&.path))
+      # What the destination holds now: the pair and, with an exporter, its file (ArtifactPair.digests).
+      def destination_digests
+        ArtifactPair.digests(@destination, :beside => Array(@exporter&.path))
       end
 
       def schedule
@@ -212,7 +212,7 @@ module PhComposer
         return if terminal?
 
         coherent!
-        if destination_state != @prior
+        if destination_digests != @replaces
           raise Blocked.new("export.destination_changed",
                             "The destination pair changed during export. Choose it again.")
         end
@@ -224,9 +224,9 @@ module PhComposer
         staged = @exporter&.stage
         html = Report.render(@result, :display_units => @units, :exporter_section => @exporter&.report_section(staged))
         @retained.report = html
-        written = pair_step { @pair.commit(@result.fetch("canonical_model").fetch("hbjson"), html) }
+        written = pair_step { @pair.commit(@result.dig("canonical_model", "hbjson"), html, :replaces => @replaces) }
         @artifacts = artifacts(written)
-        placed = @exporter&.place(staged, @artifacts)
+        placed = @exporter&.place(staged, @artifacts, @replaces.last)
         ApprovedLocations.mark_used(@location.fetch("id")) if @location
         value = { "result" => compact_result(@result) }
         value["location"] = @location if @location
@@ -325,11 +325,11 @@ module PhComposer
       end
 
       # A pair error can carry the filesystem's own message, which names the destination; the outcome
-      # says what failed in fixed words and the log keeps the error class. Half a prior pair keeps its
-      # own fixed message, since the user must act on it.
+      # says what failed in fixed words and the log keeps the error class. A DestinationError keeps its own
+      # message, which names no path, since the user must act on it.
       def pair_step
         yield
-      rescue ArtifactPair::IncompletePriorPairError
+      rescue ArtifactPair::DestinationError
         raise
       rescue ArtifactPair::PairError => error
         Diagnostics.exception("export_pair", error)
@@ -348,7 +348,7 @@ module PhComposer
           raise Blocked.new("export.replace_required", "Replacing the pair at an approved location needs the " \
                                                        "expected_destination export_preflight reported.")
         end
-        return if approval.state == @prior
+        return if approval.state == ArtifactPair.state_of(@replaces)
 
         raise Blocked.new("export.destination_changed", "The destination pair changed after review. Preflight again.")
       end

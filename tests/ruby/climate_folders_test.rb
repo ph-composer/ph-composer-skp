@@ -228,13 +228,32 @@ class ClimateFoldersTest < PhComposerTestCase
 
     File.write(File.join(PhComposer::ComputerSettings.directory, PhComposer::ComputerSettings::FILE_NAME), "{")
     assert_equal "The climate data settings cannot be read", summary.call
-    Sketchup.platform_value = :platform_win
-    assert_equal "Not available on this computer yet", summary.call
+    with_appdata(nil) { assert_equal "Not available on this computer", summary.call }
   end
 
-  def test_on_a_platform_other_than_macos_the_folder_commands_refuse
-    Sketchup.platform_value = :platform_win
+  # Windows without a roaming folder: nothing is guessed, so nothing is written.
+  def test_where_the_settings_file_has_no_folder_the_folder_commands_refuse
+    with_appdata(nil) { folder_commands_refuse }
+  end
 
+  # Ruby writes a Windows path as `C:/...` or `//server/share/...`. A row in any other form was not written by
+  # PH-Composer, and a backslash would show the whole path. The rows' folders are not on this computer.
+  def test_on_windows_only_a_full_location_with_forward_slashes_is_read
+    Sketchup.platform_value = :platform_win
+    row = { "id" => "climate_folder_AbCdEf123456", "name" => "Phius" }
+    { "Q:/Weather/Phius" => true, "//server/share/Phius" => true, "Q:Weather" => false, "Weather" => false,
+      "/Weather" => false, "Q:\\Weather" => false, "\\\\server\\share\\Phius" => false }.each do |location, valid|
+      section = { "folders" => [row.merge("location" => location)], "last_dataset_id" => nil }
+      PhComposer::ComputerSettings.write("ph_composer.climate") { section }
+      if valid
+        assert_equal location, stored.dig("folders", 0, "location")
+      else
+        assert_equal "climate.settings_unreadable", assert_raises(PhComposer::CodedError) { stored }.code, location
+      end
+    end
+  end
+
+  def folder_commands_refuse
     assert_equal "climate.settings_unavailable",
                  PhComposer::API.query(:context => @context, :name => "#{PREFIX}.list").fetch("code")
     UI.stub(:select_directory, ->(*) { flunk "No chooser opens where the settings file is unavailable." }) do
@@ -246,7 +265,6 @@ class ClimateFoldersTest < PhComposerTestCase
       params["name"] = "New" if name == "rename"
       assert_equal "climate.settings_unavailable", setup_command(name, params).fetch("code"), name
     end
-    refute File.exist?(PhComposer::ComputerSettings.directory)
   end
 
   # The folder's path stays in the settings file: no declared param or result field names one, and no answer
@@ -300,5 +318,10 @@ class ClimateFoldersTest < PhComposerTestCase
     assert_equal "…/Shared/Climate", show.call("/Users/Shared/Climate")
     assert_equal "…/someone2/Climate", show.call("/Users/someone2/Climate")
     assert_equal "…", show.call("/")
+    assert_equal "…/Weather/Phius", show.call("D:/Data/Weather/Phius")
+    assert_equal "…/Weather", show.call("D:/Weather")
+    assert_equal "…", show.call("D:/")
+    assert_equal "…/share/Phius", show.call("//server/share/Phius")
+    assert_equal "~/Phius", Folders::Operations.display_location("C:/Data/Zoë/Phius", "C:/Data/Zoë")
   end
 end

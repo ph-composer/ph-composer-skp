@@ -87,6 +87,7 @@ class FileExportTest < PhComposerTestCase
       seen << request.approval.replace
       { "written" => true }
     }, :approval => approval)])
+    Sketchup.platform_value = :platform_osx
     Dir.mktmpdir("phc-replace") do |directory|
       UI.selected_save_path = File.join(directory, "synthetic.json")
       File.write(File.join(directory, "synthetic.json"), "prior")

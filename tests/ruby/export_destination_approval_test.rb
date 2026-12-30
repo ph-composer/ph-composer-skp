@@ -62,6 +62,27 @@ class ExportDestinationApprovalTest < PhComposerTestCase
     assert_nil clean.dig("value", "destination", "problem")
   end
 
+  # An earlier export stopped partway, and a program now has its files open, so they cannot be put back yet.
+  def test_an_export_that_cannot_undo_the_last_one_says_what_to_close
+    pair = PhComposer::Export::ArtifactPair
+    path = File.join(@directory, "model.hbjson")
+    report = ->(run) { "<p id=\"phc-export-result\">#{run}</p>" }
+    pair::Transaction.new(path, :run_id => "old").commit("{}", report.call("old"))
+    crash = Class.new(Exception)
+    stop = ->(point) { raise crash if point == :after_hbjson_commit }
+    lost = pair::Transaction.new(path, :run_id => "new", :fault => stop)
+    assert_raises(crash) { lost.commit("[]", report.call("new")) }
+    location = Locations.approve(:kind => "save_file", :path => path).fetch("id")
+    caller = context(%w[read export])
+
+    held = File.stub(:delete, ->(file) { raise Errno::EACCES, file }) do
+      PhComposer::API.start_export(:context => caller, :location => { "id" => location })
+    end
+
+    assert_equal ["refused", "export.refused", pair::UNRECOVERED], held.values_at("status", "code", "message")
+    refute_includes JSON.generate(held), @directory
+  end
+
   # A destination left from earlier work that is no longer there says so in the list, and the user can
   # revoke it like any other.
   def test_a_destination_no_longer_there_is_listed_as_such_and_can_be_revoked

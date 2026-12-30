@@ -627,15 +627,23 @@ class ExportTasksTest < PhComposerTestCase
     task = start
     drain
     @runtime.success
-    File.chmod(0o555, @directory)
-    drain
+    File.stub(:rename, ->(_from, to) { raise Errno::ENOSPC, to }) { drain }
     [@tasks.status(task.fetch("task_id"), OWNER), @tasks.latest(OWNER)].each do |status|
       assert_equal %w[failed export.failed], status.fetch("outcome").values_at("status", "code")
       assert_equal PhComposer::Export::Task::PAIR_FAILED, status.dig("outcome", "message")
       ["test.hbjson", @directory].each { |secret| refute_includes JSON.generate(status), secret }
     end
-  ensure
-    File.chmod(0o755, @directory)
+  end
+
+  # A path too long for Windows is the one failure besides half a pair that the user can act on.
+  def test_a_destination_too_long_for_windows_is_named_as_the_reason
+    task = start
+    drain
+    @runtime.success
+    long = PhComposer::Export::ArtifactPair::LongPathError.new("too long")
+    running(task).instance_variable_get(:@pair).stub(:commit, ->(*) { raise long }) { drain }
+
+    assert_equal ["export.failed", "too long"], status(task).fetch("outcome").values_at("code", "message")
   end
 
   def test_content_and_destination_changes_after_translation_prevent_commit
@@ -1080,6 +1088,66 @@ class ExportTasksTest < PhComposerTestCase
     assert_equal "params.invalid", refusal { start(:exporter => "review_format") }
     assert_equal "params.invalid", refusal { start(:exporter => "review-format") }
     assert_empty @tasks.instance_variable_get(:@tasks)
+  end
+
+  # The user agreed to replace the METr file as it was, so an edit made while the pair waits for a held file is kept.
+  def test_a_metr_file_changed_while_the_pair_waits_is_not_replaced
+    PhComposer::Diagnostics.strict = false
+    finish_metr = lambda do |task|
+      @runtime.success
+      @runtime.exported(complete(METR_TEXT))
+      drain
+      status(task).fetch("outcome").values_at("status", "code")
+    end
+    assert_equal %w[completed export.complete], finish_metr.call(start_metr)
+    Sketchup.platform_value = :platform_win
+    rename = File.method(:rename)
+    held = lambda do |from, to|
+      if from == @destination && File.read(metr_path) != "edited"
+        File.write(metr_path, "edited")
+        raise Errno::EACCES, from
+      end
+      rename.call(from, to)
+    end
+
+    outcome = File.stub(:rename, held) { finish_metr.call(start_metr(:replace => true)) }
+
+    assert_equal %w[completed export.exporter_not_written], outcome
+    assert_equal "edited", File.read(metr_path)
+  end
+
+  def test_a_metr_file_changed_while_its_own_rename_waits_is_not_replaced
+    Sketchup.platform_value = :platform_win
+    File.write(metr_path, "earlier METr")
+    output = PhComposer::Export::ExporterOutput.new(nil, :content => "new METr")
+    staged = output.stage(metr_path, "run")
+    changing = lambda do |_from, to|
+      File.write(to, "edited")
+      raise Errno::EACCES, to
+    end
+
+    File.stub(:rename, changing) do
+      assert_raises(IOError) { output.place(staged, metr_path, Digest::SHA256.hexdigest("earlier METr")) }
+    end
+    assert_equal "edited", File.read(metr_path)
+  end
+
+  # Windows can refuse the reads that compare the files for a moment too.
+  def test_a_destination_that_cannot_be_read_for_a_moment_is_read_again
+    Sketchup.platform_value = :platform_win
+    File.write(metr_path, "earlier METr")
+    refusals = 1
+    read = Digest::SHA256.method(:file)
+    held = lambda do |path|
+      raise Errno::EACCES, path if (refusals -= 1) >= 0
+
+      read.call(path)
+    end
+
+    digests = Digest::SHA256.stub(:file, held) do
+      PhComposer::Export::ArtifactPair.digests(@destination, :beside => [metr_path])
+    end
+    assert_equal ["", "", Digest::SHA256.hexdigest("earlier METr")], digests
   end
 
   # An interrupted run's staged METr file is removed by the next run that writes one to the same destination,

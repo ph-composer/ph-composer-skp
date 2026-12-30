@@ -7,6 +7,7 @@ Encoding.default_external = Encoding::UTF_8
 require "fileutils"
 require "json"
 require "minitest/autorun"
+require "minitest/mock"
 require "tmpdir"
 require_relative "support/sketchup_stub"
 require_relative "support/fixture_files"
@@ -108,6 +109,37 @@ class PhComposerTestCase < Minitest::Test
   def watch_active_model
     PhComposer::ActiveModelWatch.stop
     PhComposer::ActiveModelWatch.start
+  end
+
+  # Runs the block on a stand-in Windows whose APPDATA is `value`, nil for none, with the settings folder resolved
+  # as it ships.
+  def with_appdata(value)
+    Sketchup.platform_value = :platform_win
+    PhComposer::ComputerSettings.directory = nil
+    fetch = ENV.method(:fetch)
+    stand_in = lambda do |name, *rest, &block|
+      name == "APPDATA" ? value || rest.first : fetch.call(name, *rest, &block)
+    end
+    ENV.stub(:fetch, stand_in) { yield }
+  end
+
+  # Starts another Ruby with the extension loaded, as a second SketchUp would have it, and runs `script` there with
+  # `arguments` as ARGV. Windows has no fork. Answers its output, once it has loaded; closing that sets `$?`.
+  def start_other_process(script, *arguments)
+    loader = <<~'RUBY'
+      Encoding.default_external = Encoding::UTF_8
+      require "support/sketchup_stub"
+      Sketchup.reset
+      load File.join(ARGV.shift, "ph_composer.rb")
+      load File.join(PhComposer::ROOT, "extension.rb")
+      $stdout.puts "ready"
+      $stdout.flush
+    RUBY
+    # Its temporary files go in this test's scratch home, so a process that is killed leaves none.
+    child = IO.popen([{ "TMPDIR" => @agent_home }, RbConfig.ruby, "-I", TESTS_ROOT, "-e", loader + script,
+                      SOURCE_ROOT, *arguments])
+    assert_equal "ready", child.gets.to_s.strip
+    child
   end
 
   # A duplicate Zone or Space a fixture builds stands for one already in the Model, which the copy

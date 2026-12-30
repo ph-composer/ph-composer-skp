@@ -209,6 +209,17 @@ class PreferencesTest < PhComposerTestCase
     assert_equal "en-CH", Preferences.snapshot.dig("number_format", "locale"), "a chosen region replaces the language's"
   end
 
+  # On Windows the command's path would name a program on the current drive that another user may have put there.
+  def test_the_regional_format_starts_no_program_on_windows
+    Sketchup.platform_value = :platform_win
+    Sketchup.locale_value = "de"
+    Preferences.apple_locale_reader = nil
+
+    Open3.stub(:capture3, ->(*) { flunk "No program runs for the locale on Windows." }) do
+      assert_equal "de", Preferences.snapshot.dig("number_format", "locale")
+    end
+  end
+
   def test_the_regional_format_falls_back_to_sketchups_locale_and_is_read_once
     reads = 0
     Sketchup.locale_value = "fr-FR"

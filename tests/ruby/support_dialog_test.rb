@@ -274,9 +274,18 @@ class SupportDialogTest < PhComposerTestCase
     send_message("support.open_online_help", {})
 
     assert File.exist?(SupportDialog::HELP_PAGE)
-    assert_equal ["file://#{URI::DEFAULT_PARSER.escape(SupportDialog::HELP_PAGE)}", SupportDialog::ISSUE_URL,
+    assert_equal [SupportDialog.send(:file_url, SupportDialog::HELP_PAGE), SupportDialog::ISSUE_URL,
                   SupportDialog.help_url], UI.opened_urls
     assert File.exist?(File.join(SOURCE_ROOT, "..", ".github", "ISSUE_TEMPLATE", "bug_report.yml"))
+  end
+
+  # A drive takes a third slash, or it would be read as a host. A share's server is the host.
+  def test_a_folder_opens_by_its_address_on_macos_a_drive_and_a_share
+    address = ->(path) { SupportDialog.send(:file_url, path) }
+
+    assert_equal "file:///Library/My%20Logs", address.call("/Library/My Logs")
+    assert_equal "file:///C:/Data/My%20Logs", address.call("C:/Data/My Logs")
+    assert_equal "file://server/share/Logs", address.call("//server/share/Logs")
   end
 
   def test_a_page_that_never_answers_falls_back_to_a_message_box

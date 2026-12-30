@@ -12,6 +12,7 @@ class AgentAccessClientConfigTest < PhComposerTestCase
 
   def setup
     super
+    Sketchup.platform_value = :platform_osx
     Connections.directory = "/Users/someone/.ph-composer"
   end
 
@@ -52,6 +53,20 @@ class AgentAccessClientConfigTest < PhComposerTestCase
       first = client.fetch("forms").first.fetch("text")
       assert_includes first, Connections.path(client.fetch("id")), client.fetch("client")
       refute_includes first, TOKEN, client.fetch("client")
+    end
+  end
+
+  # Connect and its `/bin/cat` helper are macOS only.
+  def test_on_windows_each_client_has_only_the_form_that_carries_the_token
+    Sketchup.platform_value = :platform_win
+    claude, codex = ClientConfig.for(:port => 46_110, :token => TOKEN).map { |client| client.fetch("forms") }
+
+    assert_equal [1, 1], [claude.length, codex.length]
+    assert(claude.first.fetch("title").start_with?("One command with the token itself"))
+    assert(codex.first.fetch("title").start_with?("This block, with the token itself"))
+    [claude, codex].each do |(form)|
+      assert_includes form.fetch("text"), TOKEN
+      refute_includes form.fetch("text"), "/bin/cat"
     end
   end
 

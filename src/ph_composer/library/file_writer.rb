@@ -68,8 +68,11 @@ module PhComposer
         end
 
         yield if block_given?
-        verify_unchanged!
-        File.rename(stage, @destination)
+        # Checked before each try: the user agreed to replace the file as it was reviewed.
+        HostFiles.wait_while_held do
+          verify_unchanged!
+          File.rename(stage, @destination)
+        end
         stage = nil
         true
       rescue SystemCallError, IOError

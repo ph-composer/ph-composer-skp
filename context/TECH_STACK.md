@@ -480,7 +480,8 @@ host timers like an export task (`library/connection/load.rb`), so no Ruby threa
 and runs the use check before a copy stages a write (`library/connection/use.rb`). Core does no HTTP
 and knows no sign-in mode, address or vendor. The OS credential store
 (`library/connection/credential_store.rb`) is Fiddle on `Security.framework` on macOS, observed on
-SketchUp 2026 only, and Credential Manager on Windows, written and not yet observed on any host. No
+SketchUp 2026 only, and Credential Manager on Windows, which CI's Windows job writes, reads and deletes but
+which has not run in SketchUp. No
 credential, credential-bearing address or provider body reaches the HtmlDialog or a public result.
 The Windows calls keep the UTF-16LE target and binary credential buffers live through the native call.
 Both backends copy successful read results into Ruby and release the native allocation even if
@@ -879,11 +880,32 @@ save as a separate workload when the two overlap. See the
   ft³ in IP, two decimals) and `airflow` (canonical m³/h, displayed as cfm in IP, one decimal),
   agreeing with the panel through `tests/support/units_vectors.json`.
 
+## Files on Windows
+
+`core/host_files.rb` holds the rules every module that writes a file shares. They were measured with Ruby 3.4.9 on
+Windows Server 2025 on 2026-12-30, and CI's [Windows job](../docs/DEVELOPMENT.md#the-windows-job) repeats the
+checks. PH-Composer has not been run in SketchUp on Windows.
+
+| Windows, as measured | Rule |
+| --- | --- |
+| A file opened for writing without `File::BINARY` gets CRLF for each line end, so a byte check of an HBJSON fails | Open a new file with `HostFiles::NEW_FILE` |
+| Renaming over, renaming away or deleting a file another handle has open raises `Errno::EACCES`. Opening the reader with `File::SHARE_DELETE` does not make a rename over it work | Wrap the call in `HostFiles.wait_while_held`, which tries again for at most 1 s. SketchUp waits with it, so never raise the limit without a measurement. With a second process reading without pause, 810 replacements each succeeded within 0.23 s |
+| A read can fail the same way while the file is being replaced: about 1 in 700 with a writer replacing it without pause, never more than 2 in a row | The settings file's read waits at most 0.1 s |
+| A path of 260 characters or more raises `Errno::ENOENT` unless the computer and the program both opt in to long paths | The export names the reason after a failure. It does not refuse beforehand, because a computer set up for long paths takes them |
+| `Dir.glob` reads `\` as an escape and finds nothing | Match names from `Dir.children` |
+| `File.dirname("Z:/")` is `Z:/`, so a walk up from a drive that is gone never reaches `/` | Stop when a folder is its own parent |
+| `File.realpath` keeps the case it was given, although `Phius` and `PHIUS` are one folder | Compare paths in one case |
+| A command such as `/usr/bin/defaults` runs `\usr\bin\defaults.exe` from the current drive, where another user can put one | Never start a macOS command without a platform check |
+
+Windows ignores the POSIX modes given to a new file or folder. Its access rules come from the folder it is in.
+`fsync` on a file works. Nothing here calls it on a folder.
+
 ## This computer's settings file
 
-- `shell/computer_settings.rb` keeps PH-Composer's own per-computer settings in one JSON file,
-  `~/Library/Application Support/PH-Composer/settings.json`, outside SketchUp's versioned folders, so
-  every SketchUp version and every reinstall of the extension reads the same file. `Sketchup.write_default`
+- `shell/computer_settings.rb` keeps PH-Composer's own per-computer settings in one JSON file outside
+  SketchUp's versioned folders, so every SketchUp version and every reinstall of the extension reads the
+  same file. On macOS it is `~/Library/Application Support/PH-Composer/settings.json`. On Windows it is
+  `PH-Composer\settings.json` in the user's roaming application data folder. `Sketchup.write_default`
   is not used for it: that store is named for the SketchUp version
   ([measured host behavior](SKETCHUP_HOST_BEHAVIOR.md#saving-dialogs-and-the-panel)). Display
   preferences, the Library's setup, approved locations and agent tokens stay where they are.
@@ -894,10 +916,14 @@ save as a separate workload when the two overlap. See the
 - A write holds an exclusive lock on the sibling `settings.lock`, waiting at most two seconds, while it
   re-reads the file, changes one section, writes a sibling file and renames it into place. Two
   SketchUp processes writing different sections lose neither; a write cut short leaves the old file,
-  and the next write clears the copy it left. The folder is owner-only and the file owner-readable.
+  and the next write clears the copy it left. On macOS the folder is owner-only and the file owner-readable;
+  on Windows both take the access rules of the roaming folder.
 - A file that cannot be read, is over 256 KiB, or was written by a later schema version is left as
   stored: reads report it and writes refuse. A read never creates the folder or the file.
-- macOS only. On another platform the service is unavailable; the Windows location is not chosen yet.
+- Windows names the roaming folder in `APPDATA`. A share is accepted, but a folder that an administrator
+  redirected has not been tested. When the variable is missing or relative, or the folder is not there now, the service is unavailable and nothing is guessed: another folder
+  would hide the user's settings or start a second file. The Windows branch is written and tested offline and
+  has not run in SketchUp.
 
 ## Rules for later features
 

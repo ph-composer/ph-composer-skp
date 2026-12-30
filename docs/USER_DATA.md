@@ -118,7 +118,8 @@ each Zone (its Ventilator, Hot Water System, heat pump indoor units, Electric He
 library provider, connection and agent-access state.
 
 The climate data folders are kept on this computer, not in a Model: in PH-Composer's settings file,
-`~/Library/Application Support/PH-Composer/settings.json`, outside SketchUp's own folders. The file
+`~/Library/Application Support/PH-Composer/settings.json`, outside SketchUp's own folders. On Windows
+the file is `%APPDATA%\PH-Composer\settings.json`; PH-Composer is not tested in SketchUp there. The file
 holds each folder's name and location. The location is never written to a Model, an HBJSON file or
 the Export report.
 

@@ -108,7 +108,7 @@ module PhComposer
         private
 
         def macos_only!
-          return unless Gem.win_platform?
+          return unless HostFiles.windows?
 
           raise CodedError.new("agent_access.connection_unavailable", "Connect works on macOS only. Use a " \
                                                                       "setup with the token below instead.")

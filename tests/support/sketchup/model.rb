@@ -507,7 +507,8 @@ module Sketchup
       @refuse_default_writes = false
       @saved_models = {}
       @observers = []
-      @platform_value = :platform_osx
+      # The computer the suite runs on, so the Windows CI job takes the Windows branches.
+      @platform_value = Gem.win_platform? ? :platform_win : :platform_osx
       @locale_value = nil
       RegionalSettings.reset
       @preserve_active_on_open = false

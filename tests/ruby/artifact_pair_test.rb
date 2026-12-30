@@ -24,7 +24,128 @@ class ArtifactPairTest < PhComposerTestCase
     end
   end
 
+  # On Windows a file opened as text would end each line in CRLF, and the byte check would refuse every export.
+  def test_the_pair_holds_the_bytes_it_was_given
+    Dir.mktmpdir("phc-export-pair") do |directory|
+      hbjson = File.join(directory, "model.hbjson")
+      texts = [JSON.pretty_generate("type" => "Model", "name" => "Zoë"), "#{report_html('one')}\n"]
+      Pair::Transaction.new(hbjson, :run_id => "one").commit(*texts)
+
+      assert_equal texts.map(&:b), [hbjson, Pair.report_path(hbjson)].map { |path| File.binread(path) }
+    end
+  end
+
+  # The journal is UTF-8 whatever this computer's default encoding is.
+  def test_a_file_name_outside_ascii_recovers_under_another_default_encoding
+    Dir.mktmpdir("phc-export-pair") do |directory|
+      hbjson = File.join(directory, "Zoë 東.hbjson")
+      Pair::Transaction.new(hbjson, :run_id => "old").commit(model("old"), report_html("old"))
+      fault = proc { |point| raise Crash if point == :after_hbjson_commit }
+      assert_raises(Crash) do
+        Pair::Transaction.new(hbjson, :run_id => "new", :fault => fault).commit(model("new"), report_html("new"))
+      end
+
+      with_default_external(Encoding::Windows_1252) { Pair::Transaction.new(hbjson, :run_id => "next").recover }
+
+      assert_equal model("old").b, File.binread(hbjson)
+      assert_empty owned_files(directory)
+    end
+  end
+
+  def test_on_windows_the_commit_waits_for_a_program_that_has_a_file_open
+    Sketchup.platform_value = :platform_win
+    Dir.mktmpdir("phc-export-pair") do |directory|
+      hbjson = File.join(directory, "model.hbjson")
+      Pair::Transaction.new(hbjson, :run_id => "old").commit(model("old"), report_html("old"))
+      refused = Hash.new(0)
+      %i[rename delete].each do |name|
+        original = File.method(name)
+        refused[name] = lambda do |*paths|
+          key = [name, *paths]
+          raise Errno::EACCES, paths.first if (refused[key] += 1) == 1
+
+          original.call(*paths)
+        end
+      end
+
+      File.stub(:rename, refused[:rename]) do
+        File.stub(:delete, refused[:delete]) do
+          Pair::Transaction.new(hbjson, :run_id => "new").commit(model("new"), report_html("new"))
+        end
+      end
+      assert_equal model("new"), File.read(hbjson)
+      assert_empty owned_files(directory)
+    end
+  end
+
+  # The user agreed to replace the files as they were, so one changed during the wait is kept.
+  def test_a_file_changed_while_the_commit_waits_is_not_replaced
+    Sketchup.platform_value = :platform_win
+    Dir.mktmpdir("phc-export-pair") do |directory|
+      hbjson = File.join(directory, "model.hbjson")
+      Pair::Transaction.new(hbjson, :run_id => "old").commit(model("old"), report_html("old"))
+      rename = File.method(:rename)
+      changing = lambda do |from, to|
+        if from == Pair.report_path(hbjson) && File.read(from) == report_html("old")
+          File.write(from, "edited")
+          raise Errno::EACCES, from
+        end
+        rename.call(from, to)
+      end
+
+      File.stub(:rename, changing) do
+        assert_raises(Pair::PairError) do
+          Pair::Transaction.new(hbjson, :run_id => "new").commit(model("new"), report_html("new"))
+        end
+      end
+      assert_equal [model("old"), "edited"], [hbjson, Pair.report_path(hbjson)].map { |path| File.read(path) }
+      assert_empty owned_files(directory)
+    end
+  end
+
+  # The report cannot be placed and the new HBJSON cannot be removed again. The journal and the old files stay for the
+  # next run, and the user is told what to close.
+  def test_a_rollback_that_is_refused_says_so_and_the_next_run_finishes_it
+    Dir.mktmpdir("phc-export-pair") do |directory|
+      hbjson = File.join(directory, "model.hbjson")
+      Pair::Transaction.new(hbjson, :run_id => "old").commit(model("old"), report_html("old"))
+      fault = proc { |point| raise Errno::EACCES if point == :after_hbjson_commit }
+
+      error = File.stub(:delete, ->(path) { raise Errno::EACCES, path }) do
+        assert_raises(Pair::UnrecoveredPairError) do
+          Pair::Transaction.new(hbjson, :run_id => "new", :fault => fault).commit(model("new"), report_html("new"))
+        end
+      end
+      refute_includes error.message, directory
+      Pair::Transaction.new(hbjson, :run_id => "next").recover
+
+      assert_equal [model("old"), report_html("old")],
+                   [hbjson, Pair.report_path(hbjson)].map { |path| File.read(path) }
+      assert_empty owned_files(directory)
+    end
+  end
+
+  # Windows answers "not found" for a path that is too long. The names the commit writes beside the destination are
+  # longer than the user's own, so the user is told what to shorten.
+  def test_a_path_too_long_for_windows_is_named_as_the_reason
+    Sketchup.platform_value = :platform_win
+    fault = proc { |point| raise Errno::ENOENT if point == :after_journal }
+    Dir.mktmpdir("phc-export-pair") do |directory|
+      commit = lambda do |name|
+        Pair::Transaction.new(File.join(directory, "#{name}.hbjson"), :run_id => "one", :fault => fault)
+                         .commit(model("one"), report_html("one"))
+      end
+
+      error = assert_raises(Pair::LongPathError) { commit.call("n" * (230 - directory.length)) }
+      assert_match(/too long for Windows by \d+ characters/, error.message)
+      refute_includes error.message, directory
+      refute_kind_of Pair::DestinationError, assert_raises(Pair::PairError) { commit.call("n") }
+      assert_empty Dir.children(directory)
+    end
+  end
+
   def test_the_pair_gets_the_users_ordinary_file_permissions
+    skip "Windows has no POSIX modes" if Gem.win_platform?
     Dir.mktmpdir("phc-export-pair") do |directory|
       hbjson = File.join(directory, "model.hbjson")
       Pair::Transaction.new(hbjson, :run_id => "one").commit(model("one"), report_html("one"))
@@ -210,6 +331,16 @@ class ArtifactPairTest < PhComposerTestCase
 
   def report_html(run_id)
     "<html><script id=\"phc-export-result\">#{run_id}</script></html>"
+  end
+
+  def with_default_external(encoding)
+    before = Encoding.default_external
+    verbose, $VERBOSE = $VERBOSE, nil
+    Encoding.default_external = encoding
+    yield
+  ensure
+    Encoding.default_external = before
+    $VERBOSE = verbose
   end
 
   def snapshot(directory)

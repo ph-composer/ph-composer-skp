@@ -81,7 +81,15 @@ module PhComposer
           id, name, location = row.values_at("id", "name", "location")
           [id, name, location].all? { |value| value.is_a?(String) } &&
             Records::Identity.pattern(ID_PREFIX).match?(id) && valid_name?(name) &&
-            location.start_with?("/") && !location.include?("\0") && location.bytesize <= MAX_LOCATION_BYTES
+            absolute?(location) && !location.include?("\0") && location.bytesize <= MAX_LOCATION_BYTES
+        end
+
+        # As `File.expand_path` writes one here. On Windows that has forward slashes, which the display location
+        # splits on, and `/folder` alone would follow the current drive.
+        def absolute?(location)
+          return location.start_with?("/") unless HostFiles.windows?
+
+          HostFiles.windows_absolute?(location) && !location.include?("\\")
         end
 
         def valid_name?(name)
@@ -92,7 +100,7 @@ module PhComposer
           code = %i[unreadable later_version].include?(refused.reason) ? UNREADABLE : UNAVAILABLE
           CodedError.new(code, refused.message)
         end
-        private_class_method :valid_section, :valid?, :valid_row?, :coded
+        private_class_method :valid_section, :valid?, :valid_row?, :absolute?, :coded
       end
     end
   end
