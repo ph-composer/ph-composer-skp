@@ -169,6 +169,7 @@ var CROSS_FEATURE_ALLOWLIST = Object.freeze({
 var PURE_FORBIDDEN_KIT_DEPS = Object.freeze({
   build_label: true,
   choice_cell: true,
+  clipboard_keys: true,
   column_menu: true,
   dom: true,
   drawing_dimensions: true,

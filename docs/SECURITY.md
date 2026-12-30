@@ -36,6 +36,20 @@ PH-Composer makes the following requests when you choose the corresponding actio
 Ruby makes both requests through SketchUp. The dialogs have no direct network access. See
 [privacy and data handling](PRIVACY.md) for storage, feedback delivery, and optional connections.
 
+## What PH-Composer reads from the clipboard
+
+SketchUp 2027 on macOS does not pass Command-V to an extension's window. When you press it in a text field or an
+editable table cell of the panel, Agent Access or Help & Diagnostics, and SketchUp does not paste by itself,
+PH-Composer reads the clipboard's plain text and pastes it there.
+
+- It reads only after that key press, never when a window opens and never in the background. Ruby also refuses
+  when no key was pressed on the computer in the last two seconds.
+- The text goes only to the shared part that saw the key press, which drops it if you have left the field or
+  changed it. Nothing else in the window can ask for it. It is not logged, saved or sent.
+- Command-C and Command-X do not copy a password field or a new agent token. Use the token's **Copy** button.
+
+Agents have no clipboard operation. On Windows PH-Composer never reads the clipboard.
+
 ## Untrusted model and library text
 
 Connected agents can read names, notes, and `user_data` from a `.skp` and text from imported library

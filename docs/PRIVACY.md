@@ -24,6 +24,10 @@ shows no value, but its file embeds a copy of the HBJSON for other tools, so it 
 support reports and feedback do not contain them. An agent you connect through Agent Access can read
 them when it asks for them.
 
+When you paste with Command-V in a PH-Composer window and SketchUp does not paste by itself, PH-Composer reads
+the plain text on the clipboard and puts it in that field. It keeps no copy. See
+[what PH-Composer reads from the clipboard](SECURITY.md#what-ph-composer-reads-from-the-clipboard).
+
 When you choose **Check for updates**, SketchUp makes a GET request to
 `https://ph-composer.com/latest.json`. GitHub receives normal connection information, including your
 IP address and SketchUp's User-Agent. The request carries no PH-Composer identifier, installed

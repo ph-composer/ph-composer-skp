@@ -4,6 +4,7 @@ type PhComposerUIGeneratedModuleName =
   | "agent_access/page"
   | "build_label"
   | "choice_cell"
+  | "clipboard_keys"
   | "column_menu"
   | "dom"
   | "drawing_dimensions"

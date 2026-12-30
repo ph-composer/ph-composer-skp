@@ -722,6 +722,27 @@ modules, Ruby operations, and Playwright checks (verified offline by `tests/ruby
 `tests/js/feature_map_test.js` in `make ci`), and `make ui-fuzz` (`tools/ui-preview/fuzz_checks.cjs`)
 exercises seeded random-walk UI interactions and Escape/blur teardown on `ui-preview` (separate from `make ci`).
 
+### Clipboard keys
+
+SketchUp 2027 does not pass Command-A, C, X and V to a page. `html/clipboard_keys.js` does their work in the panel,
+Agent Access and Help & Diagnostics, and `shell/clipboard_keys.rb` reads the clipboard for a paste. These rules
+hold together ([check in Chromium](../tools/ui-preview/clipboard_keys_checks.cjs)):
+
+- A native event wins. The page waits 50 ms for one, and drops a native paste that comes after its own. There is no
+  version test. Off macOS Ruby offers no callback, so the page does nothing.
+- Ruby answers one window's callback, only within two seconds of a key press on the computer, with at most 1 MB of
+  plain text. It sends the text to `clipboard_keys` and nowhere else. `PhComposerUI` and its modules cannot be replaced.
+- The module takes an answer only for a paste key it saw as a trusted event, while the same field has the focus and
+  is unchanged. A script that calls the callback itself gets nothing. The page policy keeps every other script out.
+- A table cell at rest is read-only, and takes a paste when its grid would (`phcTakesPaste`). No other read-only
+  field takes one.
+- Copy and cut leave a password field alone, and any field marked `data-phc-secret`. Mark a new field that shows a
+  secret.
+- The page's `paste` listeners see the text first. What is left goes in as typed text, so it keeps the field's length
+  limit, `input` events and undo.
+
+A new window calls `ClipboardKeys.attach(dialog)` in Ruby and `clipboardKeys.listen()` when its page is ready.
+
 ### Panel interaction performance
 
 SketchUp observers, UI timers and synchronous snapshot queries share the host's main

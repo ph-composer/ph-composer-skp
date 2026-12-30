@@ -2,8 +2,8 @@
    connects with. It is its own window and talks only to its own callback, `ph_composer_agent_access`; it is
    not the panel and sends no panel message. A token is shown once, in the dialog that created it, and never
    again: the host keeps only its digest. */
-PhComposerUI.define("agent_access/page", ["dom", "icons", "overlay", "page_header", "subtabs"],
-  function (dom, icons, overlay, header, Subtabs) {
+PhComposerUI.define("agent_access/page", ["clipboard_keys", "dom", "icons", "overlay", "page_header", "subtabs"],
+  function (clipboardKeys, dom, icons, overlay, header, Subtabs) {
     "use strict";
     var el = dom.element;
     /* What each capability lets a holder do, in the words the New token form shows beside its checkbox. */
@@ -393,6 +393,7 @@ PhComposerUI.define("agent_access/page", ["dom", "icons", "overlay", "page_heade
         "is lost, revoke it and create another."));
       var field = this.copyField("token", "input");
       this.secret = field.value; this.copy = field.copy;
+      this.secret.setAttribute("data-phc-secret", "");
       this.issuedDialog.appendChild(field.root);
       this.clients = el("div", "agent-access-clients"); this.issuedDialog.appendChild(this.clients);
       this.copyStatus = inlineMessage("status"); this.issuedDialog.appendChild(this.copyStatus);
@@ -607,6 +608,7 @@ PhComposerUI.define("agent_access/page", ["dom", "icons", "overlay", "page_heade
     var page = null;
     /* Mounts the page in this window and asks the host for the token list. */
     function ready() {
+      clipboardKeys.listen();
       page = new Page(function (type, payload) {
         if (window.sketchup && window.sketchup.ph_composer_agent_access) {
           window.sketchup.ph_composer_agent_access(JSON.stringify({ type: type, payload: payload }));
