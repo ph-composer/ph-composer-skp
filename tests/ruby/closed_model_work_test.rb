@@ -20,8 +20,9 @@ class ClosedModelWorkTest < PhComposerTestCase
       model.close
     end
 
-    # Diagnostics are strict here, so an error a pass would log is raised too.
-    UI.run_timers
+    logged = []
+    PhComposer::Diagnostics.stub(:exception, ->(event, _error, *) { logged << event }) { UI.run_timers }
+    assert_empty logged
   end
 
   def test_deferred_work_for_a_closed_model_is_dropped_by_its_timer_and_by_a_settle
