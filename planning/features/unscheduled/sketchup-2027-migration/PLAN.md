@@ -39,18 +39,18 @@ What each place needs now that both versions are [measured](evidence/host-checks
 
 | Site | File | Measured in 27.0.300 | What the code needs | Version-specific places | 2026-only lines |
 | --- | --- | --- | --- | --- | --- |
-| Dual `.pdf` / `.svg` icons and cursors | [commands.rb](../../../../src/ph_composer/shell/commands.rb), [classify_tool.rb](../../../../src/ph_composer/features/zones/faces/classify_tool.rb) | SVG and PDF both draw, in 2026 too | SVG only. Delete the PDFs and the platform tests | 0 | 0 |
+| Dual `.pdf` / `.svg` icons and cursors | [commands.rb](../../../../src/ph_composer/shell/commands.rb), [classify_tool.rb](../../../../src/ph_composer/features/zones/faces/classify_tool.rb) | SVG and PDF both draw, in 2026 too | SVG only for PH-Composer's own mark and Classify cursor. Keep `icon_mac` and `icon_win` for icons other extensions supply | 0 | 0 |
 | Model-close fallback | [panel_presence.rb](../../../../src/ph_composer/shell/panel_presence.rb), [panel_model_watch.rb](../../../../src/ph_composer/shell/panel_model_watch.rb) | Both versions can switch Models without a callback ([#1054](https://github.com/ph-composer/ph-composer-skp/issues/1054)) | The same check in both. Done in [#1057](https://github.com/ph-composer/ph-composer-skp/pull/1057) | 0 | 0 |
 | `UI.inputbox` prompt padding | [host_prompt.rb](../../../../src/ph_composer/shell/host_prompt.rb) | Not needed. The padded label is whole but sits to the left | Pad in 2026 only | 1 | 2 |
 | `UI.savepanel` replace question | [native_approval.rb](../../../../src/ph_composer/shell/native_approval.rb), [workflow.rb](../../../../src/ph_composer/export/workflow.rb) | The panel asks, as in 2026 | Nothing | 0 | 0 |
 | Panel hidden and restored | [panel_presentation.rb](../../../../src/ph_composer/shell/panel_presentation.rb) | Never reported | Drop the version test | 0 | 0 |
 | Line quiet period, navigation-only commits | [model_session.rb](../../../../src/ph_composer/session/model_session.rb), [panel_generations.rb](../../../../src/ph_composer/session/panel_generations.rb) | Both hold | One shared list of measured builds, in place of two tests | 1 | 1 |
 | Clipboard keys in the panel | `src/ph_composer/html/` | Do nothing | About 35 lines for 2027. Acting only when no `paste` event follows needs no version test | 0, or 1 with a version test | 0 |
-| Runtime window freed after an export | [runtime_host.rb](../../../../src/ph_composer/runtime/runtime_host.rb) | Ends SketchUp | Keep closed windows, in both versions | 0 | 0 |
+| Runtime window freed after an export | [runtime_host.rb](../../../../src/ph_composer/runtime/runtime_host.rb) | Ends SketchUp | Keep closed windows, without the export task behind them, in both versions | 0 | 0 |
 | Typed `sill=` and `offset=` | [tool_measurements.rb](../../../../src/ph_composer/features/windows/placement/tool_measurements.rb) | Cannot be typed | Accept values that begin with a digit, in both versions | 0 | 0 |
-| Replacing a secret the other version stored | [credential_store.rb](../../../../src/ph_composer/library/connection/credential_store.rb) | Cannot be read back, in either version | Delete and add, in both versions | 0 | 0 |
+| Replacing a secret the other version stored | [credential_store.rb](../../../../src/ph_composer/library/connection/credential_store.rb) | Cannot be read back, in either version | Not settled. Replacing must stay one step | 0, or 1 with an item per version | 0 |
 
-**Count: 2 version-specific places and 3 lines of 2026-only code, against the limit of 5 and 50.** It is 3 places if the clipboard fix tests the version. Today the extension has 3 places, each a test for `26.1.188`.
+**Count: 2 version-specific places and 3 lines of 2026-only code, against the limit of 5 and 50.** It is 4 places if the clipboard and keychain fixes both depend on the version. Today the extension has 3 places, each a test for `26.1.188`.
 
 Outside the extension, and outside the limit: CI runs Ruby 3.2.2 beside 3.4.9, and the host kit has one class of about 60 lines for 2026 (`WindowPerModel` in [host_bridge.py](../../../../tools/hostkit/host_bridge.py)).
 

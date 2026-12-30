@@ -54,7 +54,9 @@ The panel, Agent Access and Help windows are not affected. Their callbacks refer
 frees it. `RuntimeHost` refers to it through `@dialog`, which `stop` clears.
 
 **Proposed fix:** keep every closed runtime window in a list for the life of the process, or open one window and use it again. About
-5 lines in `runtime_host.rb` and a test. It needs no version test. Until then an export in 2027 can end SketchUp.
+10 lines in `runtime_host.rb` and tests, with no version test. A kept window also keeps its callback, and through it the runtime, the
+export task and the Model's session. So `stop` must let go of `@on_message`, and a test must show that a closed Model's session is freed after
+repeated exports. The host runs above did not measure that. Until this is fixed, an export in 2027 can end SketchUp.
 
 A short script repeats it in a Model with nothing to lose:
 
@@ -108,7 +110,9 @@ status -25293, in both directions. With prompts on, macOS would ask for the logi
 allowed, but the version that replaced it could then not read it either. Deleting it was allowed.
 It matters only if a provider uses the same connection id in both versions.
 
-**Proposed fix:** delete the item and add it again, in place of changing it. About 4 lines, no version test.
+**No fix is proposed yet.** Deleting the item and adding it again would give the new version the right to read it, but a crash between the two
+steps would lose the secret. `CredentialStore` now replaces it in one call to prevent exactly that. One item per SketchUp version is an
+alternative. Either needs the interrupted-write check first.
 
 ## 1. Ruby threads
 
@@ -116,7 +120,7 @@ PH-Composer's own servers are not slow in 2027. The development bridge is, becau
 time to run.
 
 SketchUp runs Ruby threads only while the main thread waits. The product's servers run a timer
-that sleeps for 0.5 ms every 0.1 s. The development bridge has a timer that never sleeps.
+that sleeps for 0.5 ms every 0.1 s when idle, and for 5 ms at shorter intervals when busy. The development bridge has a timer that never sleeps.
 In 2026 the bridge looked fast because a live agent token kept the Agent Access timer running.
 
 | Request to the development bridge | Median | Worst | Requests |
@@ -169,8 +173,8 @@ is slower and not wrong.
 
 ## 3. Toolbar, icons and cursors
 
-- The toolbar icon and the Classify cursor draw correctly from the PDF and from the SVG, in **both** versions. One capture each. The PDF
-  copies can go, with the platform test that picks them.
+- The toolbar icon and the Classify cursor draw correctly from the PDF and from the SVG, in **both** versions. One capture each. PH-Composer's
+  own PDF copies can go, with the two tests that pick them. The choice between `icon_mac` and `icon_win` stays: other extensions supply both.
 - A new Ruby toolbar starts as a floating window near the top left, at 40, 102, over the tab strip. The Ruby API cannot place it. The only way to
   avoid it is to leave the toolbar hidden until the user shows it.
 - Dragging it onto the native toolbar row docks it. SketchUp 2027 kept a moved position, a docked position and a hidden toolbar
@@ -199,6 +203,9 @@ Shift drag, a double click, typing, Return, a letter shortcut, Escape and Cmd-Z.
 - Set Height took a typed `3m` and a drag, and each undid in one step. Place Window placed and undid a Window three times in 2027 and six times in 2026.
   It refused one point in 2027 where the Window would have left the Face, and said so.
 - Overlays, Space labels, the Colour by legend, the tooltip, the Window preview and the instructions in the status bar look the same in both.
+- Each Model in 2027 keeps its own tool. Clicking another Model's tab and coming back left a plain Ruby tool and Classify active (2 of 2
+  each). The plain tool got `onCancel` with reason 1 on leaving, and no `suspend`, `deactivate` or `resume`. A Move that was partway was
+  cancelled: the box went back and the tool reported state 0 (2 of 2).
 - The Pipe, Mark, Edge and Underlay point tools were not driven. They use the same callbacks.
 
 ## 6. The panel under Chromium 149
@@ -257,6 +264,11 @@ in 27.0.267: a name gets a bare `.` at the end, and a name ending in `.skp` is r
 
 It did not happen in 27.0.300. Seven native saves out of seven wrote the right file: names with and without `.skp`, from a saved Model
 and from a new one, the suggested name, and a replaced file. The panel opened in the Model's folder and asked before replacing.
+
+## 12. Closing the window
+
+Closing the main window with one unedited Model open ended SketchUp 2027, 2 of 2. With every Model closed from Ruby, the empty window
+stayed and SketchUp kept running (1 of 1). An edited Model was not tried this way.
 
 ## Notes for the host kit
 
