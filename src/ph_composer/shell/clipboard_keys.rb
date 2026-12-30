@@ -57,7 +57,8 @@ module PhComposer
       APPKIT = "/System/Library/Frameworks/AppKit.framework/AppKit"
       CORE_GRAPHICS = "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics"
       OBJECTIVE_C = "/usr/lib/libobjc.A.dylib"
-      HARDWARE_KEYS = 1 # kCGEventSourceStateHIDSystemState
+      # Keys from the keyboard and from other programs, such as Screen Sharing. The hardware state misses the second.
+      SESSION_KEYS = 0 # kCGEventSourceStateCombinedSessionState
       KEY_DOWN = 10 # kCGEventKeyDown
       PLAIN_TEXT = "public.utf8-plain-text"
       UTF8 = 4 # NSUTF8StringEncoding
@@ -71,7 +72,7 @@ module PhComposer
 
       def seconds_since_key
         function(CORE_GRAPHICS, "CGEventSourceSecondsSinceLastEventType", [Fiddle::TYPE_INT, Fiddle::TYPE_INT],
-                 Fiddle::TYPE_DOUBLE).call(HARDWARE_KEYS, KEY_DOWN)
+                 Fiddle::TYPE_DOUBLE).call(SESSION_KEYS, KEY_DOWN)
       end
 
       # The plain text on the clipboard; nil when it holds none, or more than `limit` bytes, which are not copied.
