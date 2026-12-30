@@ -103,6 +103,13 @@ class PhComposerTestCase < Minitest::Test
     UI.reset
   end
 
+  # `setup` ends by clearing the host's timers, the watch for unannounced switches among them. A test of such a
+  # switch starts it again.
+  def watch_active_model
+    PhComposer::ActiveModelWatch.stop
+    PhComposer::ActiveModelWatch.start
+  end
+
   # A duplicate Zone or Space a fixture builds stands for one already in the Model, which the copy
   # watchers leave for the explicit command; only a native copy made during the session is repaired
   # automatically.

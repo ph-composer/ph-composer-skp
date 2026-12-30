@@ -46,5 +46,6 @@ came back once another file opened. So the callback alone is not enough in 2026 
 
 ## What follows from it
 
-While the panel is open it compares the active Model with the last one reported, in both versions
-(`src/ph_composer/shell/panel_model_watch.rb`). No version test is needed.
+While a Model is open, PH-Composer compares the active Model with the last one reported, in both versions
+(`src/ph_composer/session/active_model_watch.rb`). No version test is needed. The check ran only with the panel open
+until [#1058](https://github.com/ph-composer/ph-composer-skp/issues/1058).

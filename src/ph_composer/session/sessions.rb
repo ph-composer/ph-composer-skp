@@ -67,6 +67,7 @@ module PhComposer
                                                           :rendering => [rendering_options, rendering_observer],
                                                           :tools => [tools, tools_observer]))
         sessions[model.object_id] = session
+        ActiveModelWatch.start
         session.host_event(:session_created)
         session
       end
@@ -86,7 +87,7 @@ module PhComposer
         notify_refresh(session)
       end
 
-      # Whether SketchUp shows another Model than the last one reported. The panel asks four times a second.
+      # Whether SketchUp shows another Model than the last one reported. ActiveModelWatch asks four times a second.
       def unannounced_activation?
         !Sketchup.active_model.equal?(@activated_model)
       end
@@ -95,6 +96,12 @@ module PhComposer
       # been undone.
       def report_unannounced_activation(missed: false)
         activated(Sketchup.active_model) if missed || unannounced_activation?
+      end
+
+      # Whether any Model is open. SketchUp 2026 names none as active for a while after the active one closes, even
+      # with others open (context/SKETCHUP_HOST_BEHAVIOR.md), so the sessions are asked then.
+      def model_open?
+        !Sketchup.active_model.nil? || open_sessions.any?
       end
 
       # The session an Undo or Redo callback belongs to. SketchUp reports the transactions of an operation on a
@@ -221,6 +228,7 @@ module PhComposer
       end
 
       def reset
+        ActiveModelWatch.stop
         sessions.values.dup.each { |session| detach(session.model) }
         Sketchup.remove_observer(@app_observer) if @app_observer
         if @frame_change_id && defined?(Sketchup::Pages) && Sketchup::Pages.respond_to?(:remove_frame_change_observer)
