@@ -9,6 +9,8 @@ import sys
 import zipfile
 from pathlib import Path
 
+import release as module
+
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "tools" / "release.py"
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
@@ -68,3 +70,26 @@ def test_notes_fill_the_template_with_the_build_identity_and_digest(tmp_path: Pa
     assert "Back up your `.skp`" in notes
     assert hashlib.sha256(built.read_bytes()).hexdigest() in notes
     assert "$" not in notes
+
+
+def test_notes_name_each_supported_sketchup_and_leave_its_host_check_to_fill_in(tmp_path: Path) -> None:
+    loader = tmp_path / "ph_composer.rb"
+    loader.write_text('VERSION = "0.2.0a1"\n')
+    listed = tmp_path / "supported_sketchup.json"
+    said = {}
+    for years in ([2026], [2026, 2027]):
+        listed.write_text(json.dumps({"sketchup": years}))
+        notes, _ = module.render_notes(
+            "v0.2.0a1", COMMIT, loader, archive(tmp_path, COMMIT[:12]), ROOT / "tools" / "release_notes.md", listed
+        )
+        said[len(years)] = notes.split("## Tested on\n\n")[1].split("\n")[0]
+
+    assert said[1] == (
+        "Tested only on macOS with SketchUp 2026. Host check on SketchUp 2026 build FILL IN BEFORE PUBLISHING. "
+        "Windows and other SketchUp versions are not yet verified."
+    )
+    assert said[2] == (
+        "Tested only on macOS with SketchUp 2026 and 2027. Host check on SketchUp 2026 build FILL IN BEFORE "
+        "PUBLISHING. Host check on SketchUp 2027 build FILL IN BEFORE PUBLISHING. "
+        "Windows and other SketchUp versions are not yet verified."
+    )

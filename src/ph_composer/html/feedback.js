@@ -246,7 +246,7 @@ PhComposerUI.define("feedback", ["dom", "overlay"], function (dom, overlay) {
       draft.about = [
         [about.product, [about.version, about.build, about.commit].filter(Boolean).join(" · ")],
         ["SketchUp", [about.sketchup, about.platform, "Ruby " + about.ruby,
-          about.supported_host ? "Supported host" : "Unsupported host"].join(" · ")],
+          about.supported_host ? "Supported host" : "Host not tested"].join(" · ")],
         ["Active tab", draft.tabLabel]
       ];
       if (about.incident) draft.about.push(["Incident", about.incident]);

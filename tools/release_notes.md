@@ -10,7 +10,7 @@ To upgrade, uninstall the PH-Composer build you have in Extension Manager. Resta
 
 ## Tested on
 
-Tested only on macOS with SketchUp 2026. Host check on SketchUp 2026 build FILL IN BEFORE PUBLISHING. Windows and other SketchUp versions are not yet verified.
+Tested only on macOS with SketchUp ${sketchup}. ${host_checks} Windows and other SketchUp versions are not yet verified.
 
 ## Model compatibility
 

@@ -1,9 +1,10 @@
 /* Check for updates in the shipped Help & Diagnostics page: the page sends nothing for it until the click,
-   asks Ruby by message (never by request; the policy blocks one anyway), shows Ruby's three answers with
+   asks Ruby by message (never by request; the policy blocks one anyway), shows Ruby's four answers with
    their links inline, and fits the dialog's default and minimum sizes (shell/support_dialog.rb) without
    scrolling sideways. A stand-in `sketchup` bridge records what the page sends; answers arrive as the
    host's execute_script delivers them. This is not the host case: that sends the real request. The same page's
-   report of files left from an older build is checked here too, since it shares the installation section. */
+   report of files left from an older build is checked here too, and what it says of a SketchUp nobody has tested,
+   since both are in the installation section. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -25,6 +26,9 @@ const ANSWERS = {
   newest: { outcome: "newest", message: "You have the newest build, 0.2.0a1.", links: [] },
   available: { outcome: "available", message: "0.2.0a2 is available. You have 0.2.0a1.",
     links: [{ name: "download", label: "Download" }, { name: "notes", label: "Release notes" }] },
+  needs_sketchup: { outcome: "needs_sketchup",
+    message: "0.3.0 is available, but it needs SketchUp 2027 or newer. Keep 0.2.0a1 in this SketchUp.",
+    links: [{ name: "notes", label: "Release notes" }] },
   unavailable: { outcome: "unavailable", message: "Could not check. Open the releases page.",
     links: [{ name: "releases", label: "Open releases page" }] }
 };
@@ -62,7 +66,7 @@ check({ name: "support_update", output }, async ({ newPage, step }) => {
   assert.equal(await button.isDisabled(), true);
   assert.equal(await answer.innerText(), ANSWERS.checking.message);
 
-  for (const outcome of ["newest", "available", "unavailable"]) {
+  for (const outcome of ["newest", "available", "needs_sketchup", "unavailable"]) {
     step(`the ${outcome} answer, with its links, at the dialog's sizes`);
     await deliver("support.update", ANSWERS[outcome]);
     assert.equal(await button.isDisabled(), false);
@@ -117,6 +121,21 @@ check({ name: "support_update", output }, async ({ newPage, step }) => {
   await deliver("support.state", STATE);
   assert.equal(await leftoverRow.count(), 0, "the row goes when a later state has none");
 
+  step("a SketchUp that is not in the list is called not tested, with the ones that are");
+  const hostRow = page.locator(".support-row", { hasText: "SketchUp 9" }).locator(".support-row-value");
+  const untested = { sketchup: "99.0.1", platform: "macOS", supported: false, supported_text: "SketchUp 2026 on macOS" };
+  await deliver("support.state", { ...STATE, about: { ...STATE.about, host: untested } });
+  assert.equal(await hostRow.innerText(), "Not tested. PH-Composer is tested on SketchUp 2026 on macOS.");
+  assert.equal(await hostRow.getAttribute("data-tone"), "warning");
+  for (const [width, height] of DIALOG_SIZES) {
+    await setPanelSize(page, width, height);
+    assert.equal(await page.evaluate(() => {
+      const root = document.querySelector(".support");
+      return root.scrollWidth > root.clientWidth || document.documentElement.scrollWidth > innerWidth;
+    }), false, `a host not tested at ${width} x ${height}: the window scrolls sideways`);
+    await page.screenshot({ path: path.join(output, `not-tested-${width}x${height}.png`), fullPage: true });
+  }
+
   step("Send feedback asks the host with the incident shown in this window");
   for (const [index, [width, height]] of DIALOG_SIZES.entries()) {
     await setPanelSize(page, width, height);
@@ -133,7 +152,7 @@ check({ name: "support_update", output }, async ({ newPage, step }) => {
     }), false, `Get help at ${width} x ${height}: the window scrolls sideways`);
   }
 
-  return `PASS: Check for updates sends nothing before the click, shows the three answers and their links, and ` +
-    `fits 560 x 640 and 360 x 420; leftover files show only when present; Send feedback passes the current ` +
+  return `PASS: Check for updates sends nothing before the click, shows the four answers and their links, and ` +
+    `fits 560 x 640 and 360 x 420; leftover files show only when present; an untested SketchUp is named; Send feedback passes the current ` +
     `incident at both sizes; evidence in ${output}`;
 });

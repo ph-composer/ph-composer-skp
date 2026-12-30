@@ -56,6 +56,33 @@ class UpdateCheckTest < PhComposerTestCase
                   "https://github.com/ph-composer/ph-composer-skp/releases/latest"], UI.opened_urls
   end
 
+  # The test host is SketchUp 26.0.0. The build is named, so the user knows it exists, and there is no download.
+  def test_a_build_that_needs_a_later_sketchup_is_named_and_never_offered
+    check_answering(200, latest("9.0.0", "oldest_sketchup" => 2027))
+
+    assert_equal({ "outcome" => "needs_sketchup",
+                   "message" => "9.0.0 is available, but it needs SketchUp 2027 or newer. " \
+                                "Keep #{PhComposer::VERSION} in this SketchUp.",
+                   "links" => [{ "name" => "notes", "label" => "Release notes" }] }, updates.last)
+  end
+
+  def test_a_build_this_sketchup_can_run_is_offered_and_the_newest_stays_the_newest
+    assert_equal "available", UpdateCheck.answer(200, latest("9.0.0", "oldest_sketchup" => 2026)).outcome
+    assert_equal "newest", UpdateCheck.answer(200, latest(PhComposer::VERSION, "oldest_sketchup" => 2027)).outcome
+    Sketchup.version_value = "27.0.300"
+    assert_equal "available", UpdateCheck.answer(200, latest("9.0.0", "oldest_sketchup" => 2027)).outcome
+  end
+
+  # A file without a usable value is read as it was before the value existed.
+  def test_a_missing_or_malformed_oldest_sketchup_changes_nothing
+    before = UpdateCheck.answer(200, latest("9.0.0"))
+    assert_equal %w[download notes], before.links
+
+    [nil, "2027", 2027.0, 27, 1_000_000, -1, [2027], { "year" => 2027 }, true].each do |value|
+      assert_equal before, UpdateCheck.answer(200, latest("9.0.0", "oldest_sketchup" => value)), value.inspect
+    end
+  end
+
   def test_an_installed_build_newer_than_the_published_one_reads_as_the_newest
     answer = UpdateCheck.answer(200, latest("0.2.0a1"), :installed => "0.2.0")
 
@@ -150,8 +177,8 @@ class UpdateCheckTest < PhComposerTestCase
 
   private
 
-  def latest(version)
-    JSON.generate("schema" => 1, "version" => version, "published" => "2026-12-07T15:23:18Z")
+  def latest(version, more = {})
+    JSON.generate({ "schema" => 1, "version" => version, "published" => "2026-12-07T15:23:18Z" }.merge(more))
   end
 
   def check_answering(status_code, body)

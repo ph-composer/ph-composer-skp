@@ -8,20 +8,39 @@ class HostVersionsTest < PhComposerTestCase
 
   def test_each_build_answers_as_it_was_measured
     [
-      # platform, build, commits measured, prompts cut, called supported
-      [:platform_osx, "26.1.188", true, true, true],
-      [:platform_osx, "27.0.300", true, false, false],
-      [:platform_osx, "26.0.0", false, true, true],
-      [:platform_osx, "27.1.0", false, false, false],
-      [:platform_win, "26.1.188", false, true, false],
-      [:platform_win, "27.0.300", false, false, false]
+      # platform, build, commits measured, prompts cut
+      [:platform_osx, "26.1.188", true, true],
+      [:platform_osx, "27.0.300", true, false],
+      [:platform_osx, "26.0.0", false, true],
+      [:platform_osx, "27.1.0", false, false],
+      [:platform_win, "26.1.188", false, true],
+      [:platform_win, "27.0.300", false, false]
     ].each do |platform, build, *expected|
       Sketchup.platform_value = platform
       Sketchup.version_value = build
 
-      assert_equal expected, [HostVersions.commits_measured?, HostVersions.cuts_prompts?, HostVersions.supported?],
-                   "#{platform} #{build}"
+      assert_equal expected, [HostVersions.commits_measured?, HostVersions.cuts_prompts?], "#{platform} #{build}"
     end
+  end
+
+  # Whatever the list holds, so that adding a version to it changes no test.
+  def test_a_version_in_the_list_is_supported_on_macos_and_no_other_is
+    listed = HostVersions::SUPPORTED
+    assert_equal listed.first, HostVersions::OLDEST
+
+    ((listed.first - 1)..(listed.last + 1)).each do |year|
+      Sketchup.version_value = "#{year - 2000}.1.188"
+      { :platform_osx => listed.include?(year), :platform_win => false }.each do |platform, supported|
+        Sketchup.platform_value = platform
+        assert_equal supported, HostVersions.supported?, "#{platform} #{year}"
+      end
+    end
+  end
+
+  def test_a_sketchup_is_older_than_every_later_year_and_no_other
+    Sketchup.version_value = "26.2.243"
+
+    assert_equal [false, false, true], [2025, 2026, 2027].map { |year| HostVersions.older_than?(year) }
   end
 
   def test_a_prompt_is_padded_only_where_sketchup_would_cut_it

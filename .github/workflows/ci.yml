@@ -141,9 +141,27 @@ jobs:
           done
           exit $failed
 
+  # SketchUp 2021 to 2023 embed Ruby 2.7.2. They run the loader, which says that they are too old for PH-Composer.
+  older-sketchup:
+    name: Loader on Ruby 2.7
+    needs: scope
+    if: needs.scope.outputs.route == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "2.7.2"
+
+      - run: make older-sketchup-check OLD_RUBY="$(command -v ruby)"
+
   gate:
     name: CI gate
-    needs: [scope, offline, windows]
+    needs: [scope, offline, windows, older-sketchup]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     steps:
@@ -158,12 +176,13 @@ jobs:
           SCOPE_RESULT: ${{ needs.scope.result }}
           OFFLINE_RESULT: ${{ needs.offline.result }}
           WINDOWS_RESULT: ${{ needs.windows.result }}
+          OLDER_RESULT: ${{ needs.older-sketchup.result }}
         run: |
-          echo "route=$ROUTE scope=$SCOPE_RESULT offline=$OFFLINE_RESULT windows=$WINDOWS_RESULT"
+          echo "route=$ROUTE scope=$SCOPE_RESULT offline=$OFFLINE_RESULT windows=$WINDOWS_RESULT older=$OLDER_RESULT"
           if [[ "$SCOPE_RESULT" != success ]]; then
             exit 1
           fi
-          case "$ROUTE:$OFFLINE_RESULT:$WINDOWS_RESULT" in
-            docs:skipped:skipped|full:success:success) exit 0 ;;
+          case "$ROUTE:$OFFLINE_RESULT:$WINDOWS_RESULT:$OLDER_RESULT" in
+            docs:skipped:skipped:skipped|full:success:success:success) exit 0 ;;
             *) exit 1 ;;
           esac

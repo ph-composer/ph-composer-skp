@@ -7,7 +7,7 @@ contract.
 
 ## SketchUp 2027
 
-Every other section is measured on 26.1.188 unless a row names 27.0.300. A [first run on 27.0.300](../planning/features/unscheduled/sketchup-2027-migration/evidence/first-run-2026-12-29.md) on 2026-12-29 found these differences on macOS. SketchUp 2027 is not a tested host yet.
+Every other section is measured on 26.1.188 unless a row names 27.0.300. A [first run on 27.0.300](../planning/features/unscheduled/sketchup-2027-migration/evidence/first-run-2026-12-29.md) on 2026-12-29 found these differences on macOS. The versions PH-Composer is tested on are in the [technical architecture](TECH_STACK.md#runtime-compatibility).
 
 - A click on another Model's tab fires `onActivateModel`, unless a file failed to open since the last one that opened (see [Observers and edit contexts](#observers-and-edit-contexts)). The first run saw only the second case.
 - Closing the active Model fires `onCloseModel`, then `onActivateModel` for the next Model, or with `nil` when none is left.
