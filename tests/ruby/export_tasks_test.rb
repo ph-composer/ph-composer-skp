@@ -1116,6 +1116,22 @@ class ExportTasksTest < PhComposerTestCase
     assert_equal "edited", File.read(metr_path)
   end
 
+  def test_a_metr_file_changed_while_its_own_rename_waits_is_not_replaced
+    Sketchup.platform_value = :platform_win
+    File.write(metr_path, "earlier METr")
+    output = PhComposer::Export::ExporterOutput.new(nil, :content => "new METr")
+    staged = output.stage(metr_path, "run")
+    changing = lambda do |_from, to|
+      File.write(to, "edited")
+      raise Errno::EACCES, to
+    end
+
+    File.stub(:rename, changing) do
+      assert_raises(IOError) { output.place(staged, metr_path, Digest::SHA256.hexdigest("earlier METr")) }
+    end
+    assert_equal "edited", File.read(metr_path)
+  end
+
   # Windows can refuse the reads that compare the files for a moment too.
   def test_a_destination_that_cannot_be_read_for_a_moment_is_read_again
     Sketchup.platform_value = :platform_win

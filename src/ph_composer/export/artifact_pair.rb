@@ -351,12 +351,13 @@ module PhComposer
 
       # The digest of the HBJSON, of its report and of each file in `beside`, in that order.
       def digests(hbjson_path, beside: [])
-        [hbjson_path, report_path(hbjson_path), *beside].map { |path| digest(path) }
+        [hbjson_path, report_path(hbjson_path), *beside].map { |path| HostFiles.wait_while_held { digest(path) } }
       end
 
-      # The SHA-256 of a file's bytes, or "" when there is none.
+      # The SHA-256 of a file's bytes, or "" when there is none. It does not wait for a held file, so a caller that
+      # reads it inside its own wait waits once.
       def digest(path)
-        HostFiles.wait_while_held { File.file?(path) ? Digest::SHA256.file(path).hexdigest : "" }
+        File.file?(path) ? Digest::SHA256.file(path).hexdigest : ""
       end
 
       def report_path(hbjson_path)
