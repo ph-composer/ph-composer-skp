@@ -72,12 +72,13 @@ def read_document(path: Path) -> dict[str, Any]:
     return document
 
 
-def take_date(document: dict[str, Any], path: Path) -> None:
-    """Remove the time of the export, `projD.date`, the only value that may differ."""
+def take_date(document: dict[str, Any], path: Path) -> int:
+    """Remove the time of the export, `projD.date`, the only value that may differ, and return its year."""
     project = document.get("projD")
     date = project.pop("date", None) if isinstance(project, dict) else None
     if not isinstance(date, list) or len(date) != 6 or not all(type(part) is int for part in date):
         raise CheckError(f"{path} has no export date at projD.date ({date!r})")
+    return date[0]
 
 
 def differences(one: Any, other: Any, at: str = "") -> Iterator[str]:
@@ -109,11 +110,14 @@ def compare(name: str, first: Path, second: Path) -> None:
     """Refuse two export folders whose HBJSON or METr files hold different data."""
     for file, listed, expected in ((HBJSON, "rooms", ROOMS), (METR, "lVariant", SEGMENTS)):
         one, other = (read_document(folder / file) for folder in (first, second))
+        years = set()
         for document, folder in ((one, first), (other, second)):
             if not isinstance(document.get(listed), list) or len(document[listed]) != expected:
                 raise CheckError(f"{folder / file} does not hold the {expected} entries of {listed!r} it should")
             if file == METR:
-                take_date(document, folder / file)
+                years.add(take_date(document, folder / file))
+        if len(years) > 1:  # METr's default periods hold the year too
+            raise CheckError(f"{name}: the exports were made in two different years, so run the check again")
         found = list(itertools.islice(differences(one, other), SHOWN_DIFFERENCES + 1))
         # The same values written in another order are a difference too.
         if not found and json.dumps(one) != json.dumps(other):
@@ -173,18 +177,17 @@ def export(version: str, folder: Path) -> None:
     task = started.get("task_id") if isinstance(started, dict) else None
     if not isinstance(task, str):
         raise CheckError(f"SketchUp {version} did not start the export: {started}")
-    deadline = time.monotonic() + EXPORT_DEADLINE_S
+    status = f"PhComposerMixedUseFixture.export_status(:task_id => {bridge.ruby_string(task)})"
+    deadline, value = time.monotonic() + EXPORT_DEADLINE_S, None
     while True:
-        answer = bridge.evaluate(
-            version, f"PhComposerMixedUseFixture.export_status(:task_id => {bridge.ruby_string(task)})"
-        )
+        if (left := deadline - time.monotonic()) <= 0:
+            raise CheckError(f"SketchUp {version} did not finish the export in {EXPORT_DEADLINE_S:.0f} s: {value}")
+        answer = bridge.evaluate(version, status, timeout=left)
         value = answer.get("value") if isinstance(answer, dict) else None
         if not isinstance(value, dict):
             raise CheckError(f"SketchUp {version} lost the export: {answer}")
         if value.get("stage") == "finished":
             break
-        if time.monotonic() >= deadline:
-            raise CheckError(f"SketchUp {version} did not finish the export in {EXPORT_DEADLINE_S:.0f} s: {value}")
         time.sleep(0.25)
     outcome = value.get("outcome") or {}
     if (outcome.get("status"), outcome.get("code")) != ("completed", "export.complete"):

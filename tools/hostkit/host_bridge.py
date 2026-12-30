@@ -1014,11 +1014,14 @@ def wait_for_launch(version: str, timeout: float) -> dict[str, Any]:
 def opens_past_welcome(version: str) -> bool:
     """Close the Welcome window, and say whether SketchUp then opened a Model. One that opens nothing is not signed in,
     or was given nothing to open. It is ended, since the next launch would be refused: SketchUp 2027 goes with that
-    window and 2026 needs its Quit item, pressed only while no window is left. Nothing is closed unsaved or killed."""
+    window and 2026 needs its Quit item, pressed only where that window was closed and none is left. Nothing is closed
+    unsaved or killed."""
+    closed = set()
     for pid in sketchup_pids(version):
         if stopped_at_welcome(pid):
             with contextlib.suppress(host_windows.WindowError, OSError):  # SketchUp 2027 goes at once
-                host_windows.close_window(pid, WELCOME_WINDOW)
+                if host_windows.close_window(pid, WELCOME_WINDOW):
+                    closed.add(pid)
     deadline = time.monotonic() + OPENS_AFTER_WELCOME_S
     while pids := sketchup_pids(version):
         if any(shows_model(shown_windows(pid) or []) for pid in pids):
@@ -1026,7 +1029,7 @@ def opens_past_welcome(version: str) -> bool:
         if time.monotonic() >= deadline:
             break
         time.sleep(0.5)
-    for pid in pids:
+    for pid in closed.intersection(pids):
         if shown_windows(pid) == []:  # a window now is a question about a Model, and an unreadable list may hold one
             with contextlib.suppress(host_windows.WindowError, OSError):
                 host_windows.press_quit(pid)

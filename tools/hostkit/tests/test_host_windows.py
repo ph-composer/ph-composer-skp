@@ -461,6 +461,12 @@ class WelcomeTest(unittest.TestCase):
         self.assertFalse(self.past_welcome(welcome, welcome, []))
         self.assertEqual((self.pressed, self.waited), (["close", "Quit"], hb.OPENS_AFTER_WELCOME_S))
 
+    def test_a_welcome_window_that_went_by_itself_leaves_sketchup_alone(self) -> None:
+        # No window listed can also mean that its Model is on another Space.
+        self.assertFalse(self.past_welcome([]))
+        self.assertFalse(self.past_welcome([hb.WELCOME_WINDOW], []))
+        self.assertEqual(self.pressed, [])
+
     def test_a_question_left_by_the_welcome_window_is_not_answered_by_quitting(self) -> None:
         self.assertFalse(self.past_welcome([hb.WELCOME_WINDOW], [hb.WELCOME_WINDOW], [hb.WELCOME_WINDOW]))
         self.assertEqual(self.pressed, ["close"])

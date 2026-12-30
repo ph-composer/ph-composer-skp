@@ -9,6 +9,7 @@ class ReleaseCheckTest < PhComposerTestCase
 
   def test_two_sessions_that_open_one_template_build_a_model_with_the_same_ids
     first = built_ids
+    FileUtils.rm_rf(@agent_home)
     setup
     second = built_ids
 

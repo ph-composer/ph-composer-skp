@@ -36,6 +36,10 @@ class ReleaseCheckTest(unittest.TestCase):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
+        # conftest.py does this under pytest only, and the packages below must never reach a real SketchUp.
+        support = patch.object(bridge, "SUPPORT", self.root / "support")
+        support.start()
+        self.addCleanup(support.stop)
         self.rbz = self.root / "ph_composer.rbz"
         with ZipFile(self.rbz, "w") as archive:
             archive.writestr("ph_composer.rb", "loader")
@@ -47,6 +51,7 @@ class ReleaseCheckTest(unittest.TestCase):
             version: {"sketchup": f"{version[2:]}.0.1", "build": dict(BUILD)} for version in (release.OLDER, "2027")
         }
         self.outcome = {"status": "completed", "code": "export.complete", "message": "Created."}
+        self.stage = "finished"
         self.edit: Callable[[int, dict[str, Export]], None] = lambda _number, _files: None
         self.exports = 0
 
@@ -64,7 +69,7 @@ class ReleaseCheckTest(unittest.TestCase):
                 )
             return {"task_id": f"export_{self.exports}"}
         if "export_status" in code:
-            return {"value": {"stage": "finished", "outcome": self.outcome}}
+            return {"value": {"stage": self.stage, "outcome": self.outcome}}
         return None
 
     @contextlib.contextmanager
@@ -158,6 +163,18 @@ class ReleaseCheckTest(unittest.TestCase):
     def test_an_export_sketchup_did_not_complete_fails(self) -> None:
         self.outcome = {"status": "completed", "code": "export.partial", "message": "The METr file was not written."}
         self.assert_fails("The METr file was not written")
+
+    def test_an_export_that_never_finishes_fails(self) -> None:
+        self.stage = "translating"
+        with patch.object(release, "EXPORT_DEADLINE_S", 0.05):
+            self.assert_fails("SketchUp 2026 did not finish the export")
+
+    def test_exports_made_in_two_years_ask_for_another_run(self) -> None:
+        def next_year(number: int, files: dict[str, Export]) -> None:
+            files[release.METR]["projD"]["date"][0] += number // 2
+
+        self.edit = next_year
+        self.assert_fails(".*made in two different years, so run the check again")
 
     def test_another_build_or_version_fails_before_anything_is_exported(self) -> None:
         self.identity["2027"]["build"] = BUILD | {"build": "ffffffffffff"}

@@ -286,12 +286,14 @@ def raise_window(window: Node) -> None:
     act(window, "AXRaise")
 
 
-def close_window(pid: int, title: str) -> None:
-    """Press the close button of each window called `title`."""
+def close_window(pid: int, title: str) -> bool:
+    """Press the close button of the window called `title`. False when it has gone."""
     for window in read_windows(pid, depth=1):
         for part in window.children:
             if window.title == title and part.subrole == "AXCloseButton":
                 act(part, "AXPress")
+                return True
+    return False
 
 
 def press_quit(pid: int) -> None:
