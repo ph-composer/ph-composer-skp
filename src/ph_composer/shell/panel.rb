@@ -19,7 +19,7 @@ module PhComposer
     MIN_HEIGHT = 520
     PAGE = File.join(ROOT, "html", "index.html")
     # Host events after which the shown Model's snapshot is stale. A new session matters where activation
-    # is not reported yet (PanelModelWatch).
+    # is not reported yet (ActiveModelWatch).
     REFRESH_EVENTS = %i[
       session_created model_opened transaction_committed transaction_undone transaction_redone active_path_changed
       tags_changed post_save
@@ -169,7 +169,7 @@ module PhComposer
         PanelFeedback.close
         @publications.close
         @publications = nil
-        PanelPresence.page_closed
+        PanelOutbox.forget_route
       end
 
       def receive(dialog, raw)
@@ -194,7 +194,7 @@ module PhComposer
       def route(page, type, payload)
         return PanelFeedback.route(page, type, payload) if PanelFeedback::MESSAGES.include?(type)
 
-        PanelPresence.heard(page, type, payload, :ready => @ready)
+        PanelPresence.catch_up(type, page.presence_session, page.method(:publish)) if @ready
         return unless page.equal?(@publications)
 
         case type

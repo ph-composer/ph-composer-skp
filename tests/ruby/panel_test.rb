@@ -1428,6 +1428,7 @@ class PanelTest < PhComposerTestCase
   # ------------------------------------------------------------------ a switch no callback announced
 
   def test_an_open_panel_follows_a_model_switch_that_arrives_with_no_callback
+    watch_active_model
     dialog = open_panel
     other = PhComposer::Sessions.for(Sketchup::Model.new)
     UI.run_timers
@@ -1446,6 +1447,7 @@ class PanelTest < PhComposerTestCase
   end
 
   def test_a_return_to_the_first_model_before_the_next_tick_is_followed
+    watch_active_model
     dialog = open_panel
     other = PhComposer::Sessions.for(Sketchup::Model.new)
     UI.run_timers
@@ -1462,6 +1464,7 @@ class PanelTest < PhComposerTestCase
   end
 
   def test_a_return_to_the_first_model_while_the_page_is_being_sent_the_other_is_followed
+    watch_active_model
     dialog = open_panel
     other = PhComposer::Sessions.for(Sketchup::Model.new)
     UI.run_timers
@@ -1480,6 +1483,7 @@ class PanelTest < PhComposerTestCase
   end
 
   def test_a_switch_the_callback_announced_is_not_reported_again
+    watch_active_model
     dialog = open_panel
     other = PhComposer::Sessions.for(Sketchup::Model.new)
     UI.run_timers
@@ -1494,6 +1498,7 @@ class PanelTest < PhComposerTestCase
   end
 
   def test_closing_the_last_model_shows_no_model_with_or_without_the_callback
+    watch_active_model
     dialog = open_panel
     @model.close
     Sketchup.active_model = nil
@@ -1508,26 +1513,20 @@ class PanelTest < PhComposerTestCase
     assert_nil messages(dialog, "panel.snapshot").last.fetch("session")
   end
 
-  def test_nothing_watches_the_active_model_while_the_panel_is_closed_or_hidden
-    assert_empty model_watches
+  def test_a_hidden_panel_shows_a_switch_no_callback_announced_once_it_is_visible
+    watch_active_model
+    Sketchup.version_value = "26.1.188"
     dialog = open_panel
-    assert_equal 1, model_watches.length
+    UI.run_timers
     visibility(dialog, "hidden")
-    assert_empty model_watches
-
     other = PhComposer::Sessions.for(Sketchup::Model.new)
     Sketchup.active_model = other.model
     UI.run_timers
     refute_equal other.id, messages(dialog, "panel.snapshot").last.fetch("session")
+
     visibility(dialog, "visible")
     UI.run_timers
     assert_equal other.id, messages(dialog, "panel.snapshot").last.fetch("session")
-    assert_equal 1, model_watches.length
-
-    dialog.fire("ph_composer_message", envelope("panel.ready", {}))
-    assert_equal 1, model_watches.length, "a reloaded page keeps the one watch"
-    dialog.close
-    assert_empty model_watches
   end
 
   def test_a_write_from_a_panel_the_switch_has_not_reached_is_refused
@@ -1546,6 +1545,7 @@ class PanelTest < PhComposerTestCase
   end
 
   def test_a_feature_that_fails_on_a_switch_changes_neither_the_refusal_nor_what_the_panel_shows
+    watch_active_model
     dialog = open_panel
     other = PhComposer::Sessions.for(Sketchup::Model.new)
     third = PhComposer::Sessions.for(Sketchup::Model.new)
@@ -2550,10 +2550,6 @@ class PanelTest < PhComposerTestCase
     dialog.fire("ph_composer_message", envelope(type, payload))
   end
 
-  def model_watches
-    UI.timer_intervals.select { |_id, interval| interval == PhComposer::PanelModelWatch::INTERVAL }
-  end
-
   def visibility(dialog, state)
     send_message(dialog, "panel.visibility", "state" => state)
   end
@@ -2583,7 +2579,7 @@ class PanelTest < PhComposerTestCase
     end
   end
 
-  # The open panel's watch is always queued, so a read that never comes fails here instead of stepping forever.
+  # A repeating timer is always queued, so a read that never comes fails here instead of stepping forever.
   def run_timers_until(wanted)
     200.times do
       return if yield
