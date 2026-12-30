@@ -78,6 +78,53 @@ class ArtifactPairTest < PhComposerTestCase
     end
   end
 
+  # The user agreed to replace the files as they were, so one changed during the wait is kept.
+  def test_a_file_changed_while_the_commit_waits_is_not_replaced
+    Sketchup.platform_value = :platform_win
+    Dir.mktmpdir("phc-export-pair") do |directory|
+      hbjson = File.join(directory, "model.hbjson")
+      Pair::Transaction.new(hbjson, :run_id => "old").commit(model("old"), report_html("old"))
+      rename = File.method(:rename)
+      changing = lambda do |from, to|
+        if from == Pair.report_path(hbjson) && File.read(from) == report_html("old")
+          File.write(from, "edited")
+          raise Errno::EACCES, from
+        end
+        rename.call(from, to)
+      end
+
+      File.stub(:rename, changing) do
+        assert_raises(Pair::PairError) do
+          Pair::Transaction.new(hbjson, :run_id => "new").commit(model("new"), report_html("new"))
+        end
+      end
+      assert_equal [model("old"), "edited"], [hbjson, Pair.report_path(hbjson)].map { |path| File.read(path) }
+      assert_empty owned_files(directory)
+    end
+  end
+
+  # The report cannot be placed and the new HBJSON cannot be removed again. The journal and the old files stay for the
+  # next run, and the user is told what to close.
+  def test_a_rollback_that_is_refused_says_so_and_the_next_run_finishes_it
+    Dir.mktmpdir("phc-export-pair") do |directory|
+      hbjson = File.join(directory, "model.hbjson")
+      Pair::Transaction.new(hbjson, :run_id => "old").commit(model("old"), report_html("old"))
+      fault = proc { |point| raise Errno::EACCES if point == :after_hbjson_commit }
+
+      error = File.stub(:delete, ->(path) { raise Errno::EACCES, path }) do
+        assert_raises(Pair::UnrecoveredPairError) do
+          Pair::Transaction.new(hbjson, :run_id => "new", :fault => fault).commit(model("new"), report_html("new"))
+        end
+      end
+      refute_includes error.message, directory
+      Pair::Transaction.new(hbjson, :run_id => "next").recover
+
+      assert_equal [model("old"), report_html("old")],
+                   [hbjson, Pair.report_path(hbjson)].map { |path| File.read(path) }
+      assert_empty owned_files(directory)
+    end
+  end
+
   # Windows answers "not found" for a path that is too long. The names the commit writes beside the destination are
   # longer than the user's own, so the user is told what to shorten.
   def test_a_path_too_long_for_windows_is_named_as_the_reason

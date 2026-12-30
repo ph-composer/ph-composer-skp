@@ -236,11 +236,13 @@ class ClimateFoldersTest < PhComposerTestCase
     with_appdata(nil) { folder_commands_refuse }
   end
 
-  # Ruby writes a Windows path as `C:/...` or `//server/share/...`. The row's folder is not on this computer.
-  def test_windows_locations_are_stored_and_a_relative_one_is_not
+  # Ruby writes a Windows path as `C:/...` or `//server/share/...`. A row in any other form was not written by
+  # PH-Composer, and a backslash would show the whole path. The rows' folders are not on this computer.
+  def test_on_windows_only_a_full_location_with_forward_slashes_is_read
+    Sketchup.platform_value = :platform_win
     row = { "id" => "climate_folder_AbCdEf123456", "name" => "Phius" }
-    { "Q:/Weather/Phius" => true, "//server/share/Phius" => true, "Q:Weather" => false, "Weather" => false }
-      .each do |location, valid|
+    { "Q:/Weather/Phius" => true, "//server/share/Phius" => true, "Q:Weather" => false, "Weather" => false,
+      "/Weather" => false, "Q:\\Weather" => false, "\\\\server\\share\\Phius" => false }.each do |location, valid|
       section = { "folders" => [row.merge("location" => location)], "last_dataset_id" => nil }
       PhComposer::ComputerSettings.write("ph_composer.climate") { section }
       if valid
@@ -249,17 +251,6 @@ class ClimateFoldersTest < PhComposerTestCase
         assert_equal "climate.settings_unreadable", assert_raises(PhComposer::CodedError) { stored }.code, location
       end
     end
-  end
-
-  # Windows takes `Phius` and `PHIUS` as one folder, and its real path keeps the case it was asked for.
-  def test_on_windows_a_folder_reached_in_another_case_overlaps
-    Sketchup.platform_value = :platform_win
-    listed = folder("Phius")
-    choose("add", listed)
-    other = File.join(@root, "PHIUS")
-    skip "This file system tells the two names apart" unless File.exist?(other)
-
-    assert_equal "climate.folder_overlaps", choose("add", other).fetch("code")
   end
 
   def folder_commands_refuse

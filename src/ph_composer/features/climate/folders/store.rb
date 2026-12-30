@@ -84,9 +84,12 @@ module PhComposer
             absolute?(location) && !location.include?("\0") && location.bytesize <= MAX_LOCATION_BYTES
         end
 
-        # As `File.expand_path` writes one on macOS or Windows.
+        # As `File.expand_path` writes one here. On Windows that has forward slashes, which the display location
+        # splits on, and `/folder` alone would follow the current drive.
         def absolute?(location)
-          location.start_with?("/") || HostFiles.windows_absolute?(location)
+          return location.start_with?("/") unless HostFiles.windows?
+
+          HostFiles.windows_absolute?(location) && !location.include?("\\")
         end
 
         def valid_name?(name)

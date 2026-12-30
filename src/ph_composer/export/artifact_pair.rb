@@ -17,10 +17,14 @@ module PhComposer
       class DestinationError < PairError; end
       class IncompletePriorPairError < DestinationError; end
       class LongPathError < DestinationError; end
+      class UnrecoveredPairError < DestinationError; end
 
       INCOMPLETE = "Only one destination artifact exists. Move or rename it before replacing the coordinated pair."
       LONG_PATH = "The export folder and file name are too long for Windows by %d characters. Choose a shorter " \
                   "folder or name. The destination was left as it was."
+      UNRECOVERED = "The export stopped partway and could not put the destination back yet. Close any program that " \
+                    "has the exported files open, then export to the same name: PH-Composer first restores what was " \
+                    "there."
 
       # `files` is each committed file's SHA-256 and byte size, by "hbjson" and "report", from the bytes the
       # final verification read.
@@ -56,6 +60,7 @@ module PhComposer
           paths = owned_paths
           @owned = paths.values
           prior = File.exist?(@hbjson_path)
+          replaced = [@hbjson_path, @report_path].map { |path| ArtifactPair.digest(path) }
           journal = journal_payload(paths, prior)
           write_journal(paths, journal)
           trip(:after_journal)
@@ -66,9 +71,9 @@ module PhComposer
           verify_staged!(paths, hbjson, report_html)
 
           if prior
-            rename(@hbjson_path, paths.fetch("hbjson_backup"))
+            set_aside(@hbjson_path, paths.fetch("hbjson_backup"), replaced.first)
             trip(:after_hbjson_backup)
-            rename(@report_path, paths.fetch("report_backup"))
+            set_aside(@report_path, paths.fetch("report_backup"), replaced.last)
             trip(:after_report_backup)
           end
           rename(paths.fetch("hbjson_stage"), @hbjson_path)
@@ -110,10 +115,11 @@ module PhComposer
           PairError.new("The coordinated artifact pair could not be committed (#{error.class}: #{error.message}).")
         end
 
-        # How far the longest path this run uses passes what Windows takes; zero or less elsewhere. Asked only
+        # How far the longest path this run uses passes what Windows takes; zero or less elsewhere, or when the
+        # folder itself is gone. Asked only
         # once a write has failed, since a computer set up for long paths takes them.
         def path_excess
-          return 0 unless HostFiles.windows?
+          return 0 unless HostFiles.windows? && File.directory?(@directory)
 
           (@owned + [@report_path]).map(&:length).max - HostFiles::WINDOWS_PATH_LENGTH
         end
@@ -188,6 +194,9 @@ module PhComposer
           safe_delete(journal_path)
         rescue JSON::ParserError, KeyError => error
           raise PairError, "The prior Export commit journal is unreadable (#{error.message})."
+        rescue SystemCallError
+          # The journal and the backups stay, so the next run to this destination puts the files back.
+          raise UnrecoveredPairError, UNRECOVERED
         end
 
         def validate_journal!(journal)
@@ -292,6 +301,18 @@ module PhComposer
           HostFiles.wait_while_held { File.delete(path) }
         end
 
+        # Moves a prior file out of the way, only while it is still the one this commit found: the user agreed to
+        # replace that one, and another program can change it during the wait.
+        def set_aside(path, backup, digest)
+          HostFiles.wait_while_held do
+            unless ArtifactPair.digest(path) == digest
+              raise PairError, "The destination changed while the export was being written."
+            end
+
+            File.rename(path, backup)
+          end
+        end
+
         def rename(from, to)
           HostFiles.wait_while_held { File.rename(from, to) }
         end
@@ -317,10 +338,13 @@ module PhComposer
       # consent names it: one SHA-256 over the HBJSON's and the report's, and each file in `beside` (an
       # exporter's file written with the pair), or nil when none exists.
       def state(hbjson_path, beside: [])
-        digests = [hbjson_path, report_path(hbjson_path), *beside].map do |path|
-          File.file?(path) ? Digest::SHA256.file(path).hexdigest : ""
-        end
+        digests = [hbjson_path, report_path(hbjson_path), *beside].map { |path| digest(path) }
         digests.all?(&:empty?) ? nil : Digest::SHA256.hexdigest(digests.join(":"))
+      end
+
+      # The SHA-256 of a file's bytes, or "" when there is none.
+      def digest(path)
+        File.file?(path) ? Digest::SHA256.file(path).hexdigest : ""
       end
 
       def report_path(hbjson_path)

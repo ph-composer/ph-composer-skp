@@ -129,14 +129,15 @@ class PhComposerTestCase < Minitest::Test
     loader = <<~'RUBY'
       Encoding.default_external = Encoding::UTF_8
       require "support/sketchup_stub"
-      at_exit { FileUtils.rm_rf(STUB_LOAD_DIR) }
       Sketchup.reset
       load File.join(ARGV.shift, "ph_composer.rb")
       load File.join(PhComposer::ROOT, "extension.rb")
       $stdout.puts "ready"
       $stdout.flush
     RUBY
-    child = IO.popen([RbConfig.ruby, "-I", TESTS_ROOT, "-e", loader + script, SOURCE_ROOT, *arguments])
+    # Its temporary files go in this test's scratch home, so a process that is killed leaves none.
+    child = IO.popen([{ "TMPDIR" => @agent_home }, RbConfig.ruby, "-I", TESTS_ROOT, "-e", loader + script,
+                      SOURCE_ROOT, *arguments])
     assert_equal "ready", child.gets.to_s.strip
     child
   end

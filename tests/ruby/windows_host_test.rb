@@ -69,6 +69,16 @@ class WindowsHostTest < PhComposerTestCase
     end
   end
 
+  # Windows takes `Phius` and `PHIUS` as one folder, and Ruby's real path keeps the case it was asked for.
+  def test_a_climate_folder_reached_in_another_case_overlaps
+    listed = File.join(@folder, "Phius").tap { |path| Dir.mkdir(path) }
+    rows = [{ "location" => listed, "name" => "Listed" }]
+
+    assert_raises(PhComposer::CodedError) do
+      PhComposer::Climate::Folders::Operations.send(:refuse_overlap, rows, File.join(@folder, "PHIUS"))
+    end
+  end
+
   # The process is ended between the two renames, as a crash of SketchUp would.
   def test_a_pair_cut_off_by_a_lost_process_is_put_back_by_the_next_run
     hbjson = File.join(@folder, "model.hbjson")

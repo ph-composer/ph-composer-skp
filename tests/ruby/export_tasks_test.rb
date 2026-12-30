@@ -1090,6 +1090,22 @@ class ExportTasksTest < PhComposerTestCase
     assert_empty @tasks.instance_variable_get(:@tasks)
   end
 
+  # The user agreed to replace the METr file as it was, so one changed while the rename waits is kept.
+  def test_a_metr_file_changed_while_its_rename_waits_is_not_replaced
+    Sketchup.platform_value = :platform_win
+    path = File.join(@directory, "test.metr.json")
+    File.write(path, "earlier METr")
+    output = PhComposer::Export::ExporterOutput.new(nil, :content => "new METr")
+    staged = output.stage(path, "run")
+    changing = lambda do |_from, to|
+      File.write(to, "edited")
+      raise Errno::EACCES, to
+    end
+
+    File.stub(:rename, changing) { assert_raises(IOError) { output.place(staged, path) } }
+    assert_equal "edited", File.read(path)
+  end
+
   # An interrupted run's staged METr file is removed by the next run that writes one to the same destination,
   # and only then: a run refused or cancelled before writing leaves it.
   def test_a_staged_metr_file_an_interrupted_run_left_is_removed_when_the_next_one_writes

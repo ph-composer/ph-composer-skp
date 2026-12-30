@@ -8,7 +8,7 @@ ISSUE: [#1007](https://github.com/ph-composer/ph-composer-skp/issues/1007)
 ## State
 
 The code for Windows is written and tested without SketchUp (stage `SU27-04`, 2026-12-30). The
-[audit](evidence/offline-audit-2026-12-30.md) found 13 faults and they are fixed. No Windows host run exists, so
+[audit](evidence/offline-audit-2026-12-30.md) found 14 faults and they are fixed. No Windows host run exists, so
 nothing is claimed for SketchUp on Windows.
 
 ## Decisions

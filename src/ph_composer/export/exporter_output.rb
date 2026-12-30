@@ -126,9 +126,14 @@ module PhComposer
       end
 
       # Renames the staged file, whose bytes `stage` verified, over `path` in one step, and answers their
-      # receipt. A rename that fails leaves what was at `path`.
+      # receipt. A rename that fails leaves what was at `path`, and so does a file changed while it waited.
       def place(staged, path)
-        HostFiles.wait_while_held { File.rename(staged, path) }
+        replaced = ArtifactPair.digest(path)
+        HostFiles.wait_while_held do
+          raise IOError, "The exporter's file changed." unless ArtifactPair.digest(path) == replaced
+
+          File.rename(staged, path)
+        end
         { "sha256" => Digest::SHA256.hexdigest(@content), "bytes" => @content.bytesize }
       end
 

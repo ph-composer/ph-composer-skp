@@ -95,7 +95,7 @@ These rows are the Windows part of `CM03`, `CM04` and `CM08`.
 | 5.4 | Add the same folder again, typed in capitals in the chooser | Refused as already listed |
 | 5.5 | Add a folder on a USB drive. Remove the drive, then add another folder | The USB row says it is not found, and the other folder is added at once |
 | 5.6 | Put the drive back under another letter and use Locate | The row is found again and keeps its name |
-| 5.7 | Attach a station to the Model, then Ctrl+Z | One step adds the climate and one removes it |
+| 5.7 | In the Climate tab choose Set Location: latitude 40.7, longitude -100, elevation 621 m. Attach the station Inside Both XA, then press Ctrl+Z | The station is inside both limits. One step adds the climate and one removes it |
 | 5.8 | Rename and remove a folder. Restart | Both changes stay |
 | 5.9 | Close SketchUp. Start it from a Command Prompt after `set APPDATA=`, and open the Climate tab | It says the settings are not available on this computer. No settings file is made anywhere. If SketchUp does not start, write that down and skip this row |
 

@@ -127,6 +127,23 @@ class LibraryExportTest < PhComposerTestCase
     assert_equal ["synthetic.json"], Dir.children(@directory)
   end
 
+  # Windows refuses the rename while another program has the file open; that program may be changing it.
+  def test_a_destination_changed_while_the_rename_waits_is_not_replaced
+    Sketchup.platform_value = :platform_win
+    File.write(@path, "original")
+    changing = lambda do |_from, to|
+      File.write(to, "external change")
+      raise Errno::EACCES, to
+    end
+
+    error = File.stub(:rename, changing) do
+      assert_raises(LIBRARY::Error) { LIBRARY::FileWriter.new(@path).write("replacement") }
+    end
+    assert_equal "library.destination_changed", error.code
+    assert_equal "external change", File.read(@path)
+    assert_equal ["synthetic.json"], Dir.children(@directory)
+  end
+
   def test_stage_collision_is_not_deleted_and_staged_destination_change_is_refused
     File.write(@path, "original")
     stage = File.join(@directory, ".ph-composer-library-occupied.tmp")

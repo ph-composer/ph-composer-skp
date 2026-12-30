@@ -151,6 +151,27 @@ class ComputerSettingsTest < PhComposerTestCase
     refute File.exist?(gone)
   end
 
+  # A second SketchUp replacing the file makes Windows refuse a read for a moment.
+  def test_on_windows_a_read_waits_for_the_file_and_refuses_when_it_stays_held
+    Settings.write("ph_composer.first") { { "a" => 1 } }
+    Sketchup.platform_value = :platform_win
+    refusals = 2
+    read = File.method(:binread)
+    held = lambda do |*arguments|
+      raise Errno::EACCES, arguments.first if (refusals -= 1) >= 0
+
+      read.call(*arguments)
+    end
+
+    File.stub(:binread, held) do
+      assert_equal({ "a" => 1 }, Settings.read("ph_composer.first"))
+      refusals = Float::INFINITY
+      error = assert_raises(Settings::Refused) { Settings.read("ph_composer.first") }
+      assert_equal :unreadable, error.reason
+      refute_includes error.message, Settings.directory
+    end
+  end
+
   # Another SketchUp reading the file, or a scanner, makes Windows refuse the rename for a moment.
   def test_on_windows_a_write_waits_for_a_reader_to_let_the_file_go
     Sketchup.platform_value = :platform_win
