@@ -158,7 +158,7 @@ module PhComposer
         @ready = false
         reply = ->(type, payload) { publish(type, payload, :dialog => dialog) }
         @publications = PanelPublications.new(-> { @ready && @dialog.equal?(dialog) }, reply, method(:context_for))
-        dialog
+        ClipboardKeys.attach(dialog)
       end
 
       def closed(dialog)

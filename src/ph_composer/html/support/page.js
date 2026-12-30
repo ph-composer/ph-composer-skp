@@ -7,8 +7,8 @@
 
    Check for updates asks Ruby, which sends the one request and composes the answer; this page sends no
    request and holds no address, only the names of the links Ruby offers. */
-PhComposerUI.define("support/page", ["dom", "overlay", "page_header", "build_label"],
-  function (dom, overlay, header, buildLabel) {
+PhComposerUI.define("support/page", ["clipboard_keys", "dom", "overlay", "page_header", "build_label"],
+  function (clipboardKeys, dom, overlay, header, buildLabel) {
   "use strict";
   var el = dom.element;
   var PUBLIC_ISSUE = "This opens a public GitHub issue. Paste or attach your support report there, and leave out " +
@@ -289,6 +289,7 @@ PhComposerUI.define("support/page", ["dom", "overlay", "page_header", "build_lab
 
   var page = null;
   function ready() {
+    clipboardKeys.listen();
     page = new Page(function (type, payload) {
       if (window.sketchup && window.sketchup.ph_composer_support) {
         window.sketchup.ph_composer_support(JSON.stringify({ type: type, payload: payload }));

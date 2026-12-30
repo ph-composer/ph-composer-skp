@@ -46,9 +46,10 @@
     var built = Object.create(null);
     order().forEach(function (name) {
       var definition = definitions[name];
-      built[name] = definition.factory.apply(null, definition.dependencies.map(function (dependency) {
+      var module = definition.factory.apply(null, definition.dependencies.map(function (dependency) {
         return built[dependency];
       }));
+      Object.defineProperty(built, name, { value: module, enumerable: true });
     });
     exports = built;
     return exports;
@@ -62,5 +63,8 @@
     return exports[name];
   }
 
-  global.PhComposerUI = { define: define, start: start, get: get, order: order };
+  // Fixed, so what Ruby sends a module through `get` reaches that module and nothing put in its place.
+  Object.defineProperty(global, "PhComposerUI", {
+    value: Object.freeze({ define: define, start: start, get: get, order: order }), enumerable: true
+  });
 }(window));

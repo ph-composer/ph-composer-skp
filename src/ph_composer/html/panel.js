@@ -11,8 +11,9 @@
  * The panel acts only on the Model it shows: `action.invoke` carries the shown session and the revision the
  * panel last rendered. View updates have their own sequence, so selection can change at the same revision.
  */
-PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "request", "snapshot", "feedback"],
-  function (preferences, ui, tableViews, request, snapshot, feedback) {
+PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "request", "snapshot", "feedback",
+  "clipboard_keys"],
+  function (preferences, ui, tableViews, request, snapshot, feedback, clipboardKeys) {
   "use strict";
 
   /**
@@ -685,11 +686,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
      dialog is open: a held form's draft stays on the revision it read. */
   /** @param {any} node */
   function textEditing(node) {
-    if (!node) return false;
-    if (node.isContentEditable) return true;
-    if (/^textarea$/i.test(node.tagName || "")) return !node.readOnly;
-    return /^input$/i.test(node.tagName || "") && !node.readOnly &&
-      !/^(checkbox|radio|button|submit|reset|range|color|file)$/i.test(node.type || "");
+    return Boolean(node) && (Boolean(node.isContentEditable) || clipboardKeys.textField(node) && !node.readOnly);
   }
   /** @param {KeyboardEvent} event */
   function historyKey(event) {
@@ -702,6 +699,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     else send("panel.undo", { session: state.session });
   }
   if (document.addEventListener) document.addEventListener("keydown", historyKey);
+  clipboardKeys.listen();
   function reportVisibility() {
     var visibility = document.visibilityState;
     if (visibility !== "hidden" && visibility !== "visible") return;

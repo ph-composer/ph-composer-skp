@@ -195,6 +195,8 @@ PhComposerUI.define("inventory_grid", ["record_edits", "workspace"], function (R
     this.paintCell(cell);
     if (input._gridCell) return cell;
     input._gridCell = cell;
+    // A cell at rest is read-only and still takes a paste, through this grid (clipboard_keys.js).
+    input.phcTakesPaste = function () { return !self.locked(cell) && ["pending", "queued"].indexOf(cell.status) < 0; };
     input.addEventListener("mousedown", function (event) {
       // Shift extends the cell range, not the browser's text selection, which would pull focus back to the anchor.
       self.select(cell, event.shiftKey);

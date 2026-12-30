@@ -113,7 +113,7 @@ module PhComposer
         dialog.set_file(PAGE)
         dialog.add_action_callback(CALLBACK) { |_context, raw| receive(dialog, raw) }
         KeptDialogs.on_closed(dialog) { closed(dialog) }
-        dialog
+        ClipboardKeys.attach(dialog)
       end
 
       def closed(dialog)

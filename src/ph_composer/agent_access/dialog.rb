@@ -183,7 +183,7 @@ module PhComposer
           # Bound to this dialog: a message from a page that has since closed is ignored.
           dialog.add_action_callback(CALLBACK) { |_context, raw| receive(dialog, raw) }
           KeptDialogs.on_closed(dialog) { @dialog = nil if @dialog.equal?(dialog) }
-          dialog
+          ClipboardKeys.attach(dialog)
         end
 
         def receive(dialog, raw)

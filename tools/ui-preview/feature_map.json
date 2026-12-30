@@ -1205,7 +1205,8 @@
       "page": "src/ph_composer/html/support/index.html",
       "js_modules": [
         "support/page.js",
-        "build_label.js"
+        "build_label.js",
+        "clipboard_keys.js"
       ],
       "ruby_features": [
         "foundation"
@@ -1213,6 +1214,7 @@
       "ruby_operations": [],
       "ui_checks": [
         "tools/ui-preview/support_update_checks.cjs",
+        "tools/ui-preview/clipboard_keys_checks.cjs",
         "tools/ui-preview/panel_policy_checks.cjs"
       ]
     },
@@ -1221,7 +1223,8 @@
       "label": "Agent Access",
       "page": "src/ph_composer/html/agent_access/index.html",
       "js_modules": [
-        "agent_access/page.js"
+        "agent_access/page.js",
+        "clipboard_keys.js"
       ],
       "ruby_features": [
         "ph_composer.agent_access"
@@ -1229,6 +1232,7 @@
       "ruby_operations": [],
       "ui_checks": [
         "tools/ui-preview/agent_access_checks.cjs",
+        "tools/ui-preview/clipboard_keys_checks.cjs",
         "tools/ui-preview/panel_policy_checks.cjs"
       ]
     },

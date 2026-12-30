@@ -10,7 +10,7 @@ const PANEL_GLOBALS = {
   PhComposerUI: "writable",
 };
 
-// What the HtmlDialog gives a panel file. `sketchup` is declared only on the 4 host-bridge files below.
+// What the HtmlDialog gives a panel file. `sketchup` is declared only on the 5 host-bridge files below.
 const BROWSER_GLOBALS = {
   console: "readonly",
   document: "readonly",
@@ -78,8 +78,8 @@ const NO_NODELIST_FOREACH = {
 const NO_SKETCHUP_PROP = {
   object: "window",
   property: "sketchup",
-  message: "Only the 4 host-bridge files (panel.js, agent_access/page.js, support/page.js, runtime/runtime.js) " +
-    "may call window.sketchup.",
+  message: "Only the 5 host-bridge files (panel.js, clipboard_keys.js, agent_access/page.js, support/page.js, " +
+    "runtime/runtime.js) may call window.sketchup.",
 };
 
 const NO_INNER_HTML_PROP = {
@@ -133,9 +133,10 @@ export default [
     rules: { "panel/no-native-title": "off" },
   },
   {
-    // The 4 host-bridge files that may touch `sketchup` / `window.sketchup`.
+    // The 5 host-bridge files that may touch `sketchup` / `window.sketchup`.
     files: [
       "src/ph_composer/html/panel.js",
+      "src/ph_composer/html/clipboard_keys.js",
       "src/ph_composer/html/agent_access/page.js",
       "src/ph_composer/html/support/page.js",
       "src/ph_composer/html/runtime/runtime.js",
