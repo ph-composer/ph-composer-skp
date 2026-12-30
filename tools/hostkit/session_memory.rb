@@ -4,7 +4,7 @@
 #
 #   load "<repo>/tools/hostkit/session_memory.rb"
 #   PhComposerSessionMemory.count      # sessions after garbage collection, and the size of the heap and the process
-#   PhComposerSessionMemory.holders    # for each closed session, every separate chain of references to it
+#   PhComposerSessionMemory.holders    # for each closed session, the separate chains of references to it, up to 15
 #
 # Read `count` in a bridge call of its own, after the call that closed the Model and after the timers have run.
 # Neither asks `Sessions` for anything, because reading `Sessions.all` drops closed sessions. Keep no session in
@@ -24,22 +24,38 @@ module PhComposerSessionMemory
 
   class << self
     def count
-      collect
-      open, closed = live_sessions.partition { |session| open?(session) }
-      { "open" => open.length, "closed" => closed.length,
-        "closed_detached" => closed.count { |session| session.instance_variable_get(:@detached) },
-        "ruby_mb" => megabytes(ObjectSpace.memsize_of_all), "live_objects" => GC.stat(:heap_live_slots),
-        "process_mb" => `/usr/bin/footprint -p #{Process.pid} 2>/dev/null`[/Footprint: (\S+ \S+)/, 1] }
+      apart do
+        open, closed = live_sessions.partition { |session| open?(session) }
+        { "open" => open.length, "closed" => closed.length,
+          "closed_detached" => closed.count { |session| session.instance_variable_get(:@detached) },
+          "ruby_mb" => megabytes(ObjectSpace.memsize_of_all), "live_objects" => GC.stat(:heap_live_slots),
+          "process_mb" => process_footprint }
+      end
     end
 
     def holders
-      collect
-      closed = live_sessions.reject { |session| open?(session) }
-      own = [closed, Thread.current, Fiber.current]
-      closed.to_h { |session| [session.id[0, 8], chains(session, own)] }
+      apart do
+        closed = live_sessions.reject { |session| open?(session) }
+        own = [closed, Thread.current, Fiber.current]
+        closed.to_h { |session| [session.id[0, 8], chains(session, own)] }
+      end
     end
 
     private
+
+    # In a fiber, whose stack ends with it: Ruby also keeps what a leftover slot of a running stack refers to, so
+    # one reading could keep a session for the next.
+    def apart
+      collect
+      Fiber.new { yield }.resume
+    end
+
+    # macOS only; nil elsewhere.
+    def process_footprint
+      return unless File.executable?("/usr/bin/footprint")
+
+      `/usr/bin/footprint -p #{Process.pid} 2>/dev/null`[/Footprint: (\S+ \S+)/, 1]
+    end
 
     def collect
       3.times { GC.start }
@@ -59,7 +75,8 @@ module PhComposerSessionMemory
     end
 
     # Finds a chain, cuts it at its first object that is not a plain container, and looks again, so each chain
-    # listed is enough on its own to keep the session. Chains that read alike are listed once, with their number.
+    # listed is enough on its own to keep the session, and stops at MAXIMUM_CHAINS. Chains that read alike are
+    # listed once, with their number.
     def chains(session, own)
       cut = {}.compare_by_identity
       own.each { |object| cut[object] = true }
@@ -75,7 +92,7 @@ module PhComposerSessionMemory
 
         cut[owners.find { |object| !plain?(object) } || owners.last] = true
       end
-      found.tally
+      found.tally.merge(found.length < MAXIMUM_CHAINS ? {} : { "stopped at #{MAXIMUM_CHAINS}: there may be more" => 1 })
     end
 
     # Breadth first from Ruby's own roots, so the chain is a shortest one: [root name, object, ..., session].

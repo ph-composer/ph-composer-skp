@@ -253,19 +253,46 @@ class ArchitectureLintTest < PhComposerTestCase
           end
         end
       RUBY
+
+      assert_empty ArchitectureLint.scan(root)
+    end
+  end
+
+  def test_an_overlay_or_observer_that_keeps_its_owner_is_refused
+    with_synthetic_tree do |root|
       write(root, "src/ph_composer/session/bad_watch.rb", <<~RUBY)
         class Overlay < Sketchup::Overlay
           def initialize(service)
             @service = service
           end
         end
+
+        class Feature::Overlay < ::Sketchup::Overlay
+          def draw(_view)
+            @service ||= Service.new
+          end
+
+          def release; end
+        end
+
+        class Observer < Sketchup::EntityObserver
+          def initialize(state)
+            @state = state
+          end
+
+          class Helper
+            def release
+              @state = nil
+            end
+          end
+        end
       RUBY
 
-      finding, *others = ArchitectureLint.scan(root)
-      assert_empty others
-      assert_equal ["src/ph_composer/session/bad_watch.rb", 1, "kept-objects"],
-                   [finding.file, finding.line, finding.check]
-      assert_includes finding.message, "Define `release`"
+      findings = ArchitectureLint.scan(root)
+      assert_equal [["src/ph_composer/session/bad_watch.rb"], ["kept-objects"], [1, 7, 15]],
+                   [findings.map(&:file).uniq, findings.map(&:check).uniq, findings.map(&:line)]
+      assert_includes findings.first.message, "its @service"
+      assert_includes findings.first.message, "Define `release`"
     end
   end
 

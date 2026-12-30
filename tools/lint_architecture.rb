@@ -61,7 +61,7 @@ module ArchitectureLint
     ]
   }.freeze
   # What SketchUp is given for a Model and keeps after it closes.
-  KEPT_SUPERCLASS = /<\s*Sketchup::\w*(?:Overlay|Observer)\b/
+  KEPT_SUPERCLASS = /<\s*(?:::)?Sketchup::\w*(?:Overlay|Observer)\b/
   EDIT_CONTEXT_PATH = "src/ph_composer/session/edit_context.rb"
   ENTITY_STORE_PATH = "src/ph_composer/core/records/entity_store.rb"
   # The named scope adaptations and nested move in context/EXTENSIBILITY.md. One call per file.
@@ -847,25 +847,45 @@ module ArchitectureLint
     each_node(Ripper.sexp(text)) do |node|
       next unless node[0] == :class && kept_superclass?(node[2])
 
-      owners, methods = Set.new, Set.new
-      each_node(node[3]) do |inner|
-        owners << inner[1][1][1] if inner[0] == :assign && inner[1][0] == :var_field && inner[1][1]&.first == :@ivar
-        methods << inner[1][1] if inner[0] == :def
-      end
-      next if (owners - ["@model"]).empty? || methods.include?("release")
+      kept = kept_references(node[3])
+      next if kept.empty?
 
       findings << Finding.new(
-        :file => rel_path, :line => node[1][1][2][0], :check => "kept-objects",
-        :message => "SketchUp keeps this object after its Model closes, and so its #{owners.to_a.join(', ')} " \
+        :file => rel_path, :line => node[1].last[2][0], :check => "kept-objects",
+        :message => "SketchUp keeps this object after its Model closes, and so its #{kept.join(', ')} " \
                     "(context/SKETCHUP_HOST_BEHAVIOR.md, \"Models that have closed\"). Define `release`, which sets " \
-                    "it to nil, and call it from the owner's `detach`."
+                    "each to nil, and call it from the owner's `detach`."
       )
     end
     findings
   end
 
+  # `Sketchup::Overlay` or `::Sketchup::Overlay`, and any observer.
   def kept_superclass?(node)
     node && node[0] == :const_path_ref && node[1][1][1] == "Sketchup" && node[2][1].match?(/(?:Overlay|Observer)\z/)
+  end
+
+  # The instance variables a class sets, by any form of assignment, and its own `release` does not set to nil.
+  # `@model` is SketchUp's own object.
+  def kept_references(body)
+    set, cleared = [], ["@model"]
+    each_own_node(body) do |node|
+      set << node[1][1] if node[0] == :var_field && node[1]&.first == :@ivar
+      next unless node[0] == :def && node[1][1] == "release"
+
+      each_own_node(node.last) do |inner|
+        cleared << inner[1][1][1] if inner[0] == :assign && inner[2].flatten.first(3) == [:var_ref, :@kw, "nil"]
+      end
+    end
+    set.uniq - cleared
+  end
+
+  # Every node but those of a class, module or singleton class inside this one.
+  def each_own_node(node, &block)
+    return if !node.is_a?(Array) || %i[class module sclass].include?(node[0])
+
+    yield(node) if node[0].is_a?(Symbol)
+    node.each { |child| each_own_node(child, &block) }
   end
 
   def check_newer_syntax(rel_path, text)
