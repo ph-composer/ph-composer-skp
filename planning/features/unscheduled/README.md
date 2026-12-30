@@ -31,4 +31,3 @@ The issue holds the state. This table only points to it.
 | [brand-and-docs](brand-and-docs/README.md) | workflow | [#613](https://github.com/ph-composer/ph-composer-skp/issues/613), [#1014](https://github.com/ph-composer/ph-composer-skp/issues/1014) |
 | [agent-text](agent-text/README.md) | workflow | [#977](https://github.com/ph-composer/ph-composer-skp/issues/977) |
 | [github-issue-sweep-2026-12](github-issue-sweep-2026-12.md) | workflow | one per row in the file |
-| [release-notes-metr-results](release-notes-metr-results.md) | release note | [#941](https://github.com/ph-composer/ph-composer-skp/issues/941) |

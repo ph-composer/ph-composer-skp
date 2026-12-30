@@ -39,4 +39,4 @@ Scoped 2026-12-10. Ed confirmed **Option B** provisionally (`D-SU27-1`: drop Ske
 
 ## Next step
 
-The Mac work is finished. The release in [#1055](https://github.com/ph-composer/ph-composer-skp/issues/1055), a decision on [#1064](https://github.com/ph-composer/ph-composer-skp/issues/1064), and `SU27-05` on a supported Windows PC are left. The [progress comment on #735](https://github.com/ph-composer/ph-composer-skp/issues/735#issuecomment-8194004057) has the steps.
+0.2.0a6 supports SketchUp 2026 and 2027 on macOS ([release record](../../../native-acceptance/evidence/release-0.2.0a6-2026-12-30.md)). Left: `SU27-05` on a supported Windows PC, and a decision on [#1064](https://github.com/ph-composer/ph-composer-skp/issues/1064). The [progress comment on #735](https://github.com/ph-composer/ph-composer-skp/issues/735#issuecomment-8194004057) has the state.

@@ -1,12 +1,12 @@
 # Release note: METr results that change after 0.2.0a5
 
 DATE: 2026-12-23
-STATUS: Drafted. Goes into the next release.
+STATUS: Complete. Published in the notes of 0.2.0a6 on 2026-12-30.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#941](https://github.com/ph-composer/ph-composer-skp/issues/941), which asked for the Honeybee-PH 2.0 part
 
 At the host check of the next release, paste everything below the line into the GitHub draft, above "Install"
-([release steps](../../../docs/DEVELOPMENT.md#release-steps)). It compares with 0.2.0a5, the last public release, so it
+([release steps](../../docs/DEVELOPMENT.md#release-steps)). It compares with 0.2.0a5, the last public release, so it
 covers more than [PR #942](https://github.com/ph-composer/ph-composer-skp/pull/942). Update it if a later merge changes
 an export, then archive it once the release is published.
 
@@ -15,8 +15,8 @@ What each part rests on:
 | Basis | Claims |
 | --- | --- |
 | Each version's copy of the synthetic test Models, exported by 0.2.0a5 (`PHX 1.61.9`) and `1aaad8f1` (`PHX 2.1.3`), METr files compared | Source energy for Phius 2021 and 2018, CO2e, demand recirculation, thermal bridges, fans, dehumidification, summer bypass at **Always**, multifamily loads, occupants, shading, shared Faces, `q50` |
-| [Contracts](../../../context/CONTRACTS.md), the API change list and PHX source only | Heat pump share beside electric heaters, recirculation hours, Phius 2015 and 2024 factors, summer bypass at the other settings |
-| Calculated in METr | Daily exhaust, 11.8 to 5.9 cfm ([evidence](../../native-acceptance/evidence/honeybee-ph-2-2026-12-22.md)) |
+| [Contracts](../../context/CONTRACTS.md), the API change list and PHX source only | Heat pump share beside electric heaters, recirculation hours, Phius 2015 and 2024 factors, summer bypass at the other settings |
+| Calculated in METr | Daily exhaust, 11.8 to 5.9 cfm ([evidence](../native-acceptance/evidence/honeybee-ph-2-2026-12-22.md)) |
 | Arithmetic from the factors | Source energy up about 2% and 56% |
 | [Honeybee-PH 2.0 guide](https://docs.passivehousetools.com/honeybee-ph/migrating-to-2/) | What an older Honeybee-PH does with the new HBJSON |
 

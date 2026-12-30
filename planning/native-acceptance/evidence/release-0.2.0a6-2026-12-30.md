@@ -1,7 +1,7 @@
 # 0.2.0a6 release check
 
 DATE: 2026-12-30 (New York)
-STATUS: Draft checked in SketchUp 2026 and 2027. Not published yet.
+STATUS: Published. Host check in SketchUp 2026 and 2027, permanent download and website checks passed.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#1055](https://github.com/ph-composer/ph-composer-skp/issues/1055)
 
@@ -11,6 +11,7 @@ ISSUE: [#1055](https://github.com/ph-composer/ph-composer-skp/issues/1055)
 | Release workflow | [Run 52756535439](https://github.com/ph-composer/ph-composer-skp/actions/runs/52756535439), succeeded |
 | Asset | `ph_composer.rbz` |
 | Build | `cea7d26674b5` |
+| Published | `2026-12-30T14:10:15Z`, latest release. [Release notes](https://github.com/ph-composer/ph-composer-skp/releases/tag/v0.2.0a6) |
 | SHA-256 | `b449c99ccbc522e656753b2fb8fd1d8db41e09c8af6886998a45bc5e8c389d69` |
 
 ## Host check, SketchUp 26.1.188 and 27.0.300 on macOS
@@ -40,10 +41,19 @@ Made in 26.1.188 with the published 0.2.0a5: two Zones, a Space, an Assembly on 
 
 ## The note on changed METr results
 
-The [note](../../features/unscheduled/release-notes-metr-results.md) was drafted at `1aaad8f1`. The 19 test extractions that
+The [note](../../archive/release-notes-metr-results.md) was drafted at `1aaad8f1`. The 19 test extractions that
 export a file were converted to METr with the code of that commit and of this tag. Apart from ids and dates, no value differs.
 
-## Left to do
+## Publication check
 
-Publish, check the permanent download link, rebuild the website with the version table, and add the row to the
-[project status](../../STATUS.md#releases).
+Before publication the tag still named the built commit, the draft held only `ph_composer.rbz`, and a new download matched
+the host-checked SHA-256. Afterwards the
+[permanent download link](https://github.com/ph-composer/ph-composer-skp/releases/latest/download/ph_composer.rbz) returned
+the same SHA-256.
+
+The website change, [github.io#20](https://github.com/ph-composer/ph-composer.github.io/pull/20), was merged after that. The
+live page shows the version table, and [latest.json](https://ph-composer.com/latest.json) returned schema `1`, version
+`0.2.0a6` and `oldest_sketchup` `2026`.
+
+0.2.0a5 does not read `oldest_sketchup`, so in SketchUp 2023 to 2025 it still offers the newest release, which does not load
+there. The website tells those users to stay on 0.2.0a5.
