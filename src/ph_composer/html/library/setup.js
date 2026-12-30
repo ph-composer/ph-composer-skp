@@ -7,9 +7,10 @@ PhComposerUI.define("library/setup", ["library/locations", "request", "snapshot"
     SETUP_SECTION = "ph_composer.library.provider_setup", CONNECTIONS = "ph_composer.library.connection_states",
     CONNECTION_PREFIX = "ph_composer.library.connections", el = ui.element;
   /* A hosted library's connection state in the user's words. The extension signs in; this dialog only
-     starts its lifecycle actions and shows the state and label the host reports. */
-  var STATE_WORDS = { disconnected: "Not connected", authorizing: "Signing in…", connected: "Connected",
-    reauthorization_required: "Sign in again", unavailable: "Unavailable" };
+     starts its lifecycle actions and shows the state and label the host reports. On macOS each SketchUp
+     version keeps its own sign-in, so a library connected in one still has to be connected in the other. */
+  var STATE_WORDS = { disconnected: "Not connected in this SketchUp version", authorizing: "Signing in…",
+    connected: "Connected", reauthorization_required: "Sign in again", unavailable: "Unavailable" };
   /* The two ways to add a library, each one native picker. The choice is shown at once while there is no
      library yet, because adding one is then the whole job; afterwards it waits behind "Add a library…". */
   var ROUTES = [

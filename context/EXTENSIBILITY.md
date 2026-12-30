@@ -628,7 +628,8 @@ end
   copy whose revision is unknown; a matching fingerprint never fills one in.
 - **Credentials.** `Library::Connection::CredentialStore.write(provider_id, connection_id, value)`,
   `read` and `delete` keep one OS item per declaration name and connection id, never keyed by a firm
-  name or email. Values are at most 2,560 bytes and never leave the process. A failed write raises
+  name or email. On macOS each SketchUp version has its own items: `read` answers nil for one another version
+  stored, `delete` leaves it, and the user connects once in each version. Values are at most 2,560 bytes and never leave the process. A failed write raises
   `library.credential_store_failed`; the extension reports it as `reauthorization_required`. Remove erases the
   item under the `connection_id` of the last status core could read, even when `status` now raises or
   `disconnect` is refused. A status never readable since SketchUp started names nothing, so nothing is erased.

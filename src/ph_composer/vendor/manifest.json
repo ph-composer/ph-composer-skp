@@ -911,9 +911,9 @@
       "sha256": "e16674711e1c208f7d0aca972299242a63b9718aaba300bf4b0c147bc1e03e5d"
     },
     "html/library/setup.js": {
-      "bytes": 12651,
+      "bytes": 12805,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "83a59f714ff8efd25a4fb53129cb3e06d580a2f705e10f0920971f3d31cdfca8"
+      "sha256": "6523fb7e1d83b48aa251264a44c208d6d9ac13554add1f49389e3e4f276478e6"
     },
     "html/library/sidebar.js": {
       "bytes": 16732,

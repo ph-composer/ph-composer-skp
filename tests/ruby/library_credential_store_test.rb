@@ -119,10 +119,56 @@ class LibraryCredentialStoreTest < PhComposerTestCase
     end
   end
 
+  # Two SketchUp versions, one login keychain and one connection id: macOS lets a program read only the item it
+  # added, also after another program replaced it.
+  def test_each_program_keeps_its_own_keychain_item_and_replaces_it_in_place
+    keychain = SyntheticKeychain.new
+    first, second = %w[com.example.Host.2026 com.example.Host.2027].map do |program|
+      Store::Keychain.new.tap do |backend|
+        api = keychain.api(program)
+        backend.define_singleton_method(:api) { api }
+      end
+    end
+    first.write(PROVIDER, CONNECTION, "first")
+    assert_nil second.read(PROVIDER, CONNECTION)
+    second.write(PROVIDER, CONNECTION, "second")
+    first.write(PROVIDER, CONNECTION, "first again")
+
+    assert_equal ["first again", "second"], [first, second].map { |backend| backend.read(PROVIDER, CONNECTION) }
+    assert_equal %w[ph-composer.test.hosted/com.example.Host.2026 ph-composer.test.hosted/com.example.Host.2027],
+                 keychain.items.keys.map(&:first)
+    assert_equal %i[add add modify], keychain.changes
+    assert second.delete(PROVIDER, CONNECTION)
+    assert_equal "first again", first.read(PROVIDER, CONNECTION)
+  end
+
+  # Builds up to 0.2.0a6 kept one item for every version. Reading another version's can ask for the login password,
+  # and an older build may still use it, so the store never looks it up.
+  def test_an_item_from_before_each_program_had_its_own_is_left_alone
+    keychain = SyntheticKeychain.new
+    before = { ["ph-composer.test.hosted", CONNECTION] => SyntheticKeychain::Item.new("com.example.Host.2026", "old") }
+    keychain.items.update(before)
+    with_native_api(Store::Keychain, keychain.api("com.example.Host.2027")) do
+      assert_nil Store.read(PROVIDER, CONNECTION)
+      refute Store.delete(PROVIDER, CONNECTION)
+    end
+    assert_equal ["ph-composer.test.hosted/com.example.Host.2027"], keychain.services.uniq
+    assert_equal before, keychain.items
+  end
+
+  def test_a_program_without_an_identifier_stores_nothing
+    keychain = SyntheticKeychain.new
+    with_native_api(Store::Keychain, keychain.api(nil)) do
+      assert_equal "library.credential_store_failed", code { Store.write(PROVIDER, CONNECTION, "value") }
+    end
+    assert_empty keychain.items
+  end
+
   def test_keychain_read_requests_only_password_data_and_frees_it_even_if_decoding_raises
     [false, true].each do |fail_decode|
       password = Fiddle::Pointer[TEST_BYTES.dup]
       api = Minitest::Mock.new
+      identify(api, "com.example.Host.2027")
       api.expect(:SecKeychainFindGenericPassword, 0) do |_keychain, _service_size, _service, _account_size, _account,
                                                         length, content, item|
         length[0, 4] = [TEST_BYTES.bytesize].pack("L")
@@ -157,7 +203,77 @@ class LibraryCredentialStoreTest < PhComposerTestCase
     assert_instance_of expected, Store.backend
   end
 
+  # A login keychain as macOS keeps it: an item is found by any program and read only by the one that added it.
+  class SyntheticKeychain
+    REFUSED = -25_293
+    Item = Struct.new(:owner, :value)
+    # `services` lists every service looked up, found or not.
+    attr_reader :items, :changes, :services
+
+    def initialize
+      @items = {}
+      @services = []
+      @changes = []
+    end
+
+    # The functions the store calls, as `program` reaches them.
+    def api(program)
+      items = @items
+      changes = @changes
+      services = @services
+      handles = {}
+      api = Module.new
+      LibraryCredentialStoreTest.identify(api, program)
+      api.define_singleton_method(:SecKeychainFindGenericPassword) do |_, _, service, _, account, length, content, slot|
+        services << service
+        item = items[[service, account]]
+        next Store::Keychain::NOT_FOUND unless item
+        next REFUSED if content && item.owner != program
+
+        buffer = Fiddle::Pointer[item.value.dup]
+        handles[buffer.to_i] = [buffer, [service, account]]
+        length[0, 4] = [item.value.bytesize].pack("L") if length
+        (content || slot)[0, Fiddle::SIZEOF_VOIDP] = [buffer.to_i].pack("J")
+        0
+      end
+      api.define_singleton_method(:SecKeychainAddGenericPassword) do |_, _, service, _, account, _, value, _|
+        changes << :add
+        items[[service, account]] = Item.new(program, value)
+        0
+      end
+      api.define_singleton_method(:SecKeychainItemModifyAttributesAndData) do |handle, _, _, value|
+        changes << :modify
+        items.fetch(handles.fetch(handle.to_i).last).value = value
+        0
+      end
+      api.define_singleton_method(:SecKeychainItemDelete) do |handle|
+        items.delete(handles.fetch(handle.to_i).last)
+        0
+      end
+      api.define_singleton_method(:SecKeychainItemFreeContent) { |_, _| 0 }
+      api.define_singleton_method(:CFRelease) { |_| nil }
+      api
+    end
+  end
+
+  # Answers as CoreFoundation does for a program with this bundle identifier, or with none.
+  def self.identify(api, program)
+    bundle = Fiddle::Pointer[program.to_s]
+    # A Minitest::Mock answers `define_singleton_method` as an unexpected call; its singleton class does not.
+    functions = class << api; self; end
+    functions.define_method(:CFBundleGetMainBundle) { bundle }
+    functions.define_method(:CFBundleGetIdentifier) { |_| program ? bundle : Fiddle::NULL }
+    functions.define_method(:CFStringGetCString) do |_, text, _, _|
+      text[0, program.bytesize + 1] = "#{program}\0"
+      1
+    end
+  end
+
   private
+
+  def identify(api, program)
+    self.class.identify(api, program)
+  end
 
   def with_native_api(platform, api, &block)
     Store.backend = platform.new

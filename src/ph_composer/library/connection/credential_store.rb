@@ -7,9 +7,11 @@ module PhComposer
       # and connection, keyed by public ids only (never a firm name or an email). The value never
       # leaves the process: no helper process, argument, environment variable or file carries it.
       #
-      # macOS keeps one generic-password item per connection in the login keychain (service
-      # `ph-composer.<provider id>`, account the connection id), replaced in place by one modify call,
-      # so a crash mid-write leaves the last complete value. Windows keeps a generic credential with
+      # macOS keeps one generic-password item per connection and program in the login keychain (service
+      # `ph-composer.<provider id>/<bundle id>`, account the connection id), replaced in place by one modify
+      # call, so a crash mid-write leaves the last complete value. Only the program that added an item may read
+      # it, and replacing it does not pass that right on (context/SKETCHUP_HOST_BEHAVIOR.md), so SketchUp 2026
+      # and 2027 each keep their own and the user connects once in each. Windows keeps a generic credential with
       # target `ph-composer/<provider id>/<connection id>`; that path runs in CI's Windows job and has not
       # run in SketchUp. Both are reached through Fiddle, loaded on first use, so a platform without them loads
       # this file and reports `library.credential_store_unavailable` instead.
@@ -83,6 +85,8 @@ module PhComposer
         # `Security.framework` generic passwords.
         class Keychain
           NOT_FOUND = -25_300
+          UTF8 = 0x08000100
+          ID_BYTES = 256
 
           def write(provider_id, connection_id, value)
             service = service(provider_id)
@@ -124,7 +128,22 @@ module PhComposer
           private
 
           def service(provider_id)
-            "ph-composer.#{provider_id}"
+            "ph-composer.#{provider_id}/#{program}"
+          end
+
+          # The bundle identifier of the running program, such as `com.sketchup.SketchUp.2027`: macOS knows the
+          # program by it, and a point update keeps it. A program without one shares no item with SketchUp.
+          def program
+            @program ||= begin
+              bundle = api.CFBundleGetMainBundle
+              id = api.CFBundleGetIdentifier(bundle) unless bundle.null?
+              text = Fiddle::Pointer.malloc(ID_BYTES, Fiddle::RUBY_FREE)
+              unless id && !id.null? && api.CFStringGetCString(id, text, ID_BYTES, UTF8) == 1
+                raise Error.new("library.credential_store_failed", "This program has no identifier.")
+              end
+
+              text.to_s
+            end
           end
 
           # [status, item, value]; request an item for mutation or password bytes for reading.
@@ -173,6 +192,9 @@ module PhComposer
                 extern "int SecKeychainItemDelete(void*)"
                 extern "int SecKeychainItemFreeContent(void*, void*)"
                 extern "void CFRelease(void*)"
+                extern "void* CFBundleGetMainBundle()"
+                extern "void* CFBundleGetIdentifier(void*)"
+                extern "unsigned char CFStringGetCString(void*, void*, long, unsigned int)"
               end
             end
           end

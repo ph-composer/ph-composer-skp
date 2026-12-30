@@ -112,7 +112,7 @@ It matters only if a provider uses the same connection id in both versions.
 
 **No fix is proposed yet.** Deleting the item and adding it again would give the new version the right to read it, but a crash between the two
 steps would lose the secret. `CredentialStore` now replaces it in one call to prevent exactly that. One item per SketchUp version is an
-alternative. Either needs the interrupted-write check first.
+alternative. Either needs the interrupted-write check first. (Settled 2026-12-30: one item per version, [#1064](https://github.com/ph-composer/ph-composer-skp/issues/1064).)
 
 ## 1. Ruby threads
 

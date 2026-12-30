@@ -482,8 +482,8 @@ per declaration for the process (`library/connection/manager.rb`), polls version
 host timers like an export task (`library/connection/load.rb`), so no Ruby thread touches a Model,
 and runs the use check before a copy stages a write (`library/connection/use.rb`). Core does no HTTP
 and knows no sign-in mode, address or vendor. The OS credential store
-(`library/connection/credential_store.rb`) is Fiddle on `Security.framework` on macOS, observed on
-SketchUp 2026 only, and Credential Manager on Windows, which CI's Windows job writes, reads and deletes but
+(`library/connection/credential_store.rb`) is Fiddle on `Security.framework` on macOS, with one item per
+SketchUp version because macOS lets only the program that added an item read it, and Credential Manager on Windows, which CI's Windows job writes, reads and deletes but
 which has not run in SketchUp. No
 credential, credential-bearing address or provider body reaches the HtmlDialog or a public result.
 The Windows calls keep the UTF-16LE target and binary credential buffers live through the native call.

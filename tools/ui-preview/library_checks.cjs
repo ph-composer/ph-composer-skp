@@ -230,5 +230,25 @@ check({ name: "library", output }, async ({ newPage, step }) => {
     assert.equal(await renames(), 1);
     await setup.getByText("Half typed name", { exact: true }).waitFor();
     await page.close();
+    step("a hosted library that this SketchUp version is not signed in to");
+    for (const width of [900, 280]) {
+      const hosted = await newPage({ viewport: { width, height: 900 } });
+      await hosted.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=libraries`);
+      await hosted.locator("[data-tab='library']").click();
+      await hosted.evaluate(() => {
+        previewHost.libraryConnections = [{ provider_kind: "example.library.hosted", label: "Example hosted library",
+          state: "disconnected", lifecycle: ["connect", "disconnect", "reauthorize"] }];
+        previewHost.snapshot();
+      });
+      const panel = hosted.locator("[data-section='library']").getByRole("tabpanel", { name: "Materials", exact: true });
+      if (width < 900) await panel.getByRole("button", { name: "Material Library", exact: true }).click();
+      await panel.getByRole("button", { name: "Library setup…", exact: true }).click();
+      const row = hosted.getByRole("dialog", { name: "Libraries", exact: true }).locator(".library-setup-connection");
+      await row.getByText("Not connected in this SketchUp version", { exact: true }).waitFor();
+      assert.equal(await row.getByRole("button", { name: "Connect Example hosted library" }).isEnabled(), true);
+      assert.equal(await row.evaluate(node => node.scrollWidth <= node.clientWidth), true, `the row fits at ${width}`);
+      await hosted.screenshot({ path: path.join(output, `library-hosted-disconnected-${width}.png`) });
+      await hosted.close();
+    }
     return `Library checks passed at 1280/900/420/280; evidence: ${output}`;
 });
