@@ -283,19 +283,41 @@ class ArtifactPairTest < PhComposerTestCase
     end
   end
 
-  # A second link to a journal is another name for the same bytes, not the same destination.
-  def test_a_journal_linked_under_another_name_is_refused
+  # Some file systems list a name in another encoding than it was saved in, so the recovery must not read the list.
+  def test_next_run_recovers_when_the_case_and_the_encoding_of_an_accent_differ
     Dir.mktmpdir("phc-export-pair") do |directory|
-      hbjson = File.join(directory, "model.hbjson")
+      hbjson = File.join(directory, "Cafe\u0301.hbjson")
+      Pair::Transaction.new(hbjson, :run_id => "old").commit(model("old"), report_html("old"))
+      asked = File.join(directory, "CAF\u00c9.hbjson")
+      skip "This file system takes the two encodings as two files" unless File.exist?(asked)
       lose_commit(hbjson)
-      journal = File.join(directory, ".model.hbjson.ph-composer-export-commit.json")
-      File.link(journal, journal.sub("model", "other"))
-      before = snapshot(directory)
 
-      assert_raises(Pair::PairError) do
-        Pair::Transaction.new(File.join(directory, "other.hbjson"), :run_id => "next").recover
+      Pair::Transaction.new(asked, :run_id => "next").recover
+
+      assert_equal model("old"), File.read(hbjson)
+      assert_empty owned_files(directory)
+    end
+  end
+
+  # A link to a journal is another name for the same bytes, not the same destination.
+  def test_a_journal_linked_under_another_name_is_refused
+    kinds = Gem.win_platform? ? %i[link] : %i[link symlink]
+    kinds.each do |kind|
+      Dir.mktmpdir("phc-export-pair") do |directory|
+        hbjson = File.join(directory, "model.hbjson")
+        lose_commit(hbjson)
+        journal = File.join(directory, ".model.hbjson.ph-composer-export-commit.json")
+        File.public_send(kind, journal, journal.sub("model", "other"))
+        names = ignores_case?(directory) ? %w[other OTHER] : %w[other]
+        before = snapshot(directory)
+
+        names.each do |name|
+          assert_raises(Pair::PairError, "#{kind} #{name}") do
+            Pair::Transaction.new(File.join(directory, "#{name}.hbjson"), :run_id => "next").recover
+          end
+          assert_equal before, snapshot(directory), "#{kind} #{name}"
+        end
       end
-      assert_equal before, snapshot(directory)
     end
   end
 

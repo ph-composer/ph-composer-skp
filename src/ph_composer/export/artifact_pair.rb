@@ -142,11 +142,7 @@ module PhComposer
         end
 
         def journal_path(name = File.basename(@hbjson_path))
-          File.join(@directory, journal_name(name))
-        end
-
-        def journal_name(name)
-          ".#{name}.ph-composer-export-commit.json"
+          File.join(@directory, ".#{name}.ph-composer-export-commit.json")
         end
 
         def journal_stage_path
@@ -230,15 +226,18 @@ module PhComposer
 
         # Whether the HBJSON file name a journal records is the one asked for now. macOS and Windows usually take
         # `model` and `MODEL` as one file, and macOS two encodings of one accent, so the file system is asked. It is
-        # asked about the journal, since the exported files may not be there. The folder must list that journal under
-        # the recorded name alone: one listed under both is two entries, linked or not.
+        # asked about the journal, since the exported files may not be there.
         def same_destination?(name)
-          asked = File.basename(@hbjson_path)
-          return true if name == asked
+          return true if name == File.basename(@hbjson_path)
+          return false unless name.is_a?(String) && !name.include?("\0") && File.basename(name) == name
 
-          listed = Dir.children(@directory)
-          listed.include?(journal_name(name)) && !listed.include?(journal_name(asked)) &&
-            File.identical?(journal_path(name), journal_path)
+          one_entry?(journal_path(name), journal_path)
+        end
+
+        # Whether two paths in one folder reach one entry of it. A linked file has an entry for each link.
+        def one_entry?(first, second)
+          File.identical?(first, second) && [first, second].none? { |path| File.symlink?(path) } &&
+            File.stat(second).nlink < 2
         end
 
         def assert_prior_pair!
