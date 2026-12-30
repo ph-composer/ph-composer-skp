@@ -48,6 +48,7 @@ class SessionsTest < PhComposerTestCase
     session.feature_state(:failing) { failing }
     session.feature_state(:last) { Object.new.tap { |state| state.define_singleton_method(:detach) { detached << 1 } } }
     session.request_refresh
+    refresh_timer = session.refresh.instance_variable_get(:@timer)
     logged = []
 
     PhComposer::Diagnostics.stub(:exception, ->(event, error) { logged << [event, error.class] }) do
@@ -57,7 +58,7 @@ class SessionsTest < PhComposerTestCase
 
     assert_equal [["session_detach", NotImplementedError]], logged
     assert_equal [1], detached
-    refute session.refresh.pending?
+    refute UI.run_timer(refresh_timer), "the host no longer holds the refresh"
   end
 
   # A closed Model's view raises when asked, as SketchUp's did on 26.1.188 (context/SKETCHUP_HOST_BEHAVIOR.md):
