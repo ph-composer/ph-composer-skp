@@ -234,6 +234,41 @@ class ArchitectureLintTest < PhComposerTestCase
     end
   end
 
+  def test_an_overlay_or_observer_that_refers_to_its_owner_can_let_go_of_it
+    with_synthetic_tree do |root|
+      write(root, "src/ph_composer/session/good_watch.rb", <<~RUBY)
+        class Observer < Sketchup::EntitiesObserver
+          def initialize(watch)
+            @watch = watch
+          end
+
+          def release
+            @watch = nil
+          end
+        end
+
+        class ToolsObserver < Sketchup::ToolsObserver
+          def initialize(model)
+            @model = model
+          end
+        end
+      RUBY
+      write(root, "src/ph_composer/session/bad_watch.rb", <<~RUBY)
+        class Overlay < Sketchup::Overlay
+          def initialize(service)
+            @service = service
+          end
+        end
+      RUBY
+
+      finding, *others = ArchitectureLint.scan(root)
+      assert_empty others
+      assert_equal ["src/ph_composer/session/bad_watch.rb", 1, "kept-objects"],
+                   [finding.file, finding.line, finding.check]
+      assert_includes finding.message, "Define `release`"
+    end
+  end
+
   def test_only_window_raise_brings_a_window_to_the_front
     with_synthetic_tree do |root|
       write(root, "src/ph_composer/shell/window_raise.rb", "dialog.bring_to_front\n")

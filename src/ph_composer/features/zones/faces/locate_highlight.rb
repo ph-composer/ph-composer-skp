@@ -83,6 +83,7 @@ module PhComposer
         def detach_overlay
           overlay = @overlay
           @overlay = nil
+          overlay&.release
           model = live_model
           model.overlays.remove(overlay) if overlay && model
         end
@@ -108,8 +109,14 @@ module PhComposer
             @highlight = highlight
           end
 
+          # SketchUp keeps this object after its Model has closed (context/SKETCHUP_HOST_BEHAVIOR.md, "Models that
+          # have closed").
+          def release
+            @highlight = nil
+          end
+
           def draw(view)
-            return unless @highlight.active?
+            return unless @highlight&.active?
 
             view.line_width = LINE_WIDTH
             view.drawing_color = Sketchup::Color.new(*COLOUR)

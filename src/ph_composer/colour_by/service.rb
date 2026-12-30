@@ -515,9 +515,8 @@ module PhComposer
       def detach_overlay
         overlay = @overlay
         @overlay = nil
-        return unless overlay && live_model
-
-        live_model.overlays.remove(overlay)
+        overlay&.release
+        live_model&.overlays&.remove(overlay) if overlay
       end
 
       def live_model

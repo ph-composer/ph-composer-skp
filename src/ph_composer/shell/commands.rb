@@ -275,19 +275,19 @@ module PhComposer
       end
 
       def add_menu_entries(menu, entries, session)
-        entries.each do |declaration|
-          item = menu.add_item(declaration.label) do
-            with_session do |current|
-              if declaration.is_a?(Declarations::MenuEntry) && !current.equal?(session)
-                raise CodedError.new("session.changed", "The active Model changed. Reopen the context menu.")
-              end
-
-              declaration.handler.call(current)
-            end
-          end
-          menu.set_validation_proc(item) { item_check(declaration) } if declaration.state
-          menu.add_separator if declaration.separator_after
+        entries.each do |entry|
+          held = entry.is_a?(Declarations::MenuEntry) ? ContextMenuEntries.for(session).hold(entry) : entry
+          add_menu_item(menu, held)
+          menu.add_separator if entry.separator_after
         end
+      end
+
+      # SketchUp keeps both blocks until it quits, and a block keeps every local variable where it is written, used or
+      # not. So this method has none that leads to a session (context/SKETCHUP_HOST_BEHAVIOR.md, "Models that have
+      # closed").
+      def add_menu_item(menu, declaration)
+        item = menu.add_item(declaration.label) { with_session { |session| declaration.handler.call(session) } }
+        menu.set_validation_proc(item) { item_check(declaration) } if declaration.state
       end
 
       # Only the context menu carries entry providers, and it has already tested each one's `available`.
