@@ -23,7 +23,7 @@ Scoped 2026-12-10. Ed confirmed **Option B** provisionally (`D-SU27-1`: drop Ske
 | `SU27-03` | Extension adaptations and `tools/hostkit/` migration to SU 2027 | See [#1051](https://github.com/ph-composer/ph-composer-skp/issues/1051) | `D-SU27-2` is settled. Includes the panel fix, [#1054](https://github.com/ph-composer/ph-composer-skp/issues/1054). Needs Ed's go |
 | `SU27-04` | Windows code preparation (offline) | See [#1007](https://github.com/ph-composer/ph-composer-skp/issues/1007) | Settings folder, file rules, credential calls and a Windows CI job without SketchUp ([audit](../windows-support/evidence/offline-audit-2026-12-30.md)). Nothing is claimed for SketchUp on Windows |
 | `SU27-05` | Windows 11 + SU 2027 host acceptance pass | Blocked: needs a supported PC | [Checklist](../windows-support/HOST_PASS.md). Verifies RBZ, `ComputerSettings`, `CredentialStore`, Pyodide/CEF 149, overlays, and MDI on Windows 11 |
-| `SU27-06` | Release story, supported-host metadata, `docs-pass` and closeout | See [#1055](https://github.com/ph-composer/ph-composer-skp/issues/1055) | Updates `support_report.rb`, `ph_composer.rb`, `help/`, `docs/`, and archives completed packets |
+| `SU27-06` | Release story, supported-host metadata, `docs-pass` and closeout | See [#1055](https://github.com/ph-composer/ph-composer-skp/issues/1055) | The code is in [#1080](https://github.com/ph-composer/ph-composer-skp/pull/1080). The release adds 2027 to the list and archives completed packets |
 
 ## Settled decisions
 
