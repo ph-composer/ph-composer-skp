@@ -117,7 +117,7 @@ Prepare Windows platform support prior to Windows host testing (converging with 
 
 1. Implement Windows directory resolution, atomic replace and offline tests in [computer_settings.rb](../../../../src/ph_composer/shell/computer_settings.rb) (roaming application-data folder outside SketchUp's versioned folder, closing the Climate E3 carry-over).
 2. Audit and unit-test Windows filesystem and platform edge cases ([artifact_pair.rb](../../../../src/ph_composer/export/artifact_pair.rb) and [exporter_output.rb](../../../../src/ph_composer/export/exporter_output.rb) NTFS rename-over-existing and file-locking semantics, [preferences.rb](../../../../src/ph_composer/shell/preferences.rb) `apple_locale` Windows path, `agent_access` loopback and client paths).
-3. Settle `Q-SU27-2` (manual guided Windows pass vs. minimal cross-platform bridge transport).
+3. Settle `Q-SU27-2` (manual guided Windows pass vs. minimal cross-platform bridge transport). Recommended 2026-12-30: by hand, with [HOST_PASS.md](../windows-support/HOST_PASS.md).
 
 ### `SU27-05` — Windows 11 + SketchUp 2027 host acceptance pass
 

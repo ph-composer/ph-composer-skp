@@ -21,8 +21,8 @@ Scoped 2026-12-10. Ed confirmed **Option B** provisionally (`D-SU27-1`: drop Ske
 | `SU27-01` | Offline Ruby `3.4.9` support | See [#1049](https://github.com/ph-composer/ph-composer-skp/issues/1049) | Removes `require "base64"`, adds Ruby `3.4.9` to CI and the suite's range. The floor bump to SU 2026 (Ruby `3.2.2`, Chromium 137) and the `sketchup-2023-floor` archive landed in [#746](https://github.com/ph-composer/ph-composer-skp/issues/746) (BV-55) |
 | `SU27-02` | macOS SU 2027 install, host probe and `D-SU27-2` checkpoint | See [#1050](https://github.com/ph-composer/ph-composer-skp/issues/1050) | Measures Qt, MDI, CEF 149, Ruby `3.4.9`, and 2026-only complexity ledger before `SU27-03` |
 | `SU27-03` | Extension adaptations and `tools/hostkit/` migration to SU 2027 | See [#1051](https://github.com/ph-composer/ph-composer-skp/issues/1051) | `D-SU27-2` is settled. Includes the panel fix, [#1054](https://github.com/ph-composer/ph-composer-skp/issues/1054). Needs Ed's go |
-| `SU27-04` | Windows code preparation (offline) | Scoped | Adds Windows path/replace for `ComputerSettings`, audits NTFS rename & `CredentialStore`; settles `Q-SU27-2` |
-| `SU27-05` | Windows 11 + SU 2027 host acceptance pass | Scoped | Verifies RBZ, `ComputerSettings`, `CredentialStore`, Pyodide/CEF 149, overlays, and MDI on Windows 11 |
+| `SU27-04` | Windows code preparation (offline) | See [#1007](https://github.com/ph-composer/ph-composer-skp/issues/1007) | Settings folder, file rules, credential calls and a Windows CI job without SketchUp ([audit](../windows-support/evidence/offline-audit-2026-12-30.md)). Nothing is claimed for SketchUp on Windows |
+| `SU27-05` | Windows 11 + SU 2027 host acceptance pass | Blocked: needs a supported PC | [Checklist](../windows-support/HOST_PASS.md). Verifies RBZ, `ComputerSettings`, `CredentialStore`, Pyodide/CEF 149, overlays, and MDI on Windows 11 |
 | `SU27-06` | Release story, supported-host metadata, `docs-pass` and closeout | See [#1055](https://github.com/ph-composer/ph-composer-skp/issues/1055) | Updates `support_report.rb`, `ph_composer.rb`, `help/`, `docs/`, and archives completed packets |
 
 ## Settled decisions
@@ -35,7 +35,7 @@ Scoped 2026-12-10. Ed confirmed **Option B** provisionally (`D-SU27-1`: drop Ske
 
 | # | Question | Options |
 | --- | --- | --- |
-| `Q-SU27-2` | How should the Windows SU 2027 acceptance pass (`SU27-05`) be driven? | Manual guided host pass on Windows 11 + SU 2027 vs. adding a minimal cross-platform/Windows transport to `tools/hostkit/` (settle in `SU27-04`) |
+| `Q-SU27-2` | How should the Windows SU 2027 acceptance pass (`SU27-05`) be driven? | Manual guided host pass on Windows 11 + SU 2027 vs. adding a minimal cross-platform/Windows transport to `tools/hostkit/`. **Recommended 2026-12-30: by hand** ([reasons](../windows-support/STATUS.md#decisions)) |
 
 ## Next step
 
