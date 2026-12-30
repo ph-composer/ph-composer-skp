@@ -40,6 +40,17 @@ Back up your `.skp` file before opening it in an alpha build. An alpha build may
 made with an earlier alpha. Check the release notes for model compatibility. If PH-Composer
 cannot read a record, it reports the problem and leaves the record as it is.
 
+## Typing a measurement in SketchUp
+
+Two tools read SketchUp's Measurements box. Start typing with the tool active; you do not need to click in
+the box. Press Return to apply the value.
+
+- Place Window: a length alone, such as `900mm` or `3' 6"`, sets the sill. A length and the word edge, such as
+  `300mm edge` or `12" edge`, sets how far the anchor sits from the nearest edge of the Face.
+- Set Height: a length alone sets the height.
+
+Start each value with a number. SketchUp can read a letter typed first as a tool shortcut and end the tool.
+
 ## Checking the result of an edit
 
 After 20 seconds without a reply, the panel offers Check status. It asks for the original

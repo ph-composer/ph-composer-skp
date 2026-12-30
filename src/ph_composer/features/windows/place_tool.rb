@@ -11,9 +11,9 @@ module PhComposer
       ACTION = "#{FEATURE_ID}.units.place"
       DEFAULT_ANCHOR = "sill_center"
       UNEXPECTED = "The Place tool could not complete that. Nothing was written."
-      GUIDANCE = "Place Window: click a Zone Face; sill=<length> sets the opening sill; " \
-                 "offset=<length> insets the chosen anchor from the nearest outer edge. Escape stops."
-      MEASUREMENTS_LABEL = "sill= or offset="
+      GUIDANCE = "Place Window: click a Zone Face; type <length> to set the opening sill, " \
+                 "or <length> edge to inset the chosen anchor from the nearest outer edge. Escape stops."
+      MEASUREMENTS_LABEL = "Sill or edge"
 
       def initialize(session)
         @session = session
