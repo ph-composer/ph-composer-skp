@@ -39,6 +39,28 @@ class SessionsTest < PhComposerTestCase
     refute session.valid?
   end
 
+  # An extension's state object can fail as its Model closes. What the others gave SketchUp is let go all the same.
+  def test_a_state_that_fails_to_detach_is_logged_and_the_others_still_detach
+    model = Sketchup::Model.new
+    session = Sessions.for(model)
+    failing = Object.new.tap { |state| state.define_singleton_method(:detach) { raise NotImplementedError, "no" } }
+    detached = []
+    session.feature_state(:failing) { failing }
+    session.feature_state(:last) { Object.new.tap { |state| state.define_singleton_method(:detach) { detached << 1 } } }
+    session.request_refresh
+    refresh_timer = session.refresh.instance_variable_get(:@timer)
+    logged = []
+
+    PhComposer::Diagnostics.stub(:exception, ->(event, error) { logged << [event, error.class] }) do
+      model.close
+      Sessions.all
+    end
+
+    assert_equal [["session_detach", NotImplementedError]], logged
+    assert_equal [1], detached
+    refute UI.run_timer(refresh_timer), "the host no longer holds the refresh"
+  end
+
   # A closed Model's view raises when asked, as SketchUp's did on 26.1.188 (context/SKETCHUP_HOST_BEHAVIOR.md):
   # pruning it never raises, and its session still drops its deferred work.
   def test_pruning_a_closed_model_whose_view_raises_still_detaches_its_session

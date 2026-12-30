@@ -276,10 +276,16 @@ module PhComposer
       @refresh.schedule { Sessions.notify_refresh(self) }
     end
 
+    # Runs once, because the registry has already dropped the session. A state left undetached would keep the session
+    # through what it gave SketchUp, so one that fails is logged and the rest go on.
     def detach
       @detached = true
-      @feature_state.each_value { |state| state.detach if state.respond_to?(:detach) }
       @refresh.cancel
+      @feature_state.each_value do |state|
+        state.detach if state.respond_to?(:detach)
+      rescue *CONTRIBUTED_ERRORS => error
+        Diagnostics.exception("session_detach", error)
+      end
     end
 
     private
