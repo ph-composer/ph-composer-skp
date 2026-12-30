@@ -126,11 +126,38 @@ class SpacesSetHeightToolTest < PhComposerTestCase
     press(aim(0, 0, *FROM_ABOVE))
     release
     typed({}, "tall")
-    assert_match(/Type a height above zero/, Sketchup.status_texts.last)
+    assert_match(/not a height above zero/, Sketchup.status_texts.last)
     typed({ "0" => 0.0 }, "0")
-    assert_match(/Type a height above zero/, Sketchup.status_texts.last)
+    assert_match(/not a height above zero/, Sketchup.status_texts.last)
     assert_equal operations, @model.operations.length
     assert_in_delta 2.5, height, 1e-9
+  end
+
+  # SketchUp reads ".5m edge" as 0.5 of the Model's unit, here inches.
+  def test_text_after_a_length_refuses_and_leaves_the_tool_running_on_the_last_height
+    shown = []
+    Sketchup.define_singleton_method(:vcb_label=) { |_label| nil }
+    Sketchup.define_singleton_method(:vcb_value=) { |text| shown << text }
+    Sketchup.define_singleton_method(:format_length) { |inches| format("%.2fm", inches / INCHES) }
+    press(aim(0, 0, *FROM_ABOVE))
+    release
+    operations = @model.operations.length
+
+    { ".5m edge" => 0.5, "0.5m edge" => 0.5, "2.8m x" => 2.8 }.each do |text, inches|
+      shown.clear
+      typed({ text => inches }, text)
+      assert_equal "That is not a height above zero. Type one such as 2.5m or 8' 6\". Nothing was written.",
+                   Sketchup.status_texts.last, text
+      assert_equal ["2.50m"], shown, "the box goes back to the height the Volume has"
+    end
+    assert_equal operations, @model.operations.length
+    assert_in_delta 2.5, height, 1e-9
+    assert tool.active?
+
+    typed({ "2.8m" => 2.8 * INCHES }, "2.8m")
+    assert_in_delta 2.8, height, 1e-9, "the Volume is still picked"
+  ensure
+    %i[vcb_label= vcb_value= format_length].each { |name| Sketchup.singleton_class.remove_method(name) }
   end
 
   def test_every_cancel_route_writes_nothing

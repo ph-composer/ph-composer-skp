@@ -46,7 +46,7 @@ module PhComposer
       PICKED = "Set Height: drag the top of the Space, or type a height."
       CANCELLED = "The Set Height drag was cancelled. Nothing was written."
       NOTHING_PICKED = "Click a Space first, then type its height."
-      BAD_ENTRY = "Type a height above zero, such as 2.5m or 8'."
+      BAD_ENTRY = "That is not a height above zero. Type one such as 2.5m or 8' 6\"."
       TOO_LOW = "A Volume's height must be above its floor."
       GONE = "That Volume no longer exists."
 
@@ -174,8 +174,11 @@ module PhComposer
         candidate = candidates.find { |found| found.path == @picked_path }
         return refuse(@read_error || (@picked_path ? GONE : NOTHING_PICKED)) unless candidate
 
-        height = parse(text)
-        return refuse(BAD_ENTRY) unless height
+        height = TypedLength.metres(text)
+        unless height&.positive?
+          show_measurement(candidate.height)
+          return refuse(BAD_ENTRY)
+        end
 
         write(candidate, height, @session.revision)
         view.invalidate if view.respond_to?(:invalidate)
@@ -341,14 +344,6 @@ module PhComposer
         return if height == drag.candidate.height
 
         write(drag.candidate, height, drag.revision)
-      end
-
-      def parse(text)
-        length = Sketchup.parse_length(text.to_s)
-        metres = length && length.to_f * INCH_TO_M
-        metres if metres&.finite? && metres.positive?
-      rescue ArgumentError
-        nil
       end
 
       def write(candidate, height, revision)
