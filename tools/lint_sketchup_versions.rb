@@ -24,19 +24,21 @@ module SketchupVersionLint
   # The mark is a comment that begins with these words. A comment after code that says it any other way is refused.
   MARK = %r{(?:#|//|/\*)\s*2026 only\b}
   NEAR_MARK = %r{\S.*(?:#|//|/\*).*\b2026.?only\b}i
-  # What a marked line may not end with, or begin with: the lines after it would not be counted.
-  OPENS_BLOCK = /(?:[{(\[]|\bdo)(?:\s*\|[^|]*\|)?\s*\z|\A\s*(?:if|unless|while|until|case|begin|for)\b/
+  # Ruby words and a trailing bracket that open a block: the lines after a marked one would not be counted.
+  OPENS_BLOCK = /[{(\[]\s*\z|\bdo\b(?:\s*\|[^|]*\|)?|(?:\A|[=(])\s*(?:if|unless|while|until|case|begin|for)\b/
+  QUOTED = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/
   # Three parts, as in 26.1.188. Two are an ordinary measurement.
   BUILD = /\A2[6-9]\.\d+\.\d+\z/
   VERSION_METHODS = %w[version version_number].freeze
   SHOWN_KEYS = %w[sketchup sketchup_version ruby].freeze
-  STORED_TEST = /[:"'](?:sketchup|sketchup_version)["']?\s*[\])]\s*(?:\.(?!to_s\b)\w|[=!]=|=~|[<>])/
+  STORED_TEST = /[:"'](?:sketchup|sketchup_version)["']?\s*[\])]\s*(?:\.to_s\s*)*(?:\.(?!to_s\b)\w|[=!]=|=~|[<>])/
   IGNORED = %i[on_sp on_nl on_ignored_nl on_comment].freeze
   VALUE_END = [:on_comma, :on_rparen, :on_rbrace, nil].freeze
   STRING_USES = %w[. &. == != =~ < > <= >= <=> ===].freeze
 
   # The version as Ruby sends it, such as `host.sketchup`. `window.sketchup` is the page's way to Ruby.
-  JS_VERSION = /(?<![\w$.\])])(?!(?:window|global|globalThis|self)\b)[\w$]+(?:\??\.[\w$]+)*
+  JS_VERSION = /(?<![\w$.\])])(?!(?:window|global|globalThis|self)\??\.sketchup\b)
+                [\w$]+(?:\??\.[\w$]+|(?:\?\.)?\[[^\]]*\]|\([^()]*\))*?
                 (?:\??\.sketchup\b|(?:\?\.)?\[["']sketchup["']\])/x
   JS_SHOWN_AFTER = /(?:[^\s(,=\[+]\s*\+|[\[:,]|\$\{)\s*\z/
   JS_SHOWN_BEFORE = /\A\s*(?:[+,;})]|\](?!\s*\??\.)|\z)/
@@ -115,13 +117,18 @@ module SketchupVersionLint
 
   def mark_findings(rel, text)
     text.lines.each_with_index.filter_map do |line, index|
-      if own_mark?(line) && line[/\A(.*?)\s*(?:#|\/\/|\/\*)\s*2026 only/, 1].match?(OPENS_BLOCK)
+      if own_mark?(line) && opens_block?(line)
         Finding.new(rel, index + 1, "This mark counts one line and the lines after it would be missed. Mark each " \
                                     "line, or move them into a method and mark its `def`.")
       elsif line.match?(NEAR_MARK) && !line.match?(MARK) && !line.match?(%r{\A\s*(?:#|//|/?\*)})
         Finding.new(rel, index + 1, "Begin the comment with `2026 only`, so that the line is counted.")
       end
     end
+  end
+
+  def opens_block?(line)
+    code = line.partition(MARK).first.gsub(QUOTED, "")
+    code.match?(OPENS_BLOCK) || code.count("{([") > code.count("})]")
   end
 
   # What the counts would miss in the owning file: a method that hands the version on, a version read outside a

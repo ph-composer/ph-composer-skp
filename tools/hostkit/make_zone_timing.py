@@ -56,8 +56,19 @@ def close_seed(version: str, seed: Path, blank: Path) -> None:
     bridge.show_model(version, blank.stem, 15.0)
 
 
+def recorded_builds(rows: list[dict[str, Any]]) -> set[str]:
+    """The SketchUp builds the samples were taken on. Samples of two builds cannot be paired."""
+    return {row["result"]["sketchup"] for row in rows if "sketchup" in row["result"]}
+
+
 def run(version: str, plan: dict[str, Any], output: Path) -> None:
-    done = {(row["repetition"], row["arm"]) for row in read_rows(output)} if output.exists() else set()
+    rows = read_rows(output) if output.exists() else []
+    if other := {build for build in recorded_builds(rows) if not build.startswith(f"{version[2:]}.")}:
+        raise SystemExit(
+            f"{output} holds samples from SketchUp {', '.join(sorted(other))}; continue it with that "
+            f"--sketchup-version, or name a new file for SketchUp {version}"
+        )
+    done = {(row["repetition"], row["arm"]) for row in rows}
     blank = Path(plan["blank"]).resolve()
     for repetition, arm in schedule(list(plan["arms"]), plan["repetitions"]):
         if (repetition, arm) in done:
@@ -97,6 +108,8 @@ def summarize(rows: list[dict[str, Any]], baseline: str) -> list[dict[str, Any]]
     A pair is one repetition; the difference of a pair is the mean over calls at the same position, so the growth of
     the Model over the calls cancels. The spread is the least and greatest of the pairs.
     """
+    if len(builds := recorded_builds(rows)) > 1:
+        raise SystemExit(f"these samples were taken on different SketchUp builds: {', '.join(sorted(builds))}")
     by_arm: dict[str, dict[int, dict[str, Any]]] = {}
     for row in rows:
         by_arm.setdefault(row["arm"], {})[row["repetition"]] = row

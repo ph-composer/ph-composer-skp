@@ -41,7 +41,8 @@ class SketchupVersionLintTest < Minitest::Test
       "RUBY_VERSION < \"3.4\"", "fix(panel, Sketchup.version.to_i)", "x = 1; Sketchup.version.to_i > 26",
       '[a, Sketchup.version >= "27"]', 'major, = Sketchup.version.split(".")', "foo(major: Sketchup.version)",
       '"#{Sketchup.version}" < "27"', '"v#{Sketchup.version}".start_with?("v26")', 'build == "27.0.300"',
-      'host["sketchup"].start_with?("27")', 'host.fetch("sketchup").to_i >= 27', 'row[:sketchup] < "27"'
+      'host["sketchup"].start_with?("27")', 'host.fetch("sketchup").to_i >= 27', 'row[:sketchup] < "27"',
+      'host[:sketchup].to_s.start_with?("27.")'
     ].each do |line|
       findings = scan("src/ph_composer/shell/window.rb" => "# comment\n#{line}\n").findings
       refute_empty findings, line
@@ -71,7 +72,8 @@ class SketchupVersionLintTest < Minitest::Test
       "if (/^27/.test(state.host.sketchup)) fix();", "var kept = host.sketchup;", 'var old = build === "26.1.188";',
       'if ("27" === host.sketchup) fix();', 'if (host?.sketchup?.startsWith("27")) fix();',
       'if (host["sketchup"] > "26") fix();', "const { sketchup } = host;", "var n = Math.floor(+host.sketchup);",
-      "[host.sketchup].some(is27);", 'var s = "a // b"; if (navigator.userAgent) fix();'
+      "[host.sketchup].some(is27);", 'if (state["host"].sketchup.startsWith("27")) fix();',
+      "if (host().sketchup > 26) fix();", 'var s = "a // b"; if (navigator.userAgent) fix();'
     ].each do |line|
       findings = scan("src/ph_composer/html/page.js" => "/* one\n two */ // three\n#{line}\n").findings
       assert_equal [["src/ph_composer/html/page.js", 3]], findings.map { |found| [found.file, found.line] }.uniq, line
@@ -112,13 +114,16 @@ class SketchupVersionLintTest < Minitest::Test
   def test_a_mark_that_would_count_too_little_is_refused
     [
       "if HostVersions.cuts_prompts? # 2026 only\n  a\nend\n", "rows.each do |row| # 2026 only\n  a\nend\n",
+      "value = if old # 2026 only\n  a\nend\n", "rows.each { |row| use(row) # 2026 only\n  a\n}\n",
       "a # for 2026 only\n", "a # 2026-only\n"
     ].each do |text|
       findings = scan("src/ph_composer/shell/prompt.rb" => text).findings
       assert_equal [1], findings.map(&:line), text
       assert_match(/counted|counts one line/, findings.first.message)
     end
-    assert_equal [1], scan("src/ph_composer/html/page.js" => "function old() { // 2026 only\n}\n").findings.map(&:line)
+    ["function old() { // 2026 only\n}\n", "function old() { prep(); // 2026 only\n  a();\n}\n"].each do |text|
+      assert_equal [1], scan("src/ph_composer/html/page.js" => text).findings.map(&:line), text
+    end
   end
 
   def test_the_owning_file_never_hands_the_version_on
