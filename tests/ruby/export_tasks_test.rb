@@ -412,7 +412,8 @@ class ExportTasksTest < PhComposerTestCase
     end.resume
     GC.start
 
-    assert_equal 0, freeable.size, "still in memory: #{freeable.keys.map(&:class).inspect}"
+    # `keys`, because Ruby 3.4 still counts a freed entry in `size`.
+    assert_empty freeable.keys.map(&:class), "still in memory"
   end
 
   # REVIEW F05: a runtime that never answered stayed translating, cancellable, with no outcome, after an hour.

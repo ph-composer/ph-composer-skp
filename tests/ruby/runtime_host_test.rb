@@ -8,7 +8,17 @@ require_relative "../test_helper"
 class RuntimeHostTest < PhComposerTestCase
   RuntimeHost = PhComposer::RuntimeHost
 
-  # A window that opens no page. A module, because a block would keep the runtime it was written beside.
+  # Both are modules, because a block would keep the runtime it was written beside, and every window is kept.
+  # A window that reports its close only when the test calls `closed`, as SketchUp does after `close` returns.
+  module ClosesLater
+    attr_reader :closed
+
+    def set_on_closed(&block)
+      @closed = block
+    end
+  end
+
+  # A window that opens no page.
   module PageRefused
     def set_url(_url)
       raise IOError, "no page"
@@ -119,13 +129,11 @@ class RuntimeHostTest < PhComposerTestCase
     assert_equal [["runtime.closed", { "session" => "s1" }]], @received
 
     @received.clear
-    dialog = UI::HtmlDialog.new
-    closed = nil
-    dialog.define_singleton_method(:set_on_closed) { |&block| closed = block }
+    dialog = UI::HtmlDialog.new.extend(ClosesLater)
     runtime = RuntimeHost.new(:session_id => "s1", :dialog_factory => -> { dialog },
                               :on_message => ->(type, payload) { @received << [type, payload] }).start
     runtime.stop
-    closed.call
+    dialog.closed.call
     assert_empty @received, "a runtime that was told to stop reports nothing more"
   end
 
@@ -153,7 +161,8 @@ class RuntimeHostTest < PhComposerTestCase
     end.resume
     GC.start
 
-    assert_equal 0, freeable.size, "a kept window still refers to #{freeable.keys.map(&:class).inspect}"
+    # `keys`, because Ruby 3.4 still counts a freed entry in `size`.
+    assert_empty freeable.keys.map(&:class), "a kept window still refers to these"
     assert_empty dialogs - PhComposer::KeptDialogs.instance_variable_get(:@dialogs)
   end
 

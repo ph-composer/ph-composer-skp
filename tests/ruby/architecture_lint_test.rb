@@ -223,10 +223,11 @@ class ArchitectureLintTest < PhComposerTestCase
         dialog.set_on_closed { closed }
         @dialog&.set_on_closed(&block)
         dialog.public_send(:set_on_closed) { closed }
+        dialog.public_send("set_on_closed") { closed }
       RUBY
 
       findings = ArchitectureLint.scan(root)
-      assert_equal [["src/ph_composer/shell/bad_window.rb"], [1, 2, 3]],
+      assert_equal [["src/ph_composer/shell/bad_window.rb"], [1, 2, 3, 4]],
                    [findings.map(&:file).uniq, findings.map(&:line)]
       assert_equal %w[kept-dialogs], findings.map(&:check).uniq
       assert_includes findings.first.message, "KeptDialogs.on_closed(dialog)"

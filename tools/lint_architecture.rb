@@ -609,7 +609,8 @@ module ArchitectureLint
   def check_kept_dialogs(rel_path, sig)
     return [] if rel_path == KEPT_DIALOGS_PATH
 
-    sig.select { |tok| tok[1] == :on_ident && tok[2] == "set_on_closed" }.map do |tok|
+    named = sig.select { |tok| %i[on_ident on_tstring_content].include?(tok[1]) && tok[2] == "set_on_closed" }
+    named.map do |tok|
       Finding.new(
         :file => rel_path, :line => tok[0][0], :check => "kept-dialogs",
         :message => "SketchUp 2027 crashes when Ruby frees a dialog that has an `on_closed` callback " \
