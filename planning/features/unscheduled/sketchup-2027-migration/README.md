@@ -15,7 +15,7 @@ Ed approved **Option B** provisionally (`D-SU27-1`): drop SketchUp 2023–2025 (
 
 1. [PLAN.md](PLAN.md): confirmed decisions (`D-SU27-1`, `D-SU27-2`), complexity ledger, and stages `SU27-00` through `SU27-06`.
 2. [RESEARCH.md](RESEARCH.md): SketchUp 2027 developer release-note findings, codebase audit and compatibility-floor tradeoff analysis (Options A, B and C).
-3. [First run in 2027](evidence/first-run-2026-12-29.md): what worked, what differs and what is left to check.
+3. [First run in 2027](evidence/first-run-2026-12-29.md): what worked and what differs. Then [the rest of the checks](evidence/host-checks-2026-12-29.md): defects, timings and what the code must do.
 4. [STATUS.md](STATUS.md): stage ledger and open questions.
 
 ## Related
