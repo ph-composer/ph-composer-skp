@@ -364,10 +364,13 @@ class WindowPlaceToolTest < PhComposerTestCase
 
   def test_invalid_measurement_cancels_gesture_and_locate_changes_only_view
     choose
-    down
-    parser({}) { @tool.onUserText("sill=bad", @view) }
-    up
-    assert_empty units
+    # The first is refused by the tool. SketchUp's parser is given the second's "6in" and answers nil.
+    ["sill=bad", "6in edge"].each do |entry|
+      down
+      parser({}) { @tool.onUserText(entry, @view) }
+      up
+      assert_empty units, entry
+    end
     down
     up
     before = @model.operations.length

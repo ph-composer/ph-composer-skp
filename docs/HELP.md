@@ -47,7 +47,7 @@ the box. Press Return to apply the value.
 
 - Place Window: a length alone, such as `900mm` or `3' 6"`, sets the sill. A length and the word edge, such as
   `300mm edge` or `12" edge`, sets how far the anchor sits from the nearest edge of the Face.
-- Set Height: a length alone sets the height.
+- Set Height: a length alone sets the height. In a Space with several Volumes, click the Volume first.
 
 Start each value with a number. SketchUp can read a letter typed first as a tool shortcut and end the tool.
 
