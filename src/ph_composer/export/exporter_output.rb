@@ -152,11 +152,16 @@ module PhComposer
         ".#{File.basename(path)}#{STAGE_MARK}"
       end
 
-      # Staged files an interrupted run left beside `path`, matched by name, never by a glob of the folder's.
+      # Staged files an interrupted run left beside `path`, matched by name, never by a glob of the folder's. The file
+      # system decides whether a name is `path`'s, since macOS and Windows usually ignore case.
       def self.clear_stale(path)
-        prefix = stage_prefix(path)
-        Dir.children(File.dirname(path)).each do |name|
-          discard(File.join(File.dirname(path), name)) if name.start_with?(prefix) && name.end_with?(".stage")
+        folder = File.dirname(path)
+        Dir.children(folder).each do |name|
+          _, mark, token = name.rpartition(STAGE_MARK)
+          next if mark.empty? || !token.end_with?(".stage")
+
+          staged = File.join(folder, name)
+          discard(staged) if File.identical?(File.join(folder, stage_prefix(path) + token), staged)
         end
       end
 

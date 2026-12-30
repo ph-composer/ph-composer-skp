@@ -1164,6 +1164,20 @@ class ExportTasksTest < PhComposerTestCase
     refute File.exist?(stale)
   end
 
+  # The leftover is the same destination's when the file system finds it under the name asked for now.
+  def test_a_staged_metr_file_left_under_a_name_in_another_case_is_removed_where_case_is_ignored
+    left, other = %w[TEST other].map do |name|
+      File.join(@directory, ".#{name}.metr.json.ph-composer-export-export_old-abc.stage")
+          .tap { |path| File.write(path, "half") }
+    end
+    same_destination = File.exist?(left.sub("TEST", "test"))
+
+    PhComposer::Export::ExporterOutput.clear_stale(metr_path)
+
+    assert_equal !same_destination, File.exist?(left)
+    assert File.exist?(other)
+  end
+
   # An approved destination's reviewed state covers the METr file when the preflight names the exporter, and
   # a start with that exporter compares it; compact's ready also follows what blocks the exporter.
   def test_an_agent_reviews_and_replaces_the_three_files_by_one_state
