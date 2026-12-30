@@ -28,8 +28,8 @@ module PhComposer
         @exposed = []
         @relocked = []
         @saving = false
-        @work = DeferredWork.new { |jobs| jobs.each_value { |volume| protect_unless_open(volume) } }
-        @release = DeferredWork.new { |jobs| jobs.each_value { |volume| release_if_open(volume) } }
+        @work = DeferredWork.new(session) { |jobs| jobs.each_value { |volume| protect_unless_open(volume) } }
+        @release = DeferredWork.new(session) { |jobs| jobs.each_value { |volume| release_if_open(volume) } }
       end
 
       def self.for(session)

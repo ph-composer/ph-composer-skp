@@ -60,9 +60,9 @@ module PhComposer
       @observed = {}
       @uncertain = false
       @doubted = {}
-      @arrival = CoalescedTimer.new
+      @arrival = CoalescedTimer.new(session)
       @record_free = Records::RecordFree.new { |container_key| !@uncertain && @observed.key?(container_key) }
-      @timer = CoalescedTimer.new
+      @timer = CoalescedTimer.new(session)
     end
 
     # A new session is observed at once, so the first native copy after it opens is seen.

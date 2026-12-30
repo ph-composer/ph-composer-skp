@@ -15,6 +15,7 @@ class EditContextTest < PhComposerTestCase
     @inner = Sketchup::Group.new(11, Sketchup::Entities.new([]))
     @outer = Sketchup::Group.new(10, Sketchup::Entities.new([@inner]))
     @model.entities << @outer
+    @session = PhComposer::Sessions.for(@model)
   end
 
   def test_exactly_one_file_assigns_the_active_path
@@ -53,7 +54,7 @@ class EditContextTest < PhComposerTestCase
 
   def test_deferred_work_coalesces_merges_settles_and_cancels
     runs = []
-    work = PhComposer::DeferredWork.new { |jobs| runs << jobs }
+    work = PhComposer::DeferredWork.new(@session) { |jobs| runs << jobs }
     work.queue(:a, [1])
     work.queue(:a, [2]) { |existing, job| existing + job }
     work.queue(:b, [3])
@@ -75,7 +76,7 @@ class EditContextTest < PhComposerTestCase
 
   def test_a_held_key_merges_whatever_its_payload
     runs = []
-    work = PhComposer::DeferredWork.new { |jobs| runs << jobs }
+    work = PhComposer::DeferredWork.new(@session) { |jobs| runs << jobs }
     work.queue(:enabled, false)
     work.queue(:enabled, true) { |existing, _job| existing }
     work.queue(:empty, nil)
@@ -86,7 +87,7 @@ class EditContextTest < PhComposerTestCase
 
   def test_work_queued_by_a_failing_pass_stays_scheduled
     work = nil
-    work = PhComposer::DeferredWork.new do |jobs|
+    work = PhComposer::DeferredWork.new(@session) do |jobs|
       if jobs.key?(:first)
         work.queue(:second, 2)
         work.settle
@@ -101,7 +102,7 @@ class EditContextTest < PhComposerTestCase
   end
 
   def test_a_failing_pass_leaves_the_work_settled_and_not_pending
-    work = PhComposer::DeferredWork.new { |_jobs| raise ArgumentError, "boom" }
+    work = PhComposer::DeferredWork.new(@session) { |_jobs| raise ArgumentError, "boom" }
     work.queue(:a, 1)
     assert_raises(ArgumentError) { work.settle }
     refute work.pending?

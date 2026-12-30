@@ -2,9 +2,12 @@
 
 module PhComposer
   # One pending one-shot UI timer at most, zero-delay unless asked: repeated requests before it fires
-  # coalesce into one run.
+  # coalesce into one run. Work that reads a Model names its session: SketchUp can close the Model before the
+  # timer fires, every reader of a closed Model then answers nil (context/SKETCHUP_HOST_BEHAVIOR.md), and the
+  # session stays registered until the next ordinary read. The work is dropped then.
   class CoalescedTimer
-    def initialize
+    def initialize(session = nil)
+      @session = session
       @timer = nil
     end
 
@@ -13,7 +16,7 @@ module PhComposer
 
       @timer = UI.start_timer(delay, false) do
         @timer = nil
-        block.call
+        block.call unless @session && !@session.valid?
       end
       true
     end
