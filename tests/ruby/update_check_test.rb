@@ -77,6 +77,8 @@ class UpdateCheckTest < PhComposerTestCase
                    "message" => "9.0.0 is available, but it needs SketchUp 2027 or newer. " \
                                 "Keep #{PhComposer::VERSION} in this SketchUp.",
                    "links" => [{ "name" => "notes", "label" => "Release notes" }] }, updates.last)
+    send_message("support.open_update_link", "name" => "download")
+    assert_equal "refused", messages("support.result").last["status"]
     send_message("support.open_update_link", "name" => "notes")
     assert_equal ["https://github.com/ph-composer/ph-composer-skp/releases/tag/v9.0.0"], UI.opened_urls
   end

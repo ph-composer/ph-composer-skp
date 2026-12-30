@@ -51,7 +51,7 @@ module PhComposer
       def start(&on_answer)
         return false if running?
 
-        @version = nil
+        @answer = nil
         @on_answer = on_answer
         @request = Sketchup::Http::Request.new(URL, Sketchup::Http::GET)
         request = @request
@@ -76,7 +76,7 @@ module PhComposer
       def cancel
         request = @request
         clear
-        @version = nil
+        @answer = nil
         request&.cancel
       end
 
@@ -97,13 +97,12 @@ module PhComposer
                    :links => %w[download notes], :version => version)
       end
 
+      # The address of a link the last answer offered. Any other name is refused, so a build that needs a later
+      # SketchUp has no download, whatever the page asks for.
       def link_url(name)
-        address = LINKS.key?(name) ? LINKS.fetch(name).last : nil
-        if address.nil? || (address.include?("%<version>s") && @version.nil?)
-          raise UserError, "That link is not one Help & Diagnostics offers."
-        end
+        raise UserError, "That link is not one Help & Diagnostics offers." unless @answer&.links&.include?(name)
 
-        format(address, :version => @version)
+        format(LINKS.fetch(name).last, :version => @answer.version)
       end
 
       private
@@ -164,7 +163,7 @@ module PhComposer
       def settle(answer)
         on_answer = @on_answer
         clear
-        @version = answer.version
+        @answer = answer
         on_answer&.call(answer)
       end
 
