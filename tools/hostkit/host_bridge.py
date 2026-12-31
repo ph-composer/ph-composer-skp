@@ -46,6 +46,7 @@ import socket
 import subprocess
 import sys
 import time
+import unicodedata
 from collections.abc import Callable, Generator
 from dataclasses import dataclass
 from pathlib import Path
@@ -773,6 +774,11 @@ FIRST_TABBED_VERSION = 2027
 OPENED = "[Sketchup::Model::LOAD_STATUS_SUCCESS, Sketchup::Model::LOAD_STATUS_SUCCESS_MORE_RECENT]"
 
 
+def composed(name: str) -> str:
+    """`name` with each accent joined to its letter. SketchUp 2026 gives a window's title so and `Model#title` not."""
+    return unicodedata.normalize("NFC", name)
+
+
 class WindowPerModel:
     """SketchUp 2026: each Model has a window of its own, read and raised through System Events."""
 
@@ -804,15 +810,15 @@ class WindowPerModel:
     @classmethod
     def is_model(cls, listed: str, raw_path: str, title: str) -> bool:
         """Whether a listed window is the active Model's."""
-        name = cls.name_part(listed).strip().casefold()
-        candidates = [c.casefold() for c in (Path(raw_path).name, Path(raw_path).stem, title) if c]
+        name = composed(cls.name_part(listed)).strip().casefold()
+        candidates = [composed(c).casefold() for c in (Path(raw_path).name, Path(raw_path).stem, title) if c]
         return any(
             name == candidate or name == f"{candidate}.skp" or name.startswith((f"{candidate} ", f"{candidate}\u2014"))
             for candidate in candidates
         )
 
-    @staticmethod
-    def open_file(version: str, raw_path: str, title: str) -> OpenFile:
+    @classmethod
+    def open_file(cls, version: str, raw_path: str, title: str) -> OpenFile:
         """The file of the active Model, whose `Model#path` is `raw_path`. When SketchUp 2027 wrote a file and it was
         then copied, the copy's `Model#path` is the path 2027 wrote. So the one document window says which file it is,
         and must agree for a fixture. With several windows none can be matched to the active Model. The one window can
@@ -826,7 +832,7 @@ class WindowPerModel:
             windows = document_windows(version)
             if len(windows) == 1:
                 shown = host_windows.document_path(windows[0])
-                named = windows[0].title.rpartition(DOCUMENT_MARK)[0].removesuffix(".skp")
+                named = composed(cls.name_part(windows[0].title)).removesuffix(".skp")
                 found = f"SketchUp reports {raw_path}, but window {windows[0].title!r} shows {shown or 'no file'}"
             else:
                 titles = ", ".join(window.title for window in windows) or "its window may be on another Space"
@@ -835,7 +841,7 @@ class WindowPerModel:
             found = f"its window could not be read ({error})"
         if not outside and is_disposable_fixture(shown) and same_file(Path(shown), Path(raw_path)):
             return OpenFile(shown, "")
-        path = shown if shown and named == title.removesuffix(".skp") else raw_path
+        path = shown if shown and named == composed(title).removesuffix(".skp") else raw_path
         return OpenFile(path, outside or f"cannot be confirmed as a disposable fixture: {found}")
 
     @staticmethod

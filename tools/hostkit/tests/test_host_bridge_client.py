@@ -1737,9 +1737,12 @@ class OpenDocumentGuardTest(unittest.TestCase):
         # title is another Model's, with the active one on another Space, so it says nothing about the active one.
         with TemporaryDirectory() as directory:
             there, gone = Path(directory) / "there.skp", Path(directory) / "gone.skp"
+            accented = Path(directory) / "n\u00e9e.skp"
             there.write_text("saved")
+            accented.write_text("saved")
             for reported, shows, title, refused in (
                 (gone, there, "there", False),
+                (gone, accented, "ne\u0301e", False),  # as SketchUp gave the title of that window's Model
                 (there, gone, "gone", True),
                 (gone, there, "gone", True),
             ):
