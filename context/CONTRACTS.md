@@ -3805,8 +3805,11 @@ PHX writes the string `"NaN"` for heating degree days (base 65°F, `hDegDays65`)
 `cDegDays50`) and marginal state electricity price (`elPrice`) in METr's `cliLoc`
 ([PHX#245](https://github.com/PH-Tools/PHX/issues/245)). It also writes fixed design temperatures and annual radiation.
 With selection 1, METr's Check data stops until the user supplies all three missing values. After import, select
-a station with those values or choose "User defined" and enter the
-verified limits from the Phius calculator. PH-Composer holds no Phius location table and computes no limits.
+the project's approved station with those values. This loads its weather. For Phius 2024 certification, keep
+"Calculate from climate data" for standard stations. The temporary custom climate data exception uses "User defined"
+under "PH Case > Target Data" with verified limits from the project-specific calculator
+([Phius 2024 Guidebook v26.1.2, §1.4.6](https://www.phius.org/sites/default/files/2026-10/Phius%20Certification%20Guidebook%20v26.1.2%20%281%29.pdf#page=162)).
+PH-Composer holds no Phius location table and computes no limits.
 Neither file has a source energy limit. The export report lists it.
 The preflight warns, and never blocks, on `certification.limits_not_entered`, a space conditioning limit left blank while
 entered, and `certification.limits_calculated`, limits left to METr. The export report's Performance limits table gives

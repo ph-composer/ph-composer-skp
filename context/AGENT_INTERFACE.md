@@ -462,8 +462,9 @@ for each. `ph_composer.certification.segment.get` answers `limits`, what the Seg
 conditioning limits as "User defined" or leaves them pending under "Calculate from climate data". The export preflight
 warns on blank entries (`certification.limits_not_entered`) and on `climate_data` (`certification.limits_calculated`).
 Neither blocks export. For `climate_data`, METr's Check data will stop until the user supplies heating degree days
-(base 65°F), cooling degree days (base 50°F) and the marginal state electricity price. After import, select a station
-with all three values or choose "User defined" and enter the verified limits from the Phius calculator
+(base 65°F), cooling degree days (base 50°F) and the marginal state electricity price. After import, select the project's
+approved station with all three values. For Phius 2024 custom climate data, choose "User defined" under
+"PH Case > Target Data" and enter the verified limits from the project-specific Phius calculator
 ([CONTRACTS.md](CONTRACTS.md), "Translation sections and artifacts").
 Since API 1.157 `ph_composer.programs.common_areas.list` also answers each Space's `zone_path` and `defaults` (what a
 blank value follows), each Zone occurrence's `status` and sums and each Building Segment's sums, and is published as

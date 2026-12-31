@@ -497,8 +497,10 @@ or more or null for none entered, and a note on where each comes from: `heating_
    leaves all four limits pending in METr. `certification.limits_calculated` warns without blocking export.
    Even when preflight reports ready, tell the user that METr's **Check data** will stop until they supply heating
    degree days (base 65°F), cooling degree days (base 50°F) and the marginal state electricity price. After import,
-   they can select a station with all three values or choose **User defined** and enter the four verified limits
-   from the Phius calculator. Keep the user's selection unless they ask to change it.
+   select the project's approved station with all three values. This loads the station's weather. For Phius 2024
+   certification, keep **Calculate from climate data** for standard stations. The current custom climate data
+   exception allows **User defined** under **PH Case > Target Data** with the four verified limits from the
+   project-specific Phius calculator. Keep the user's selection unless they ask to change it.
    METr and WUFI-Passive have no field for the source energy limit. The export report lists it.
    Phius gives limits in kBtu/(ft² yr) and Btu/(h ft²): divide by 0.317 for the SI values.
 

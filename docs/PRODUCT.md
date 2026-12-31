@@ -322,8 +322,10 @@ to create the Groups and preserve the original Face identities.
    report lists. To have METr calculate the four limits, choose **Calculate from climate data in METr** under
    **Space conditioning limits**. This choice does not block export. In METr, **Check data** will stop until you
    supply heating degree days (base 65°F), cooling degree days (base 50°F) and the marginal state electricity price.
-   After import, select a station with all three values or choose **User defined** and enter the four verified
-   limits from the project's Phius calculator. Run **Check data** again.
+   After import, select the project's approved station with all three values. This loads the station's weather.
+   For Phius 2024 certification, keep **Calculate from climate data** for a standard station. For custom climate
+   data, the current exception allows **User defined** under **PH Case > Target Data**. Enter the four verified
+   limits from the project-specific Phius calculator. Run **Check data** again.
    Every Segment starts **Included in Passive House certification** (checked). Uncheck it for a conditioned
    neighbour outside certification scope; its heading row shows a **Not certified** tag, and certification export
    warnings skip that Segment. It gets no case of its own in METr or WUFI-Passive, and its exterior Faces still shade

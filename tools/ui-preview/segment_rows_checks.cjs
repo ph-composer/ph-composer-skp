@@ -279,8 +279,10 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   const guidance = await warning.innerText();
   assert.match(guidance, /heating degree days \(base 65°F\).*cooling degree days \(base 50°F\)/);
   assert.match(guidance, /marginal state electricity price/);
-  assert.match(guidance, /After import, select a station.*User defined.*verified.*Phius calculator/);
-  assert.match(await certification.innerText(), /With Entered here, .*blank space conditioning limit/,
+  assert.match(guidance, /approved station for this project/);
+  assert.match(guidance, /custom climate data.*PH Case.*Target Data.*User defined.*verified.*calculator/i);
+  assert.match(await certification.innerText(), /Cite the source of each limit you enter/);
+  assert.match(await certification.innerText(), /With Entered here, a blank space conditioning limit/,
     "only Entered here uses a default for a blank space conditioning limit");
   await from.focus();
   for (const [width, height] of PANEL_SIZES) {

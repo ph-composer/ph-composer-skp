@@ -146,9 +146,9 @@
       "sha256": "74715d269108734f28e97e63fe2845a90e90bee1d0137d2c70c3dd7da2ce19e9"
     },
     "html/features/certification/section.js": {
-      "bytes": 23785,
+      "bytes": 23892,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "6c095ca77f99f3a1a9672d8139a1af17f29b0870675491ad0c9e9c2aec695d15"
+      "sha256": "940aa78338880ce3fa23be65a5e64bd77564a29c171e97e7025506c30f43c891"
     },
     "html/features/climate/apply_to_sketchup.dialog.js": {
       "bytes": 7520,

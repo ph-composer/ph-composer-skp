@@ -81,13 +81,14 @@ function (panel, ui, units, preferences, fields, tableViews) {
     non_residential: { id: "source_energy_per_floor_area", label: "Source energy", field: "source_energy_kwh_m2",
       note: "source_energy_per_floor_area_note", unit: fields.ENERGY_PER_AREA, default: null }
   };
-  var LIMITS_NOTE = "With Entered here, use the project's Phius calculator and cite each limit's source. " +
-    "A blank space conditioning limit then exports the default shown, which is not the project's. METr and " +
-    "WUFI-Passive have no field for source energy, so it goes to the export report only.";
+  var LIMITS_NOTE = "Cite the source of each limit you enter from the project's Phius calculator. With Entered here, " +
+    "a blank space conditioning limit exports the default shown, which is not the project's. The source energy " +
+    "limit goes to the export report only in both modes.";
   var CALCULATED_NOTE = "This choice does not block export. In METr, Check data will stop until you supply " +
     "heating degree days (base 65°F), cooling degree days (base 50°F) and the marginal state electricity price. " +
-    "After import, select a station with all three values or choose User defined and enter the verified limits " +
-    "from the Phius calculator.";
+    "After import, select the approved station for this project and verify all three values. For Phius 2024 " +
+    "custom climate data, go to PH Case > Target Data, choose User defined and enter the verified limits from the " +
+    "project-specific Phius calculator.";
 
   function offered(field, value) {
     return field.values.some(function (pair) { return pair[0] === value; });

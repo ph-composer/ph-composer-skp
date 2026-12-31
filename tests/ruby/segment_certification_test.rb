@@ -556,7 +556,8 @@ class SegmentCertificationTest < PhComposerTestCase
     assert_includes text, "heating degree days (base 65°F)"
     assert_includes text, "cooling degree days (base 50°F)"
     assert_includes text, "marginal state electricity price"
-    assert_match(/After import, select a station.*User defined.*verified.*Phius calculator/, text)
+    assert_includes text, "approved station for this project"
+    assert_match(%r{custom climate data.*PH Case.*Target Data.*User defined.*verified.*calculator}i, text)
   end
 
   DEVELOPMENT = "test.note.segment"
