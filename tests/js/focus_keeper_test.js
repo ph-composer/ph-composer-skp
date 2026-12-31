@@ -176,3 +176,23 @@ test("focusKeeper restores an enabled rebuilt control while busy and never calls
   assert.deepStrictEqual(findCalls, []);
   assert.strictEqual(o.doc.activeElement === fallbackTarget, true);
 });
+
+test("focusKeeper runs fallback immediately when a captured control hides before Chromium blurs", function () {
+  var o = setup();
+  var bar = o.ui.element("div");
+  var stop = o.ui.button("Stop placing");
+  var place = o.ui.button("Place");
+  bar.appendChild(stop);
+  o.root.appendChild(bar);
+  o.root.appendChild(place);
+  var keeper = o.ui.focusKeeper(o.root, {
+    fallback: function (_key, node) { return node === stop ? place : null; }
+  });
+  stop.focus();
+  // Synchronous hide leaves document.activeElement pointing at the hidden node until Chromium's next fixup pass.
+  keeper.preserve(function () {
+    bar.hidden = true;
+  });
+  assert.strictEqual(o.doc.activeElement === place, true,
+    "fallback takes focus immediately when the captured control hides while still activeElement");
+});

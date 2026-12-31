@@ -61,6 +61,23 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     this.schedule = new Schedule.Schedule(this); this.scheduleSurface.appendChild(this.schedule.root);
     this.convertReview = new ConvertReview(this);
   }
+  function shownIn(container, node) {
+    if (!container || container.hidden || !node || !node.isConnected || node.disabled) return false;
+    if (!container.contains(node)) return false;
+    for (var cur = node; cur && cur !== container; cur = cur.parentNode) {
+      if (cur.hidden) return false;
+    }
+    return true;
+  }
+  View.prototype.stopFallback = function (origin) {
+    if (shownIn(this.layout, this.placeButton)) return this.placeButton;
+    if (shownIn(this.scheduleSurface, origin)) {
+      var row = (origin.closest && origin.closest("tr")) || origin;
+      if (typeof row.scrollIntoView === "function") row.scrollIntoView({ block: "nearest", inline: "nearest" });
+      return origin;
+    }
+    return (this.tabs && this.tabs.buttons[this.tabs.active]) || this.placeButton;
+  };
   View.prototype.rawRecord = function (id) {
     return this.rawById.get(id || this.active);
   };
@@ -400,8 +417,8 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
     this.header.root.classList.toggle("phc-context-heading", this.surface === "builder" && Boolean(record));
     this.emptyPrompt.hidden = Boolean(record) || !this.enabled;
     this.paintPending();
-    this.placement.paint();
     if (!this.scheduleSurface.hidden && this.state.ui.activeTab === "windows") this.schedule.paint();
+    this.placement.paint();
     this.installButton.disabled = this.installButton.disabled || !snapshot.value(this.state, shared.PREFIX +
       "settings");
     Object.assign(this.page, { active: this.active, order: this.order, groups: this.groups,
@@ -534,7 +551,7 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
       if (this.bubble) this.bubble.close(false);
     }
     if (!this.record()) this.active = this.entries.length ? this.entries[0].record.id : null;
-    this.requests.consume(state); this.installEditor.render(state); this.placement.render(state);
+    this.requests.consume(state); this.installEditor.render(state); this.placement.consume(state);
     this.schedule.consume(state); this.convertReview.consume(state); this.paint();
   };
   /* After Convert: the Types tab on the first Type it made or used, whose products are the next step. */

@@ -511,8 +511,54 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     return false;
   }
 
+  function attach(vs, slots) {
+    vs.mount = slots.mount;
+  }
+
   function inspect(vs, row) {
-    if (row.record.more) { vs.showAll[row.record.more] = true; panel.repaint(); }
+    if (row.record.more) {
+      vs.showAll[row.record.more] = true;
+      var cache = vs.mount && vs.mount._table, before = Object.create(null);
+      if (cache) {
+        Array.prototype.slice.call(cache.body.querySelectorAll("tr")).forEach(function (tr) {
+          var key = tr.getAttribute("data-row-key");
+          var entry = key && cache.rows[key];
+          if (!tr.hidden && entry && entry.row && entry.row.parent === row.record.more) before[key] = true;
+        });
+      }
+      vs.focusAfterShowAll = { summary: row.record.more, before: before };
+      panel.repaint();
+    }
+  }
+
+  /* After Show all removes its own row, move focus to the first newly revealed Face row beneath that summary
+     (or the last visible child / summary row if none are newly revealed), so keyboard navigation continues in place. */
+  function painted(vs) {
+    var pending = vs.focusAfterShowAll;
+    if (!pending) return;
+    vs.focusAfterShowAll = null;
+    var cache = vs.mount && vs.mount._table;
+    if (!cache) return;
+    var active = document.activeElement;
+    if (active && active !== document.body && active !== document.documentElement && active.isConnected) return;
+    var summaryKey = pending.summary;
+    var visible = Array.prototype.slice.call(cache.body.querySelectorAll("tr")).filter(function (tr) {
+      return !tr.hidden;
+    });
+    var children = visible.filter(function (tr) {
+      var entry = cache.rows[tr.getAttribute("data-row-key")];
+      return entry && entry.row && entry.row.parent === summaryKey && entry.target && !entry.target.disabled;
+    });
+    var chosen = children.filter(function (tr) {
+      return !pending.before[tr.getAttribute("data-row-key")];
+    })[0] || children[children.length - 1] || null;
+    var summaryEntry = cache.rows[summaryKey];
+    var target = chosen ? cache.rows[chosen.getAttribute("data-row-key")].target :
+      (summaryEntry && !summaryEntry.node.hidden ? summaryEntry.target : null);
+    if (target && !target.disabled) {
+      if (typeof target.scrollIntoView === "function") target.scrollIntoView({ block: "nearest", inline: "nearest" });
+      target.focus({ preventScroll: true });
+    }
   }
 
   function locate(vs, row) {
@@ -789,7 +835,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     hiddenColumns: { ground_depth_mm: true },
     // Sized so the whole table shows at the panel's usual width with the Zone columns beside them.
     widths: { face_type: 126, boundary_condition: 110, area_m2: 104, assembly_id: 156 },
-    create: create, dispose: dispose, draftReason: draftReason, consume: consume,
+    create: create, attach: attach, dispose: dispose, draftReason: draftReason, consume: consume,
     retainRows: retainRows, retainOnActionResult: true,
     zoneRecord: zoneRecord,
     children: children, initiallyOpen: initiallyOpen, columns: columns, zoneMarker: zoneMarker, value: value,
@@ -797,7 +843,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     cell: cell, decorate: decorate, filterLabel: filterLabel, filterValues: filterValues,
     zoneMatch: zoneMatch, rowMatch: rowMatch, search: search, sort: sort, sortValue: sortValue,
     viewportPaths: viewportPaths,
-    actions: actions, zoneActions: zoneActions, action: action, inspect: inspect, locate: locate,
+    actions: actions, zoneActions: zoneActions, action: action, inspect: inspect, painted: painted, locate: locate,
     clearLocate: clearLocate, escape: escape, navigate: navigate, check: check, selectionBar: selectionBar,
     settings: function (vs) { return vs.settings.bubble.root; },
     leave: leave,

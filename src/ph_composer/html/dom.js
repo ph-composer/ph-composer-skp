@@ -207,8 +207,10 @@ PhComposerUI.define("dom", [], function () {
       var active = document.activeElement, busy = Boolean(isBusy());
       if (!focusLost(active)) {
         if (busy && sameTarget(active, pending)) return false;
-        clear();
-        return false;
+        if (!sameTarget(active, pending) || isFocusable(active)) {
+          clear();
+          return false;
+        }
       }
       var entry = pending;
       var visible = isVisible(root);

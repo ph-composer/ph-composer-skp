@@ -179,7 +179,7 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
   Schedule.prototype.act = function (row, action, trigger) {
     if (this.disposed || !this.enabled) return;
     if (this.owner.guard()) { this.owner.notice.show(this.owner.guard()); return; }
-    if (action.id === "place") { this.owner.placement.choose(row.record.type.id); return; }
+    if (action.id === "place") { this.owner.placement.choose(row.record.type.id, trigger); return; }
     var unit = clone(row.record.unit);
     if (action.id === "locate") {
       this.views.run(PREFIX + "units.locate", { units: [unit.reference] }); this.paint(); return;

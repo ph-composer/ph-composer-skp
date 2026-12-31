@@ -32,6 +32,17 @@ PhComposerUI.define("features/windows/placement", ["request", "snapshot", "works
     this.root.appendChild(this.hint);
     this.stop = ui.button("Stop placing", function () { self.run("place_tool.stop", {}); });
     this.root.appendChild(this.stop);
+    this.stopOrigin = null; this.pendingOrigin = null; this.hasPendingOrigin = false;
+    this.focus = ui.focusKeeper(owner.root, {
+      isBusy: function () { return self.channel.busy(); },
+      match: function (node) {
+        return node === self.anchorButton || node === self.stop || node === self.owner.placeButton;
+      },
+      fallback: function (_key, node) {
+        if (node !== self.stop) return null;
+        return self.owner.stopFallback ? self.owner.stopFallback(self.stopOrigin) : self.owner.placeButton;
+      }
+    });
   }
   // A new anchor re-arms a tool that is already placing, so the next click uses it.
   Controls.prototype.setAnchor = function (id) {
@@ -39,7 +50,7 @@ PhComposerUI.define("features/windows/placement", ["request", "snapshot", "works
     this.anchorBubble.close(true);
     if (this.owner.guard()) { this.owner.notice.show(this.owner.guard()); return; }
     this.anchorValue = id; this.owner.page.anchor = id;
-    if (this.tool.active) this.choose(this.tool.type_id); else this.paint();
+    if (this.tool.active) this.choose(this.tool.type_id, this.stopOrigin); else this.paint();
   };
   Controls.prototype.available = function (typeId) {
     var raw = this.owner.rawRecord(typeId);
@@ -49,26 +60,36 @@ PhComposerUI.define("features/windows/placement", ["request", "snapshot", "works
       });
     }));
   };
-  Controls.prototype.choose = function (typeId) {
+  Controls.prototype.choose = function (typeId, origin) {
     if (this.owner.guard()) { this.owner.notice.show(this.owner.guard()); return false; }
     if (!this.available(typeId)) { this.owner.notice.show("Enter every row height and column width before placing.");
       return false; }
-    return this.run("place_tool.choose", { type_id: typeId, anchor: this.anchorValue });
+    var sent = this.run("place_tool.choose", { type_id: typeId, anchor: this.anchorValue });
+    if (sent) { this.pendingOrigin = origin || null; this.hasPendingOrigin = true; }
+    return sent;
   };
   Controls.prototype.run = function (name, params) {
     if (this.disposed || !this.enabled || name === "place_tool.stop" && !this.tool.active) return false;
     var result = this.channel.run(PREFIX + name, params);
     this.paint(); return result;
   };
-  Controls.prototype.render = function (state) {
+  Controls.prototype.consume = function (state) {
     this.state = state; this.tool = snapshot.value(state, PREFIX + "place_tool") || {};
     this.enabled = Boolean(snapshot.value(state, PREFIX + "place_tool"));
-    if (!this.enabled) this.channel.reset();
-    this.channel.consume(state);
+    if (!this.enabled) { this.channel.reset(); this.pendingOrigin = null; this.hasPendingOrigin = false; }
+    var outcome = this.channel.consume(state);
+    if (outcome && this.hasPendingOrigin) {
+      if (outcome.status === "completed") this.stopOrigin = this.pendingOrigin;
+      this.pendingOrigin = null; this.hasPendingOrigin = false;
+    }
     if (this.tool.active) { this.anchorValue = this.tool.anchor; this.owner.page.anchor = this.anchorValue; }
+  };
+  Controls.prototype.render = function (state) {
+    this.consume(state);
     this.paint();
   };
   Controls.prototype.paint = function () {
+    this.focus.capture();
     var tool = this.tool || {}, raw = this.owner.rawRecord(tool.type_id || this.owner.active);
     var self = this, label = "Placement anchor: " + ui.titleCase(this.anchorValue);
     this.root.hidden = !this.enabled || !tool.active;
@@ -87,8 +108,14 @@ PhComposerUI.define("features/windows/placement", ["request", "snapshot", "works
       this.owner.placeButton.setAttribute("aria-pressed", String(Boolean(tool.active &&
         tool.type_id === this.owner.active)));
     }
+    this.focus.restore();
+    if (!tool.active && !this.channel.busy()) this.stopOrigin = null;
   };
   Controls.prototype.guard = function () { return this.channel.busy() ? "Wait for the placement command." : null; };
-  Controls.prototype.dispose = function () { this.disposed = true; this.enabled = false; this.channel.reset(); };
+  Controls.prototype.dispose = function () {
+    this.disposed = true; this.enabled = false; this.stopOrigin = null;
+    this.pendingOrigin = null; this.hasPendingOrigin = false;
+    this.focus.clear(); this.channel.reset();
+  };
   return { Controls: Controls };
 });
