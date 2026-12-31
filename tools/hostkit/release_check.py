@@ -11,8 +11,8 @@ exports METr and HBJSON, and compares the files. It then opens a copy of the Mod
 one, and compares that export too. Only the export's date may differ.
 
 It ends with PASS and exit status 0, or with FAIL, the reason and exit status 1. Anything that cannot be read is a
-failure. It quits a running SketchUp only when its one open Model is a disposable fixture, and leaves both versions
-open.
+failure. It quits a running SketchUp only when its one open Model is a disposable fixture or a file with no unsaved
+changes, and leaves both versions open.
 """
 
 from __future__ import annotations
