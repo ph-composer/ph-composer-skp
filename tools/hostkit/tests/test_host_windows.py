@@ -150,6 +150,8 @@ class TabbedHost(unittest.TestCase):
         document = {"open": active is not None, "path": active, "title": title}
 
         def evaluate(_version: str, code: str, **_options: float) -> object:
+            if code == f"load {hb.ruby_string(str(hb.HELPERS))}":
+                return True
             return {hb.ACTIVE_DOCUMENT: document, hb.TabPerModel.KNOWN_MODELS: known}[code]
 
         with (
@@ -253,7 +255,7 @@ class CheckedQuitTest(TabbedHost):
     def names(windows: list[Node]) -> list[str]:
         return [model.name for model in host_windows.open_models(windows)]
 
-    CLOSE = f"{hb.CLOSE_AT}.call('{TabbedHost.FIXTURE}')"
+    CLOSE = f"{hb.CLOSE_AT}.call('{TabbedHost.FIXTURE}', 'drop')"
 
     def test_the_checked_fixture_is_closed_by_its_path_then_sketchup_quits(self) -> None:
         self.assertEqual(self.quit([main_window("alpha")], [main_window()]), [self.CLOSE, hb.QUIT])
@@ -349,29 +351,53 @@ class TabbedSwapTest(TabbedHost):
             self.assertEqual(self.model.read_text(), "next")
         hb.refuse_locked(self.model, "swap")
 
+    def test_the_open_file_can_be_reopened_but_not_overwritten(self) -> None:
+        source = self.model.with_name("blank.skp")
+        source.write_text("fresh")
+        with (
+            self.host(main_window("next"), active=str(self.model)),
+            patch.object(hb, "refuse_stale_install"),
+            patch.object(hb.TabPerModel, "replace") as replace,
+            self.model.open("rb") as held,
+        ):
+            fcntl.flock(held, fcntl.LOCK_SH)  # the lock of the SketchUp that reopens it
+            hb.swap("2027", self.model, None, 60.0)
+            replace.assert_called_once()
+            with self.assertRaisesRegex(hb.BridgeError, "already open"):
+                hb.swap("2027", self.model, source, 60.0)
+            replace.assert_called_once()
+        self.assertEqual(self.model.read_text(), "next")
+
     @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the step")
     def test_the_old_model_is_closed_before_the_next_opens_and_no_other_is_touched(self) -> None:
         stub = (
             "class M; attr_reader :path; def initialize(path); @path = path; end; def active_path; nil; end; "
+            "def modified?; path == 'edited'; end; "
             "def close(discard); $steps << [:close, path, discard]; $open.shift; end; end; "
             "module Sketchup; module Model; LOAD_STATUS_SUCCESS = 0; LOAD_STATUS_SUCCESS_MORE_RECENT = 1; end; "
             "def self.active_model; $open.first; end; "
             "def self.open_file(path, with_status:); $steps << [:open, path]; $status; end; end; "
         )
         cases = (
-            (["/a"], 0, 'true [[:close, "/a", true], [:open, "/b"]]'),
-            (["/a"], "false", r'could not open b .*old Model is closed.* \[\[:close, "/a", true\], \[:open, "/b"\]\]'),
-            (["/other"], 0, r"nothing was closed \[\]"),
-            (["/a", "/c"], 0, r'b was not opened \[\[:close, "/a", true\]\]'),
+            (["a"], 0, 'true [[:close, "a", true], [:open, "b"]]'),
+            (["a"], "false", r'could not open b .*old Model is closed.* \[\[:close, "a", true\], \[:open, "b"\]\]'),
+            (["other"], 0, r"nothing was closed \[\]"),
+            (["a", "c"], 0, r'b was not opened \[\[:close, "a", true\]\]'),
+            (["edited"], 0, r"edited has changes that are not on disk, so it was left open.* \[\]"),
         )
         for documents, status, expected in cases:
+            old = "edited" if "edited" in documents else "a"
             script = (
                 f"{stub}$steps = []; $status = {status}; $open = {documents}.map {{ |path| M.new(path) }}; "
-                f"said = begin; {hb.TabPerModel.CLOSE_THEN_OPEN}.call('/a', '/b'); rescue => e; e.message; end; "
+                f"said = begin; {hb.TabPerModel.CLOSE_THEN_OPEN}.call('{old}', 'b', 'refuse'); "
+                "rescue => e; e.message; end; "
                 'puts "#{said} #{$steps.inspect}"'
             )
-            done = subprocess.run(["ruby", "-e", script], capture_output=True, text=True, check=True)
-            self.assertRegex(done.stdout, expected if status != 0 or documents != ["/a"] else re.escape(expected))
+            with TemporaryDirectory() as folder:
+                for name in documents:
+                    (Path(folder) / name).touch()
+                done = subprocess.run(["ruby", "-e", script], capture_output=True, text=True, check=True, cwd=folder)
+            self.assertRegex(done.stdout, expected if status != 0 or documents != ["a"] else re.escape(expected))
 
 
 class WelcomeTest(unittest.TestCase):

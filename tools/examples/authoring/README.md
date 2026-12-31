@@ -9,6 +9,9 @@ The Zone and Face walkthroughs share `client.rb`: a public-API client bound to t
 the box Group most of them draw, and native Undo and Redo. Each walkthrough requires it, so loading
 any one walkthrough file is enough.
 
+`query` and `invoke` return an envelope, not the data itself: the data is under `value`, the outcome is under `status`,
+and a refusal has its reason under `code` ([fields](../../../context/CONTRACTS.md#outcomes-and-codes)).
+
 Run it in a fresh scratch Model through the development bridge:
 
 ```sh
