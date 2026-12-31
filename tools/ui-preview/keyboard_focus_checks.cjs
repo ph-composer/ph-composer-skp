@@ -188,6 +188,139 @@ check({ name: "keyboard_focus", output }, async ({ newPage, step }) => {
     await page.close();
   }
 
+  step("K3: Window Types placement anchor regains focus after async re-arm; Stop placing returns to Place");
+  {
+    const page = await newPage({ viewport: { width: 1280, height: 900 } });
+    await page.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=windows`);
+    await page.getByRole("button", { name: "Window Types", exact: true }).click();
+    const pane = page.locator("[data-pane=windows]");
+    await pane.getByRole("button", { name: "Place", exact: true }).click();
+    await pane.getByRole("button", { name: "Stop placing", exact: true }).waitFor();
+
+    // Delay view.invoke by 20 ms so Chromium blurs the disabled anchor and Stop buttons before the reply.
+    await page.evaluate(() => {
+      const orig = window.sketchup.ph_composer_message;
+      window.sketchup.ph_composer_message = function (raw) {
+        const message = JSON.parse(raw);
+        if (message.type === "view.invoke" && message.payload.name.startsWith("ph_composer.windows.place_tool.")) {
+          setTimeout(() => orig(raw), 20);
+          return;
+        }
+        return orig(raw);
+      };
+    });
+
+    const anchorBtn = pane.getByRole("button", { name: "Placement anchor: Sill center", exact: true });
+    await anchorBtn.focus();
+    await anchorBtn.press("Enter");
+    const headRight = pane.getByRole("dialog", { name: "Placement anchor", exact: true })
+      .getByRole("button", { name: "Head right", exact: true });
+    await headRight.focus();
+    await headRight.press("Enter");
+    await page.waitForFunction(() => document.querySelector("[aria-label='Placement anchor: Head right']")?.disabled === true);
+    await page.waitForFunction(() => document.querySelector("[aria-label='Placement anchor: Head right']")?.disabled === false);
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")),
+      "Placement anchor: Head right", "K3: anchor button regains focus after async re-arm");
+    await page.screenshot({ path: path.join(output, "k3-windows-anchor.png") });
+
+    const stopBtn = pane.getByRole("button", { name: "Stop placing", exact: true });
+    await stopBtn.focus();
+    await stopBtn.press("Enter");
+    await stopBtn.waitFor({ state: "hidden" });
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Place",
+      "K3: Stop placing moves focus to Place");
+    for (const [width, height] of PANEL_SIZES) {
+      await setPanelSize(page, width, height);
+      const facts = await paneFacts(page, { floating: [], header: null });
+      assert.equal(facts.sideways, false, `K3 Windows ${width}x${height}: no horizontal scroll`);
+    }
+    await page.close();
+  }
+
+  step("K4: Assemblies + New Assembly regains focus after a refused create");
+  {
+    const page = await newPage({ viewport: { width: 1280, height: 900 } });
+    await page.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=inventories`);
+    await page.locator("[data-tab='assemblies']").click();
+    const assemblies = page.locator("[data-section='assemblies']");
+    await page.evaluate(() => {
+      const orig = window.sketchup.ph_composer_message;
+      window.sketchup.ph_composer_message = function (raw) {
+        const message = JSON.parse(raw);
+        if (message.type === "action.invoke" && message.payload.name === "ph_composer.assemblies.assemblies.create") {
+          setTimeout(() => {
+            PhComposerUI.get("panel").receive({
+              type: "action.result",
+              payload: {
+                request_id: message.payload.request_id,
+                session: window.previewHost.session,
+                outcome: { status: "refused", code: "validation.failed", message: "Refused for test." }
+              }
+            });
+          }, 20);
+          return;
+        }
+        return orig(raw);
+      };
+    });
+    const createBtn = assemblies.getByRole("button", { name: "+ New Assembly", exact: true });
+    await createBtn.focus();
+    await createBtn.press("Enter");
+    await page.locator(".phc-floating-notice").getByText("Refused for test.").waitFor();
+    await page.waitForFunction(() => !document.querySelector("[data-section='assemblies'] .phc-heading button").disabled);
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), "+ New Assembly",
+      "K4: + New Assembly regains focus after refusal");
+    await page.screenshot({ path: path.join(output, "k4-assemblies-refused.png") });
+    await page.close();
+  }
+
+  step("K5: Zones / Geometry Show all moves focus to the first newly revealed unclassified Face");
+  {
+    const page = await newPage({ viewport: { width: 1280, height: 900 } });
+    await page.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=authoring`);
+    await page.evaluate(() => {
+      const z = window.previewHost.zones[0];
+      for (let i = 0; i < 60; i += 1) {
+        window.previewHost.faces.push({
+          state: "unclassified",
+          area_m2: 1.5,
+          reference: {
+            zone_id: z.reference.zone_id,
+            zone_path: z.reference.zone_path,
+            entity_id: 9000 + i,
+            entity_path: [9000 + i]
+          },
+          values: { face_type: null, boundary_condition: null, assembly_id: null }
+        });
+      }
+      window.previewHost.snapshot();
+    });
+    const table = page.locator(".phc-overview .phc-table");
+    const showAll = table.locator("tr[data-row-key*='More'] .row-target");
+    await showAll.waitFor();
+    await showAll.focus();
+    await showAll.press("Enter");
+    await showAll.waitFor({ state: "detached" });
+    const focused = await page.evaluate(() => {
+      const el = document.activeElement;
+      const tr = el && el.closest ? el.closest("tr[data-row-key]") : null;
+      return {
+        isRowTarget: Boolean(el && el.classList.contains("row-target")),
+        rowKey: tr ? tr.getAttribute("data-row-key") : null
+      };
+    });
+    assert.equal(focused.isRowTarget, true, "K5: Show all moves focus to a Face row target");
+    assert.ok(focused.rowKey && focused.rowKey.includes("9049"),
+      `K5: expected focus on the 51st unclassified Face (entity 9049), got ${focused.rowKey}`);
+    await page.screenshot({ path: path.join(output, "k5-zones-show-all.png") });
+    for (const [width, height] of PANEL_SIZES) {
+      await setPanelSize(page, width, height);
+      const facts = await paneFacts(page, { floating: [], header: null });
+      assert.equal(facts.sideways, false, `K5 Zones ${width}x${height}: no horizontal scroll`);
+    }
+    await page.close();
+  }
+
   step("K6: table sort toggle and column-menu sort announce the new order");
   {
     const page = await newPage({ viewport: { width: 1280, height: 800 } });
@@ -267,5 +400,5 @@ check({ name: "keyboard_focus", output }, async ({ newPage, step }) => {
     await page.close();
   }
 
-  return `Keyboard focus and announcement checks passed (K1, K2, K6, K7); evidence: ${output}`;
+  return `Keyboard focus and announcement checks passed (K1–K7); evidence: ${output}`;
 });

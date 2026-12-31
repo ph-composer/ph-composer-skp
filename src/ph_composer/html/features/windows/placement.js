@@ -32,6 +32,15 @@ PhComposerUI.define("features/windows/placement", ["request", "snapshot", "works
     this.root.appendChild(this.hint);
     this.stop = ui.button("Stop placing", function () { self.run("place_tool.stop", {}); });
     this.root.appendChild(this.stop);
+    this.focus = ui.focusKeeper(owner.root, {
+      isBusy: function () { return self.channel.busy(); },
+      match: function (node) {
+        return node === self.anchorButton || node === self.stop || node === self.owner.placeButton;
+      },
+      fallback: function (_key, node) {
+        return node === self.stop ? self.owner.placeButton : null;
+      }
+    });
   }
   // A new anchor re-arms a tool that is already placing, so the next click uses it.
   Controls.prototype.setAnchor = function (id) {
@@ -69,6 +78,7 @@ PhComposerUI.define("features/windows/placement", ["request", "snapshot", "works
     this.paint();
   };
   Controls.prototype.paint = function () {
+    this.focus.capture();
     var tool = this.tool || {}, raw = this.owner.rawRecord(tool.type_id || this.owner.active);
     var self = this, label = "Placement anchor: " + ui.titleCase(this.anchorValue);
     this.root.hidden = !this.enabled || !tool.active;
@@ -87,8 +97,11 @@ PhComposerUI.define("features/windows/placement", ["request", "snapshot", "works
       this.owner.placeButton.setAttribute("aria-pressed", String(Boolean(tool.active &&
         tool.type_id === this.owner.active)));
     }
+    this.focus.restore();
   };
   Controls.prototype.guard = function () { return this.channel.busy() ? "Wait for the placement command." : null; };
-  Controls.prototype.dispose = function () { this.disposed = true; this.enabled = false; this.channel.reset(); };
+  Controls.prototype.dispose = function () {
+    this.disposed = true; this.enabled = false; this.focus.clear(); this.channel.reset();
+  };
   return { Controls: Controls };
 });

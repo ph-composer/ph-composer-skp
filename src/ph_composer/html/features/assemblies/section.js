@@ -111,10 +111,20 @@ function (panel, snapshot, ui, AssemblyForm, forms, inventories, units, preferen
         return true;
       } }, AssemblyForm.exteriorEdits(SECTION + ".update")));
     view.inventory.emptyAction = { label: "+ New Assembly", run: createAssembly };
+    view.focus = ui.focusKeeper(view.listRoot, {
+      isBusy: function () { return view.inventory.busy(); },
+      match: function (node) {
+        return node === view.create || Boolean(node.classList && node.classList.contains("phc-empty-action"));
+      },
+      fallback: function (_key, node) {
+        return node !== view.create ? view.create : null;
+      }
+    });
     view.edits = view.inventory.edits;
     view.controls = view.inventory.controls;
     view.forms.forEach(function (form) { root.appendChild(form.root); });
     view.dispose = function () {
+      view.focus.clear();
       view.forms.forEach(function (form) { form.dispose(); });
       view.newAssembly.dispose();
       if (view.editor) view.editor.dispose();
@@ -137,6 +147,7 @@ function (panel, snapshot, ui, AssemblyForm, forms, inventories, units, preferen
     view.inventory.externalBusy = view.newAssembly.busy() || view.forms.some(function (form) {
       return form.busy ? form.busy() : form.requests.busy();
     });
+    view.focus.capture();
     if (view.editor) {
       view.inventory.records = payload ? payload.records : [];
     } else {
@@ -151,6 +162,7 @@ function (panel, snapshot, ui, AssemblyForm, forms, inventories, units, preferen
     }
     if (view.editor) view.editor.refresh(state, view.editor.assemblyId);
     view.create.disabled = !payload || view.inventory.busy();
+    view.focus.restore();
   }
   panel.navigationGuard("assemblies", function (next) { return next === "assemblies" ?
     null : guard(current); }, panel.notify);
