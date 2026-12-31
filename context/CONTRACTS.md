@@ -3812,7 +3812,8 @@ under "PH Case > Target Data" with verified limits from the project-specific cal
 PH-Composer holds no Phius location table and computes no limits.
 Neither file has a source energy limit. The export report lists it.
 The preflight warns, and never blocks, on `certification.limits_not_entered`, a space conditioning limit left blank while
-entered, and `certification.limits_calculated`, limits left to METr. The export report's Performance limits table gives
+entered, and `certification.limits_calculated`, limits left to METr. Both warnings apply only to certified Segments.
+Only the latter is scoped to the METr file (`exporters: ["metr"]`). The shared export report's Performance limits table gives
 each limit in the user's units, marks defaults and limits pending in METr, and lists the notes.
 `tests/python/test_certification_phx_round_trip.py` reads both choices back from both files.
 

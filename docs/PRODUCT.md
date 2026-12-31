@@ -328,7 +328,8 @@ to create the Groups and preserve the original Face identities.
    limits from the project-specific Phius calculator. Run **Check data** again.
    Every Segment starts **Included in Passive House certification** (checked). Uncheck it for a conditioned
    neighbour outside certification scope; its heading row shows a **Not certified** tag, and certification export
-   warnings skip that Segment. It gets no case of its own in METr or WUFI-Passive, and its exterior Faces still shade
+   warnings skip that Segment. The METr climate warning disappears, but the Segment keeps its choice and limits.
+   It gets no case of its own in METr or WUFI-Passive, and its exterior Faces still shade
    the other Segments. METr and WUFI-Passive need at least one certified Segment, so with none both exports are blocked. When two Building Segments share paired Surface Faces, both certified Segments export
    the shared Faces as **Zone 1** (code 1), leaving them out of gross envelope area and airtightness; if one
    Segment is not certified, the other's Variant exports them as **Space with the same inner conditions** (code -3),
@@ -1042,7 +1043,9 @@ What must be finished first is listed under **Before exporting METr or WUFI-Pass
 **Locate** frames the Zone's Faces), a Space with no floor area, a Site with no complete climate, and a Model with no
 Building Segment included in certification. While any remains, both buttons are unavailable and the mark beside each
 says why; Export HBJSON is not affected. Warnings about what the files receive are under **Worth checking for METr
-and WUFI-Passive**. WUFI-Passive has no Phius 2024 program, so its file says Phius 2021 CORE or ZERO instead, and
+and WUFI-Passive**. **Worth checking for METr** names each certified Building Segment that uses climate data for its
+limits. You can export the file, but METr's **Check data** will stop until you supply the missing station inputs.
+WUFI-Passive has no Phius 2024 program, so its file says Phius 2021 CORE or ZERO instead, and
 WUFI-Passive checks source energy against the 2021 target. A warning under **Worth checking for WUFI-Passive** names
 each Building Segment this affects.
 

@@ -82,7 +82,8 @@ module PhComposer
       def calculated_note(names)
         return if names.empty?
 
-        "Space conditioning limits pending in METr for #{names.join(', ')}. #{Limits::CLIMATE_WARNING}"
+        "If you export to METr, space conditioning limits are pending for #{names.join(', ')}. " \
+          "#{Limits::CLIMATE_WARNING}"
       end
     end
   end

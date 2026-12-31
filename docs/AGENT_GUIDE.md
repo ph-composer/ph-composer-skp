@@ -494,8 +494,9 @@ or more or null for none entered, and a note on where each comes from: `heating_
    METr and WUFI-Passive as "User defined". A space conditioning limit left blank exports honeybee-ph's default, 15
    kWh/(m² yr) for each demand and 10 W/m² for each load, which is not the project's, and
    `certification.limits_not_entered` warns. Set `limits_from` to `climate_data` only at the user's request. This
-   leaves all four limits pending in METr. `certification.limits_calculated` warns without blocking export.
-   Even when preflight reports ready, tell the user that METr's **Check data** will stop until they supply heating
+   leaves all four limits pending in METr. For certified Segments, `certification.limits_calculated` warns about
+   the METr file only (`exporters: ["metr"]`) without blocking export. For a METr export, even when preflight
+   reports ready, tell the user that METr's **Check data** will stop until they supply heating
    degree days (base 65°F), cooling degree days (base 50°F) and the marginal state electricity price. After import,
    select the project's approved station with all three values. This loads the station's weather. For Phius 2024
    certification, keep **Calculate from climate data** for standard stations. The current custom climate data
