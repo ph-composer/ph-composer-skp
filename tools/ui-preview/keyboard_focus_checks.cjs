@@ -243,7 +243,8 @@ check({ name: "keyboard_focus", output }, async ({ newPage, step }) => {
     assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Place",
       "K3: Stop placing moves focus to Place");
 
-    // Starting placement from the Schedule subtab and stopping returns focus to that row's Place action.
+    // Starting placement from the Schedule subtab, scrolling the row out of view, and stopping returns focus
+    // to that row's Place action and scrolls it back into view.
     await pane.getByRole("tab", { name: "Schedule", exact: true }).click();
     const schedPlace = pane.getByRole("button", { name: "Place Three elements", exact: true });
     await schedPlace.waitFor();
@@ -252,13 +253,44 @@ check({ name: "keyboard_focus", output }, async ({ newPage, step }) => {
     await page.waitForFunction(() => window.__heldPlacementReplies.length === 1);
     await page.evaluate(() => window.__releasePlacementReply());
     await stopBtn.waitFor();
+    const scrolledAway = await page.evaluate(() => {
+      const scroller = document.querySelector("[data-pane=windows] .window-schedule .phc-table-mount");
+      const table = scroller && scroller.querySelector("table");
+      const btn = document.querySelector("[aria-label='Place Three elements']");
+      if (!scroller || !table || !btn) return false;
+      scroller.style.maxHeight = "124px";
+      table.style.marginBottom = "400px";
+      scroller.scrollTop = scroller.scrollHeight;
+      return btn.getBoundingClientRect().bottom <= scroller.getBoundingClientRect().top;
+    });
+    assert.equal(scrolledAway, true, "K3: originating Schedule Place button scrolled out of view before Stop");
     await stopBtn.focus();
     await stopBtn.press("Enter");
     await page.waitForFunction(() => window.__heldPlacementReplies.length === 1);
     await page.evaluate(() => window.__releasePlacementReply());
     await stopBtn.waitFor({ state: "hidden" });
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")),
-      "Place Three elements", "K3: Stop placing on Schedule returns focus to the originating Place action");
+    const schedRestored = await page.evaluate(() => {
+      const active = document.activeElement;
+      const scroller = document.querySelector("[data-pane=windows] .window-schedule .phc-table-mount");
+      const thead = scroller && scroller.querySelector("thead");
+      const box = active && active.getBoundingClientRect();
+      const view = scroller && scroller.getBoundingClientRect();
+      const headerBottom = thead ? thead.getBoundingClientRect().bottom : (view ? view.top : 0);
+      return {
+        label: active ? active.getAttribute("aria-label") : null,
+        inView: Boolean(box && view && box.top >= headerBottom - 1 && box.bottom <= view.bottom + 1)
+      };
+    });
+    assert.equal(schedRestored.label, "Place Three elements",
+      "K3: Stop placing on Schedule returns focus to the originating Place action");
+    assert.equal(schedRestored.inView, true,
+      "K3: Stop placing on Schedule scrolls an offscreen originating Place button back into view");
+    await page.evaluate(() => {
+      const scroller = document.querySelector("[data-pane=windows] .window-schedule .phc-table-mount");
+      const table = scroller && scroller.querySelector("table");
+      if (scroller) scroller.style.maxHeight = "";
+      if (table) table.style.marginBottom = "";
+    });
     for (const [width, height] of PANEL_SIZES) {
       await setPanelSize(page, width, height);
       const facts = await paneFacts(page, { floating: [], header: null });

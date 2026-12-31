@@ -71,7 +71,11 @@ PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", 
   }
   View.prototype.stopFallback = function (origin) {
     if (shownIn(this.layout, this.placeButton)) return this.placeButton;
-    if (shownIn(this.scheduleSurface, origin)) return origin;
+    if (shownIn(this.scheduleSurface, origin)) {
+      var row = (origin.closest && origin.closest("tr")) || origin;
+      if (typeof row.scrollIntoView === "function") row.scrollIntoView({ block: "nearest", inline: "nearest" });
+      return origin;
+    }
     return (this.tabs && this.tabs.buttons[this.tabs.active]) || this.placeButton;
   };
   View.prototype.rawRecord = function (id) {

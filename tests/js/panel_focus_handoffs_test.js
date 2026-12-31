@@ -75,9 +75,12 @@ test("K3: Window placement restores anchorButton after async re-arm and moves to
   // Stop placing started from Schedule returns focus to the originating Place action, or falls back via stopFallback.
   var scheduleBtn = doc.createElement("button");
   scheduleBtn.type = "button";
+  var scheduleBtnB = doc.createElement("button");
+  scheduleBtnB.type = "button";
   var scheduleTab = doc.createElement("button");
   scheduleTab.type = "button";
   root.appendChild(scheduleBtn);
+  root.appendChild(scheduleBtnB);
   root.appendChild(scheduleTab);
   owner.stopFallback = function (origin) {
     return origin && !origin.hidden ? origin : scheduleTab;
@@ -87,6 +90,16 @@ test("K3: Window placement restores anchorButton after async re-arm and moves to
   var started = {};
   started[startId] = { session: "s1", request_id: startId, outcome: { status: "completed", value: {} } };
   controls.render(stateWith({ active: true, type_id: "wnt_1", anchor: "head_right" }, started));
+
+  // A refused replacement Place request must not overwrite the active tool's focus origin.
+  controls.choose("wnt_1", scheduleBtnB);
+  var refusedPlaceId = sent[sent.length - 1].payload.request_id;
+  var refusedPlace = {};
+  refusedPlace[refusedPlaceId] = {
+    session: "s1", request_id: refusedPlaceId, outcome: { status: "refused", code: "busy", message: "Busy." }
+  };
+  controls.render(stateWith({ active: true, type_id: "wnt_1", anchor: "head_right" }, refusedPlace));
+
   controls.stop.focus();
   controls.stop.listeners.click({});
   doc.activeElement = doc.body;
@@ -95,7 +108,7 @@ test("K3: Window placement restores anchorButton after async re-arm and moves to
   schedStopped[schedStopId] = { session: "s1", request_id: schedStopId, outcome: { status: "completed", value: {} } };
   controls.render(stateWith({ active: false, type_id: null, anchor: "head_right" }, schedStopped));
   assert.strictEqual(doc.activeElement === scheduleBtn, true,
-    "Stop placing returns focus to the originating Schedule Place button");
+    "Stop placing returns focus to the last accepted Schedule Place button after a refused replacement");
 
   // If the originating Schedule row action is gone/hidden, fallback moves focus to the Schedule tab.
   controls.choose("wnt_1", scheduleBtn);

@@ -631,9 +631,9 @@
       "sha256": "c66ffe3696fd5f72d78ef9bdefdaa2a0beb1a7cd05d193291b62bb77bd82856a"
     },
     "html/features/windows/editor.js": {
-      "bytes": 37737,
+      "bytes": 37932,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "4d07f983431b4235020a1e5a8d0fc716da08b173113fe49ceae424b9a97bc68a"
+      "sha256": "23c0ffcdc73856e8147338e3c33f295b89982fb291b8fc0d30f11d03fd97281f"
     },
     "html/features/windows/editor_shared.pure.js": {
       "bytes": 2543,
@@ -681,9 +681,9 @@
       "sha256": "2312de791fe75dc6126c581c6c564729ad392143b302394529824f922f2a6149"
     },
     "html/features/windows/placement.js": {
-      "bytes": 6471,
+      "bytes": 6933,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "e73eb672d8c565ed6b8496c528060b9392bb4a9e431cf7a178b10e78b44b0824"
+      "sha256": "a492300b53b59b7e65d91dbfb34a7d06de66b601d77da225918d0bf46eab3315"
     },
     "html/features/windows/schedule.js": {
       "bytes": 22830,
