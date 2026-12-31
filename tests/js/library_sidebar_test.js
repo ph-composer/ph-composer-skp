@@ -215,15 +215,43 @@ test("Catalog age updates the status without rebuilding rows, while a new genera
   sidebar.dispose();
 });
 
-test("Sidebar count carries role=status and updates when records are filtered", function () {
+test("Sidebar countStatus stays exposed during a delayed catalog load and announces updates", function () {
   var o = setup();
   var sidebar = o.sidebar;
-  assert.strictEqual(sidebar.count.getAttribute("role"), "status");
+  var store = sidebar.store;
+  assert.strictEqual(sidebar.countStatus.getAttribute("role"), "status");
+  assert.strictEqual(sidebar.countStatus.getAttribute("aria-atomic"), "true");
+  assert.strictEqual(sidebar.countStatus.hidden, false);
+
+  o.state.sections["ph_composer.library.provider_catalogs"].value = [
+    { id: "p", label: "Products", kinds: ["materials"],
+      catalogs: [{ kind: "materials", state: "ready", generation: 1 }] }
+  ];
   sidebar.refresh(o.state, {}, true);
   assert.strictEqual(sidebar.count.textContent, "2 shown · 2 in this file");
+  assert.strictEqual(sidebar.countStatus.textContent, "2 shown · 2 in this file");
+
+  // Selecting a provider whose first page is pending hides the visible count while keeping the live region exposed.
+  store.select("p");
+  sidebar.refresh(o.state, {}, true);
+  assert.strictEqual(sidebar.count.hidden, true);
+  assert.strictEqual(sidebar.countStatus.hidden, false);
+  assert.strictEqual(sidebar.countStatus.textContent, "");
+
+  var reqId = store.queries.pending;
+  o.state.ui.queryResults[reqId] = { session: "s", request_id: reqId, outcome: { status: "completed",
+    value: { generation: 1, state: "ready", total: 2, rows: [
+      { library_id: "l", record_id: "r1", snapshot: { name: "Mineral wool", category: "insulation" },
+        resolution: { candidates: [] } },
+      { library_id: "l", record_id: "r2", snapshot: { name: "Wood stud", category: "framing" },
+        resolution: { candidates: [] } }
+    ] } } };
+  sidebar.refresh(o.state, {}, true);
+  assert.strictEqual(sidebar.count.hidden, false);
+  assert.strictEqual(sidebar.countStatus.textContent, "2 shown · 2 in library");
 
   sidebar.search.value = "Mineral";
   sidebar.renderList();
-  assert.strictEqual(sidebar.count.textContent, "1 shown · 2 in this file");
+  assert.strictEqual(sidebar.countStatus.textContent, "1 shown · 2 in library");
   sidebar.dispose();
 });

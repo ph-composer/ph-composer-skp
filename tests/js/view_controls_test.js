@@ -65,4 +65,10 @@ test("columnSort sortBy announces the column label and direction", function () {
   buttons[0].listeners.click({});
   assert.strictEqual(o.controls.sortDirection(), "asc");
   assert.strictEqual(status.textContent, "Ordered by Type, ascending.");
+
+  // Switching views clears the shared status so choosing the same sort in another view writes a fresh update.
+  o.controls.clearSortStatus();
+  assert.strictEqual(status.textContent, "");
+  buttons[0].listeners.click({});
+  assert.strictEqual(status.textContent, "Ordered by Type, ascending.");
 });

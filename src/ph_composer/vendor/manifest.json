@@ -51,9 +51,9 @@
       "sha256": "e677a47a38b749fe2bc39f16435bec9b66e336b3a1075c4b1d38167b71d2880c"
     },
     "html/column_menu.js": {
-      "bytes": 5826,
+      "bytes": 5910,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "909705af811453d58e99325cd85de9dca1edfb60c22610085dc94c90a04bd714"
+      "sha256": "00bd8f9f14081647943383fcffeaef30942dbf5893ea801d1bcae08afb9104c8"
     },
     "html/dom.js": {
       "bytes": 6866,
@@ -751,9 +751,9 @@
       "sha256": "8eda5522f87995c546a9f1c6c9d23694133e745b81682e418405647d0ac600a2"
     },
     "html/features/zones/overview.js": {
-      "bytes": 63366,
+      "bytes": 63404,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "a7e6a83b5479272a491694389660c1faeb46a68c634b2c82ed92613bccf0c7d2"
+      "sha256": "6bb7d1a3b59983d65c64c24ed97758a91e331c486a518ad6443b2075e1410a3f"
     },
     "html/features/zones/paint_run.js": {
       "bytes": 1083,
@@ -901,9 +901,9 @@
       "sha256": "1cde03e33e7371b53df0a7680d955ace72c5184717791e5690cc776880f60cc0"
     },
     "html/library/rows.js": {
-      "bytes": 15031,
+      "bytes": 15184,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "8a420c65306d479d502deace29ddfcd00d7d441a5a1c0935e141cde772f90285"
+      "sha256": "22a5874179599a928e69f5ed90b8622227f61d6e70e3cdd485d2e5702660f273"
     },
     "html/library/section.js": {
       "bytes": 6906,
@@ -916,9 +916,9 @@
       "sha256": "6523fb7e1d83b48aa251264a44c208d6d9ac13554add1f49389e3e4f276478e6"
     },
     "html/library/sidebar.js": {
-      "bytes": 16781,
+      "bytes": 17190,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "76e6d31610cd7a83734588235f0147f550fb6443ddef62129dec8f9a420814f9"
+      "sha256": "6e6fb9b963da87935371911c1fe3be709224553dcefe32a3136939bb57868081"
     },
     "html/library/store.js": {
       "bytes": 10520,
@@ -1146,9 +1146,9 @@
       "sha256": "2545b67ad5a13249bda77edc97dc2428c130c7aaac66d04869eb892417ea13da"
     },
     "html/view_controls.js": {
-      "bytes": 14801,
+      "bytes": 15018,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "b422f246cbf3b9e392cf8772020b75ef90e8855a3de6d4137f17c19168f048c6"
+      "sha256": "80528be1d63c64bdeb86287cf103baa85d51f9662b671363fa73b3892e10e8c0"
     },
     "html/workspace.js": {
       "bytes": 1704,

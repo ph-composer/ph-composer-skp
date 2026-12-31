@@ -39,28 +39,48 @@ check({ name: "keyboard_focus", output }, async ({ newPage, step }) => {
     await zones.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=authoring`);
     const zoneSortStatus = zones.locator(".phc-overview .phc-inventory-controls .phc-sr-only[role='status']");
     assert.equal(await zoneSortStatus.textContent(), "");
-    const trigger = zones.locator(".phc-overview th.col-face_type").getByRole("button", { name: /column menu/i });
-    await trigger.focus();
-    await trigger.press("Enter");
-    await zones.locator(".phc-column-menu:visible").getByRole("button", { name: "Sort Z to A", exact: true }).click();
-    assert.equal(await zoneSortStatus.textContent(), "Ordered by Type, descending.");
+    const openColumnSort = async (field, item) => {
+      const trigger = zones.locator(`.phc-overview .phc-zone-view:not([hidden]) th.col-${field}`)
+        .getByRole("button", { name: /column menu/i });
+      await trigger.focus();
+      await trigger.press("Enter");
+      await zones.locator(".phc-column-menu:visible").getByRole("button", { name: item, exact: true }).click();
+    };
+    await openColumnSort("name", "Sort Z to A");
+    assert.equal(await zoneSortStatus.textContent(), "Ordered by Name, descending.");
+    // Switching to Spaces clears the shared status so applying Name Z to A there writes a fresh announcement.
+    await zones.locator(".phc-view-tabs").getByRole("tab", { name: "Spaces", exact: true }).click();
+    assert.equal(await zoneSortStatus.textContent(), "", "switching Zone views clears the prior sort announcement");
+    await openColumnSort("name", "Sort Z to A");
+    assert.equal(await zoneSortStatus.textContent(), "Ordered by Name, descending.");
+    for (const [width, height] of PANEL_SIZES) {
+      await setPanelSize(zones, width, height);
+      const facts = await paneFacts(zones, { floating: [], header: null });
+      assert.equal(facts.sideways, false, `K6 Zones ${width}x${height}: no horizontal scroll`);
+    }
     await zones.close();
   }
 
-  step("K7: Library sidebar count announces through role=status");
+  step("K7: Library sidebar count announces through an always-exposed role=status live region");
   {
     const page = await newPage({ viewport: { width: 1280, height: 800 } });
     await page.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=libraries`);
+    await page.evaluate(() => { window.previewHost.holdLibraryLoads = true; });
     await page.locator("[data-tab='library']").click();
     const sidebar = page.locator("[data-section='library']")
       .getByRole("tabpanel", { name: "Materials", exact: true })
       .locator(".library-sidebar-root");
+    const countStatus = sidebar.locator(".library-sidebar-content > .phc-sr-only[role='status']");
     await sidebar.getByLabel("Library source", { exact: true }).selectOption("synthetic");
-    const count = sidebar.locator(".library-sidebar-content > small[role='status']").filter({ hasText: /in library/ });
-    await count.waitFor();
-    assert.equal(await count.textContent(), "2 shown · 2 in library");
+    await sidebar.locator(".library-sidebar-list").getByText("Loading library…", { exact: true }).waitFor();
+    assert.equal(await countStatus.evaluate(node => !node.hidden), true,
+      "live region stays exposed while the first catalog page loads");
+    assert.equal(await countStatus.textContent(), "");
+    await page.evaluate(() => window.previewHost.finishLibraryLoad("synthetic"));
+    await sidebar.locator("small.muted").getByText("2 shown · 2 in library", { exact: true }).waitFor();
+    assert.equal(await countStatus.textContent(), "2 shown · 2 in library");
     await sidebar.getByLabel("Search material library", { exact: true }).fill("fiber");
-    assert.equal(await count.textContent(), "1 shown · 2 in library");
+    assert.equal(await countStatus.textContent(), "1 shown · 2 in library");
     for (const [width, height] of PANEL_SIZES) {
       await setPanelSize(page, width, height);
       const facts = await paneFacts(page, { floating: [], header: null });

@@ -141,6 +141,10 @@ PhComposerUI.define("view_controls", ["dom", "icons"], function (dom, icons) {
     this.sortStatus.textContent = "Ordered by " + label + ", " +
       (direction === "desc" ? "descending" : "ascending") + ".";
   };
+  /* Clears the live region when another view takes over these shared controls so an identical sort still speaks. */
+  ViewControls.prototype.clearSortStatus = function () {
+    this.sortStatus.textContent = "";
+  };
   ViewControls.prototype.sortBy = function (field, direction, label) {
     this.columnSort = { field: field, direction: direction === "desc" ? "desc" : "asc" };
     this.announceSort(label || this.fieldLabel(field), this.columnSort.direction);

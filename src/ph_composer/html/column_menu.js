@@ -3,7 +3,8 @@
    and stays visible at rest. The menu owns no view state: `sort` and `filter` read and set what a screen's
    `ui.ViewControls` holds, and it names no record or field vocabulary.
 
-   options: label (the column's name), sort { current() -> "asc" | "desc" | null, choose(direction) },
+   options: label (the column's name), sort { current() -> "asc" | "desc" | null, choose(direction, label) }
+   where label is the column's current display label including display units,
    filter { values() -> [{ value, label }], shown() -> [value] or null for every value, set([value] or null),
    answering false when the change was refused },
    valueAction(entry) -> { label, icon, disabled, pressed, run(anchor) } or null,

@@ -295,6 +295,7 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
     Object.keys(state.slots).forEach(function (id) { state.slots[id].shown = state.slots[id] === own; });
     Object.keys(own.filters).forEach(function (field) { state.controls.columnFilters[field] = own.filters[field]; });
     state.controls.columnSort = own.sort || { field: "name", direction: "asc" };
+    state.controls.clearSortStatus();
   }
 
   /* ---------------------------------------------------------------- columns, filters and sort */

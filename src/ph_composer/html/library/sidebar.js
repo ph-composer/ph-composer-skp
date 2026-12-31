@@ -86,11 +86,17 @@ PhComposerUI.define("library/sidebar", ["library/adapters", "library/drag", "lib
       this.narrowing = el("div", "library-sidebar-narrowing");
       this.narrowing.appendChild(this.category); this.narrowing.appendChild(this.order);
       this.count = el("small", "muted");
-      this.count.setAttribute("role", "status");
+      // The visual line hides while the total is unknown; the live region below stays exposed so the first
+      // loaded count still announces and assistive tech reads the count once.
+      this.count.setAttribute("aria-hidden", "true");
+      this.countStatus = el("span", "phc-sr-only");
+      this.countStatus.setAttribute("role", "status");
+      this.countStatus.setAttribute("aria-atomic", "true");
       this.list = el("div", "library-sidebar-list");
       this.content.appendChild(this.search);
       this.content.appendChild(this.narrowing);
       this.content.appendChild(this.count);
+      this.content.appendChild(this.countStatus);
       this.content.appendChild(this.list);
       this.root.appendChild(heading);
       this.root.appendChild(this.content);
