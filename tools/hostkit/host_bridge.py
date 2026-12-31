@@ -79,9 +79,11 @@ DEFAULT_VERSION = "2027"
 MAX_WHOLE_REPLY_BYTES = 1024 * 1024
 # Side-effect-free active document identity for the open-document guard: works even when SketchUp was
 # opened manually without loading `host_helpers.rb`, and keeps absolute paths out of `PhComposerHost.state`.
+# The global holds the Model that was read, so that its `object_id` is still its own when a close step compares it.
 ACTIVE_DOCUMENT = (
-    "->(; m) { m = Sketchup.active_model; "
-    'm ? { "open" => true, "path" => m.path.to_s, "title" => m.title.to_s, "modified" => m.modified? } '
+    "->(; m) { m = $phc_checked = Sketchup.active_model; "
+    'm ? { "open" => true, "id" => m.object_id, "path" => m.path.to_s, "title" => m.title.to_s, '
+    '"modified" => m.modified? } '
     ': { "open" => false } }.call'
 )
 
@@ -575,21 +577,24 @@ CLOSE_MODEL = (
     'raise "no copy of the changes in #{name} could be saved, so it was left open"; end; end; '
     "m.active_path = nil if m.active_path; m.close(true); true }"
 )
+# Whether `m` is the Model that was checked. The path alone cannot say: SketchUp 2026 can report one path for two
+# files. The id alone cannot either: a Save As since the check may have made a fixture a project file.
+IS_CHECKED = "->(m, id, path) { m.object_id == id && m.path.to_s == path }"
 # Only the active Model is reachable from Ruby, so a second document (after Cmd-N, say) is closed on the next pass,
 # once its window is raised; quitting with one still dirty waits on a save prompt until the process is killed.
 # Copies of one file share a guid, so the closed Model is told from the next by its object, kept in a global so
 # that its id is not reused.
 CLOSE_ACTIVE = (
-    "->(path, file, changes) { $phc_closing = Sketchup.active_model; next :phc_no_document unless $phc_closing; "
-    "next :phc_changed unless $phc_closing.path.to_s == path; "
+    "->(id, path, file, changes) { $phc_closing = Sketchup.active_model; next :phc_no_document unless $phc_closing; "
+    f"next :phc_changed unless {IS_CHECKED}.call($phc_closing, id, path); "
     f"{CLOSE_MODEL}.call($phc_closing, file, changes); "
     '"phc_closed:#{$phc_closing.object_id}" }'
 )
 ACTIVE_ID = "->(; m) { m = Sketchup.active_model; m ? m.object_id.to_s : :phc_no_document }.call"
-# Closes only the document at `path`: whichever Model is active is the one Ruby can close.
-CLOSE_AT = (
-    "->(path, file, changes; m) { m = Sketchup.active_model; "
-    f"next false unless m && m.path.to_s == path; {CLOSE_MODEL}.call(m, file, changes) }}"
+# Closes only the Model that was checked: whichever Model is active is the one Ruby can close.
+CLOSE_CHECKED = (
+    "->(id, path, file, changes; m) { m = Sketchup.active_model; "
+    f"next false unless m && {IS_CHECKED}.call(m, id, path); {CLOSE_MODEL}.call(m, file, changes) }}"
 )
 MAX_DOCUMENTS = 50
 CLOSE_TIMEOUT_S = 60.0
@@ -607,6 +612,20 @@ def last_line(output: str) -> str:
 
 def last_value(output: str) -> str:
     return last_line(output).strip('"')
+
+
+@dataclass(frozen=True)
+class OpenModel:
+    """The active Model as it was read: its Ruby `object_id`, `Model#path` and `Model#title`."""
+
+    id: int
+    path: str
+    title: str
+
+
+def active_model(version: str, timeout: float = 10.0) -> OpenModel | None:
+    active = evaluate(version, ACTIVE_DOCUMENT, timeout=timeout)
+    return OpenModel(active["id"], active["path"], active["title"]) if active["open"] else None
 
 
 def document_left(version: str, closed: str) -> bool:
@@ -639,33 +658,34 @@ class OpenFile:
 
 @dataclass(frozen=True)
 class Closing:
-    """What a Ruby close step is told: the Model's file on disk, and what to do with unsaved changes."""
+    """What a Ruby close step is told: the Model that was checked, its file on disk, and what to do with unsaved
+    changes."""
 
+    model: OpenModel
     file: str
     changes: str
 
     @property
     def arguments(self) -> str:
-        return f"{ruby_string(self.file)}, {ruby_string(self.changes)}"
+        return ", ".join((str(self.model.id), *map(ruby_string, (self.model.path, self.file, self.changes))))
 
 
 @contextlib.contextmanager
-def unsaved_changes(version: str, path: str, title: str, *, keep: bool) -> Generator[Closing]:
-    """How a Ruby close step treats the document with this `Model#path` and `Model#title`. A fixture's changes are
-    dropped. A project file's are refused, or with `keep` saved as a copy, whose place is printed even when a later
-    step fails."""
-    document = model_layout(version).open_file(version, path, title)
+def unsaved_changes(version: str, model: OpenModel, *, keep: bool) -> Generator[Closing]:
+    """How a Ruby close step treats this Model. A fixture's changes are dropped. A project file's are refused, or with
+    `keep` saved as a copy, whose place is printed even when a later step fails."""
+    document = model_layout(version).open_file(version, model.path, model.title)
     if not document.doubt:
-        yield Closing(document.path, DROP_CHANGES)
+        yield Closing(model, document.path, DROP_CHANGES)
         return
     if not keep:
-        yield Closing(document.path, REFUSE_CHANGES)
+        yield Closing(model, document.path, REFUSE_CHANGES)
         return
     name = Path(document.path).stem or UNSAVED_TITLE
     # A file name may take 255 bytes, and one character up to 4.
     copy = set_aside_folder(version) / f"{name[:50]}-{time.time_ns()}.skp"
     try:
-        yield Closing(document.path, str(copy))
+        yield Closing(model, document.path, str(copy))
     finally:
         if copy.is_file():
             print(f"saved a copy of {name} with its unsaved changes to {copy}")
@@ -673,15 +693,14 @@ def unsaved_changes(version: str, path: str, title: str, *, keep: bool) -> Gener
 
 def close_active(version: str) -> str:
     """Close the active document, with a copy of a project file's unsaved changes saved first."""
-    active = evaluate(version, ACTIVE_DOCUMENT, timeout=CLOSE_TIMEOUT_S)  # a busy SketchUp is killed after this
-    if not active["open"]:
+    model = active_model(version, timeout=CLOSE_TIMEOUT_S)  # a busy SketchUp is killed after this
+    if model is None:
         return "phc_no_document"
-    path = active["path"]
     fixture = False
     try:
-        with unsaved_changes(version, path, active["title"], keep=True) as closing:
+        with unsaved_changes(version, model, keep=True) as closing:
             fixture = closing.changes == DROP_CHANGES
-            code = f"{CLOSE_ACTIVE}.call({ruby_string(path)}, {closing.arguments})"
+            code = f"{CLOSE_ACTIVE}.call({closing.arguments})"
             timeout = CLOSE_TIMEOUT_S if fixture else COPY_TIMEOUT_S
             return last_value(run_with_dialog_guard(version, code, timeout=timeout))
     except (BridgeError, OSError) as error:
@@ -849,18 +868,21 @@ class WindowPerModel:
         return answer == "phc_raised", answer
 
     @classmethod
-    def replace(cls, version: str, old: str, model: Path, windows: list[str], timeout: float, closing: Closing) -> None:
-        """Open `model` beside the document at `old`, then close that one. In the background the new Model is not
+    def replace(cls, version: str, model: Path, windows: list[str], timeout: float, closing: Closing) -> None:
+        """Open `model` beside the document being closed, then close that one. In the background the new Model is not
         active until its window is raised, so SketchUp is fronted only for that."""
         open_in_host(version, f"{cls.OPEN_BESIDE}.call({ruby_string(str(model))})", model, "was kept", timeout)
-        close_old = f"{CLOSE_AT}.call({ruby_string(old)}, {closing.arguments})"
+        close_old = f"{CLOSE_CHECKED}.call({closing.arguments})"
+
+        def closes() -> bool:
+            return evaluate(version, close_old, timeout=timeout) is True
+
         with focus_handed_back(version):
-            if evaluate(version, close_old, timeout=timeout) is not True:  # the new Model is already active
+            if not closes():  # the new Model is already active
                 for window in windows:
                     raise_document(version, window)
-                becomes_active(version, old)
-                if evaluate(version, close_old, timeout=timeout) is not True:
-                    raise BridgeError(f"{Path(old).name} could not be closed; {model.name} is open beside it")
+                if not comes_true(closes):
+                    raise BridgeError(f"{Path(closing.file).name} could not be closed; {model.name} is open beside it")
             osascript(
                 FRONT_PROCESS, str(sketchup_pid(version))
             )  # brings its Space forward, so the window can be raised
@@ -877,8 +899,8 @@ class TabPerModel:
     # Only the active Model can be closed, and a Model that opens is active at once, so closing the old one second
     # would take a click on its tab. Unlike 2026, SketchUp 27.0.300 opens a file with no Model active.
     CLOSE_THEN_OPEN = (
-        "->(old, path, file, changes; m, status) { m = Sketchup.active_model; "
-        'raise "the active Model changed, so nothing was closed" unless m && m.path.to_s == old; '
+        "->(path, id, old, file, changes; m, status) { m = Sketchup.active_model; "
+        f'raise "the active Model changed, so nothing was closed" unless m && {IS_CHECKED}.call(m, id, old); '
         f"{CLOSE_MODEL}.call(m, file, changes); "
         'raise "another Model is open, so #{File.basename(path)} was not opened" if Sketchup.active_model; '
         "status = Sketchup.open_file(path, with_status: true); "
@@ -928,11 +950,9 @@ class TabPerModel:
         return True, "clicked"
 
     @classmethod
-    def replace(
-        cls, version: str, old: str, model: Path, _windows: list[str], timeout: float, closing: Closing
-    ) -> None:
-        """Close the document at `old` and open `model` in one host call. SketchUp stays in the background."""
-        code = f"{cls.CLOSE_THEN_OPEN}.call({ruby_string(old)}, {ruby_string(str(model))}, {closing.arguments})"
+    def replace(cls, version: str, model: Path, _windows: list[str], timeout: float, closing: Closing) -> None:
+        """Close the old document and open `model` in one host call. SketchUp stays in the background."""
+        code = f"{cls.CLOSE_THEN_OPEN}.call({ruby_string(str(model))}, {closing.arguments})"
         with focus_handed_back(version):
             open_in_host(version, code, model, "may be closed", timeout)
             if not becomes_active(version, str(model)):
@@ -946,9 +966,9 @@ def model_layout(version: str) -> type[WindowPerModel] | type[TabPerModel]:
 # ----------------------------------------------------------------------------- lifecycle
 
 
-def guard_open_documents(version: str, command: str) -> str | None:
+def guard_open_documents(version: str, command: str) -> OpenModel | None:
     """Refuse to close anything in a running SketchUp unless nothing is open, or the one open document is a disposable
-    fixture or a file on disk with no unsaved changes. Returns that document's path, or None when nothing is open."""
+    fixture or a file on disk with no unsaved changes. Returns that document's Model, or None when nothing is open."""
     pids = sketchup_pids(version)
     if not pids:
         return None
@@ -993,9 +1013,8 @@ def guard_open_documents(version: str, command: str) -> str | None:
                 f"to discard them"
             )
         return None
-    raw_path = active.get("path")
-    title = active.get("title")
-    if not isinstance(raw_path, str) or not isinstance(title, str):
+    model_id, raw_path, title = (active.get(key) for key in ("id", "path", "title"))
+    if not isinstance(model_id, int) or not isinstance(raw_path, str) or not isinstance(title, str):
         raise BridgeError(
             f"refusing to {command}: SketchUp returned a malformed active-document identity ({active!r}); "
             f"save or close open documents, or pass {DISCARD_FLAG} to discard them"
@@ -1038,25 +1057,24 @@ def guard_open_documents(version: str, command: str) -> str | None:
             f"refusing to {command}: open SketchUp document {windows[0]!r} does not match the active "
             f"document ({display!r}); close other documents or pass {DISCARD_FLAG} to discard open documents"
         )
-    return raw_path
+    return OpenModel(model_id, raw_path, title)
 
 
-def close_checked(version: str, path: str | None) -> str:
+def close_checked(version: str, model: OpenModel | None) -> str:
     """Close the one document the guard checked, and prove that no other has opened since. Raises with SketchUp left
     running otherwise, since whatever opened may be anyone's."""
     flag = f"save or close open documents, or pass {DISCARD_FLAG} to discard them"
-    if path is not None:
-        title = evaluate(version, ACTIVE_DOCUMENT, timeout=10.0).get("title", "")
-        with unsaved_changes(version, path, title, keep=False) as closing:
-            code = f"{CLOSE_AT}.call({ruby_string(path)}, {closing.arguments})"
+    if model is not None:
+        with unsaved_changes(version, model, keep=False) as closing:
+            code = f"{CLOSE_CHECKED}.call({closing.arguments})"
             closed = run_with_dialog_guard(version, code, timeout=CLOSE_TIMEOUT_S)
         if last_value(closed) != "true":
             raise BridgeError(f"refusing to quit: the active Model changed after it was checked; {flag}")
     for _ in range(5):
-        active = evaluate(version, ACTIVE_DOCUMENT, timeout=10.0)
+        active = active_model(version)
         ok, names, detail = model_layout(version).listed(version)
-        if ok and not names and not active["open"]:
-            return f"closed {int(path is not None)} documents"
+        if ok and not names and active is None:
+            return f"closed {int(model is not None)} documents"
         time.sleep(1.0)
     raise BridgeError(f"refusing to quit: another document may be open ({', '.join(names) or detail}); {flag}")
 
@@ -1260,15 +1278,22 @@ def refuse_stale_install(version: str) -> None:
         )
 
 
-def becomes_active(version: str, path: str) -> bool:
+def comes_true(check: Callable[[], bool]) -> bool:
+    """Whether `check` holds within the time SketchUp takes to make another Model the active one."""
     deadline = time.monotonic() + SWAP_SETTLE_S
-    while True:
-        active = evaluate(version, ACTIVE_DOCUMENT, timeout=10.0)
-        if active["open"] and Path(active["path"]).resolve() == Path(path).resolve():
-            return True
+    while not check():
         if time.monotonic() >= deadline:
             return False
         time.sleep(SHOW_INTERVAL_S)
+    return True
+
+
+def becomes_active(version: str, path: str) -> bool:
+    def is_active() -> bool:
+        active = active_model(version)
+        return active is not None and Path(active.path).resolve() == Path(path).resolve()
+
+    return comes_true(is_active)
 
 
 def open_in_host(version: str, code: str, model: Path, old: str, timeout: float) -> None:
@@ -1316,23 +1341,23 @@ def swap(
         raise BridgeError(f"no such file: {fresh_from or model}")
     checked = None if discard_open_documents else guard_open_documents(version, "swap")
     layout = model_layout(version)
-    old = evaluate(version, ACTIVE_DOCUMENT, timeout=10.0)
+    old = active_model(version)
     ok, windows, detail = layout.listed(version)
     # System Events lists only the current Space's windows, so an open document can have none listed.
-    if not old["open"] or not ok or len(windows) > 1:
+    if old is None or not ok or len(windows) > 1:
         raise BridgeError(f"refusing to swap: it needs exactly one open document ({windows or detail}); use `launch`")
     # The guard read the active Model for itself; this one is what gets closed.
-    if not discard_open_documents and old["path"] != checked:
-        raise BridgeError(f"refusing to swap: the active Model changed after it was checked ({old['title']!r})")
-    if not (old["path"] and same_file(Path(old["path"]), model)):
+    if not discard_open_documents and old != checked:
+        raise BridgeError(f"refusing to swap: the active Model changed after it was checked ({old.title!r})")
+    if not (old.path and same_file(Path(old.path), model)):
         refuse_locked(model, "swap")
     elif fresh_from is not None or not layout.REOPENS_THE_OPEN_FILE:
         raise BridgeError(f"refusing to swap: {model.name} is already open; swap to a copy, or use `launch`")
     if fresh_from is not None:
         model.write_bytes(fresh_from.read_bytes())
     set_recovery_copy_aside(version, model)
-    with unsaved_changes(version, old["path"], old["title"], keep=discard_open_documents) as closing:
-        layout.replace(version, old["path"], model, windows, timeout, closing)
+    with unsaved_changes(version, old, keep=discard_open_documents) as closing:
+        layout.replace(version, model, windows, timeout, closing)
     evaluate(version, f"load {ruby_string(str(HELPERS))}")
 
 

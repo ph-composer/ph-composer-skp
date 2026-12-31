@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import io
 import json
 import os
@@ -369,7 +370,7 @@ class QuitTest(unittest.TestCase):
     """Every open document is closed before the quit; no document still means a clean quit."""
 
     FIXTURE = "/private/tmp/a09.skp"
-    CLOSE = f"{hb.CLOSE_ACTIVE}.call('{FIXTURE}', '{FIXTURE}', 'drop')"
+    CLOSE = f"{hb.CLOSE_ACTIVE}.call(7, '{FIXTURE}', '{FIXTURE}', 'drop')"
 
     def quit_with(
         self,
@@ -387,7 +388,7 @@ class QuitTest(unittest.TestCase):
 
         def document() -> dict[str, object]:
             now = then if then is not None and calls else path
-            return {"open": True, "path": now, "title": Path(now).stem, "modified": True}
+            return {"open": True, "id": 7, "path": now, "title": Path(now).stem, "modified": True}
 
         calls: list[str] = []
         answers = iter(replies)
@@ -501,7 +502,7 @@ class QuitTest(unittest.TestCase):
         self.assertEqual(outcome, "SketchUp quit cleanly (closed 1 documents)")
         self.assertEqual(calls[0], self.CLOSE)
         house = "/Users/someone/house.skp"
-        self.assertTrue(calls[1].startswith(f"{hb.CLOSE_ACTIVE}.call('{house}', '{house}', '{copy}"), calls[1])
+        self.assertTrue(calls[1].startswith(f"{hb.CLOSE_ACTIVE}.call(7, '{house}', '{house}', '{copy}"), calls[1])
 
     def test_a_document_no_window_confirms_as_a_fixture_is_closed_with_a_copy_of_its_changes(self) -> None:
         # SketchUp 2026 reports the path SketchUp 2027 wrote for a copy made since.
@@ -514,7 +515,7 @@ class QuitTest(unittest.TestCase):
             with self.subTest(shows=shows, listed=listed):
                 _outcome, calls = self.quit_with(['"phc_closed:g1"', '"phc_no_document"'], shows=shows, listed=listed)
                 copy = hb.set_aside_folder("2026") / f"{Path(file).stem}-"
-                closes = f"{hb.CLOSE_ACTIVE}.call('{self.FIXTURE}', '{file}', '{copy}"
+                closes = f"{hb.CLOSE_ACTIVE}.call(7, '{self.FIXTURE}', '{file}', '{copy}"
                 self.assertTrue(calls[0].startswith(closes), calls[0])
 
     def test_a_project_file_whose_changes_could_not_be_kept_leaves_sketchup_running(self) -> None:
@@ -543,7 +544,7 @@ class QuitTest(unittest.TestCase):
         with (
             TemporaryDirectory() as folder,
             patch.object(hb, "SUPPORT", Path(folder)),
-            hb.unsaved_changes("2027", path, "", keep=True) as closing,
+            hb.unsaved_changes("2027", hb.OpenModel(7, path, ""), keep=True) as closing,
         ):
             pass
         self.assertLessEqual(len(Path(closing.changes).name.encode()), 255)
@@ -559,7 +560,7 @@ class QuitTest(unittest.TestCase):
             ):
                 with (
                     self.assertRaisesRegex(hb.BridgeError, "a later step"),
-                    hb.unsaved_changes("2027", path, "", keep=True) as closing,
+                    hb.unsaved_changes("2027", hb.OpenModel(7, path, ""), keep=True) as closing,
                 ):
                     changes = closing.changes
                     Path(changes).write_text("copy")
@@ -572,8 +573,8 @@ class QuitTest(unittest.TestCase):
     def test_the_close_step_drops_refuses_or_copies_unsaved_changes_and_never_saves_as(self) -> None:
         # A save to a scratch path is a Save As, which moves a "This Model only" agent token onto it.
         stub = (
-            "class M; attr_reader :path; def initialize(modified, copies, path = 'a.skp'); @path = path; "
-            "@modified = modified; @copies = copies; end; def object_id; 7; end; "
+            "class M; attr_reader :path; def initialize(modified, copies, path = 'a.skp', id = 7); @path = path; "
+            "@modified = modified; @copies = copies; @id = id; end; def object_id; @id; end; "
             "def modified?; @modified; end; def active_path; nil; end; "
             "def save(*); raise 'Model#save was called'; end; "
             "def save_copy(path); $did << :copy; File.write(path, @copies); @copies != 'refused'; end; "
@@ -584,6 +585,8 @@ class QuitTest(unittest.TestCase):
         cases = (
             ("nil", "a.skp", "drop", ":phc_no_document []", False),
             ("M.new(true, 'x')", "b.skp", "drop", ":phc_changed []", False),
+            # Another Model that reports the checked one's path, as SketchUp 2026 does for a copy of a 2027 file.
+            ("M.new(true, 'x', 'a.skp', 8)", "a.skp", "drop", ":phc_changed []", False),
             ("M.new(true, 'x')", "a.skp", "drop", closed, False),
             ("M.new(false, 'x')", "a.skp", "refuse", closed, False),
             (
@@ -617,7 +620,8 @@ class QuitTest(unittest.TestCase):
         for model, path, file, changes, expected, kept in (*same, *moved):
             script = (
                 f"{stub}$did = []; $model = {model}; m = name = 42; "
-                f"value = begin; {hb.CLOSE_ACTIVE}.call('{path}', '{file}', '{changes}'); rescue => e; e.message; end; "
+                f"value = begin; {hb.CLOSE_ACTIVE}.call(7, '{path}', '{file}', '{changes}'); "
+                "rescue => e; e.message; end; "
                 'puts "#{value.inspect} #{$did.inspect}", [m, name].sum'
             )
             with self.subTest(model=model, file=file, changes=changes), TemporaryDirectory() as folder:
@@ -874,19 +878,26 @@ class SwapTest(unittest.TestCase):
         answering: bool = True,
         other_space: bool = False,
         checked: str | None = None,
+        reports: str | None = None,
         **options: bool,
     ) -> None:
-        """A host with `documents` open, where a Model opened in the background stays inactive until raised."""
+        """A host with `documents` open, where a Model opened in the background stays inactive until raised. Every
+        Model reports its own path, or `reports`."""
         self.windows = list(documents)
         self.active: str | None = documents[0] if documents else None
         self.steps: list[str] = []
         self.closed_with = ""
         self.desk = desk = Desk(front)
+        ids = {"old.skp": 1, "next.skp": 2}
+
+        def model(name: str) -> hb.OpenModel:
+            return hb.OpenModel(ids.get(name, 3), str(self.root / (reports or name)), "")
 
         def evaluate(_version: str, code: str, **_options: float) -> object:
             if code == hb.ACTIVE_DOCUMENT:
-                path = str(self.root / self.active) if self.active else ""
-                return {"open": self.active is not None, "path": path, "title": "", "modified": False}
+                if self.active is None:
+                    return {"open": False}
+                return {"open": True, "modified": False} | dataclasses.asdict(model(self.active))
             if code.startswith(hb.WindowPerModel.OPEN_BESIDE):
                 self.assertFalse((self.working / "next.skp").exists(), "SketchUp would offer the recovery copy")
                 if open_error is not None:
@@ -895,12 +906,14 @@ class SwapTest(unittest.TestCase):
                 self.windows.append("next.skp")
                 self.active = "next.skp" if new_opens_active else self.active
                 return True
-            if code.startswith(hb.CLOSE_AT):
-                if self.active != "old.skp":
+            if code.startswith(hb.CLOSE_CHECKED):
+                told = code.removeprefix(hb.CLOSE_CHECKED)
+                now = model(self.active) if self.active else None
+                if now is None or not told.startswith(f".call({now.id}, {hb.ruby_string(now.path)}, "):
                     return False
-                self.steps.append("close old")
-                self.closed_with = code.removeprefix(hb.CLOSE_AT)
-                self.windows.remove("old.skp")
+                self.steps.append(f"close {self.active}")
+                self.closed_with = told
+                self.windows.remove(self.active or "")
                 self.active = None
                 return True
             return None
@@ -925,7 +938,7 @@ class SwapTest(unittest.TestCase):
         with (
             desk.patched(),
             patch.object(hb, "read_state", return_value={"port": 1} if answering else None),
-            patch.object(hb, "guard_open_documents", return_value=open_file) as self.guard,
+            patch.object(hb, "guard_open_documents", return_value=model(checked or self.active or "")) as self.guard,
             patch.object(hb.WindowPerModel, "listed", return_value=(True, titles, "")),
             patch.object(
                 hb, "document_windows", return_value=[hb.host_windows.Node("AXWindow", title=title) for title in titles]
@@ -942,21 +955,28 @@ class SwapTest(unittest.TestCase):
     def test_the_next_model_opens_before_the_old_one_closes_and_focus_goes_back(self) -> None:
         # Opening it after the close left no Model active, and `Sketchup.open_file` then crashed SketchUp.
         self.swap()
-        self.assertEqual(self.steps, ["open next", "close old", "raise next.skp"])
+        self.assertEqual(self.steps, ["open next", "close old.skp", "raise next.skp"])
         self.assertEqual((self.windows, self.active), (["next.skp"], "next.skp"))
         self.assertEqual(self.desk.moves, [MAIL])
         self.guard.assert_called_once_with("2026", "swap")
 
     def test_a_sketchup_on_another_space_lists_no_window_and_still_swaps(self) -> None:
         self.swap(other_space=True)
-        self.assertEqual(self.steps, ["open next", "close old", "raise next.skp"])
+        self.assertEqual(self.steps, ["open next", "close old.skp", "raise next.skp"])
         self.assertEqual(self.desk.moves, [MAIL])
         # No window says which file it is, so an edit made since the guard's check is not dropped.
         self.assertTrue(self.closed_with.endswith(", 'refuse')"), self.closed_with)
 
     def test_the_old_document_is_raised_to_close_it_when_the_next_model_is_already_active(self) -> None:
         self.swap(front=SKETCHUP, new_opens_active=True)
-        self.assertEqual(self.steps, ["open next", "raise old.skp", "close old", "raise next.skp"])
+        self.assertEqual(self.steps, ["open next", "raise old.skp", "close old.skp", "raise next.skp"])
+        self.assertEqual(self.windows, ["next.skp"])
+
+    def test_two_models_that_report_one_path_are_told_apart(self) -> None:
+        # SketchUp 26.1.188 in front, with two copies of one 2027 file: the new copy was closed and the old one left.
+        with self.assertRaisesRegex(hb.BridgeError, "did not become the active Model"):  # its path is another file's
+            self.swap(front=SKETCHUP, new_opens_active=True, reports="house.skp")
+        self.assertEqual(self.steps, ["open next", "raise old.skp", "close old.skp", "raise next.skp"])
         self.assertEqual(self.windows, ["next.skp"])
 
     def test_a_model_that_never_becomes_active_is_an_error_and_focus_goes_back(self) -> None:
@@ -992,9 +1012,13 @@ class SwapTest(unittest.TestCase):
             self.assertEqual((self.steps, self.windows), ([], ["old.skp"]))
 
     def test_a_model_that_replaced_the_checked_one_is_never_closed(self) -> None:
-        with self.assertRaisesRegex(hb.BridgeError, "active Model changed after it was checked"):
-            self.swap(checked="checked.skp")
-        self.assertEqual((self.steps, self.windows), ([], ["old.skp"]))
+        for reports in (None, "house.skp"):
+            with (
+                self.subTest(reports=reports),
+                self.assertRaisesRegex(hb.BridgeError, "active Model changed after it was checked"),
+            ):
+                self.swap(checked="checked.skp", reports=reports)
+            self.assertEqual((self.steps, self.windows), ([], ["old.skp"]))
 
     def test_another_name_for_the_open_file_is_refused_before_it_is_overwritten(self) -> None:
         (self.root / "old.skp").hardlink_to(self.model)
@@ -1030,18 +1054,19 @@ class SwapTest(unittest.TestCase):
     def test_a_project_file_is_closed_only_unchanged_or_with_a_copy_of_its_changes(self) -> None:
         old = self.root / "old.skp"
         self.swap()
-        self.assertEqual(self.closed_with, f".call('{old}', '{old}', 'drop')")
+        self.assertEqual(self.closed_with, f".call(1, '{old}', '{old}', 'drop')")
         with patch.object(hb, "is_disposable_fixture", return_value=False):
             self.swap()
-            self.assertEqual(self.closed_with, f".call('{old}', '{old}', 'refuse')")
+            self.assertEqual(self.closed_with, f".call(1, '{old}', '{old}', 'refuse')")
             self.swap(discard_open_documents=True)
-        self.assertIn(f".call('{old}', '{old}', '{hb.set_aside_folder('2026')}/old-", self.closed_with)
+        self.assertIn(f".call(1, '{old}', '{old}', '{hb.set_aside_folder('2026')}/old-", self.closed_with)
 
     @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the open and close steps")
     def test_the_ruby_steps_refuse_to_open_without_a_model_and_close_only_the_named_one(self) -> None:
         odd = hb.ruby_string("/b-#{1 + 1} 'é'.skp")
         script = (
-            "class M; def path; '/a.skp'; end; def active_path; nil; end; def modified?; false; end; "
+            "class M; def object_id; 7; end; def path; '/a.skp'; end; def active_path; nil; end; "
+            "def modified?; false; end; "
             "def close(discard); $closed = discard; end; end; "
             "module Sketchup; module Model; LOAD_STATUS_SUCCESS = 0; LOAD_STATUS_SUCCESS_MORE_RECENT = 1; end; "
             "def self.active_model; $m; end; "
@@ -1049,15 +1074,16 @@ class SwapTest(unittest.TestCase):
             f"def attempt; {hb.WindowPerModel.OPEN_BESIDE}.call({odd}); rescue => e; e.message; end; "
             "m = 42; puts attempt, $opened.inspect; $m = M.new; "
             "[0, 1, false].each { |status| $status = status; puts attempt }; puts $opened; "
-            f"close = {hb.CLOSE_AT}; "
-            "p close.call('/b.skp', '/b.skp', 'drop'), $closed, close.call('/a.skp', '/a.skp', 'drop'), $closed, m"
+            f"close = {hb.CLOSE_CHECKED}; "
+            "p close.call(7, '/b.skp', '/b.skp', 'drop'), close.call(8, '/a.skp', '/a.skp', 'drop'), $closed, "
+            "close.call(7, '/a.skp', '/a.skp', 'drop'), $closed, m"
         )
         done = subprocess.run(["ruby", "-e", script], capture_output=True, text=True, check=True)
         lines = done.stdout.splitlines()
         self.assertIn("would crash SketchUp", lines[0])
         self.assertEqual(lines[1:4], ["nil", "true", "true"])
         self.assertIn("(status false); the open Model was kept", lines[4])
-        self.assertEqual(lines[5:], ["/b-#{1 + 1} 'é'.skp", "false", "nil", "true", "true", "42"])
+        self.assertEqual(lines[5:], ["/b-#{1 + 1} 'é'.skp", "false", "false", "nil", "true", "true", "42"])
 
 
 class StalledLaunchTest(unittest.TestCase):
@@ -1315,7 +1341,7 @@ class SketchUpProcessTest(unittest.TestCase):
     """Every SketchUp version's process is named `SketchUp`. A command for one version must never reach
     another, which may hold a user's unsaved work."""
 
-    FIXTURE: ClassVar[dict[str, object]] = {"open": True, "path": "/private/tmp/a09.skp", "title": "a09"}
+    FIXTURE: ClassVar[dict[str, object]] = {"open": True, "id": 7, "path": "/private/tmp/a09.skp", "title": "a09"}
 
     @contextlib.contextmanager
     def machine(self, processes: dict[int, str], *, ends: tuple[int, ...] = ()) -> Generator[list[int]]:
@@ -1567,7 +1593,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
             ("/Users/someone/Projects/moved.skp", False, "moved.skp"),  # only SketchUp still has it
         )
         for path, modified, expected_name in cases:
-            active = {"open": True, "path": path, "title": Path(path).stem, "modified": modified}
+            active = {"open": True, "id": 7, "path": path, "title": Path(path).stem, "modified": modified}
             with (
                 self.subTest(expected_name=expected_name),
                 patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
@@ -1596,14 +1622,14 @@ class OpenDocumentGuardTest(unittest.TestCase):
 
     def test_an_unchanged_project_file_is_allowed_only_as_the_one_open_document(self) -> None:
         path = str(hb.REPO_ROOT / "Makefile")  # any file outside the fixture folders
-        active = {"open": True, "path": path, "title": "Makefile", "modified": False}
+        active = {"open": True, "id": 7, "path": path, "title": "Makefile", "modified": False}
         with (
             patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
             patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
             patch.object(hb, "evaluate", return_value=active),
         ):
             with window_list(True, "Makefile - SketchUp 2026"):
-                self.assertEqual(hb.guard_open_documents("2026", "launch"), path)
+                self.assertEqual(hb.guard_open_documents("2026", "launch"), hb.OpenModel(7, path, "Makefile"))
             with (
                 window_list(True, "Makefile - SketchUp 2026\nhouse.skp - SketchUp 2026"),
                 self.assertRaisesRegex(hb.BridgeError, "house.skp"),
@@ -1622,7 +1648,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
                 patch.object(
                     hb,
                     "evaluate",
-                    return_value={"open": True, "path": "/Users/someone/Projects/house.skp", "title": "house"},
+                    return_value={"open": True, "id": 7, "path": "/Users/someone/Projects/house.skp", "title": "house"},
                 ),
                 patch.object(hb, "quit_sketchup") as quit_mock,
                 patch.object(hb.subprocess, "run") as run_mock,
@@ -1665,7 +1691,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
 
     def test_fixture_active_document_allows_without_flag_only_when_it_is_the_sole_window(self) -> None:
         fixture_path = str((hb.REPO_ROOT / "_private" / "host" / "run" / "a09.skp").resolve())
-        active = {"open": True, "path": fixture_path, "title": "a09"}
+        active = {"open": True, "id": 7, "path": fixture_path, "title": "a09"}
 
         for windows_reply in (
             (True, "a09.skp - SketchUp 2026"),
@@ -1706,7 +1732,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
         with TemporaryDirectory() as directory:
             reported = Path(directory) / "house.skp"
             reported.write_text("written by 2027")
-            document = {"open": True, "path": str(reported), "title": "house", "modified": True}
+            document = {"open": True, "id": 7, "path": str(reported), "title": "house", "modified": True}
             copy = "/Users/someone/Projects/house.skp"
             for shows, refused in (
                 (copy, copy),
@@ -1723,7 +1749,9 @@ class OpenDocumentGuardTest(unittest.TestCase):
                     window_list(True, "house.skp - SketchUp 2026", shows),
                 ):
                     if refused is None:
-                        self.assertEqual(hb.guard_open_documents("2026", "swap"), str(reported))
+                        self.assertEqual(
+                            hb.guard_open_documents("2026", "swap"), hb.OpenModel(7, str(reported), "house")
+                        )
                         continue
                     with self.assertRaisesRegex(
                         hb.BridgeError, "has unsaved changes and cannot be confirmed"
@@ -1749,7 +1777,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
                 (there, doubled, "there.skp", True),
                 (gone, there, "there.skp", True),  # the active Model is `there.skp.skp`, on another Space
             ):
-                document = {"open": True, "path": str(reported), "title": title, "modified": False}
+                document = {"open": True, "id": 7, "path": str(reported), "title": title, "modified": False}
                 with (
                     self.subTest(shows=shows.name, title=title),
                     patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
@@ -1761,14 +1789,14 @@ class OpenDocumentGuardTest(unittest.TestCase):
                         with self.assertRaisesRegex(hb.BridgeError, r"'(gone|there\.skp)\.skp' is no longer on disk"):
                             hb.guard_open_documents("2026", "quit")
                     else:
-                        self.assertEqual(hb.guard_open_documents("2026", "quit"), str(reported))
+                        self.assertEqual(hb.guard_open_documents("2026", "quit"), hb.OpenModel(7, str(reported), title))
 
     def test_single_letter_fixture_stem_does_not_match_unrelated_window(self) -> None:
         fixture_path = str((hb.REPO_ROOT / "_private" / "host" / "run" / "a.skp").resolve())
         with (
             patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
             patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
-            patch.object(hb, "evaluate", return_value={"open": True, "path": fixture_path, "title": "a"}),
+            patch.object(hb, "evaluate", return_value={"open": True, "id": 7, "path": fixture_path, "title": "a"}),
             window_list(True, "plan_b.skp - SketchUp 2026", fixture_path),
             self.assertRaises(hb.BridgeError) as raised,
         ):
@@ -1914,21 +1942,26 @@ class OpenDocumentGuardTest(unittest.TestCase):
     def test_active_document_ruby_reads_identity_and_changes_without_touching_shared_binding(self) -> None:
         stub = (
             'require "json"; '
-            "class M; def initialize(p, t); @p = p; @t = t; end; def path; @p; end; def title; @t; end; "
+            "class M; def initialize(p, t); @p = p; @t = t; end; def object_id; 7; end; "
+            "def path; @p; end; def title; @t; end; "
             "def modified?; @p.empty?; end; end; "
             "module Sketchup; def self.active_model; $model; end; end; "
         )
         cases = (
             ("nil", {"open": False}),
-            ('M.new("/tmp/a09.skp", "a09")', {"open": True, "path": "/tmp/a09.skp", "title": "a09", "modified": False}),
-            ('M.new("", "")', {"open": True, "path": "", "title": "", "modified": True}),
+            (
+                'M.new("/tmp/a09.skp", "a09")',
+                {"open": True, "id": 7, "path": "/tmp/a09.skp", "title": "a09", "modified": False},
+            ),
+            ('M.new("", "")', {"open": True, "id": 7, "path": "", "title": "", "modified": True}),
         )
         for model, expected in cases:
-            script = f"{stub}m = 42; $model = {model}; puts JSON.generate({hb.ACTIVE_DOCUMENT}); puts m"
+            script = f"{stub}m = 42; $model = {model}; puts JSON.generate({hb.ACTIVE_DOCUMENT}); "
+            script += "puts m, $phc_checked.equal?($model)"
             result = subprocess.run(["ruby", "-e", script], capture_output=True, text=True, check=True)
             lines = result.stdout.splitlines()
             self.assertEqual(json.loads(lines[0]), expected, model)
-            self.assertEqual(lines[1], "42", model)
+            self.assertEqual(lines[1:], ["42", "true"], model)
 
 
 class RecoveryCopyTest(unittest.TestCase):
