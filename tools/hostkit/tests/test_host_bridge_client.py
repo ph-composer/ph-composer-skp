@@ -1740,11 +1740,14 @@ class OpenDocumentGuardTest(unittest.TestCase):
             accented = Path(directory) / "n\u00e9e.skp"
             there.write_text("saved")
             accented.write_text("saved")
+            doubled = Path(directory) / "there.skp.skp"
             for reported, shows, title, refused in (
                 (gone, there, "there", False),
                 (gone, accented, "ne\u0301e", False),  # as SketchUp gave the title of that window's Model
                 (there, gone, "gone", True),
                 (gone, there, "gone", True),
+                (there, doubled, "there.skp", True),
+                (gone, there, "there.skp", True),  # the active Model is `there.skp.skp`, on another Space
             ):
                 document = {"open": True, "path": str(reported), "title": title, "modified": False}
                 with (
@@ -1755,7 +1758,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
                     window_list(True, f"{shows.name} - SketchUp 2026", str(shows)),
                 ):
                     if refused:
-                        with self.assertRaisesRegex(hb.BridgeError, "'gone.skp' is no longer on disk"):
+                        with self.assertRaisesRegex(hb.BridgeError, r"'(gone|there\.skp)\.skp' is no longer on disk"):
                             hb.guard_open_documents("2026", "quit")
                     else:
                         self.assertEqual(hb.guard_open_documents("2026", "quit"), str(reported))

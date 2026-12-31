@@ -817,22 +817,21 @@ class WindowPerModel:
             for candidate in candidates
         )
 
-    @classmethod
-    def open_file(cls, version: str, raw_path: str, title: str) -> OpenFile:
+    @staticmethod
+    def open_file(version: str, raw_path: str, title: str) -> OpenFile:
         """The file of the active Model, whose `Model#path` is `raw_path`. When SketchUp 2027 wrote a file and it was
         then copied, the copy's `Model#path` is the path 2027 wrote. So the one document window says which file it is,
         and must agree for a fixture. With several windows none can be matched to the active Model. The one window can
         also be another Model's, with the active one on another Space. So when the paths differ, the window's counts
-        only if it has the Model's `title`, which 2026 has right."""
+        only if its file is called by the Model's `title`, which 2026 has right."""
         outside = outside_the_fixture_folders(raw_path)
         if not raw_path:
             return OpenFile(raw_path, outside)
-        shown, named = "", ""
+        shown = ""
         try:
             windows = document_windows(version)
             if len(windows) == 1:
                 shown = host_windows.document_path(windows[0])
-                named = composed(cls.name_part(windows[0].title)).removesuffix(".skp")
                 found = f"SketchUp reports {raw_path}, but window {windows[0].title!r} shows {shown or 'no file'}"
             else:
                 titles = ", ".join(window.title for window in windows) or "its window may be on another Space"
@@ -841,7 +840,7 @@ class WindowPerModel:
             found = f"its window could not be read ({error})"
         if not outside and is_disposable_fixture(shown) and same_file(Path(shown), Path(raw_path)):
             return OpenFile(shown, "")
-        path = shown if shown and named == composed(title).removesuffix(".skp") else raw_path
+        path = shown if shown and composed(Path(shown).stem) == composed(title) else raw_path
         return OpenFile(path, outside or f"cannot be confirmed as a disposable fixture: {found}")
 
     @staticmethod
