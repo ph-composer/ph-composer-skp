@@ -3,7 +3,8 @@
    and stays visible at rest. The menu owns no view state: `sort` and `filter` read and set what a screen's
    `ui.ViewControls` holds, and it names no record or field vocabulary.
 
-   options: label (the column's name), sort { current() -> "asc" | "desc" | null, choose(direction) },
+   options: label (the column's name), sort { current() -> "asc" | "desc" | null, choose(direction, label) }
+   where label is the column's current display label including display units,
    filter { values() -> [{ value, label }], shown() -> [value] or null for every value, set([value] or null),
    answering false when the change was refused },
    valueAction(entry) -> { label, icon, disabled, pressed, run(anchor) } or null,
@@ -50,10 +51,10 @@ PhComposerUI.define("column_menu", ["dom", "icons", "overlay"], function (dom, i
     if (sort) {
       var current = sort.current();
       content.appendChild(item("Sort A to Z", "sort_ascending", current === "asc", function () {
-        self.bubble.close(true); sort.choose("asc");
+        self.bubble.close(true); sort.choose("asc", options.label);
       }));
       content.appendChild(item("Sort Z to A", "sort_descending", current === "desc", function () {
-        self.bubble.close(true); sort.choose("desc");
+        self.bubble.close(true); sort.choose("desc", options.label);
       }));
     }
     var values = options.filter ? options.filter.values() : [], shown = options.filter ? options.filter.shown() : null;

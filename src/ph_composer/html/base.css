@@ -424,3 +424,6 @@ input[type="color"].phc-color-wheel:focus-visible { outline: 2px solid var(--int
 }
 /* PH subscripts read at a comfortable size with a shallow drop, so they never loosen a line. */
 .phc-workspace sub { font-size: .8em; line-height: 0; vertical-align: -.2em; }
+/* Kept for assistive technology alone; fixed at the viewport origin so it never stretches a flex or scroll frame. */
+.phc-sr-only { position: fixed; top: 0; left: 0; width: 1px; height: 1px; margin: 0; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; pointer-events: none; }

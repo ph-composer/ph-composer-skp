@@ -106,6 +106,8 @@ PhComposerUI.define("library/rows", ["units", "workspace"], function (units, ui)
     this.search.hidden = this.count.hidden = this.narrowing.hidden = repeats;
     this.list.removeAttribute("aria-busy");
     if (repeats) {
+      this.count.textContent = "";
+      this.countStatus.textContent = "";
       this.lastListKey = { records: this.records, categories: categories, query: query, only: only,
         order: orderValue, sourceId: sourceId, page: page, loading: loading, announcesLoading: announcesLoading,
         repeats: repeats, activeId: activeId, expandedVersion: this.expandedVersion, storeError: storeError };
@@ -189,8 +191,10 @@ PhComposerUI.define("library/rows", ["units", "workspace"], function (units, ui)
     // A library's count waits for the total its catalog reports; a hosted load reports none while it runs.
     var total = selected ? page && page.total : this.records.length;
     this.count.hidden = typeof total !== "number";
-    this.count.textContent = this.count.hidden ? "" :
+    var countText = this.count.hidden ? "" :
       this.visible.length + " shown · " + total + (selected ? " in library" : " in this file");
+    this.count.textContent = countText;
+    this.countStatus.textContent = countText;
     if (!Object.keys(grouped).length) {
       var empty = query ? "No records match this search." : adapter.emptyText;
       // Loading, no catalog and an empty catalog are three states: only a catalog read in full can be empty.
