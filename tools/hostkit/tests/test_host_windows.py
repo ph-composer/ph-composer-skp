@@ -254,7 +254,9 @@ class CheckedQuitTest(TabbedHost):
             self.asked.append(payload["code"])
 
         with (
-            patch.object(hb, "sketchup_pids", side_effect=lambda _v: [] if ends and hb.QUIT in self.asked else [PID]),
+            patch.object(
+                hb, "sketchup_pids", side_effect=lambda _v: [] if ends and hb.QUIT_IF_NONE_OPEN in self.asked else [PID]
+            ),
             patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
             patch.object(hb, "evaluate", side_effect=evaluate),
             patch.object(host_windows, "read_windows", side_effect=read_windows),
@@ -273,7 +275,7 @@ class CheckedQuitTest(TabbedHost):
     CLOSE = f"{hb.CLOSE_CHECKED}.call('1:7', '{TabbedHost.FIXTURE}', '{TabbedHost.FIXTURE}', 'drop')"
 
     def test_the_checked_fixture_is_closed_by_its_path_then_sketchup_quits(self) -> None:
-        self.assertEqual(self.quit([main_window("alpha")], [main_window()]), [self.CLOSE, hb.QUIT])
+        self.assertEqual(self.quit([main_window("alpha")], [main_window()]), [self.CLOSE, hb.QUIT_IF_NONE_OPEN])
         self.assertEqual(self.outcome, "SketchUp quit cleanly (closed 1 documents)")
 
     def test_a_document_opened_since_the_check_is_never_closed_and_sketchup_is_left_running(self) -> None:
@@ -283,6 +285,16 @@ class CheckedQuitTest(TabbedHost):
         with self.assertRaisesRegex(hb.BridgeError, r"another document may be open \(house\)"):
             self.quit([main_window("alpha")], [main_window("house")])
         self.assertEqual(self.asked, [self.CLOSE])
+
+    @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the step")
+    def test_a_document_opened_just_before_the_quit_stops_it(self) -> None:
+        for active, expected in (("nil", "quit"), ("Object.new", "")):
+            script = (
+                f"module Sketchup; def self.active_model; {active}; end; def self.quit; print 'quit'; end; end; "
+                f"module UI; def self.start_timer(*); yield; end; end; {hb.QUIT_IF_NONE_OPEN}"
+            )
+            done = subprocess.run(["ruby", "-e", script], capture_output=True, text=True, check=True)
+            self.assertEqual(done.stdout, expected)
 
     def test_a_sketchup_that_does_not_quit_is_not_killed(self) -> None:
         with self.assertRaisesRegex(hb.BridgeError, f"left running.*{hb.DISCARD_FLAG}"):
@@ -303,11 +315,12 @@ class OtherSpaceTest(TabbedHost):
         known: int = 1,
         away: Node | Exception = NAMELESS,
         bridge: bool = True,
+        front: int | None = MAIL,
     ) -> None:
         """Run `command`. The windows are listed `returns_after` seconds after SketchUp comes to the front. `events` is
         what happened to the front and to the document."""
         self.events: list[str] = []
-        self.front, self.now, fronted_at = MAIL, 1000.0, [0.0]
+        self.front, self.now, fronted_at = front, 1000.0, [0.0]
         listed, active = [list(windows)], [self.FIXTURE]
 
         def move(pid: int) -> bool:
@@ -405,6 +418,9 @@ class OtherSpaceTest(TabbedHost):
             with self.subTest(message), self.assertRaisesRegex(hb.BridgeError, message):
                 self.run_away(self.quit, main_window("alpha"), away=away, bridge=bridge)
             self.assertEqual(self.events, [])
+        with self.assertRaisesRegex(hb.BridgeError, self.AWAY):  # no app to hand the focus back to
+            self.run_away(self.quit, main_window("alpha"), front=None)
+        self.assertEqual(self.events, [])
 
 
 class TabbedShowModelTest(TabbedHost):

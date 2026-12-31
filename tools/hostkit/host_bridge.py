@@ -380,7 +380,7 @@ MAX_SHOW_DEADLINE_S = 120.0
 SHOW_INTERVAL_S = 0.25
 RESTORE_CHECKS = 8
 SWAP_SETTLE_S = 3.0
-# SketchUp 27.0.300 lists its window again 1 to 2 s after it comes to the front from another Space.
+# SketchUp 27.0.300 lists its window again 0.5 to 2 s after it comes to the front from another Space.
 WINDOW_RETURNS_S = 10.0
 
 
@@ -609,6 +609,8 @@ CLOSE_TIMEOUT_S = 60.0
 COPY_TIMEOUT_S = 300.0
 # From a timer, because SketchUp ends inside the call. `send_action("terminate:")` does nothing in SketchUp 2027.
 QUIT = "UI.start_timer(0.3, false) { Sketchup.quit }"
+# For a quit that was not told to discard anything: a document can open between the last check and this timer.
+QUIT_IF_NONE_OPEN = "UI.start_timer(0.3, false) { Sketchup.quit unless Sketchup.active_model }"
 
 
 def last_line(output: str) -> str:
@@ -942,11 +944,12 @@ class TabPerModel:
     @contextlib.contextmanager
     def in_reach(version: str) -> Generator[None]:
         """Hold SketchUp in front for as long as its open Models are read, if its main window is on another Space,
-        where Accessibility does not list it. Then hand the focus back. Every other unreadable list, and a window that
-        does not come, is left for `listed` to refuse."""
+        where Accessibility does not list it. Then hand the focus back. SketchUp stays where it is when no app can be
+        read to hand it back to. That, every other unreadable list and a window that does not come are left for
+        `listed` to refuse."""
         pids = sketchup_pids(version)
         missing = len(pids) == 1 and isinstance(reading_error(pids[0]), host_windows.MainWindowNotListed)
-        if not missing or not bridge_is_live(version):
+        if not missing or not bridge_is_live(version) or frontmost_process() is None:
             yield
             return
         with focus_handed_back(version):
@@ -1175,7 +1178,7 @@ def quit_sketchup(version: str, *, discard_open_documents: bool = False) -> str:
             note = close_documents(version) if discard_open_documents else close_checked(version, checked)
     if state is not None:
         with contextlib.suppress(BridgeError, OSError, TimeoutError):
-            request(state, {"code": QUIT}, timeout=10.0)
+            request(state, {"code": QUIT if discard_open_documents else QUIT_IF_NONE_OPEN}, timeout=10.0)
     for _ in range(30):
         if pids[0] not in sketchup_pids(version):
             return f"SketchUp quit cleanly ({note})"

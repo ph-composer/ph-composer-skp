@@ -1451,7 +1451,7 @@ class SketchUpProcessTest(unittest.TestCase):
             return f"/Applications/SketchUp {running[pid]}/SketchUp.app/Contents/MacOS/SketchUp"
 
         def terminate(_state: object, payload: dict[str, str], **_options: float) -> dict[str, object]:
-            self.assertEqual(payload["code"], hb.QUIT)
+            self.assertIn(payload["code"], (hb.QUIT, hb.QUIT_IF_NONE_OPEN))
             for pid in ends:
                 running.pop(pid)
             return {}
