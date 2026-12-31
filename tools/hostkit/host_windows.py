@@ -38,6 +38,10 @@ class WindowError(RuntimeError):
     pass
 
 
+class MainWindowNotListed(WindowError):
+    """The one unreadable list that bringing SketchUp to the front can cure."""
+
+
 @dataclass(frozen=True)
 class Node:
     """One Accessibility element as it was read. `ref` is the live element, absent in tests."""
@@ -70,7 +74,7 @@ class OpenModel:
 def open_models(windows: Sequence[Node]) -> list[OpenModel]:
     """Every open Model: the tabs of each tab bar, and each window a tab was pulled out into."""
     if not any(MAIN_WINDOW in part.identifier for window in windows for part in window.children):
-        raise WindowError("SketchUp's main window is not listed; it may be on another Space or still opening")
+        raise MainWindowNotListed("SketchUp's main window is not listed; it may be on another Space or still opening")
     found: list[OpenModel] = []
     for window in windows:
         # A pulled-out window looks like any dialog until its parts are read, so one without them may be a Model.

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import subprocess
 from collections.abc import Generator
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -26,4 +28,18 @@ def no_real_windows() -> Generator[None]:
     acting on them reaches someone's app."""
     refused = host_windows.WindowError("no test may reach real windows; stub the host_windows function it calls")
     with patch.object(host_windows, "frameworks", side_effect=refused):
+        yield
+
+
+@pytest.fixture(autouse=True)
+def no_real_scripts() -> Generator[None]:
+    """AppleScript can put another app in front of whoever is using this Mac."""
+    real = subprocess.run
+
+    def run(command: Any, *args: Any, **options: Any) -> Any:
+        if command[0] == "osascript":
+            raise AssertionError("no test may run AppleScript; stub the host_bridge function that runs it")
+        return real(command, *args, **options)
+
+    with patch.object(subprocess, "run", side_effect=run):
         yield
