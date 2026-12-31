@@ -56,9 +56,9 @@
       "sha256": "00bd8f9f14081647943383fcffeaef30942dbf5893ea801d1bcae08afb9104c8"
     },
     "html/dom.js": {
-      "bytes": 11797,
+      "bytes": 11878,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "9d28da7c28dce76b55e7c133654a302f750554ac91f284fd7b617aa58468673e"
+      "sha256": "73b210207f614ec1a922602d814d353c0375d9ef4c5e0b3b9a6166b65366348d"
     },
     "html/drawing_dimensions.css": {
       "bytes": 1815,
@@ -631,9 +631,9 @@
       "sha256": "c66ffe3696fd5f72d78ef9bdefdaa2a0beb1a7cd05d193291b62bb77bd82856a"
     },
     "html/features/windows/editor.js": {
-      "bytes": 37135,
+      "bytes": 37737,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "224190bfa3e263fa252a6c6ed222044ed3600cfbb721858b04760d825491573f"
+      "sha256": "4d07f983431b4235020a1e5a8d0fc716da08b173113fe49ceae424b9a97bc68a"
     },
     "html/features/windows/editor_shared.pure.js": {
       "bytes": 2543,
@@ -681,14 +681,14 @@
       "sha256": "2312de791fe75dc6126c581c6c564729ad392143b302394529824f922f2a6149"
     },
     "html/features/windows/placement.js": {
-      "bytes": 6120,
+      "bytes": 6471,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "040b008cc6abb109e9de9b7d5d9a63be51d3df2dd7736b0ea5d5d3276f376763"
+      "sha256": "e73eb672d8c565ed6b8496c528060b9392bb4a9e431cf7a178b10e78b44b0824"
     },
     "html/features/windows/schedule.js": {
-      "bytes": 22821,
+      "bytes": 22830,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "73a2ca75d8bcee5a4aa0847cb8b0f9d78974a0fe4a0d01f8a3a11d11ac66752b"
+      "sha256": "ad42e9be417d771b4f09477aa77d416fd5c7af361d8898cc8f654850aa74a7af"
     },
     "html/features/windows/section.js": {
       "bytes": 2389,
@@ -736,9 +736,9 @@
       "sha256": "7859c0db76f6c87e14457d8e18aa769c21cff1276f0236f843c9614b8291b628"
     },
     "html/features/zones/faces_view.js": {
-      "bytes": 45099,
+      "bytes": 45599,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "86d33f2d6eb35cd4e5c8ee11676ad71528afbbb0ab4ef99b29c83b70d4e412c8"
+      "sha256": "44d5d57ddc5ffeb3c1cfffcfee20157f3a4e428c14d1b734879f83b5fa08f56f"
     },
     "html/features/zones/grade_split.js": {
       "bytes": 22169,

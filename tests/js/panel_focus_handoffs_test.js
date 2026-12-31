@@ -71,6 +71,50 @@ test("K3: Window placement restores anchorButton after async re-arm and moves to
   assert.strictEqual(controls.root.hidden, true);
   assert.strictEqual(doc.activeElement === placeButton, true,
     "Stop placing moves focus to Place when the placement bar hides");
+
+  // Stop placing started from Schedule returns focus to the originating Place action, or falls back via stopFallback.
+  var scheduleBtn = doc.createElement("button");
+  scheduleBtn.type = "button";
+  var scheduleTab = doc.createElement("button");
+  scheduleTab.type = "button";
+  root.appendChild(scheduleBtn);
+  root.appendChild(scheduleTab);
+  owner.stopFallback = function (origin) {
+    return origin && !origin.hidden ? origin : scheduleTab;
+  };
+  controls.choose("wnt_1", scheduleBtn);
+  var startId = sent[sent.length - 1].payload.request_id;
+  var started = {};
+  started[startId] = { session: "s1", request_id: startId, outcome: { status: "completed", value: {} } };
+  controls.render(stateWith({ active: true, type_id: "wnt_1", anchor: "head_right" }, started));
+  controls.stop.focus();
+  controls.stop.listeners.click({});
+  doc.activeElement = doc.body;
+  var schedStopId = sent[sent.length - 1].payload.request_id;
+  var schedStopped = {};
+  schedStopped[schedStopId] = { session: "s1", request_id: schedStopId, outcome: { status: "completed", value: {} } };
+  controls.render(stateWith({ active: false, type_id: null, anchor: "head_right" }, schedStopped));
+  assert.strictEqual(doc.activeElement === scheduleBtn, true,
+    "Stop placing returns focus to the originating Schedule Place button");
+
+  // If the originating Schedule row action is gone/hidden, fallback moves focus to the Schedule tab.
+  controls.choose("wnt_1", scheduleBtn);
+  var start2Id = sent[sent.length - 1].payload.request_id;
+  var started2 = {};
+  started2[start2Id] = { session: "s1", request_id: start2Id, outcome: { status: "completed", value: {} } };
+  controls.render(stateWith({ active: true, type_id: "wnt_1", anchor: "head_right" }, started2));
+  scheduleBtn.hidden = true;
+  controls.stop.focus();
+  controls.stop.listeners.click({});
+  doc.activeElement = doc.body;
+  var schedStop2Id = sent[sent.length - 1].payload.request_id;
+  var schedStopped2 = {};
+  schedStopped2[schedStop2Id] = {
+    session: "s1", request_id: schedStop2Id, outcome: { status: "completed", value: {} }
+  };
+  controls.render(stateWith({ active: false, type_id: null, anchor: "head_right" }, schedStopped2));
+  assert.strictEqual(doc.activeElement === scheduleTab, true,
+    "Stop placing falls back to the active subtab when the originating Place button is hidden");
   controls.dispose();
 });
 
@@ -233,4 +277,96 @@ test("K5: Zones / Geometry Show all moves focus to the first newly revealed uncl
   assert.ok(targetRow, "51st unclassified Face row is now painted");
   assert.strictEqual(doc.activeElement === targetRow.querySelector(".row-target"), true,
     "focus moves to the first newly revealed unclassified Face");
+});
+
+test("K5: Zones / Geometry Show all focuses the first newly revealed Face even when sorted by area desc", function () {
+  var doc = dom.buildDocument("<div></div>");
+  var panes = doc.createElement("div");
+  panes.className = "panel-panes";
+  var pane = doc.createElement("div");
+  pane.setAttribute("data-pane", "overview");
+  var section = doc.createElement("section");
+  section.setAttribute("data-section", "ph_composer.overview");
+  pane.appendChild(section);
+  panes.appendChild(pane);
+  doc.body.appendChild(panes);
+  var context = { document: doc, Intl: Intl, innerWidth: 1280, innerHeight: 800,
+    getComputedStyle: dom.getComputedStyle };
+  context.window = context;
+  dom.attachEvents(context);
+  context.sketchup = { ph_composer_message: function () {} };
+  var modules = panelSource.start(context, ["panel", "features/zones/overview", "features/zones/faces_view"]);
+  var panel = modules.panel;
+  var faces = [];
+  for (var i = 0; i < 55; i += 1) {
+    faces.push({
+      state: "unclassified",
+      area_m2: 1.0 + i,
+      reference: { zone_id: "zon_1", zone_path: [10], entity_id: 500 + i, entity_path: [500 + i] },
+      values: { face_type: null, boundary_condition: null, assembly_id: null }
+    });
+  }
+  panel.receive({
+    type: "panel.snapshot",
+    payload: {
+      session: "s1",
+      revision: 1,
+      sections: {
+        "ph_composer.zones.overview": {
+          status: "completed",
+          value: {
+            zones: [{
+              state: "valid",
+              face_area_m2: 1540,
+              unclassified_face_area_m2: 1540,
+              reference: { zone_id: "zon_1", zone_path: [10] },
+              values: { name: "Zone 1", building_segment: null, level: null, ground_depth_mm: null }
+            }],
+            building_segments: [],
+            findings: []
+          }
+        },
+        "ph_composer.zones.faces.faces": { status: "completed", value: { faces: faces } },
+        "ph_composer.zones.faces.palette": { status: "completed", value: {
+          face_types: ["Wall"], boundary_conditions: ["Outdoors"], gesture_face_limit: 250, palette: {}
+        } },
+        "ph_composer.zones.faces.assemblies": { status: "completed", value: { records: [] } },
+        "ph_composer.zones.options": { status: "completed", value: { building_segments: [], levels: [] } }
+      },
+      preferences: { unit_system: "SI", dimension_formats: {}, number_format: { decimal: ".", locale: "en-US" } }
+    }
+  });
+  var root = doc.querySelector("[data-section='ph_composer.overview']");
+  // Sort by Gross area descending via the column menu.
+  var areaHeader = root.querySelectorAll("th").filter(function (th) {
+    return (th.className || "").indexOf("col-area_m2") >= 0;
+  })[0];
+  var menuTrigger = areaHeader.querySelector("button");
+  menuTrigger.listeners.click({});
+  var sortDesc = root.querySelectorAll(".phc-action-menu-item").filter(function (btn) {
+    return btn.textContent.indexOf("Sort Z to A") >= 0;
+  })[0];
+  assert.ok(sortDesc, "Gross area column menu offers Sort Z to A");
+  sortDesc.listeners.click({});
+
+  // Expand the unclassified summary row and activate Show all.
+  var summaryRow = root.querySelectorAll("tr").filter(function (tr) {
+    return (tr.getAttribute("data-row-key") || "").indexOf("Unclassified") >= 0;
+  })[0];
+  summaryRow.querySelector(".row-chevron").listeners.click({});
+  var moreRow = root.querySelectorAll("tr").filter(function (tr) {
+    return (tr.getAttribute("data-row-key") || "").indexOf("More") >= 0;
+  })[0];
+  var showAllBtn = moreRow.querySelector(".row-target");
+  showAllBtn.focus();
+  showAllBtn.listeners.click({});
+
+  // With areas 1..55 sorted desc, faces 550..554 are newly revealed at the top, so 554 is first newly revealed.
+  var expectedKey = JSON.stringify(["Face", [10], [554]]);
+  var targetRow = root.querySelectorAll("tr").filter(function (tr) {
+    return tr.getAttribute("data-row-key") === expectedKey;
+  })[0];
+  assert.ok(targetRow, "largest newly revealed Face (554) is painted");
+  assert.strictEqual(doc.activeElement === targetRow.querySelector(".row-target"), true,
+    "focus moves to the first newly revealed Face (554) rather than an already visible Face");
 });

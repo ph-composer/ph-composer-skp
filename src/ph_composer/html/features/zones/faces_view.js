@@ -518,13 +518,21 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
   function inspect(vs, row) {
     if (row.record.more) {
       vs.showAll[row.record.more] = true;
-      vs.focusAfterShowAll = { summary: row.record.more, after: SHOWN_AT_FIRST };
+      var cache = vs.mount && vs.mount._table, before = Object.create(null);
+      if (cache) {
+        Array.prototype.slice.call(cache.body.querySelectorAll("tr")).forEach(function (tr) {
+          var key = tr.getAttribute("data-row-key");
+          var entry = key && cache.rows[key];
+          if (!tr.hidden && entry && entry.row && entry.row.parent === row.record.more) before[key] = true;
+        });
+      }
+      vs.focusAfterShowAll = { summary: row.record.more, before: before };
       panel.repaint();
     }
   }
 
   /* After Show all removes its own row, move focus to the first newly revealed Face row beneath that summary
-     (or the summary row itself if no child rows remain visible), so keyboard navigation continues in place. */
+     (or the last visible child / summary row if none are newly revealed), so keyboard navigation continues in place. */
   function painted(vs) {
     var pending = vs.focusAfterShowAll;
     if (!pending) return;
@@ -541,7 +549,9 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
       var entry = cache.rows[tr.getAttribute("data-row-key")];
       return entry && entry.row && entry.row.parent === summaryKey && entry.target && !entry.target.disabled;
     });
-    var chosen = children[pending.after] || children[children.length - 1] || null;
+    var chosen = children.filter(function (tr) {
+      return !pending.before[tr.getAttribute("data-row-key")];
+    })[0] || children[children.length - 1] || null;
     var summaryEntry = cache.rows[summaryKey];
     var target = chosen ? cache.rows[chosen.getAttribute("data-row-key")].target :
       (summaryEntry && !summaryEntry.node.hidden ? summaryEntry.target : null);

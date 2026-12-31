@@ -32,13 +32,15 @@ PhComposerUI.define("features/windows/placement", ["request", "snapshot", "works
     this.root.appendChild(this.hint);
     this.stop = ui.button("Stop placing", function () { self.run("place_tool.stop", {}); });
     this.root.appendChild(this.stop);
+    this.stopOrigin = null;
     this.focus = ui.focusKeeper(owner.root, {
       isBusy: function () { return self.channel.busy(); },
       match: function (node) {
         return node === self.anchorButton || node === self.stop || node === self.owner.placeButton;
       },
       fallback: function (_key, node) {
-        return node === self.stop ? self.owner.placeButton : null;
+        if (node !== self.stop) return null;
+        return self.owner.stopFallback ? self.owner.stopFallback(self.stopOrigin) : self.owner.placeButton;
       }
     });
   }
@@ -48,7 +50,7 @@ PhComposerUI.define("features/windows/placement", ["request", "snapshot", "works
     this.anchorBubble.close(true);
     if (this.owner.guard()) { this.owner.notice.show(this.owner.guard()); return; }
     this.anchorValue = id; this.owner.page.anchor = id;
-    if (this.tool.active) this.choose(this.tool.type_id); else this.paint();
+    if (this.tool.active) this.choose(this.tool.type_id, this.stopOrigin); else this.paint();
   };
   Controls.prototype.available = function (typeId) {
     var raw = this.owner.rawRecord(typeId);
@@ -58,10 +60,11 @@ PhComposerUI.define("features/windows/placement", ["request", "snapshot", "works
       });
     }));
   };
-  Controls.prototype.choose = function (typeId) {
+  Controls.prototype.choose = function (typeId, origin) {
     if (this.owner.guard()) { this.owner.notice.show(this.owner.guard()); return false; }
     if (!this.available(typeId)) { this.owner.notice.show("Enter every row height and column width before placing.");
       return false; }
+    this.stopOrigin = origin || null;
     return this.run("place_tool.choose", { type_id: typeId, anchor: this.anchorValue });
   };
   Controls.prototype.run = function (name, params) {
@@ -69,12 +72,15 @@ PhComposerUI.define("features/windows/placement", ["request", "snapshot", "works
     var result = this.channel.run(PREFIX + name, params);
     this.paint(); return result;
   };
-  Controls.prototype.render = function (state) {
+  Controls.prototype.consume = function (state) {
     this.state = state; this.tool = snapshot.value(state, PREFIX + "place_tool") || {};
     this.enabled = Boolean(snapshot.value(state, PREFIX + "place_tool"));
     if (!this.enabled) this.channel.reset();
     this.channel.consume(state);
     if (this.tool.active) { this.anchorValue = this.tool.anchor; this.owner.page.anchor = this.anchorValue; }
+  };
+  Controls.prototype.render = function (state) {
+    this.consume(state);
     this.paint();
   };
   Controls.prototype.paint = function () {
@@ -98,10 +104,11 @@ PhComposerUI.define("features/windows/placement", ["request", "snapshot", "works
         tool.type_id === this.owner.active)));
     }
     this.focus.restore();
+    if (!tool.active && !this.channel.busy()) this.stopOrigin = null;
   };
   Controls.prototype.guard = function () { return this.channel.busy() ? "Wait for the placement command." : null; };
   Controls.prototype.dispose = function () {
-    this.disposed = true; this.enabled = false; this.focus.clear(); this.channel.reset();
+    this.disposed = true; this.enabled = false; this.stopOrigin = null; this.focus.clear(); this.channel.reset();
   };
   return { Controls: Controls };
 });

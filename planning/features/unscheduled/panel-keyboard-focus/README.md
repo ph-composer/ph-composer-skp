@@ -15,9 +15,9 @@ a host request runs.
 | --- | --- | --- | --- |
 | K1 | Export header | The tab is rebuilt on every repaint, so the export buttons and Cancel export lose focus | `ui.focusKeeper` in `sections/export.js` (PR #1110) |
 | K2 | Assembly Builder | Partly fixed by [PR #893](https://github.com/ph-composer/ph-composer-skp/pull/893): an unchanged Assembly is no longer rebuilt, and a selected or new Segment gets focus back. After a toolbar action that changes the Assembly, the pressed button still loses it | `ui.focusKeeper` in `features/assemblies/{editor,inspector,header,stage,layer_tools}.js` (PR #1110) |
-| K3 | Window Types, anchor bubble | After an anchor choice re-arms a placing tool, focus falls to the page | `ui.focusKeeper` in `features/windows/placement.js` (Stage 03) |
-| K4 | Assemblies, "+ New Assembly" | After a refused New Assembly, focus is not returned to the button | `ui.focusKeeper` in `features/assemblies/section.js` (Stage 03) |
-| K5 | Zones / Geometry, "Show all" | Focus drops to the page | `attach`/`inspect`/`painted` handoff to the first newly revealed Face row in `features/zones/faces_view.js` (Stage 03) |
+| K3 | Window Types, anchor bubble | After an anchor choice re-arms a placing tool, focus falls to the page | `ui.focusKeeper` in `features/windows/placement.js` (PR #1111) |
+| K4 | Assemblies, "+ New Assembly" | After a refused New Assembly, focus is not returned to the button | `ui.focusKeeper` in `features/assemblies/section.js` (PR #1111) |
+| K5 | Zones / Geometry, "Show all" | Focus drops to the page | `attach`/`inspect`/`painted` handoff to the first newly revealed Face row in `features/zones/faces_view.js` (PR #1111) |
 | K6 | Inventory sort toggle | The state change is not announced to a screen reader | `.phc-sr-only[role="status"]` sort announcement in `view_controls.js` and `column_menu.js` (PR #1109) |
 | K7 | Library | A surface that is not a kit `Inventory` shows, and so announces, no count | Always-exposed `.phc-sr-only[role="status"]` count live region in `library/sidebar.js` and `library/rows.js` (PR #1109) |
 

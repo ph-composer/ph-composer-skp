@@ -197,13 +197,19 @@ check({ name: "keyboard_focus", output }, async ({ newPage, step }) => {
     await pane.getByRole("button", { name: "Place", exact: true }).click();
     await pane.getByRole("button", { name: "Stop placing", exact: true }).waitFor();
 
-    // Delay view.invoke by 20 ms so Chromium blurs the disabled anchor and Stop buttons before the reply.
+    // Hold place_tool replies deterministically so the check observes the disabled button and Chromium's blur
+    // before releasing the reply.
     await page.evaluate(() => {
       const orig = window.sketchup.ph_composer_message;
+      window.__heldPlacementReplies = [];
+      window.__releasePlacementReply = () => {
+        const next = window.__heldPlacementReplies.shift();
+        if (next) next();
+      };
       window.sketchup.ph_composer_message = function (raw) {
         const message = JSON.parse(raw);
         if (message.type === "view.invoke" && message.payload.name.startsWith("ph_composer.windows.place_tool.")) {
-          setTimeout(() => orig(raw), 20);
+          window.__heldPlacementReplies.push(() => orig(raw));
           return;
         }
         return orig(raw);
@@ -217,7 +223,10 @@ check({ name: "keyboard_focus", output }, async ({ newPage, step }) => {
       .getByRole("button", { name: "Head right", exact: true });
     await headRight.focus();
     await headRight.press("Enter");
-    await page.waitForFunction(() => document.querySelector("[aria-label='Placement anchor: Head right']")?.disabled === true);
+    await page.waitForFunction(() => window.__heldPlacementReplies.length === 1 &&
+      document.querySelector("[aria-label='Placement anchor: Head right']")?.disabled === true &&
+      document.activeElement !== document.querySelector("[aria-label='Placement anchor: Head right']"));
+    await page.evaluate(() => window.__releasePlacementReply());
     await page.waitForFunction(() => document.querySelector("[aria-label='Placement anchor: Head right']")?.disabled === false);
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")),
       "Placement anchor: Head right", "K3: anchor button regains focus after async re-arm");
@@ -226,9 +235,30 @@ check({ name: "keyboard_focus", output }, async ({ newPage, step }) => {
     const stopBtn = pane.getByRole("button", { name: "Stop placing", exact: true });
     await stopBtn.focus();
     await stopBtn.press("Enter");
+    await page.waitForFunction(() => window.__heldPlacementReplies.length === 1 &&
+      document.querySelector(".window-placement button")?.disabled === true &&
+      document.activeElement !== document.querySelector(".window-placement button"));
+    await page.evaluate(() => window.__releasePlacementReply());
     await stopBtn.waitFor({ state: "hidden" });
     assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Place",
       "K3: Stop placing moves focus to Place");
+
+    // Starting placement from the Schedule subtab and stopping returns focus to that row's Place action.
+    await pane.getByRole("tab", { name: "Schedule", exact: true }).click();
+    const schedPlace = pane.getByRole("button", { name: "Place Three elements", exact: true });
+    await schedPlace.waitFor();
+    await schedPlace.focus();
+    await schedPlace.press("Enter");
+    await page.waitForFunction(() => window.__heldPlacementReplies.length === 1);
+    await page.evaluate(() => window.__releasePlacementReply());
+    await stopBtn.waitFor();
+    await stopBtn.focus();
+    await stopBtn.press("Enter");
+    await page.waitForFunction(() => window.__heldPlacementReplies.length === 1);
+    await page.evaluate(() => window.__releasePlacementReply());
+    await stopBtn.waitFor({ state: "hidden" });
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")),
+      "Place Three elements", "K3: Stop placing on Schedule returns focus to the originating Place action");
     for (const [width, height] of PANEL_SIZES) {
       await setPanelSize(page, width, height);
       const facts = await paneFacts(page, { floating: [], header: null });
