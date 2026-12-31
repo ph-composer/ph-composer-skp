@@ -279,21 +279,25 @@ function (panel, ui, units, preferences, fields, tableViews) {
     var sourceEnergy = ui.element("div"), sourceRow = null;
     part.appendChild(sourceEnergy);
     part.appendChild(ui.element("p", "phc-zone-option-help", LIMITS_NOTE));
+    function showNote() {
+      calculatedNote.hidden = draft.certified !== true || draft.limits_from !== "climate_data";
+    }
     function showFrom(from) {
-      calculatedNote.hidden = from !== "climate_data";
+      showNote();
       rows.forEach(function (made) { made.calculated(from === "climate_data"); });
     }
     select.addEventListener("change", function () {
       draft.limits_from = select.value; showFrom(select.value); context.changed();
     });
     showFrom(draft.limits_from);
-    return function (category) {
+    function showSourceEnergy(category) {
       if (sourceRow) sourceRow.settle();
       sourceEnergy.textContent = "";
       var spec = SOURCE_ENERGY[category];
       sourceRow = spec ? limitRow(spec, draft, context) : null;
       if (sourceRow) sourceEnergy.appendChild(sourceRow.row);
-    };
+    }
+    return { showNote: showNote, showSourceEnergy: showSourceEnergy };
   }
 
   function choice(field, draft, context, chosen) {
@@ -312,12 +316,16 @@ function (panel, ui, units, preferences, fields, tableViews) {
     return labelled(field.label, select);
   }
 
-  function certifiedRow(draft, context) {
+  function certifiedRow(draft, context, scopeChanged) {
     var box = ui.element("input");
     box.type = "checkbox"; box.setAttribute("type", "checkbox"); box.checked = draft.certified === true;
     box.setAttribute("aria-label", "In certification scope");
     box.disabled = Boolean(context.readOnly);
-    box.addEventListener("change", function () { draft.certified = box.checked; context.changed(); });
+    box.addEventListener("change", function () {
+      draft.certified = box.checked;
+      scopeChanged();
+      context.changed();
+    });
     var label = ui.element("label", "phc-segment-joins");
     label.appendChild(box);
     label.appendChild(ui.element("span", "", CERTIFIED_LABEL));
@@ -341,18 +349,18 @@ function (panel, ui, units, preferences, fields, tableViews) {
       Object.keys(DEFAULTS).forEach(function (key) {
         if (!Object.prototype.hasOwnProperty.call(draft, key)) draft[key] = DEFAULTS[key];
       });
-      part.appendChild(certifiedRow(draft, context));
+      var showFactors, limits;
+      part.appendChild(certifiedRow(draft, context, function () { limits.showNote(); }));
       part.appendChild(ui.element("p", "phc-zone-option-help", CERTIFIED_NOTE));
-      var showFactors, showSourceEnergy;
       var follow = { program: function (program) { showFactors(program); },
-        category: function (category) { showSourceEnergy(category); } };
+        category: function (category) { limits.showSourceEnergy(category); } };
       FIELDS.forEach(function (field) { part.appendChild(choice(field, draft, context, follow[field.key] || null)); });
       part.appendChild(labelled("Number of floors", floorsInput(draft, context)));
       part.appendChild(ui.element("p", "phc-zone-option-help", floorsNote(segment)));
       showFactors = factorRows(part, draft, context);
       showFactors(draft.program);
-      showSourceEnergy = limitRows(part, draft, context);
-      showSourceEnergy(draft.category);
+      limits = limitRows(part, draft, context);
+      limits.showSourceEnergy(draft.category);
       return part;
     },
     validate: function (draft) {

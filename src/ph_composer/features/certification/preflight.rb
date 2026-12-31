@@ -39,8 +39,9 @@ module PhComposer
         feature.code(LIMITS_NOT_ENTERED, :description => "A Building Segment that enters its performance limits has " \
                                                          "left a space conditioning limit blank, so it exports " \
                                                          "honeybee-ph's default, which is not the project's.")
-        feature.code(LIMITS_CALCULATED, :description => "A Building Segment uses climate data for its space " \
-                                                        "conditioning limits. This choice does not block export. " \
+        feature.code(LIMITS_CALCULATED, :description => "A certified Building Segment uses climate data for its " \
+                                                        "space conditioning limits. This warning applies only to " \
+                                                        "METr and does not block export. " \
                                                         "#{Limits::CLIMATE_WARNING}")
         feature.code(PROGRAM_NOT_IN_WUFI, :description => "A Building Segment is on a Phius 2024 program, which " \
                                                           "WUFI-Passive does not have, so PHX writes the 2021 " \
@@ -81,22 +82,19 @@ module PhComposer
         return [] unless values&.fetch(Segment::CERTIFIED)
 
         name = request.engine.find(Segment::SEGMENT_KIND, id).fetch("name")
-        rows = [
+        [
           [FLOORS_NOT_SET, floors_message(name, values, Zones::Options.level_count(zones))],
           [FACTOR_MISMATCH, mismatch_message(name, values)],
           [FACTOR_NOT_PUBLISHED, not_published_message(name, values)],
           [LIMITS_NOT_ENTERED, limits_message(name, values)],
-          [LIMITS_CALCULATED, calculated_message(name, values)]
-        ].filter_map { |code, message| message && segment_row(code, id, message) }
-        substituted = wufi_program_message(name, values)
-        return rows unless substituted
-
-        rows << segment_row(PROGRAM_NOT_IN_WUFI, id, substituted).merge("exporters" => [Export::Exporters::WUFI])
+          [LIMITS_CALCULATED, calculated_message(name, values), [Export::Exporters::METR]],
+          [PROGRAM_NOT_IN_WUFI, wufi_program_message(name, values), [Export::Exporters::WUFI]]
+        ].filter_map { |code, message, exporters| message && segment_row(code, id, message, exporters) }
       end
 
-      def segment_row(code, id, message)
+      def segment_row(code, id, message, exporters)
         { "code" => code, "section" => SegmentExport::SECTION, "object_id" => id, "message" => message,
-          "blocks_export" => false }
+          "blocks_export" => false, "exporters" => exporters }.compact
       end
 
       # Each message is nil where there is nothing to warn about.

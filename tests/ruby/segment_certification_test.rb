@@ -383,6 +383,20 @@ class SegmentCertificationTest < PhComposerTestCase
     assert_metr_recovery(rows.first.fetch("message"))
   end
 
+  def test_only_metr_warns_about_climate_inputs_for_a_certified_segment
+    reference
+    house = segment_id("House")
+    completed(save(house, HOUSE_CALCULATED))
+    rows = limit_rows.select { |row| row.fetch("code") == C::LIMITS_CALCULATED }
+    assert_equal [["metr"]], rows.map { |row| row["exporters"] }
+    assert_empty PhComposer::Export.preflight_warnings(@session, rows), "HBJSON needs no METr inputs"
+    assert_empty PhComposer::Export.exporter_warnings(rows, "wufi")
+    assert_equal rows, PhComposer::Export.exporter_warnings(rows, "metr")
+
+    completed(save(house, HOUSE_CALCULATED.merge("certified" => false)))
+    refute limit_rows.any? { |row| row.fetch("object_id") == house }
+  end
+
   LIMIT_ROWS = [{ "limit" => "heating_demand", "value" => 20.8, "entered" => true, "note" => "Run <1>" },
                 { "limit" => "cooling_demand", "value" => 15.0, "entered" => false, "note" => nil },
                 { "limit" => "heating_load", "value" => 17.0, "entered" => true, "note" => nil },
@@ -402,7 +416,7 @@ class SegmentCertificationTest < PhComposerTestCase
     assert_includes html, "Sources of the limits entered for House &lt;1&gt;: annual heating demand, Run &lt;1&gt;; " \
                           "source energy, Letter"
     assert_match(/House &lt;1&gt;: a limit marked default was not entered/, html)
-    assert_includes html, "Space conditioning limits pending in METr for ADU"
+    assert_includes html, "If you export to METr, space conditioning limits are pending for ADU"
     assert_metr_recovery(html)
     assert_includes html, "METr and WUFI-Passive have no field for the source energy limit"
     imperial = C::SegmentExport.report({ "building_segments" => [REPORT_ROW.merge("limits" => LIMIT_ROWS)] }, "ip").join
