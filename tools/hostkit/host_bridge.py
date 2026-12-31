@@ -79,10 +79,13 @@ DEFAULT_VERSION = "2027"
 MAX_WHOLE_REPLY_BYTES = 1024 * 1024
 # Side-effect-free active document identity for the open-document guard: works even when SketchUp was
 # opened manually without loading `host_helpers.rb`, and keeps absolute paths out of `PhComposerHost.state`.
-# The global holds the Model that was read, so that its `object_id` is still its own when a close step compares it.
+# The global holds the Model that was read, so that its `object_id` is still its own when a close step compares it. The
+# process counts too: each new SketchUp gives its first Models the same ids.
+MODEL_ID = '->(m) { "#{Process.pid}:#{m.object_id}" }'
 ACTIVE_DOCUMENT = (
     "->(; m) { m = $phc_checked = Sketchup.active_model; "
-    'm ? { "open" => true, "id" => m.object_id, "path" => m.path.to_s, "title" => m.title.to_s, '
+    f'm ? {{ "open" => true, "id" => {MODEL_ID}.call(m), '
+    '"path" => m.path.to_s, "title" => m.title.to_s, '
     '"modified" => m.modified? } '
     ': { "open" => false } }.call'
 )
@@ -579,7 +582,7 @@ CLOSE_MODEL = (
 )
 # Whether `m` is the Model that was checked. The path alone cannot say: SketchUp 2026 can report one path for two
 # files. The id alone cannot either: a Save As since the check may have made a fixture a project file.
-IS_CHECKED = "->(m, id, path) { m.object_id == id && m.path.to_s == path }"
+IS_CHECKED = f"->(m, id, path) {{ {MODEL_ID}.call(m) == id && m.path.to_s == path }}"
 # Only the active Model is reachable from Ruby, so a second document (after Cmd-N, say) is closed on the next pass,
 # once its window is raised; quitting with one still dirty waits on a save prompt until the process is killed.
 # Copies of one file share a guid, so the closed Model is told from the next by its object, kept in a global so
@@ -596,6 +599,8 @@ CLOSE_CHECKED = (
     "->(id, path, file, changes; m) { m = Sketchup.active_model; "
     f"next false unless m && {IS_CHECKED}.call(m, id, path); {CLOSE_MODEL}.call(m, file, changes) }}"
 )
+# Reads only, and leaves `$phc_checked` alone.
+CHECKED_IS_ACTIVE = f"->(id, path; m) {{ m = Sketchup.active_model; m ? {IS_CHECKED}.call(m, id, path) : false }}"
 MAX_DOCUMENTS = 50
 CLOSE_TIMEOUT_S = 60.0
 # A close that first saves a copy of a large project file.
@@ -616,11 +621,16 @@ def last_value(output: str) -> str:
 
 @dataclass(frozen=True)
 class OpenModel:
-    """The active Model as it was read: its Ruby `object_id`, `Model#path` and `Model#title`."""
+    """The active Model as it was read: which one it is (`MODEL_ID`), `Model#path` and `Model#title`."""
 
-    id: int
+    id: str
     path: str
     title: str
+
+    @property
+    def identity(self) -> str:
+        """The arguments of `IS_CHECKED`."""
+        return f"{ruby_string(self.id)}, {ruby_string(self.path)}"
 
 
 def active_model(version: str, timeout: float = 10.0) -> OpenModel | None:
@@ -667,7 +677,7 @@ class Closing:
 
     @property
     def arguments(self) -> str:
-        return ", ".join((str(self.model.id), *map(ruby_string, (self.model.path, self.file, self.changes))))
+        return f"{self.model.identity}, {ruby_string(self.file)}, {ruby_string(self.changes)}"
 
 
 @contextlib.contextmanager
@@ -884,6 +894,7 @@ class WindowPerModel:
         active until its window is raised, so SketchUp is fronted only for that."""
         open_in_host(version, f"{cls.OPEN_BESIDE}.call({ruby_string(str(model))})", model, "was kept", timeout)
         close_old = f"{CLOSE_CHECKED}.call({closing.arguments})"
+        is_active = f"{CHECKED_IS_ACTIVE}.call({closing.model.identity})"
 
         def closes() -> bool:
             return evaluate(version, close_old, timeout=timeout) is True
@@ -892,7 +903,8 @@ class WindowPerModel:
             if not closes():  # the new Model is already active
                 for window in windows:
                     raise_document(version, window)
-                if not comes_true(closes):
+                comes_true(lambda: evaluate(version, is_active, timeout=10.0) is True)
+                if not closes():
                     raise BridgeError(f"{Path(closing.file).name} could not be closed; {model.name} is open beside it")
             osascript(
                 FRONT_PROCESS, str(sketchup_pid(version))
@@ -1029,7 +1041,7 @@ def guard_open_documents(version: str, command: str) -> OpenModel | None:
             )
         return None
     model_id, raw_path, title = (active.get(key) for key in ("id", "path", "title"))
-    if not isinstance(model_id, int) or not isinstance(raw_path, str) or not isinstance(title, str):
+    if not isinstance(model_id, str) or not isinstance(raw_path, str) or not isinstance(title, str):
         raise BridgeError(
             f"refusing to {command}: SketchUp returned a malformed active-document identity ({active!r}); "
             f"save or close open documents, or pass {DISCARD_FLAG} to discard them"
