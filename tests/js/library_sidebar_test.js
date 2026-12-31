@@ -214,3 +214,16 @@ test("Catalog age updates the status without rebuilding rows, while a new genera
   assert.strictEqual(sidebar.visible[0].row.library.generation, 2);
   sidebar.dispose();
 });
+
+test("Sidebar count carries role=status and updates when records are filtered", function () {
+  var o = setup();
+  var sidebar = o.sidebar;
+  assert.strictEqual(sidebar.count.getAttribute("role"), "status");
+  sidebar.refresh(o.state, {}, true);
+  assert.strictEqual(sidebar.count.textContent, "2 shown · 2 in this file");
+
+  sidebar.search.value = "Mineral";
+  sidebar.renderList();
+  assert.strictEqual(sidebar.count.textContent, "1 shown · 2 in this file");
+  sidebar.dispose();
+});

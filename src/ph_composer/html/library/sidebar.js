@@ -86,6 +86,7 @@ PhComposerUI.define("library/sidebar", ["library/adapters", "library/drag", "lib
       this.narrowing = el("div", "library-sidebar-narrowing");
       this.narrowing.appendChild(this.category); this.narrowing.appendChild(this.order);
       this.count = el("small", "muted");
+      this.count.setAttribute("role", "status");
       this.list = el("div", "library-sidebar-list");
       this.content.appendChild(this.search);
       this.content.appendChild(this.narrowing);

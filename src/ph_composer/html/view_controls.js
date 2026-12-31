@@ -80,7 +80,9 @@ PhComposerUI.define("view_controls", ["dom", "icons"], function (dom, icons) {
     this.direction = { value: "asc" };
     this.directionToggle = icons.iconButton("", "sort_ascending", function () {
       self.direction.value = self.direction.value === "asc" ? "desc" : "asc";
-      paintDirection(); changed();
+      paintDirection();
+      self.announceSort(self.fieldLabel(self.orderBy.value), self.direction.value);
+      changed();
     });
     function paintDirection() {
       var ascending = self.direction.value === "asc";
@@ -90,6 +92,10 @@ PhComposerUI.define("view_controls", ["dom", "icons"], function (dom, icons) {
     paintDirection();
     this.directionToggle.classList.add("phc-view-direction");
     this.root.appendChild(this.directionToggle);
+    this.sortStatus = element("span", "phc-sr-only");
+    this.sortStatus.setAttribute("role", "status");
+    this.sortStatus.setAttribute("aria-atomic", "true");
+    this.root.appendChild(this.sortStatus);
     this.columnSort = options.columnSort ? { field: options.initialOrder || "name", direction: "asc" } : null;
     if (options.columnSort) { this.orderBy.parentNode.hidden = true; this.directionToggle.hidden = true; }
     this.toggleGroup = function (key) { self.collapsed[key] = !self.collapsed[key]; changed(); };
@@ -124,8 +130,20 @@ PhComposerUI.define("view_controls", ["dom", "icons"], function (dom, icons) {
   ViewControls.prototype.columnDirection = function (field) {
     return this.columnSort && this.columnSort.field === field ? this.columnSort.direction : null;
   };
-  ViewControls.prototype.sortBy = function (field, direction) {
+  ViewControls.prototype.fieldLabel = function (field) {
+    var items = Array.prototype.slice.call(this.orderBy.children || []);
+    for (var i = 0; i < items.length; i += 1) {
+      if (items[i].value === field) return items[i].textContent || field;
+    }
+    return field;
+  };
+  ViewControls.prototype.announceSort = function (label, direction) {
+    this.sortStatus.textContent = "Ordered by " + label + ", " +
+      (direction === "desc" ? "descending" : "ascending") + ".";
+  };
+  ViewControls.prototype.sortBy = function (field, direction, label) {
     this.columnSort = { field: field, direction: direction === "desc" ? "desc" : "asc" };
+    this.announceSort(label || this.fieldLabel(field), this.columnSort.direction);
     this.changed();
   };
   /* The values a column shows, or null when it shows every value. */

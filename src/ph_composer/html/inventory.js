@@ -163,7 +163,9 @@ function (request, snapshot, ui, tables, viewControls, RecordEdits, Grid, units,
       menu = this.menus[field] = new columnMenus.ColumnMenu({ label: label,
         sort: spec.sort && spec.sort.indexOf(field) >= 0 ? { current: function () {
           return controls.columnDirection(field);
-        }, choose: function (direction) { controls.sortBy(field, direction); } } : null,
+        }, choose: function (direction, chosenLabel) {
+          controls.sortBy(field, direction, chosenLabel || menu.options.label);
+        } } : null,
         filter: spec.filter && spec.filter.indexOf(field) >= 0 ? {
           values: function () { return self.filterValues(field); },
           shown: function () { return controls.columnFilter(field); },

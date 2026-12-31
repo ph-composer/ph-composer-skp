@@ -362,7 +362,9 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
           }
         },
         sort: sortable(own, field) ? { current: function () { return state.controls.columnDirection(field); },
-          choose: function (direction) { state.controls.sortBy(field, direction); } } : null,
+          choose: function (direction, chosenLabel) {
+            state.controls.sortBy(field, direction, chosenLabel || menu.options.label);
+          } } : null,
         filter: filtered(own, field) ? { values: function () { return filterValues(state, own, field); },
           shown: function () { return state.controls.columnFilter(field); },
           set: function (values) { return state.controls.filterColumn(field, values); } } : null });

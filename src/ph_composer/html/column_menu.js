@@ -50,10 +50,10 @@ PhComposerUI.define("column_menu", ["dom", "icons", "overlay"], function (dom, i
     if (sort) {
       var current = sort.current();
       content.appendChild(item("Sort A to Z", "sort_ascending", current === "asc", function () {
-        self.bubble.close(true); sort.choose("asc");
+        self.bubble.close(true); sort.choose("asc", options.label);
       }));
       content.appendChild(item("Sort Z to A", "sort_descending", current === "desc", function () {
-        self.bubble.close(true); sort.choose("desc");
+        self.bubble.close(true); sort.choose("desc", options.label);
       }));
     }
     var values = options.filter ? options.filter.values() : [], shown = options.filter ? options.filter.shown() : null;
