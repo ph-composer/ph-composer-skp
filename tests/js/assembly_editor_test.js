@@ -312,3 +312,45 @@ test("Assembly Builder moves focus to a remaining hit target after deleting a La
     "deleting the selected Layer-Segment moves focus to a remaining hit target");
   editor.dispose();
 });
+
+test("Assembly Builder deletion fallback chooses the nearest surviving Layer and scrolls it into view", function () {
+  var o = setup();
+  var editor = o.editor;
+  var doc = o.doc;
+  var multi = JSON.parse(JSON.stringify(o.state));
+  var layers = multi.sections["ph_composer.assemblies.assemblies"].value.records[0].values.layers;
+  layers.push(
+    { id: "lyr_2", thickness_mm: 50, segments: [{ id: "seg_3", width_mm: 600, material_id: null,
+      is_continuous_insulation: false, steel_stud_spacing_mm: null }] },
+    { id: "lyr_3", thickness_mm: 25, segments: [{ id: "seg_4", width_mm: 600, material_id: null,
+      is_continuous_insulation: false, steel_stud_spacing_mm: null }] }
+  );
+  editor.refresh(multi, "asm_1");
+  var gear3 = editor.main.querySelector("[data-layer-tools-trigger='lyr_3']");
+  assert.ok(gear3);
+  gear3.focus();
+  assert.strictEqual(editor.remove("layers.remove", { layer_id: "lyr_3" }, "Delete Layer", null), true);
+  var reqId = editor.requests.pending;
+  doc.activeElement = doc.body;
+
+  var scrolled = [];
+  var after = JSON.parse(JSON.stringify(multi));
+  after.revision = 2;
+  after.sections["ph_composer.assemblies.assemblies"].value.records[0].values.layers.pop();
+  after.ui.actionResult = { request_id: reqId, session: "session-a",
+    outcome: { status: "completed", revision: 2 } };
+  var origStage = editor.stage.bind(editor);
+  editor.stage = function () {
+    var result = origStage.apply(editor, arguments);
+    var hit = editor._stage.hitTargets["lyr_2:seg_3"];
+    hit.scrollIntoView = function (opts) { scrolled.push(opts); };
+    return result;
+  };
+  editor.refresh(after, "asm_1");
+  assert.strictEqual(doc.activeElement === editor._stage.hitTargets["lyr_2:seg_3"], true,
+    "deleting the last Layer focuses the nearest surviving Layer");
+  assert.strictEqual(scrolled.length, 1);
+  assert.strictEqual(scrolled[0].block, "nearest");
+  assert.strictEqual(scrolled[0].inline, "nearest");
+  editor.dispose();
+});

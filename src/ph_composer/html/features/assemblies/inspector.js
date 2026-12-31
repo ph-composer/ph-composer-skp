@@ -128,7 +128,7 @@ PhComposerUI.define("features/assemblies/inspector", ["features/assemblies/edito
         });
         button.disabled = Boolean(action.disabled);
         button._baseDisabled = Boolean(action.disabled);
-        button.setAttribute("data-focus-key", "contrib:" + action.label);
+        button.setAttribute("data-focus-key", "contrib:" + action.id);
         if (action.pressed !== undefined) button.setAttribute("aria-pressed", String(Boolean(action.pressed)));
         tools.appendChild(button);
       });

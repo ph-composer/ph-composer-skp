@@ -109,3 +109,70 @@ test("focusKeeper uses fallback when the control disappears and skips hidden roo
   });
   assert.notStrictEqual(o.doc.activeElement, next);
 });
+
+test("focusKeeper discards pending focus if the user focuses and blurs another control while busy", function () {
+  var o = setup();
+  var busy = false;
+  var keeper = o.ui.focusKeeper(o.root, { isBusy: function () { return busy; } });
+  var first = o.ui.button("First");
+  var other = o.ui.button("Other");
+  o.root.appendChild(first);
+  o.doc.body.appendChild(other);
+  first.focus();
+
+  keeper.capture();
+  busy = true;
+  first.disabled = true;
+  keeper.restore();
+
+  // Focus moves to another control and then leaves it before the reply arrives.
+  other.focus();
+  o.doc.dispatchEvent({ type: "focusin", target: other });
+  other.blur();
+  o.doc.activeElement = o.doc.body;
+
+  keeper.capture();
+  busy = false;
+  first.disabled = false;
+  assert.strictEqual(keeper.restore(), false);
+  assert.strictEqual(o.doc.activeElement, o.doc.body);
+});
+
+test("focusKeeper restores an enabled rebuilt control while busy and never calls custom find with null", function () {
+  var o = setup();
+  var busy = true;
+  var findCalls = [];
+  var fallbackTarget = o.ui.button("Fallback");
+  o.root.appendChild(fallbackTarget);
+  var keeper = o.ui.focusKeeper(o.root, {
+    isBusy: function () { return busy; },
+    find: function (key) {
+      findCalls.push(key);
+      return o.root.querySelector("[data-focus-key='" + key + "']");
+    },
+    fallback: function () { return fallbackTarget; }
+  });
+  var zoom = o.ui.button("Zoom in");
+  zoom.setAttribute("data-focus-key", "zoom-in");
+  o.root.appendChild(zoom);
+  zoom.focus();
+
+  var rebuiltZoom = o.ui.button("Zoom in");
+  rebuiltZoom.setAttribute("data-focus-key", "zoom-in");
+  keeper.preserve(function () {
+    o.root.replaceChildren(fallbackTarget, rebuiltZoom);
+  });
+  assert.strictEqual(o.doc.activeElement === rebuiltZoom, true, "enabled control regains focus immediately while busy");
+
+  // Disconnecting an unkeyed control while not busy skips custom find and runs fallback cleanly.
+  busy = false;
+  findCalls.length = 0;
+  var unkeyed = o.ui.button("Temporary");
+  o.root.appendChild(unkeyed);
+  unkeyed.focus();
+  keeper.preserve(function () {
+    o.root.replaceChildren(fallbackTarget);
+  });
+  assert.deepStrictEqual(findCalls, []);
+  assert.strictEqual(o.doc.activeElement === fallbackTarget, true);
+});

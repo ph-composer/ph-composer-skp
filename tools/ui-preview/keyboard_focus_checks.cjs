@@ -144,6 +144,42 @@ check({ name: "keyboard_focus", output }, async ({ newPage, step }) => {
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "More drawing actions",
       "K2: More drawing actions regains focus after async Assembly mutation");
     await page.screenshot({ path: path.join(output, "k2-builder-toolbar.png") });
+
+    // Layer tools handoffs under delayed replies: Move Layer stays in reopened bubble, Air barrier returns
+    // to the Layer gear, and confirmed Delete Layer moves focus to a surviving hit target.
+    const gear = editor.locator("[data-layer-tools-trigger='lyr_studs_0']");
+    await gear.focus();
+    await gear.press("Enter");
+    const moveOut = editor.getByRole("button", { name: "Move outward", exact: true });
+    await moveOut.waitFor();
+    await moveOut.focus();
+    await moveOut.press("Enter");
+    // Orientation was flipped to last_layer_outside above, so Move outward moves lyr_studs_0 to the last index.
+    await page.waitForFunction(() => window.previewHost.assemblies.records[0].values.layers[2].id === "lyr_studs_0");
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Move outward",
+      "K2: Move outward keeps focus inside the reopened Layer tools bubble");
+
+    const barrier = editor.getByRole("button", { name: "Exterior face air barrier", exact: true });
+    await barrier.focus();
+    await barrier.press("Enter");
+    await page.waitForFunction(() => window.previewHost.assemblies.records[0].values.air_barrier?.layer_id === "lyr_studs_0");
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-layer-tools-trigger")),
+      "lyr_studs_0", "K2: setting Air barrier returns focus to the Layer tools gear");
+
+    await page.keyboard.press("Enter");
+    const deleteLayer = editor.getByRole("button", { name: "Delete Layer", exact: true });
+    await deleteLayer.waitFor();
+    await deleteLayer.focus();
+    await deleteLayer.press("Enter");
+    const confirm = editor.getByRole("dialog", { name: "Delete Layer", exact: true });
+    await confirm.waitFor();
+    const confirmDelete = confirm.getByRole("button", { name: "Delete Layer", exact: true });
+    await confirmDelete.focus();
+    await confirmDelete.press("Enter");
+    await page.waitForFunction(() => window.previewHost.assemblies.records[0].values.layers.length === 2);
+    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("assembly-hit-target")), true,
+      "K2: confirmed Delete Layer moves focus to a surviving hit target");
+
     for (const [width, height] of PANEL_SIZES) {
       await setPanelSize(page, width, height);
       const facts = await paneFacts(page, { floating: [], header: null });

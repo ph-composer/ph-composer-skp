@@ -271,7 +271,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
           last.send("view.invoke", { request_id: "export-locate:" + String(sequence += 1), session: session,
             name: locate.name, params: locate.params });
         });
-        locateBtn.setAttribute("data-focus-key", "locate:" + cause(group.findings[0]));
+        locateBtn.setAttribute("data-focus-key", "locate:" + title + "|" + cause(group.findings[0]));
         row.appendChild(locateBtn);
       }
       // The finding's code goes with the navigation, so the tab can open where that finding is fixed.
@@ -279,7 +279,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
         var openBtn = ui.button("Open " + tab.label, function () {
           panel.navigate(tab.tab, { code: group.findings[0].code });
         });
-        openBtn.setAttribute("data-focus-key", "open:" + cause(group.findings[0]));
+        openBtn.setAttribute("data-focus-key", "open:" + title + "|" + cause(group.findings[0]));
         row.appendChild(openBtn);
       }
       list.appendChild(row);
@@ -424,10 +424,13 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       var exporterCauses = blockerSets.map(function (set) {
         return things(grouped(set.rows).length) + " before exporting " + set.labels.join(" or ");
       });
-      root.appendChild(element("p", "phc-export-readiness" + (causes || exporterCauses.length ? " is-blocked" : ""),
+      var readiness = element("p", "phc-export-readiness" + (causes || exporterCauses.length ? " is-blocked" : ""),
         checks.failed ? "The Model could not be checked." : (causes ? "Finish " + things(causes) +
           " before exporting." : exporterCauses.length ? "Ready to export HBJSON." : "Ready to export.") +
-          (exporterCauses.length ? " Finish " + exporterCauses.join(" and ") + "." : "")));
+          (exporterCauses.length ? " Finish " + exporterCauses.join(" and ") + "." : ""));
+      readiness.tabIndex = -1;
+      readiness.setAttribute("data-focus-key", "readiness");
+      root.appendChild(readiness);
       // Each blocker list is listed whenever the line above counts it, the first attached to the line; the
       // repairs follow them, so they sit with the commands they change.
       if (blocking.length) root.appendChild(findingList("Before exporting", blocking));
@@ -557,7 +560,11 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       var desired = "export:" + (requested || "");
       return requested && isBlocked(requested) ? "export:" : desired;
     }
-    if (key === "check-again" && !active()) return "export:";
+    if (key === "check-again" && !active()) {
+      if (!hbjsonBlocked()) return "export:";
+      var blockerAction = last && last.root && last.root.querySelector(".phc-export-group button");
+      return blockerAction || "readiness";
+    }
     return null;
   }
   function render(root, state, send) {

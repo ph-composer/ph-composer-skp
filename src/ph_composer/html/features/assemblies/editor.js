@@ -34,7 +34,7 @@ function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, Mat
       fallback: function (key) {
         if (key === "segments.remove" || (key && key.indexOf("layer-tools:") === 0) ||
             (key && key.indexOf("hit:") === 0)) {
-          return self.main.querySelector(".assembly-hit-target") || "back";
+          return self.fallbackHitTarget(key) || "back";
         }
         if (key === "material-chip") return "material-library";
         return null;
@@ -163,8 +163,29 @@ function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, Mat
     return { layers: shared.clone(values.layers || []), orientation: values.orientation,
       air_barrier: values.air_barrier || null };
   };
+  Editor.prototype.fallbackHitTarget = function (key) {
+    var layers = (this.record && this.record.values && this.record.values.layers) || [];
+    var targetLayerId = null;
+    if (key && key.indexOf("layer-tools:") === 0) targetLayerId = key.slice("layer-tools:".length);
+    else if (key && key.indexOf("hit:") === 0) targetLayerId = key.split(":")[1];
+    else if (this._lastLayerId) targetLayerId = this._lastLayerId;
+    var index = this._lastLayerIndex || 0;
+    var chosenLayer = layers.filter(function (layer) { return layer.id === targetLayerId; })[0] ||
+      layers[Math.min(index, Math.max(0, layers.length - 1))] || null;
+    var target = chosenLayer && chosenLayer.segments.length && this._stage ?
+      this._stage.hitTargets[chosenLayer.id + ":" + chosenLayer.segments[0].id] :
+      this.main.querySelector(".assembly-hit-target");
+    if (target && typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    return target;
+  };
   Editor.prototype.remove = function (name, params, label, consequence) {
     if (!this.allowed()) return false;
+    var layers = (this.record && this.record.values && this.record.values.layers) || [];
+    var layerId = (params && params.layer_id) || (this.selection && this.selection.layerId) || null;
+    this._lastLayerId = layerId;
+    this._lastLayerIndex = Math.max(0, layers.map(function (layer) { return layer.id; }).indexOf(layerId));
     if (!consequence) return this.action(name, params);
     var self = this, expected = this.expected(), id = this.record.id;
     this.removal.replaceChildren(el("h2", "", label), el("p", "", consequence),

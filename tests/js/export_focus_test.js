@@ -132,3 +132,97 @@ test("Export tab returns focus to the Export button when destination selection i
   var metrAfter = buttonNamed(o.root, "Export METr…");
   assert.strictEqual(o.doc.activeElement, metrAfter, "focus returns to Export METr after cancelled start");
 });
+
+test("Export tab keeps focus on the matching list Locate button when two lists share a finding sentence", function () {
+  var o = setup();
+  o.deliver("export.result", {
+    request_id: o.lastSent("export.preflight").payload.request_id,
+    session: "s1",
+    outcome: { status: "completed", value: { findings: [], exporters: [], repairs: [] } }
+  });
+  // Trigger a new preflight by advancing the revision.
+  o.deliver("panel.snapshot", {
+    session: "s1",
+    revision: 2,
+    sections: {},
+    preferences: { unit_system: "SI", dimension_formats: {}, number_format: { decimal: ".", locale: "en-US" } }
+  });
+  var pre = o.lastSent("export.preflight");
+  var shared = {
+    code: "space.volume_empty",
+    section: "ph_composer.spaces.export.spaces",
+    message: "Space has no floor area.",
+    locate: { name: "ph_composer.zones.faces.locate", params: { zones: [{ zone_id: "zon_a", zone_path: [1] }] } }
+  };
+  o.deliver("export.result", {
+    request_id: pre.payload.request_id,
+    session: "s1",
+    outcome: {
+      status: "completed",
+      value: {
+        exporters: [{ name: "metr", label: "METr", format: "METr JSON" }],
+        repairs: [],
+        findings: [
+          Object.assign({}, shared, { object_id: "spc_1", blocks_export: false, blocks: ["metr"] }),
+          Object.assign({}, shared, { object_id: "spc_2", blocks_export: false })
+        ]
+      }
+    }
+  });
+  var locateButtons = o.root.querySelectorAll("button").filter(function (node) {
+    return node.textContent === "Locate";
+  });
+  assert.strictEqual(locateButtons.length, 2);
+  assert.notStrictEqual(locateButtons[0].getAttribute("data-focus-key"),
+    locateButtons[1].getAttribute("data-focus-key"));
+  locateButtons[1].focus();
+
+  // Trigger a repaint (failed export.latest clears nothing else) and confirm focus stays on the second Locate.
+  o.deliver("export.result", {
+    request_id: o.lastSent("export.latest").payload.request_id,
+    session: "s1",
+    outcome: { status: "refused", message: "Busy." }
+  });
+  var locateAfter = o.root.querySelectorAll("button").filter(function (node) {
+    return node.textContent === "Locate";
+  });
+  assert.strictEqual(o.doc.activeElement === locateAfter[1], true, "second list Locate button keeps focus");
+});
+
+test("Check again resolving to a global blocker moves focus to readiness when Export is disabled", function () {
+  var o = setup();
+  o.deliver("panel.snapshot", {
+    session: "s1",
+    revision: 2,
+    sections: {},
+    preferences: { unit_system: "SI", dimension_formats: {}, number_format: { decimal: ".", locale: "en-US" } }
+  });
+  var failedPre = o.lastSent("export.preflight");
+  o.deliver("export.result", {
+    request_id: failedPre.payload.request_id,
+    session: "s1",
+    outcome: { status: "refused", code: "request.abandoned", message: "Timed out." }
+  });
+  var retry = buttonNamed(o.root, "Check again");
+  assert.ok(retry);
+  retry.focus();
+  retry.listeners.click({});
+  o.doc.activeElement = o.doc.body;
+
+  var retriedPre = o.lastSent("export.preflight");
+  o.deliver("export.result", {
+    request_id: retriedPre.payload.request_id,
+    session: "s1",
+    outcome: {
+      status: "completed",
+      value: {
+        exporters: [],
+        repairs: [],
+        findings: [{ code: "zones.none", section: "ph_composer.zones.export.zones",
+          message: "The Model has no Zones.", blocks_export: true }]
+      }
+    }
+  });
+  var readiness = o.root.querySelector(".phc-export-readiness");
+  assert.strictEqual(o.doc.activeElement === readiness, true, "focus lands on readiness line when Export is blocked");
+});

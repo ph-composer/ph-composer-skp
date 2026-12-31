@@ -159,7 +159,7 @@ PhComposerUI.define("dom", [], function () {
     return null;
   }
   function focusKeeper(root, options) {
-    var config = options || {}, pending = null;
+    var config = options || {}, pending = null, listening = false;
     var isBusy = typeof config.isBusy === "function" ? config.isBusy : function () { return false; };
     var match = typeof config.match === "function" ? config.match : null;
     var keyOf = typeof config.keyOf === "function" ? config.keyOf : function (node) {
@@ -173,6 +173,21 @@ PhComposerUI.define("dom", [], function () {
       if (node === entry.node) return true;
       return Boolean(entry.key) && keyOf(node) === entry.key;
     }
+    function onFocusIn(event) {
+      var target = event && event.target;
+      if (!pending || focusLost(target) || sameTarget(target, pending)) return;
+      clear();
+    }
+    function watchFocus() {
+      if (listening || !document.addEventListener) return;
+      document.addEventListener("focusin", onFocusIn, true);
+      listening = true;
+    }
+    function stopWatch() {
+      if (!listening || !document.removeEventListener) return;
+      document.removeEventListener("focusin", onFocusIn, true);
+      listening = false;
+    }
     function resolve(candidate) {
       if (!candidate) return null;
       return typeof candidate === "string" ? find(candidate) : candidate;
@@ -181,9 +196,10 @@ PhComposerUI.define("dom", [], function () {
       var active = document.activeElement;
       if (active && active !== root && root.contains(active) && (!match || match(active))) {
         pending = { node: active, key: keyOf(active) };
+        watchFocus();
         return true;
       }
-      if (!focusLost(active)) pending = null;
+      if (!focusLost(active)) clear();
       return Boolean(pending);
     }
     function restore() {
@@ -191,15 +207,20 @@ PhComposerUI.define("dom", [], function () {
       var active = document.activeElement, busy = Boolean(isBusy());
       if (!focusLost(active)) {
         if (busy && sameTarget(active, pending)) return false;
-        pending = null;
+        clear();
         return false;
       }
-      if (busy) return false;
       var entry = pending;
-      pending = null;
-      if (!isVisible(root)) return false;
-      var target = entry.node && root.contains(entry.node) ? entry.node : find(entry.key);
-      if (isFocusable(target)) { target.focus({ preventScroll: true }); return true; }
+      var visible = isVisible(root);
+      var target = entry.node && root.contains(entry.node) ? entry.node : (entry.key ? find(entry.key) : null);
+      if (visible && isFocusable(target)) {
+        clear();
+        target.focus({ preventScroll: true });
+        return true;
+      }
+      if (busy) return false;
+      clear();
+      if (!visible) return false;
       var next = typeof config.fallback === "function" ? resolve(config.fallback(entry.key, entry.node)) : null;
       if (isFocusable(next)) { next.focus({ preventScroll: true }); return true; }
       return false;
@@ -208,7 +229,10 @@ PhComposerUI.define("dom", [], function () {
       capture();
       try { if (fn) fn(); } finally { restore(); }
     }
-    function clear() { pending = null; }
+    function clear() {
+      pending = null;
+      stopWatch();
+    }
     return { capture: capture, restore: restore, preserve: preserve, clear: clear };
   }
 
