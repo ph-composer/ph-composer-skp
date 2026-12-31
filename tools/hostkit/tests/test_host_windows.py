@@ -230,7 +230,7 @@ class CheckedQuitTest(TabbedHost):
     """Without the flag, only the fixture the guard checked may be closed, whatever opens in between."""
 
     def quit(self, *listings: list[Node], closes: str = "true", ends: bool = True) -> list[str]:
-        """`listings` answers each window list, the last from then on. Returns the Ruby that was asked to run."""
+        """`listings` is what is open before the close and after it. Returns the Ruby that was asked to run."""
         self.asked: list[str] = []
         documents = [
             {"open": bool(self.names(windows)), "id": "1:7", "path": self.FIXTURE, "title": "alpha"}
@@ -243,18 +243,20 @@ class CheckedQuitTest(TabbedHost):
             return documents[now] if code == hb.ACTIVE_DOCUMENT else len(self.names(listings[now]))
 
         def read_windows(_pid: int, **_options: int) -> list[Node]:
-            step[0] += 1
-            return listings[min(step[0], len(listings)) - 1]
+            return listings[min(step[0], len(listings) - 1)]
 
         def close(_version: str, code: str, **_options: float) -> str:
             self.asked.append(code)
+            step[0] += 1
             return closes
 
         def request(_state: object, payload: dict[str, str], **_options: float) -> None:
             self.asked.append(payload["code"])
 
         with (
-            patch.object(hb, "sketchup_pids", side_effect=lambda _v: [] if ends and hb.QUIT in self.asked else [PID]),
+            patch.object(
+                hb, "sketchup_pids", side_effect=lambda _v: [] if ends and hb.QUIT_IF_NONE_OPEN in self.asked else [PID]
+            ),
             patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
             patch.object(hb, "evaluate", side_effect=evaluate),
             patch.object(host_windows, "read_windows", side_effect=read_windows),
@@ -273,7 +275,7 @@ class CheckedQuitTest(TabbedHost):
     CLOSE = f"{hb.CLOSE_CHECKED}.call('1:7', '{TabbedHost.FIXTURE}', '{TabbedHost.FIXTURE}', 'drop')"
 
     def test_the_checked_fixture_is_closed_by_its_path_then_sketchup_quits(self) -> None:
-        self.assertEqual(self.quit([main_window("alpha")], [main_window()]), [self.CLOSE, hb.QUIT])
+        self.assertEqual(self.quit([main_window("alpha")], [main_window()]), [self.CLOSE, hb.QUIT_IF_NONE_OPEN])
         self.assertEqual(self.outcome, "SketchUp quit cleanly (closed 1 documents)")
 
     def test_a_document_opened_since_the_check_is_never_closed_and_sketchup_is_left_running(self) -> None:
@@ -284,9 +286,155 @@ class CheckedQuitTest(TabbedHost):
             self.quit([main_window("alpha")], [main_window("house")])
         self.assertEqual(self.asked, [self.CLOSE])
 
+    @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the step")
+    def test_a_document_opened_just_before_the_quit_stops_it(self) -> None:
+        for active, expected in (("nil", "quit"), ("Object.new", "")):
+            script = (
+                f"module Sketchup; def self.active_model; {active}; end; def self.quit; print 'quit'; end; end; "
+                f"module UI; def self.start_timer(*); yield; end; end; {hb.QUIT_IF_NONE_OPEN}"
+            )
+            done = subprocess.run(["ruby", "-e", script], capture_output=True, text=True, check=True)
+            self.assertEqual(done.stdout, expected)
+
     def test_a_sketchup_that_does_not_quit_is_not_killed(self) -> None:
         with self.assertRaisesRegex(hb.BridgeError, f"left running.*{hb.DISCARD_FLAG}"):
             self.quit([main_window("alpha")], [main_window()], ends=False)
+
+
+class OtherSpaceTest(TabbedHost):
+    """An app on another Space is in front, and Accessibility lists SketchUp's main window only on its own Space."""
+
+    NAMELESS = Node("AXWindow")  # all that 27.0.300 listed from there
+    AWAY = "main window is not listed"
+    STAYS_LISTED_S = 0.7  # macOS slides from one Space to the other
+
+    def run_away(
+        self,
+        command: Callable[[], object],
+        *windows: Node,
+        returns_after: float = 1.5,
+        known: int = 1,
+        away: Node | Exception = NAMELESS,
+        bridge: bool = True,
+        front: int | None = MAIL,
+    ) -> None:
+        """Run `command`. The windows are listed `returns_after` seconds after SketchUp comes to the front, and for
+        `STAYS_LISTED_S` after it leaves. `events` is what happened to the front and to the document."""
+        self.events: list[str] = []
+        self.front, self.now, moved_at = front, 1000.0, [0.0]
+        listed, active, shown = [list(windows)], [self.FIXTURE], [False]
+
+        def move(pid: int) -> bool:
+            self.front, moved_at[0] = pid, self.now
+            self.events.append("SketchUp in front" if pid == PID else "focus back")
+            return True
+
+        def read_windows(_pid: int, **_options: int) -> list[Node]:
+            since = self.now - moved_at[0]
+            shown[0] = since >= returns_after if self.front == PID else shown[0] and since < self.STAYS_LISTED_S
+            if shown[0]:
+                return listed[0]
+            if isinstance(away, Exception):
+                raise away
+            return [away]
+
+        def evaluate(_version: str, code: str, **_options: float) -> object:
+            if code == hb.ACTIVE_DOCUMENT:
+                title = Path(active[0]).stem
+                return {"open": bool(active[0]), "id": "1:7", "path": active[0], "title": title}
+            if code == hb.TabPerModel.KNOWN_MODELS:
+                return known if active[0] else 0
+            if code.startswith(hb.TabPerModel.CLOSE_THEN_OPEN):
+                self.events.append("swapped")
+                active[0] = str(self.model)
+            return True
+
+        def close(_version: str, _code: str, **_options: float) -> str:
+            self.events.append("closed")
+            listed[0], active[0] = [main_window()], ""
+            return "true"
+
+        with TemporaryDirectory() as directory:
+            self.model = Path(directory) / "next.skp"
+            self.model.write_text("next")
+            with (
+                patch.object(hb, "sketchup_pids", side_effect=lambda _version: [] if "quit" in self.events else [PID]),
+                patch.object(hb, "read_state", return_value={"port": 1, "token": "t"} if bridge else None),
+                patch.object(hb, "refuse_stale_install"),
+                patch.object(hb, "frontmost_process", side_effect=lambda: self.front),
+                patch.object(hb, "restore_process", side_effect=move),
+                patch.object(hb, "evaluate", side_effect=evaluate),
+                patch.object(hb, "run_with_dialog_guard", side_effect=close),
+                patch.object(hb, "request", side_effect=lambda *_args, **_options: self.events.append("quit")),
+                patch.object(host_windows, "read_windows", side_effect=read_windows),
+                patch.object(hb.time, "monotonic", side_effect=lambda: self.now),
+                patch.object(hb.time, "sleep", side_effect=lambda seconds: setattr(self, "now", self.now + seconds)),
+            ):
+                command()
+
+    def swap(self) -> None:
+        hb.swap("2027", self.model, None, 60.0)
+
+    @staticmethod
+    def quit() -> None:
+        hb.quit_sketchup("2027")
+
+    def test_swap_comes_forward_once_waits_for_the_window_and_gives_the_focus_back(self) -> None:
+        self.run_away(self.swap, main_window("alpha"))
+        self.assertEqual(self.events, ["SketchUp in front", "swapped", "focus back"])
+
+    def test_swap_with_the_discard_flag_comes_forward_too(self) -> None:
+        self.run_away(
+            lambda: hb.swap("2027", self.model, None, 60.0, discard_open_documents=True), main_window("alpha")
+        )
+        self.assertEqual(self.events, ["SketchUp in front", "swapped", "focus back"])
+
+    def test_quit_gives_the_focus_back_before_sketchup_ends(self) -> None:
+        self.run_away(self.quit, main_window("alpha"))
+        self.assertEqual(self.events, ["SketchUp in front", "closed", "focus back", "quit"])
+
+    def test_a_second_check_soon_after_the_first_comes_forward_again(self) -> None:
+        # As `launch` does. In 27.0.300 the window was still listed when the second began, and gone when it read.
+        def check_twice() -> None:
+            for _ in range(2):
+                with hb.TabPerModel.in_reach("2027"):
+                    self.now += 0.5
+                    hb.guard_open_documents("2027", "launch")
+
+        self.run_away(check_twice, main_window("alpha"))
+        self.assertEqual(self.events, ["SketchUp in front", "focus back"] * 2)
+
+    def test_a_window_that_does_not_come_is_refused_and_activating_is_offered_before_discarding(self) -> None:
+        for command in (self.swap, self.quit):
+            with self.subTest(command.__name__), self.assertRaisesRegex(hb.BridgeError, self.AWAY) as raised:
+                self.run_away(command, main_window("alpha"), returns_after=60.0)
+            self.assertEqual(self.events, ["SketchUp in front", "focus back"])
+            self.assertLessEqual(self.now, 1000.0 + hb.WINDOW_RETURNS_S + hb.SHOW_INTERVAL_S)
+            message = str(raised.exception)
+            activate = message.index('tell application id "com.sketchup.SketchUp.2027" to activate')
+            self.assertLess(activate, message.index(hb.DISCARD_FLAG))
+
+    def test_a_second_document_found_there_is_refused(self) -> None:
+        for windows, known in (((main_window("alpha", "house"),), 2), ((main_window("alpha"),), 2)):
+            for command in (self.swap, self.quit):
+                with self.assertRaisesRegex(hb.BridgeError, "alpha, house|has 2 Models open"):
+                    self.run_away(command, *windows, known=known)
+                self.assertEqual(self.events, ["SketchUp in front", "focus back"])
+
+    def test_nothing_else_brings_sketchup_forward(self) -> None:
+        unreadable = Node("AXWindow", title="house")
+        cases: tuple[tuple[Node | Exception, bool, str], ...] = (
+            (WindowError("this terminal app has no Accessibility permission"), True, "no Accessibility permission"),
+            (Node("AXWindow", children=(*main_window("alpha").children, floating("").children[0])), True, "no tab bar"),
+            (unreadable, False, "bridge is not answering"),
+        )
+        for away, bridge, message in cases:
+            with self.subTest(message), self.assertRaisesRegex(hb.BridgeError, message):
+                self.run_away(self.quit, main_window("alpha"), away=away, bridge=bridge)
+            self.assertEqual(self.events, [])
+        with self.assertRaisesRegex(hb.BridgeError, self.AWAY):  # no app to hand the focus back to
+            self.run_away(self.quit, main_window("alpha"), front=None)
+        self.assertEqual(self.events, [])
 
 
 class TabbedShowModelTest(TabbedHost):

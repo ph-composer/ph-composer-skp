@@ -380,6 +380,8 @@ MAX_SHOW_DEADLINE_S = 120.0
 SHOW_INTERVAL_S = 0.25
 RESTORE_CHECKS = 8
 SWAP_SETTLE_S = 3.0
+# SketchUp 27.0.300 lists its window again 0.5 to 2 s after it comes to the front from another Space.
+WINDOW_RETURNS_S = 10.0
 
 
 def osascript(script: str, *args: str) -> tuple[bool, str]:
@@ -607,6 +609,8 @@ CLOSE_TIMEOUT_S = 60.0
 COPY_TIMEOUT_S = 300.0
 # From a timer, because SketchUp ends inside the call. `send_action("terminate:")` does nothing in SketchUp 2027.
 QUIT = "UI.start_timer(0.3, false) { Sketchup.quit }"
+# For a quit that was not told to discard anything: a document can open between the last check and this timer.
+QUIT_IF_NONE_OPEN = "UI.start_timer(0.3, false) { Sketchup.quit unless Sketchup.active_model }"
 
 
 def last_line(output: str) -> str:
@@ -813,6 +817,8 @@ class WindowPerModel:
 
     # It would have to close the file first, and then has no Model active to open it beside.
     REOPENS_THE_OPEN_FILE = False
+    # The document's window need not be on this Space: `open_file` doubts what it cannot see.
+    in_reach = staticmethod(contextlib.nullcontext)
     # `Sketchup.open_file` crashes SketchUp 26.1.188 when no Model is active, so the next document is opened beside
     # the old one, never after closing it, and the check runs in the same host call as the open.
     OPEN_BESIDE = (
@@ -934,12 +940,37 @@ class TabPerModel:
     # Ruby holds an object only for a Model some code has asked for, so this can prove the list short, never whole.
     KNOWN_MODELS = "Sketchup.active_model; ObjectSpace.each_object(Sketchup::Model).count(&:valid?)"
 
+    @staticmethod
+    @contextlib.contextmanager
+    def in_reach(version: str) -> Generator[None]:
+        """Hold SketchUp in front for as long as its open Models are read, if its main window is on another Space,
+        where Accessibility does not list it. Then hand the focus back. SketchUp stays where it is when no app can be
+        read to hand it back to. That, every other unreadable list and a window that does not come are left for
+        `listed` to refuse."""
+        pids = sketchup_pids(version)
+        missing = len(pids) == 1 and isinstance(reading_error(pids[0]), host_windows.MainWindowNotListed)
+        if not missing or not bridge_is_live(version) or frontmost_process() is None:
+            yield
+            return
+        try:
+            with focus_handed_back(version):
+                restore_process(pids[0])
+                comes_true(lambda: reading_error(pids[0]) is None, within=WINDOW_RETURNS_S)
+                yield
+        finally:
+            # The window stays listed while macOS slides back to the other Space, so a check that began then would not
+            # bring SketchUp forward, and would lose the window before it had read it.
+            comes_true(lambda: isinstance(reading_error(pids[0]), host_windows.MainWindowNotListed))
+
     @classmethod
     def listed(cls, version: str) -> tuple[bool, list[str], str]:
         """Every open Model's name, or why they could not all be read."""
         try:
             names = [model.name for model in host_windows.open_models(host_windows.read_windows(sketchup_pid(version)))]
             known = evaluate(version, cls.KNOWN_MODELS, timeout=10.0)
+        except host_windows.MainWindowNotListed as error:
+            forward = f"osascript -e 'tell application id \"{sketchup_bundle(version)}\" to activate'"
+            return False, [], f"{error}; bring it forward with `{forward}`, then run this again"
         except (host_windows.WindowError, BridgeError, OSError, ValueError) as error:
             return False, [], str(error)
         if not isinstance(known, int) or known > len(names):
@@ -984,6 +1015,22 @@ class TabPerModel:
             open_in_host(version, code, model, "may be closed", timeout)
             if not becomes_active(version, model):
                 raise BridgeError(f"{model.name} did not become the active Model; use `launch`")
+
+
+def reading_error(pid: int) -> Exception | None:
+    """Why this SketchUp's open Models cannot be read from its windows, or None when they can."""
+    try:
+        host_windows.open_models(host_windows.read_windows(pid))
+    except (host_windows.WindowError, OSError) as error:
+        return error
+    return None
+
+
+def bridge_is_live(version: str) -> bool:
+    try:
+        return read_state(version) is not None
+    except (OSError, ValueError, TypeError, KeyError):
+        return False
 
 
 def model_layout(version: str) -> type[WindowPerModel] | type[TabPerModel]:
@@ -1116,23 +1163,27 @@ def quit_sketchup(version: str, *, discard_open_documents: bool = False) -> str:
     if not pids:
         return "SketchUp not running"
     refuse_several(version, pids, "quit")
-    checked = None if discard_open_documents else guard_open_documents(version, "quit")
-    try:
-        state = read_state(version)
-    except (OSError, ValueError, TypeError, KeyError) as error:
-        state = None
-        note = f"bridge state unreadable ({error}), so no document could be closed"
-    else:
-        note = "no live bridge, so no document could be closed"
-    if state is None and stopped_at_welcome(pids[0]):
-        note = "it was at its Welcome window"
-        if opens_past_welcome(version):
-            with contextlib.suppress(BridgeError, TimeoutError):  # it still ends below, by the kill
-                state = wait(version, ACTIVATE_AFTER)
+    in_reach = contextlib.nullcontext() if discard_open_documents else model_layout(version).in_reach(version)
+    # The focus goes back at the end of this block and not later: SketchUp ends next, and cannot hand it back then.
+    with in_reach:
+        checked = None if discard_open_documents else guard_open_documents(version, "quit")
+        try:
+            state = read_state(version)
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            state = None
+            note = f"bridge state unreadable ({error}), so no document could be closed"
+        else:
+            note = "no live bridge, so no document could be closed"
+        if state is None and stopped_at_welcome(pids[0]):
+            note = "it was at its Welcome window"
+            if opens_past_welcome(version):
+                with contextlib.suppress(BridgeError, TimeoutError):  # it still ends below, by the kill
+                    state = wait(version, ACTIVATE_AFTER)
+        if state is not None:
+            note = close_documents(version) if discard_open_documents else close_checked(version, checked)
     if state is not None:
-        note = close_documents(version) if discard_open_documents else close_checked(version, checked)
         with contextlib.suppress(BridgeError, OSError, TimeoutError):
-            request(state, {"code": QUIT}, timeout=10.0)
+            request(state, {"code": QUIT if discard_open_documents else QUIT_IF_NONE_OPEN}, timeout=10.0)
     for _ in range(30):
         if pids[0] not in sketchup_pids(version):
             return f"SketchUp quit cleanly ({note})"
@@ -1254,7 +1305,8 @@ def launch(
     """Quit this version of SketchUp if it runs, open `model` as the only document, wait for the bridge, load helpers.
     `open -a` fronts SketchUp; focus goes back to the process that had it once the bridge answers."""
     if not discard_open_documents:
-        guard_open_documents(version, "launch")
+        with model_layout(version).in_reach(version):
+            guard_open_documents(version, "launch")
     fresh_bytes = fresh_from.read_bytes() if fresh_from is not None else None
     print(quit_sketchup(version, discard_open_documents=discard_open_documents))
     for _ in range(20):
@@ -1308,9 +1360,9 @@ def refuse_stale_install(version: str) -> None:
         )
 
 
-def comes_true(check: Callable[[], bool]) -> bool:
-    """Whether `check` holds within the time SketchUp takes to make another Model the active one."""
-    deadline = time.monotonic() + SWAP_SETTLE_S
+def comes_true(check: Callable[[], bool], within: float = SWAP_SETTLE_S) -> bool:
+    """Whether `check` holds within the time SketchUp takes, by default to make another Model the active one."""
+    deadline = time.monotonic() + within
     while not check():
         if time.monotonic() >= deadline:
             return False
@@ -1369,25 +1421,28 @@ def swap(
     refuse_stale_install(version)
     if not (fresh_from or model).is_file():
         raise BridgeError(f"no such file: {fresh_from or model}")
-    checked = None if discard_open_documents else guard_open_documents(version, "swap")
     layout = model_layout(version)
-    old = active_model(version)
-    ok, windows, detail = layout.listed(version)
-    # System Events lists only the current Space's windows, so an open document can have none listed.
-    if old is None or not ok or len(windows) > 1:
-        raise BridgeError(f"refusing to swap: it needs exactly one open document ({windows or detail}); use `launch`")
-    # The guard read the active Model for itself; this one is what gets closed.
-    if not discard_open_documents and old != checked:
-        raise BridgeError(f"refusing to swap: the active Model changed after it was checked ({old.title!r})")
-    if not layout.has_open(version, old, model):
-        refuse_locked(model, "swap")
-    elif fresh_from is not None or not layout.REOPENS_THE_OPEN_FILE:
-        raise BridgeError(f"refusing to swap: {model.name} is already open; swap to a copy, or use `launch`")
-    if fresh_from is not None:
-        model.write_bytes(fresh_from.read_bytes())
-    set_recovery_copy_aside(version, model)
-    with unsaved_changes(version, old, keep=discard_open_documents) as closing:
-        layout.replace(version, model, windows, timeout, closing)
+    with layout.in_reach(version):
+        checked = None if discard_open_documents else guard_open_documents(version, "swap")
+        old = active_model(version)
+        ok, windows, detail = layout.listed(version)
+        # SketchUp 2026's window can be on another Space, and then none is listed.
+        if old is None or not ok or len(windows) > 1:
+            raise BridgeError(
+                f"refusing to swap: it needs exactly one open document ({windows or detail}); use `launch`"
+            )
+        # The guard read the active Model for itself; this one is what gets closed.
+        if not discard_open_documents and old != checked:
+            raise BridgeError(f"refusing to swap: the active Model changed after it was checked ({old.title!r})")
+        if not layout.has_open(version, old, model):
+            refuse_locked(model, "swap")
+        elif fresh_from is not None or not layout.REOPENS_THE_OPEN_FILE:
+            raise BridgeError(f"refusing to swap: {model.name} is already open; swap to a copy, or use `launch`")
+        if fresh_from is not None:
+            model.write_bytes(fresh_from.read_bytes())
+        set_recovery_copy_aside(version, model)
+        with unsaved_changes(version, old, keep=discard_open_documents) as closing:
+            layout.replace(version, model, windows, timeout, closing)
     evaluate(version, f"load {ruby_string(str(HELPERS))}")
 
 
