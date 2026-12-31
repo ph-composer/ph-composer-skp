@@ -377,9 +377,10 @@ class SegmentCertificationTest < PhComposerTestCase
 
     completed(save(house, HOUSE_CALCULATED))
     rows = limit_rows
-    assert_equal [[C::LIMITS_CALCULATED, house]], rows.map { |row| row.values_at("code", "object_id") }
-    assert_match(/without heating and cooling degree days or an electricity price.*Phius calculator/,
-                 rows.first.fetch("message"))
+    assert_equal [[C::LIMITS_CALCULATED, house, false]],
+                 rows.map { |row| row.values_at("code", "object_id", "blocks_export") }
+    assert_includes rows.first.fetch("message"), "Building Segment House"
+    assert_metr_recovery(rows.first.fetch("message"))
   end
 
   LIMIT_ROWS = [{ "limit" => "heating_demand", "value" => 20.8, "entered" => true, "note" => "Run <1>" },
@@ -389,7 +390,7 @@ class SegmentCertificationTest < PhComposerTestCase
                 { "limit" => "source_energy_per_person", "value" => 4100.0, "entered" => true,
                   "note" => "Letter" }].freeze
 
-  def test_the_report_gives_each_limit_marks_the_defaults_and_names_the_ones_metr_calculates
+  def test_the_report_marks_defaults_and_explains_how_to_complete_pending_metr_limits
     calculated = LIMIT_ROWS.first(4).map { |row| row.merge("value" => nil, "entered" => false, "note" => nil) } +
                  [{ "limit" => "source_energy_per_floor_area", "value" => nil, "entered" => false, "note" => nil }]
     html = report(REPORT_ROW.merge("limits" => LIMIT_ROWS),
@@ -397,11 +398,12 @@ class SegmentCertificationTest < PhComposerTestCase
     assert_includes html, "<th>Annual heating demand (kWh/(m² yr))</th>"
     assert_includes html, "<td>House &lt;1&gt;</td><td>20.8</td><td>15 (default)</td><td>17</td>" \
                           "<td>10 (default)</td><td>4100 kWh/(person yr)</td>"
-    assert_includes html, "<td>ADU</td>#{'<td>Calculated by METr</td>' * 4}<td>not entered</td>"
+    assert_includes html, "<td>ADU</td>#{'<td>Pending in METr</td>' * 4}<td>not entered</td>"
     assert_includes html, "Sources of the limits entered for House &lt;1&gt;: annual heating demand, Run &lt;1&gt;; " \
                           "source energy, Letter"
     assert_match(/House &lt;1&gt;: a limit marked default was not entered/, html)
-    assert_match(/METr calculates the space conditioning limits of ADU from the climate data/, html)
+    assert_includes html, "Space conditioning limits pending in METr for ADU"
+    assert_metr_recovery(html)
     assert_includes html, "METr and WUFI-Passive have no field for the source energy limit"
     imperial = C::SegmentExport.report({ "building_segments" => [REPORT_ROW.merge("limits" => LIMIT_ROWS)] }, "ip").join
     assert_includes imperial, "<th>Peak heating load (Btu/(h ft²))</th>"
@@ -453,7 +455,8 @@ class SegmentCertificationTest < PhComposerTestCase
     adu = REPORT_ROW.merge("name" => "ADU", "certified" => false, "limits_from" => "climate_data")
     html = report(REPORT_ROW, adu)
     assert_includes html, "<td>ADU</td><td>No</td>"
-    refute_includes html, "Calculated by METr"
+    refute_includes html, "Pending in METr"
+    refute_includes html, "Check data"
     refute_includes html, "<td>ADU</td><td>Electricity"
     refute_includes report(adu), "Performance limits"
   end
@@ -547,6 +550,14 @@ class SegmentCertificationTest < PhComposerTestCase
   end
 
   private
+
+  def assert_metr_recovery(text)
+    assert_includes text, "Check data will stop"
+    assert_includes text, "heating degree days (base 65°F)"
+    assert_includes text, "cooling degree days (base 50°F)"
+    assert_includes text, "marginal state electricity price"
+    assert_match(/After import, select a station.*User defined.*verified.*Phius calculator/, text)
+  end
 
   DEVELOPMENT = "test.note.segment"
 

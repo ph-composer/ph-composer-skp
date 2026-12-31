@@ -3797,17 +3797,20 @@ or more, or null while none is entered, and each may be left out. `limits` has f
 entered carries null, and a note that names a file location is replaced.
 
 Python sets `localization_selection_type` on the Segment's `PhiusCertification`, 2 for `entered` and 1 for
-`climate_data`, and, when entered, the four `PHIUS2021_*` values; conformance reads them back. PHX 1.61.26 writes METr's
+`climate_data`, and, when entered, the four `PHIUS2021_*` values; conformance reads them back. PHX 2.1.3 writes METr's
 `cliLoc.selSpCtD` (1 "Calculate from climate data", 2 "User defined") with `aHDem`, `aCDem`, `pHLoad` and `pCLoad`
 unconverted, and the WUFI XML's `PH_SelectionTargetData`, `AnnualHeatingDemand`, `AnnualCoolingDemand`, `PeakHeatingLoad`
-and `PeakCoolingLoad`. Under `climate_data` both files still carry honeybee-ph's defaults beside the selection. The climate
-data PHX writes has no heating or cooling degree days or electricity price (`hDegDays65`, `cDegDays50`, `elPrice` NaN)
-and fixed design temperatures and annual radiation, which the Phius formulas take
-([PHX#245](https://github.com/PH-Tools/PHX/issues/245)), so what METr calculates is unchecked. PH-Composer holds no Phius
-location table and works out no limit itself. Neither file has a source energy limit: it reaches the export report alone.
+and `PeakCoolingLoad`. Under `climate_data` both files still carry honeybee-ph's defaults beside the selection.
+PHX writes the string `"NaN"` for heating degree days (base 65°F, `hDegDays65`), cooling degree days (base 50°F,
+`cDegDays50`) and marginal state electricity price (`elPrice`) in METr's `cliLoc`
+([PHX#245](https://github.com/PH-Tools/PHX/issues/245)). It also writes fixed design temperatures and annual radiation.
+With selection 1, METr's Check data stops until the user supplies all three missing values. After import, select
+a station with those values or choose "User defined" and enter the
+verified limits from the Phius calculator. PH-Composer holds no Phius location table and computes no limits.
+Neither file has a source energy limit. The export report lists it.
 The preflight warns, and never blocks, on `certification.limits_not_entered`, a space conditioning limit left blank while
 entered, and `certification.limits_calculated`, limits left to METr. The export report's Performance limits table gives
-each limit in the user's units, marks the defaults and the ones METr calculates, and lists the notes.
+each limit in the user's units, marks defaults and limits pending in METr, and lists the notes.
 `tests/python/test_certification_phx_round_trip.py` reads both choices back from both files.
 
 Airtightness attaches at `ROOM`: `ph_composer.programs.export.airtightness` (Ruby `features/programs/export.rb`,

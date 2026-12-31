@@ -7,7 +7,7 @@ module PhComposer
     # the notes on where the entered ones come from.
     module LimitReport
       ReportHtml = PhComposer::Export::ReportHtml
-      CALCULATED = "Calculated by METr"
+      PENDING = "Pending in METr"
 
       module_function
 
@@ -36,7 +36,7 @@ module PhComposer
       end
 
       def cell(row, limit, display_units, calculated)
-        return CALCULATED if calculated
+        return PENDING if calculated
 
         text = Units.format(row.fetch("value"), :quantity => limit.quantity, :system => display_units,
                                                 :show_unit => false)
@@ -82,9 +82,7 @@ module PhComposer
       def calculated_note(names)
         return if names.empty?
 
-        "METr calculates the space conditioning limits of #{names.join(', ')} from the climate data when it opens " \
-          "the file. PHX writes that climate data without heating and cooling degree days or an electricity price, " \
-          "which the Phius formulas need, so check the limits METr shows against the Phius calculator."
+        "Space conditioning limits pending in METr for #{names.join(', ')}. #{Limits::CLIMATE_WARNING}"
       end
     end
   end

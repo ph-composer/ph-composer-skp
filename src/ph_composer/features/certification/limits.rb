@@ -24,6 +24,10 @@ module PhComposer
       FROM_CHOICES = [ENTERED, CLIMATE_DATA].freeze
       # Selection 2 is METr's and WUFI-Passive's "User defined", 1 METr's "Calculate from climate data".
       SELECTION = { ENTERED => 2, CLIMATE_DATA => 1 }.freeze
+      CLIMATE_WARNING = "The exported file lacks heating degree days (base 65°F), cooling degree days (base 50°F) " \
+                        "and the marginal state electricity price. In METr, Check data will stop until you supply " \
+                        "these values. After import, select a station with all three values or choose User defined " \
+                        "and enter the verified limits from the Phius calculator."
 
       # `field` holds the value in SI, `note` the text on where it comes from, `quantity` the unit quantity the panel
       # and report show it in (core/units.rb), and `default` what it exports when none is entered: honeybee-ph's.

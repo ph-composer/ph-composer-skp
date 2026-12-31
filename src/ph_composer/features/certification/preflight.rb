@@ -39,11 +39,9 @@ module PhComposer
         feature.code(LIMITS_NOT_ENTERED, :description => "A Building Segment that enters its performance limits has " \
                                                          "left a space conditioning limit blank, so it exports " \
                                                          "honeybee-ph's default, which is not the project's.")
-        feature.code(LIMITS_CALCULATED, :description => "A Building Segment leaves its space conditioning limits to " \
-                                                        "METr to calculate from climate data, which PHX writes " \
-                                                        "without heating and cooling degree days or an electricity " \
-                                                        "price. Check the limits METr shows against the Phius " \
-                                                        "calculator.")
+        feature.code(LIMITS_CALCULATED, :description => "A Building Segment uses climate data for its space " \
+                                                        "conditioning limits. This choice does not block export. " \
+                                                        "#{Limits::CLIMATE_WARNING}")
         feature.code(PROGRAM_NOT_IN_WUFI, :description => "A Building Segment is on a Phius 2024 program, which " \
                                                           "WUFI-Passive does not have, so PHX writes the 2021 " \
                                                           "program of the same level to the WUFI-Passive file. A " \
@@ -148,9 +146,8 @@ module PhComposer
       def calculated_message(name, values)
         return unless values.fetch(Limits::FROM) == Limits::CLIMATE_DATA
 
-        "Building Segment #{name} leaves its space conditioning limits to METr to calculate from climate data. PHX " \
-          "writes that climate data without heating and cooling degree days or an electricity price, which the " \
-          "Phius formulas need, so check the limits METr shows against the Phius calculator."
+        "Building Segment #{name} uses climate data for its space conditioning limits. This choice does not " \
+          "block export. #{Limits::CLIMATE_WARNING}"
       end
 
       # PHX writes the program `Program` names as `wufi_passive` in place of one WUFI-Passive does not have.

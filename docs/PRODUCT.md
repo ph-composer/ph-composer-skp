@@ -319,9 +319,11 @@ to create the Groups and preserve the original Face identities.
    non-residential one, each with its source. PH-Composer does not work them out. A blank space conditioning limit
    exports the default shown in its field, which is not the project's, and the export checks warn. METr and
    WUFI-Passive receive the four space conditioning limits; neither has a field for source energy, which the export
-   report lists. To have METr calculate the four from the climate data instead, choose **Calculated by METr from
-   climate data** under **Space conditioning limits**. The climate data PH-Composer exports has no degree days or
-   electricity price, which that calculation needs, so check the limits METr shows against the Phius calculator.
+   report lists. To have METr calculate the four limits, choose **Calculate from climate data in METr** under
+   **Space conditioning limits**. This choice does not block export. In METr, **Check data** will stop until you
+   supply heating degree days (base 65°F), cooling degree days (base 50°F) and the marginal state electricity price.
+   After import, select a station with all three values or choose **User defined** and enter the four verified
+   limits from the project's Phius calculator. Run **Check data** again.
    Every Segment starts **Included in Passive House certification** (checked). Uncheck it for a conditioned
    neighbour outside certification scope; its heading row shows a **Not certified** tag, and certification export
    warnings skip that Segment. It gets no case of its own in METr or WUFI-Passive, and its exterior Faces still shade

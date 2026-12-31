@@ -63,7 +63,7 @@ function (panel, ui, units, preferences, fields, tableViews) {
     "States. The export checks warn when an entered one is not the program's.";
   var FLOORS_NOTE = "Count every full-height floor, a basement included. Left blank, it exports as 1.";
   // Where the four space conditioning limits come from, and each limit: a blank one exports `default`, honeybee-ph's.
-  var LIMITS_FROM = [["entered", "Entered here"], ["climate_data", "Calculated by METr from climate data"]];
+  var LIMITS_FROM = [["entered", "Entered here"], ["climate_data", "Calculate from climate data in METr"]];
   var SPACE_CONDITIONING = [
     { id: "heating_demand", label: "Annual heating demand", field: "heating_demand_kwh_m2", note: "heating_demand_note",
       unit: fields.ENERGY_PER_AREA, default: 15 },
@@ -81,12 +81,13 @@ function (panel, ui, units, preferences, fields, tableViews) {
     non_residential: { id: "source_energy_per_floor_area", label: "Source energy", field: "source_energy_kwh_m2",
       note: "source_energy_per_floor_area_note", unit: fields.ENERGY_PER_AREA, default: null }
   };
-  var LIMITS_NOTE = "Enter each limit from the project's Phius calculator and say where it comes from. Left blank, a " +
-    "space conditioning limit exports the default shown, which is not the project's. METr and WUFI-Passive have no " +
-    "field for source energy, so it goes to the export report only.";
-  var CALCULATED_NOTE = "METr calculates the four space conditioning limits from the climate data when it opens the " +
-    "file. Check them against the Phius calculator: the climate data PH-Composer exports has no heating or cooling " +
-    "degree days or electricity price, which the calculation needs.";
+  var LIMITS_NOTE = "With Entered here, use the project's Phius calculator and cite each limit's source. " +
+    "A blank space conditioning limit then exports the default shown, which is not the project's. METr and " +
+    "WUFI-Passive have no field for source energy, so it goes to the export report only.";
+  var CALCULATED_NOTE = "This choice does not block export. In METr, Check data will stop until you supply " +
+    "heating degree days (base 65°F), cooling degree days (base 50°F) and the marginal state electricity price. " +
+    "After import, select a station with all three values or choose User defined and enter the verified limits " +
+    "from the Phius calculator.";
 
   function offered(field, value) {
     return field.values.some(function (pair) { return pair[0] === value; });
