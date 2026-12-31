@@ -637,7 +637,8 @@ def unsaved_changes(version: str, path: str, *, keep: bool) -> Generator[str]:
         yield REFUSE_CHANGES
         return
     name = Path(path).stem or UNSAVED_TITLE
-    copy = set_aside_folder(version) / f"{name}-{time.time_ns()}.skp"
+    # A file name may take 255 bytes, and one character up to 4.
+    copy = set_aside_folder(version) / f"{name[:50]}-{time.time_ns()}.skp"
     try:
         yield str(copy)
     finally:
@@ -647,18 +648,20 @@ def unsaved_changes(version: str, path: str, *, keep: bool) -> Generator[str]:
 
 def close_active(version: str) -> str:
     """Close the active document, with a copy of a project file's unsaved changes saved first."""
-    active = evaluate(version, ACTIVE_DOCUMENT, timeout=10.0)
+    active = evaluate(version, ACTIVE_DOCUMENT, timeout=CLOSE_TIMEOUT_S)  # a busy SketchUp is killed after this
     if not active["open"]:
         return "phc_no_document"
     path = active["path"]
-    with unsaved_changes(version, path, keep=True) as changes:
-        code = f"{CLOSE_ACTIVE}.call({ruby_string(path)}, {ruby_string(changes)})"
-        if changes == DROP_CHANGES:
-            return last_value(run_with_dialog_guard(version, code, timeout=CLOSE_TIMEOUT_S))
-        try:
-            return last_value(run_with_dialog_guard(version, code, timeout=COPY_TIMEOUT_S))
-        except (BridgeError, OSError) as error:
-            raise ProjectFileLeftOpen(f"SketchUp was left running: {error}") from error
+    fixture = is_disposable_fixture(path)
+    try:
+        with unsaved_changes(version, path, keep=True) as changes:
+            code = f"{CLOSE_ACTIVE}.call({ruby_string(path)}, {ruby_string(changes)})"
+            timeout = CLOSE_TIMEOUT_S if fixture else COPY_TIMEOUT_S
+            return last_value(run_with_dialog_guard(version, code, timeout=timeout))
+    except (BridgeError, OSError) as error:
+        if fixture:
+            raise
+        raise ProjectFileLeftOpen(f"SketchUp was left running: {error}") from error
 
 
 def close_documents(version: str) -> str:
@@ -1329,7 +1332,7 @@ def configure_quit(parser: argparse.ArgumentParser) -> None:
         DISCARD_FLAG,
         action="store_true",
         help="close open SketchUp documents that would be refused; unsaved changes in one that is not a disposable "
-        "fixture are saved as a copy first",
+        "fixture are saved as a copy first, if the bridge answers",
     )
 
 
@@ -1344,7 +1347,7 @@ def configure_launch(parser: argparse.ArgumentParser) -> None:
         DISCARD_FLAG,
         action="store_true",
         help="close open SketchUp documents that would be refused; unsaved changes in one that is not a disposable "
-        "fixture are saved as a copy first",
+        "fixture are saved as a copy first, if the bridge answers",
     )
 
 

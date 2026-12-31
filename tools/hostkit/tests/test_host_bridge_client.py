@@ -371,9 +371,15 @@ class QuitTest(unittest.TestCase):
         active: Callable[[list[str]], str] = lambda _calls: "another-document",
         windows: list[str] | None = None,
         path: str = FIXTURE,
+        then: str | None = None,
     ) -> tuple[str, list[str]]:
-        """`active` answers the active-document check, given the calls so far; `windows` answers each raise."""
-        document = {"open": True, "path": path, "title": "", "modified": True}
+        """`active` answers the active-document check, given the calls so far; `windows` answers each raise. The open
+        document is the one at `path`, and the one at `then` after the first close step."""
+
+        def document() -> dict[str, object]:
+            now = then if then is not None and calls else path
+            return {"open": True, "path": now, "title": "", "modified": True}
+
         calls: list[str] = []
         answers = iter(replies)
         raises = iter(windows or [])
@@ -397,7 +403,7 @@ class QuitTest(unittest.TestCase):
             patch.object(
                 hb,
                 "evaluate",
-                side_effect=lambda _version, code, **_kw: document if code == hb.ACTIVE_DOCUMENT else active(calls),
+                side_effect=lambda _version, code, **_kw: document() if code == hb.ACTIVE_DOCUMENT else active(calls),
             ),
             patch.object(hb, "raise_remaining_document", side_effect=raise_document),
             patch.object(hb, "request", side_effect=lambda _state, payload, **_kw: calls.append(payload["code"])),
@@ -469,9 +475,14 @@ class QuitTest(unittest.TestCase):
                 osascript.assert_not_called()
 
     def test_another_document_that_became_active_is_read_again_before_it_is_closed(self) -> None:
-        outcome, calls = self.quit_with(['"phc_changed"', '"phc_closed:g1"', '"phc_no_document"'])
+        with TemporaryDirectory() as folder, patch.object(hb, "SUPPORT", Path(folder)):
+            outcome, calls = self.quit_with(
+                ['"phc_changed"', '"phc_closed:g1"', '"phc_no_document"'], then="/Users/someone/house.skp"
+            )
+            copy = hb.set_aside_folder("2026") / "house-"
         self.assertEqual(outcome, "SketchUp quit cleanly (closed 1 documents)")
-        self.assertEqual(calls[:2], [self.CLOSE, self.CLOSE])
+        self.assertEqual(calls[0], self.CLOSE)
+        self.assertTrue(calls[1].startswith(f"{hb.CLOSE_ACTIVE}.call('/Users/someone/house.skp', '{copy}"), calls[1])
 
     def test_a_project_file_whose_changes_could_not_be_kept_leaves_sketchup_running(self) -> None:
         for path, name in (("/Users/someone/house.skp", "house"), ("", "Untitled")):
@@ -485,6 +496,24 @@ class QuitTest(unittest.TestCase):
             ):
                 self.quit_with([hb.BridgeError("no copy could be saved")], path=path)
             printed.assert_not_called()
+
+    def test_a_copy_that_cannot_be_prepared_leaves_sketchup_running_too(self) -> None:
+        with (
+            patch.object(hb, "set_aside_folder", side_effect=PermissionError("not allowed")),
+            patch.object(hb.os, "kill", side_effect=AssertionError("SketchUp was killed")),
+            self.assertRaisesRegex(hb.ProjectFileLeftOpen, "left running: not allowed"),
+        ):
+            self.quit_with([], path="/Users/someone/house.skp")
+
+    def test_a_long_file_name_leaves_room_for_the_time_in_its_copy_s_name(self) -> None:
+        path = "/Users/someone/" + "\u6751" * 80 + ".skp"
+        with (
+            TemporaryDirectory() as folder,
+            patch.object(hb, "SUPPORT", Path(folder)),
+            hb.unsaved_changes("2027", path, keep=True) as changes,
+        ):
+            pass
+        self.assertLessEqual(len(Path(changes).name.encode()), 255)
 
     def test_the_copy_of_a_project_file_is_named_for_it_and_printed_even_when_a_later_step_fails(self) -> None:
         for path, name in (("/Users/someone/house.skp", "house"), ("", "Untitled")):

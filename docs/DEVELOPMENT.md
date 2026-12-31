@@ -206,7 +206,8 @@ gitignored `_private/`. Before closing a document, `launch`, `swap` and `quit` v
 no document is open, or that the sole open document is a file with no unsaved changes or a
 disposable fixture under `_private/host/` or a temporary folder. They refuse unsaved changes in any
 other document, multiple open document windows, or an unresponsive bridge unless
-`--discard-open-documents` is passed, which first saves a copy of those changes and prints its path. See the
+`--discard-open-documents` is passed. That flag first saves a copy of those changes and prints its
+path. When the bridge does not answer, no copy is possible and the flag still ends SketchUp. See the
 [host kit](../tools/hostkit/.index.md) for the command reference and the
 [acceptance run procedure](../tools/hostkit/ACCEPTANCE_RUN.md) for evidence receipts.
 
