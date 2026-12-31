@@ -493,10 +493,15 @@ or more or null for none entered, and a note on where each comes from: `heating_
    PH-Composer does not work them out: they depend on the location values in Phius's calculator. Entered, they reach
    METr and WUFI-Passive as "User defined". A space conditioning limit left blank exports honeybee-ph's default, 15
    kWh/(m² yr) for each demand and 10 W/m² for each load, which is not the project's, and
-   `certification.limits_not_entered` warns. `limits_from` `climate_data` exports none of the four and has METr
-   calculate them from the climate data. The climate data in the file has no degree days or electricity price, so
-   `certification.limits_calculated` warns: compare what METr shows with the Phius calculator. Use it only when the user
-   asks. METr and WUFI-Passive have no field for the source energy limit; it is listed in the export report only.
+   `certification.limits_not_entered` warns. Set `limits_from` to `climate_data` only at the user's request. This
+   leaves all four limits pending in METr. `certification.limits_calculated` warns without blocking export.
+   Even when preflight reports ready, tell the user that METr's **Check data** will stop until they supply heating
+   degree days (base 65°F), cooling degree days (base 50°F) and the marginal state electricity price. After import,
+   select the project's approved station with all three values. This loads the station's weather. For Phius 2024
+   certification, keep **Calculate from climate data** for standard stations. The current custom climate data
+   exception allows **User defined** under **PH Case > Target Data** with the four verified limits from the
+   project-specific Phius calculator. Keep the user's selection unless they ask to change it.
+   METr and WUFI-Passive have no field for the source energy limit. The export report lists it.
    Phius gives limits in kBtu/(ft² yr) and Btu/(h ft²): divide by 0.317 for the SI values.
 
 ### Foundation interfaces

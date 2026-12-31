@@ -87,9 +87,8 @@ module PhComposer
                                "description" => "Where the entered factors come from, as free text; null when there " \
                                                 "is no note." },
       Limits::FROM => { "type" => "string", "enum" => Limits::FROM_CHOICES,
-                        "description" => "Where the space conditioning limits come from: `entered`, the limits " \
-                                         "below, or `climate_data`, which exports none and has METr calculate them " \
-                                         "from the climate data. Left out, it reads `entered`." }
+                        "description" => "`entered` (the default) exports the space conditioning limits below. " \
+                                         "`climate_data` leaves them pending in METr. #{Limits::CLIMATE_WARNING}" }
     ).merge(LIMIT_FIELDS)).freeze
     EXPORTED_FACTORS = {
       "type" => "array", "description" => "The factors the Segment exports, one row per fuel: the certification " \

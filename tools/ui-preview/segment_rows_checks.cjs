@@ -273,9 +273,28 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
     await coolingLoad.getAttribute("placeholder")], ["", "15", "10"], "a blank limit shows honeybee-ph's default");
   assert.match(await certification.innerText(), /Source energy, kWh\/\(person yr\)/, "per person while residential");
   await from.selectOption("climate_data");
-  assert.equal(await heatingDemand.isDisabled(), true, "METr calculates the four");
-  await certification.getByText("Check them against the Phius calculator").waitFor();
+  assert.equal(await heatingDemand.isDisabled(), true, "the four limits are pending in METr");
+  const warning = certification.getByText("Check data will stop");
+  assert(await warning.isVisible(), "explain why METr Check data will stop even when export succeeds");
+  const guidance = await warning.innerText();
+  assert.match(guidance, /heating degree days \(base 65°F\).*cooling degree days \(base 50°F\)/);
+  assert.match(guidance, /marginal state electricity price/);
+  assert.match(guidance, /approved station for this project/);
+  assert.match(guidance, /custom climate data.*PH Case.*Target Data.*User defined.*verified.*calculator/i);
+  assert.match(await certification.innerText(), /Cite the source of each limit you enter/);
+  assert.match(await certification.innerText(), /With Entered here, a blank space conditioning limit/,
+    "only Entered here uses a default for a blank space conditioning limit");
+  await from.focus();
+  for (const [width, height] of PANEL_SIZES) {
+    await setPanelSize(page, width, height);
+    await warning.evaluate(node => node.scrollIntoView({ block: "center" }));
+    assert(await settings.evaluate(node => node.scrollWidth <= node.clientWidth),
+      `the METr warning fits at ${width} x ${height}`);
+    await settings.screenshot({ path: path.join(output, `certification-climate-${width}.png`) });
+  }
+  await setPanelSize(page, 1280, 800);
   await from.selectOption("entered");
+  assert(await warning.isHidden(), "entered limits need no METr climate warning");
   await heatingDemand.fill("-1");
   assert.equal(await applied.isDisabled(), true, "a negative limit holds Save");
   await from.selectOption("climate_data");

@@ -15090,7 +15090,7 @@ Result:
             "entered",
             "climate_data"
           ],
-          "description": "Where the space conditioning limits come from: `entered`, the limits below, or `climate_data`, which exports none and has METr calculate them from the climate data. Left out, it reads `entered`."
+          "description": "`entered` (the default) exports the space conditioning limits below. `climate_data` leaves them pending in METr. The METr file lacks heating degree days (base 65°F), cooling degree days (base 50°F) and the marginal state electricity price. In METr, Check data will stop until you supply these values. After import, select the approved station for this project and verify all three values. For Phius 2024 custom climate data, go to PH Case > Target Data, choose User defined and enter the verified limits from the project-specific Phius calculator."
         },
         "heating_demand_kwh_m2": {
           "type": [
@@ -152337,7 +152337,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `certification.energy_factor_mismatch` | A Building Segment has an entered source energy or CO2e factor that is not its certification program's. It exports as entered. |
 | `certification.energy_factor_not_published` | A Building Segment has no grid electricity source energy factor entered, and PH-Composer knows no published one for its certification program, so it exports 1.8. |
 | `certification.floors_not_set` | A Building Segment has no number of floors and its Zones are on more than one Level, so it exports as one floor. |
-| `certification.limits_calculated` | A Building Segment leaves its space conditioning limits to METr to calculate from climate data, which PHX writes without heating and cooling degree days or an electricity price. Check the limits METr shows against the Phius calculator. |
+| `certification.limits_calculated` | A Building Segment uses climate data for its space conditioning limits. This choice does not block export. The METr file lacks heating degree days (base 65°F), cooling degree days (base 50°F) and the marginal state electricity price. In METr, Check data will stop until you supply these values. After import, select the approved station for this project and verify all three values. For Phius 2024 custom climate data, go to PH Case > Target Data, choose User defined and enter the verified limits from the project-specific Phius calculator. |
 | `certification.limits_not_entered` | A Building Segment that enters its performance limits has left a space conditioning limit blank, so it exports honeybee-ph's default, which is not the project's. |
 | `certification.none_certified` | No exported Building Segment is included in certification. PHX writes one case per certified Building Segment and refuses a model with none, so this blocks the METr and WUFI-Passive files. |
 | `certification.program_not_in_wufi` | A Building Segment is on a Phius 2024 program, which WUFI-Passive does not have, so PHX writes the 2021 program of the same level to the WUFI-Passive file. A warning about that file only. |

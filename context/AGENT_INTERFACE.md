@@ -459,9 +459,13 @@ Since API 1.156 the certification payload may hold the Phius performance limits,
 calculator: `limits_from` (`entered` or `climate_data`), `heating_demand_kwh_m2`, `cooling_demand_kwh_m2`,
 `heating_load_w_m2`, `cooling_load_w_m2`, `source_energy_kwh_person` or `source_energy_kwh_m2` by category, and a note
 for each. `ph_composer.certification.segment.get` answers `limits`, what the Segment exports; METr gets the four space
-conditioning limits as "User defined", or "Calculate from climate data" with none. The export preflight warns
-`certification.limits_not_entered` and `certification.limits_calculated` ([CONTRACTS.md](CONTRACTS.md), "Translation
-sections and artifacts").
+conditioning limits as "User defined" or leaves them pending under "Calculate from climate data". The export preflight
+warns on blank entries (`certification.limits_not_entered`) and on `climate_data` (`certification.limits_calculated`).
+Neither blocks export. For `climate_data`, METr's Check data will stop until the user supplies heating degree days
+(base 65°F), cooling degree days (base 50°F) and the marginal state electricity price. After import, select the project's
+approved station with all three values. For Phius 2024 custom climate data, choose "User defined" under
+"PH Case > Target Data" and enter the verified limits from the project-specific Phius calculator
+([CONTRACTS.md](CONTRACTS.md), "Translation sections and artifacts").
 Since API 1.157 `ph_composer.programs.common_areas.list` also answers each Space's `zone_path` and `defaults` (what a
 blank value follows), each Zone occurrence's `status` and sums and each Building Segment's sums, and is published as
 the snapshot section `ph_composer.programs.common_areas`, which the Zones / Common areas view reads.
