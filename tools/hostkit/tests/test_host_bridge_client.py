@@ -47,6 +47,12 @@ def window_list(ok: bool, titles: str, shows: str = "") -> Generator[MagicMock]:
         yield read
 
 
+def opens(path: Path, title: str | None = None) -> Callable[..., object]:
+    """`evaluate` on a host whose active Model reports `path`, and is called `title` or else what that file is."""
+    active = {"open": True, "id": 7, "path": str(path), "title": path.stem if title is None else title}
+    return lambda _version, code, **_options: active if code == hb.ACTIVE_DOCUMENT else None
+
+
 class DefaultVersionTest(unittest.TestCase):
     """Every command acts on the same SketchUp when none is named. A bridge installed into one version and a launch of
     another would look like a bridge that does not answer."""
@@ -645,7 +651,8 @@ class SaveTest(unittest.TestCase):
             f"def self.send_action(name); $action = name; {action}; true; end; end; "
         )
         with TemporaryDirectory() as folder:
-            (Path(folder) / "a.skp").write_text("before")
+            for name in ("a.skp", "other.skp"):
+                (Path(folder) / name).write_text("before")
             # The seeded names stand for another script's, in the binding every bridge request shares.
             script = (
                 f'{stub}require "json"; m = before = stamp = 1; sent = ({hb.SAVE_ACTIVE}); {then}; '
@@ -687,6 +694,16 @@ class SaveTest(unittest.TestCase):
 
         self.assertEqual((late[1:3], never[1:3]), (["false", "true"], ["false", "false"]), self.stderr)
 
+    @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the save step")
+    def test_a_copy_that_reports_another_file_until_it_is_saved_counts_as_saved(self) -> None:
+        # SketchUp 26.1.188, for a copy of a file 2027 saved. The file it reports is often gone.
+        for reported in ("gone.skp", "other.skp"):
+            path = f"Dir.pwd + ($yes ? '/a.skp' : '/{reported}')"
+            yes = self.host(action='$yes = true; File.write("a.skp", "after it")', path=path)
+            no = self.host(action="nil", path=path)
+            with self.subTest(reported=reported):
+                self.assertEqual((yes[1], no[1:3]), ("true", ["false", "false"]), self.stderr)
+
     def test_a_late_save_is_awaited_and_a_save_already_written_asks_nothing_more(self) -> None:
         sent: dict[str, object] = {"path": "/tmp/a.skp", "before": [1, "2/1", 3], "saved": False}
 
@@ -714,22 +731,26 @@ class LaunchTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def launch(self, model: Path, wait: object) -> None:
+    def launch(self, model: Path, wait: object, evaluate: Callable[..., object] | None = None) -> None:
         copy = hb.state_path("2026").parent / "working" / model.name
+        running: list[int] = []
+        clock = FakeClock()
 
         def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
             if command[0] == "open":
                 self.assertFalse(copy.exists(), "SketchUp would offer the recovery copy")
+                running.append(SKETCHUP)
             return subprocess.CompletedProcess(command, 0, "", "")
 
         with (
             patch.object(hb, "quit_sketchup", return_value="SketchUp not running"),
-            patch.object(hb, "sketchup_pids", return_value=[]),
+            patch.object(hb, "sketchup_pids", return_value=running),
             patch.object(hb.subprocess, "run", side_effect=run),
             patch.object(hb, "wait", side_effect=wait),
-            patch.object(hb, "evaluate", side_effect=[None, model.name]),
+            patch.object(hb, "evaluate", side_effect=evaluate or opens(model)),
             patch.object(hb, "open_windows", return_value="Open File"),
-            patch.object(hb.time, "sleep"),
+            patch.object(hb.time, "monotonic", clock.monotonic),
+            patch.object(hb.time, "sleep", clock.sleep),
             patch("builtins.print"),
         ):
             hb.launch("2026", model, None, 5.0)
@@ -749,6 +770,38 @@ class LaunchTest(unittest.TestCase):
         with patch.object(hb, "recovery_copy", return_value=None), self.assertRaises(TimeoutError) as raised:
             self.launch(Path("/repo/_private/run/a09.skp"), TimeoutError("no host bridge within 5s"))
         self.assertIn("Open windows: Open File", str(raised.exception))
+
+    def test_a_renamed_copy_of_a_file_2027_saved_is_accepted_and_no_other_document_is(self) -> None:
+        # SketchUp 26.1.188 reported the path 2027 wrote for each of these copies. The title and the window are right.
+        written, copy, other = (Path("/private/tmp/x") / name for name in ("house.skp", "copy.skp", "other.skp"))
+        cases: tuple[tuple[str, Path, Path, str, tuple[Path, ...], bool], ...] = (
+            ("a renamed copy", copy, written, "copy", (copy,), True),
+            (
+                "a copy of the same name",
+                Path("/Users/x/house.skp"),
+                written,
+                "house",
+                (Path("/Users/x/house.skp"),),
+                True,
+            ),
+            ("the original in place of that copy", Path("/Users/x/house.skp"), written, "house", (written,), False),
+            ("a copy open in place of the original", written, written, "copy", (copy,), False),
+            ("such a copy with no window on this Space", written, written, "copy", (), False),
+            ("another document", copy, other, "other", (other,), False),
+            ("two windows, and a path that has the title", copy, copy, "copy", (copy, other), True),
+            ("two windows, and a path that does not", copy, written, "copy", (copy, other), False),
+            ("no window, and a path that has the title", copy, copy, "copy", (), True),
+        )
+        for name, model, reports, title, shown, accepted in cases:
+            windows = [hb.host_windows.Node("AXWindow", title=f"{p.name}{hb.DOCUMENT_MARK} 2026", ref=p) for p in shown]
+            refused = self.assertRaisesRegex(hb.BridgeError, f"did not show {model.name}.*launch again")
+            with (
+                self.subTest(name),
+                patch.object(hb, "document_windows", return_value=windows),
+                patch.object(hb.host_windows, "document_path", side_effect=lambda window: str(window.ref)),
+                contextlib.nullcontext() if accepted else refused,
+            ):
+                self.launch(model, lambda *_args: {"port": 1}, opens(reports, title))
 
 
 class FocusHandedBackTest(unittest.TestCase):
@@ -772,7 +825,7 @@ class FocusHandedBackTest(unittest.TestCase):
             patch.object(hb, "quit_sketchup", return_value="SketchUp not running"),
             patch.object(hb.subprocess, "run", side_effect=run),
             patch.object(hb, "wait", side_effect=wait),
-            patch.object(hb, "evaluate", side_effect=[None, "a09.skp"]),
+            patch.object(hb, "evaluate", side_effect=opens(Path("/repo/_private/host/a09.skp"))),
             patch.object(hb, "open_windows", return_value="Open File"),
             patch("builtins.print"),
         ):
@@ -891,7 +944,12 @@ class SwapTest(unittest.TestCase):
         ids = {"old.skp": 1, "next.skp": 2}
 
         def model(name: str) -> hb.OpenModel:
-            return hb.OpenModel(ids.get(name, 3), str(self.root / (reports or name)), "")
+            return hb.OpenModel(ids.get(name, 3), str(self.root / (reports or name)), Path(name).stem)
+
+        def document_windows(_version: str) -> list[hb.host_windows.Node]:
+            if other_space and desk.front != SKETCHUP:
+                return []
+            return [hb.host_windows.Node("AXWindow", title=f"{name}{hb.DOCUMENT_MARK}") for name in self.windows]
 
         def evaluate(_version: str, code: str, **_options: float) -> object:
             if code == hb.ACTIVE_DOCUMENT:
@@ -933,17 +991,18 @@ class SwapTest(unittest.TestCase):
             return "phc_raised"
 
         clock = FakeClock()
-        open_file = str(self.root / (checked or self.active or ""))
         titles = [] if other_space else [f"{name}{hb.DOCUMENT_MARK}" for name in documents]
         with (
             desk.patched(),
             patch.object(hb, "read_state", return_value={"port": 1} if answering else None),
             patch.object(hb, "guard_open_documents", return_value=model(checked or self.active or "")) as self.guard,
             patch.object(hb.WindowPerModel, "listed", return_value=(True, titles, "")),
+            patch.object(hb, "document_windows", side_effect=document_windows),
             patch.object(
-                hb, "document_windows", return_value=[hb.host_windows.Node("AXWindow", title=title) for title in titles]
+                hb.host_windows,
+                "document_path",
+                side_effect=lambda window: str(self.root / window.title.removesuffix(hb.DOCUMENT_MARK)),
             ),
-            patch.object(hb.host_windows, "document_path", return_value=open_file),
             patch.object(hb, "evaluate", side_effect=evaluate),
             patch.object(hb, "osascript", side_effect=osascript),
             patch.object(hb, "raise_document", side_effect=raise_document),
@@ -974,10 +1033,14 @@ class SwapTest(unittest.TestCase):
 
     def test_two_models_that_report_one_path_are_told_apart(self) -> None:
         # SketchUp 26.1.188 in front, with two copies of one 2027 file: the new copy was closed and the old one left.
-        with self.assertRaisesRegex(hb.BridgeError, "did not become the active Model"):  # its path is another file's
-            self.swap(front=SKETCHUP, new_opens_active=True, reports="house.skp")
-        self.assertEqual(self.steps, ["open next", "raise old.skp", "close old.skp", "raise next.skp"])
-        self.assertEqual(self.windows, ["next.skp"])
+        # The path they report can also be the next file's own, when that is the one 2027 saved.
+        for reports in ("house.skp", "next.skp", "old.skp"):
+            with self.subTest(reports=reports):
+                self.swap(front=SKETCHUP, new_opens_active=True, reports=reports)
+                self.assertEqual(self.steps, ["open next", "raise old.skp", "close old.skp", "raise next.skp"])
+                self.assertEqual((self.windows, self.desk.moves), (["next.skp"], []))
+                self.swap(reports=reports)
+                self.assertEqual(self.steps, ["open next", "close old.skp", "raise next.skp"])
 
     def test_a_model_that_never_becomes_active_is_an_error_and_focus_goes_back(self) -> None:
         with self.assertRaisesRegex(hb.BridgeError, r"next\.skp did not become the active Model"):
@@ -1848,7 +1911,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
             patch.object(hb, "sketchup_pids", return_value=[]),
             patch.object(hb.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)),
             patch.object(hb, "wait", return_value={"port": 1, "pid": 2}),
-            patch.object(hb, "evaluate", side_effect=[None, model.name]),
+            patch.object(hb, "evaluate", side_effect=opens(model)),
             patch.object(hb.time, "sleep"),
             patch("builtins.print"),
         ):
@@ -1882,7 +1945,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
                 patch.object(hb, "recovery_copy", return_value=None),
                 patch.object(hb.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)),
                 patch.object(hb, "wait", return_value={"port": 1, "pid": 2}),
-                patch.object(hb, "evaluate", side_effect=[None, model.name]),
+                patch.object(hb, "evaluate", side_effect=opens(model)),
                 patch.object(hb.time, "sleep"),
                 patch("builtins.print"),
             ):
