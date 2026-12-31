@@ -306,6 +306,7 @@ class OtherSpaceTest(TabbedHost):
 
     NAMELESS = Node("AXWindow")  # all that 27.0.300 listed from there
     AWAY = "main window is not listed"
+    STAYS_LISTED_S = 0.7  # macOS slides from one Space to the other
 
     def run_away(
         self,
@@ -317,19 +318,21 @@ class OtherSpaceTest(TabbedHost):
         bridge: bool = True,
         front: int | None = MAIL,
     ) -> None:
-        """Run `command`. The windows are listed `returns_after` seconds after SketchUp comes to the front. `events` is
-        what happened to the front and to the document."""
+        """Run `command`. The windows are listed `returns_after` seconds after SketchUp comes to the front, and for
+        `STAYS_LISTED_S` after it leaves. `events` is what happened to the front and to the document."""
         self.events: list[str] = []
-        self.front, self.now, fronted_at = front, 1000.0, [0.0]
-        listed, active = [list(windows)], [self.FIXTURE]
+        self.front, self.now, moved_at = front, 1000.0, [0.0]
+        listed, active, shown = [list(windows)], [self.FIXTURE], [False]
 
         def move(pid: int) -> bool:
-            self.front, fronted_at[0] = pid, self.now
+            self.front, moved_at[0] = pid, self.now
             self.events.append("SketchUp in front" if pid == PID else "focus back")
             return True
 
         def read_windows(_pid: int, **_options: int) -> list[Node]:
-            if self.front == PID and self.now - fronted_at[0] >= returns_after:
+            since = self.now - moved_at[0]
+            shown[0] = since >= returns_after if self.front == PID else shown[0] and since < self.STAYS_LISTED_S
+            if shown[0]:
                 return listed[0]
             if isinstance(away, Exception):
                 raise away
@@ -389,6 +392,17 @@ class OtherSpaceTest(TabbedHost):
     def test_quit_gives_the_focus_back_before_sketchup_ends(self) -> None:
         self.run_away(self.quit, main_window("alpha"))
         self.assertEqual(self.events, ["SketchUp in front", "closed", "focus back", "quit"])
+
+    def test_a_second_check_soon_after_the_first_comes_forward_again(self) -> None:
+        # As `launch` does. In 27.0.300 the window was still listed when the second began, and gone when it read.
+        def check_twice() -> None:
+            for _ in range(2):
+                with hb.TabPerModel.in_reach("2027"):
+                    self.now += 0.5
+                    hb.guard_open_documents("2027", "launch")
+
+        self.run_away(check_twice, main_window("alpha"))
+        self.assertEqual(self.events, ["SketchUp in front", "focus back"] * 2)
 
     def test_a_window_that_does_not_come_is_refused_and_activating_is_offered_before_discarding(self) -> None:
         for command in (self.swap, self.quit):

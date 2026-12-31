@@ -952,10 +952,15 @@ class TabPerModel:
         if not missing or not bridge_is_live(version) or frontmost_process() is None:
             yield
             return
-        with focus_handed_back(version):
-            restore_process(pids[0])
-            comes_true(lambda: reading_error(pids[0]) is None, within=WINDOW_RETURNS_S)
-            yield
+        try:
+            with focus_handed_back(version):
+                restore_process(pids[0])
+                comes_true(lambda: reading_error(pids[0]) is None, within=WINDOW_RETURNS_S)
+                yield
+        finally:
+            # The window stays listed while macOS slides back to the other Space, so a check that began then would not
+            # bring SketchUp forward, and would lose the window before it had read it.
+            comes_true(lambda: isinstance(reading_error(pids[0]), host_windows.MainWindowNotListed))
 
     @classmethod
     def listed(cls, version: str) -> tuple[bool, list[str], str]:
