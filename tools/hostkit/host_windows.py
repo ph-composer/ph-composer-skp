@@ -20,6 +20,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote, urlsplit
 
 TAB_BAR = "SketchUpTabBarWidget"
 MAIN_WINDOW = "SketchUpMainWindow"
@@ -275,6 +276,12 @@ def read_windows(pid: int, depth: int = READ_DEPTH) -> list[Node]:
     application = ax.AXUIElementCreateApplication(pid)
     ax.AXUIElementSetMessagingTimeout(application, 5.0)
     return [node(window, depth) for window in elements(application, "AXWindows")]
+
+
+def document_path(window: Node) -> str:
+    """The file `window` shows, or "" when it names none, as for a Model that was never saved."""
+    url = urlsplit(text(window.ref, "AXDocument"))
+    return unquote(url.path) if url.scheme == "file" else ""
 
 
 def act(target: Node, action: str) -> None:

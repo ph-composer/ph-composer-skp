@@ -630,7 +630,7 @@ def set_aside_folder(version: str) -> Path:
 def unsaved_changes(version: str, path: str, *, keep: bool) -> Generator[str]:
     """The `changes` a Ruby close step takes for the document at `path`. A fixture's are dropped. A project file's are
     refused, or with `keep` saved as a copy, whose place is printed even when a later step fails."""
-    if is_disposable_fixture(path):
+    if not model_layout(version).why_not_a_fixture(version, path):
         yield DROP_CHANGES
         return
     if not keep:
@@ -652,9 +652,10 @@ def close_active(version: str) -> str:
     if not active["open"]:
         return "phc_no_document"
     path = active["path"]
-    fixture = is_disposable_fixture(path)
+    fixture = False
     try:
         with unsaved_changes(version, path, keep=True) as changes:
+            fixture = changes == DROP_CHANGES
             code = f"{CLOSE_ACTIVE}.call({ruby_string(path)}, {ruby_string(changes)})"
             timeout = CLOSE_TIMEOUT_S if fixture else COPY_TIMEOUT_S
             return last_value(run_with_dialog_guard(version, code, timeout=timeout))
@@ -734,6 +735,12 @@ def is_disposable_fixture(raw_path: str) -> bool:
     )
 
 
+def outside_the_fixture_folders(raw_path: str) -> str:
+    if is_disposable_fixture(raw_path):
+        return ""
+    return "is not a disposable fixture (under _private/host/ or a temporary folder)"
+
+
 # ----------------------------------------------------------------------------- SketchUp version differences
 
 # Everything the host kit does differently for one SketchUp version is in this section. To drop SketchUp 2026,
@@ -779,6 +786,26 @@ class WindowPerModel:
             name == candidate or name == f"{candidate}.skp" or name.startswith((f"{candidate} ", f"{candidate}\u2014"))
             for candidate in candidates
         )
+
+    @staticmethod
+    def why_not_a_fixture(version: str, raw_path: str) -> str:
+        """Why the active Model may be a project file, or "" when it is a disposable fixture. When SketchUp 2027 wrote
+        a file and it was then copied, `raw_path`, the copy's `Model#path`, is the path 2027 wrote. So the one document
+        window must show that same file. With several windows none can be matched to the active Model."""
+        if reason := outside_the_fixture_folders(raw_path):
+            return reason
+        doubt = "cannot be confirmed as a disposable fixture: "
+        try:
+            windows = document_windows(version)
+            if len(windows) != 1:
+                titles = ", ".join(window.title for window in windows) or "its window may be on another Space"
+                return f"{doubt}{len(windows)} SketchUp documents are listed ({titles})"
+            shown = host_windows.document_path(windows[0])
+        except (host_windows.WindowError, BridgeError, OSError) as error:
+            return f"{doubt}its window could not be read ({error})"
+        if is_disposable_fixture(shown) and same_file(Path(shown), Path(raw_path)):
+            return ""
+        return f"{doubt}SketchUp reports {raw_path}, but window {windows[0].title!r} shows {shown or 'no file'}"
 
     @staticmethod
     def show(version: str, listed: str, _active_title: str | None) -> tuple[bool, str]:
@@ -845,6 +872,11 @@ class TabPerModel:
     @staticmethod
     def is_model(listed: str, _raw_path: str, title: str) -> bool:
         return listed == title
+
+    @staticmethod
+    def why_not_a_fixture(_version: str, raw_path: str) -> str:
+        """Why the active Model may be a project file, or "" when it is a disposable fixture."""
+        return outside_the_fixture_folders(raw_path)
 
     @staticmethod
     def show(version: str, listed: str, active_title: str | None) -> tuple[bool, str]:
@@ -938,12 +970,11 @@ def guard_open_documents(version: str, command: str) -> str | None:
             f"save or close it, or pass {DISCARD_FLAG} to discard open documents"
         )
     display = Path(raw_path).name or raw_path
-    if not is_disposable_fixture(raw_path):
+    if reason := layout.why_not_a_fixture(version, raw_path):
         if active.get("modified") is not False:
             raise BridgeError(
-                f"refusing to {command}: active document {display!r} has unsaved changes and is not a disposable "
-                f"fixture (under _private/host/ or a temporary folder); save it, or pass {DISCARD_FLAG} to close it, "
-                f"which saves a copy of the changes first"
+                f"refusing to {command}: active document {display!r} has unsaved changes and {reason}; save it, "
+                f"or pass {DISCARD_FLAG} to close it, which saves a copy of the changes first"
             )
         if not Path(raw_path).is_file():
             raise BridgeError(
