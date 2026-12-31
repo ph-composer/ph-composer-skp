@@ -649,10 +649,11 @@ class Closing:
 
 
 @contextlib.contextmanager
-def unsaved_changes(version: str, path: str, *, keep: bool) -> Generator[Closing]:
-    """How a Ruby close step treats the document whose `Model#path` is `path`. A fixture's changes are dropped. A
-    project file's are refused, or with `keep` saved as a copy, whose place is printed even when a later step fails."""
-    document = model_layout(version).open_file(version, path)
+def unsaved_changes(version: str, path: str, title: str, *, keep: bool) -> Generator[Closing]:
+    """How a Ruby close step treats the document with this `Model#path` and `Model#title`. A fixture's changes are
+    dropped. A project file's are refused, or with `keep` saved as a copy, whose place is printed even when a later
+    step fails."""
+    document = model_layout(version).open_file(version, path, title)
     if not document.doubt:
         yield Closing(document.path, DROP_CHANGES)
         return
@@ -677,7 +678,7 @@ def close_active(version: str) -> str:
     path = active["path"]
     fixture = False
     try:
-        with unsaved_changes(version, path, keep=True) as closing:
+        with unsaved_changes(version, path, active["title"], keep=True) as closing:
             fixture = closing.changes == DROP_CHANGES
             code = f"{CLOSE_ACTIVE}.call({ruby_string(path)}, {closing.arguments})"
             timeout = CLOSE_TIMEOUT_S if fixture else COPY_TIMEOUT_S
@@ -811,18 +812,21 @@ class WindowPerModel:
         )
 
     @staticmethod
-    def open_file(version: str, raw_path: str) -> OpenFile:
+    def open_file(version: str, raw_path: str, title: str) -> OpenFile:
         """The file of the active Model, whose `Model#path` is `raw_path`. When SketchUp 2027 wrote a file and it was
         then copied, the copy's `Model#path` is the path 2027 wrote. So the one document window says which file it is,
-        and must agree for a fixture. With several windows none can be matched to the active Model."""
+        and must agree for a fixture. With several windows none can be matched to the active Model. The one window can
+        also be another Model's, with the active one on another Space. So when the paths differ, the window's counts
+        only if it has the Model's `title`, which 2026 has right."""
         outside = outside_the_fixture_folders(raw_path)
         if not raw_path:
             return OpenFile(raw_path, outside)
-        shown = ""
+        shown, named = "", ""
         try:
             windows = document_windows(version)
             if len(windows) == 1:
                 shown = host_windows.document_path(windows[0])
+                named = windows[0].title.rpartition(DOCUMENT_MARK)[0].removesuffix(".skp")
                 found = f"SketchUp reports {raw_path}, but window {windows[0].title!r} shows {shown or 'no file'}"
             else:
                 titles = ", ".join(window.title for window in windows) or "its window may be on another Space"
@@ -831,7 +835,8 @@ class WindowPerModel:
             found = f"its window could not be read ({error})"
         if not outside and is_disposable_fixture(shown) and same_file(Path(shown), Path(raw_path)):
             return OpenFile(shown, "")
-        return OpenFile(shown or raw_path, outside or f"cannot be confirmed as a disposable fixture: {found}")
+        path = shown if shown and named == title.removesuffix(".skp") else raw_path
+        return OpenFile(path, outside or f"cannot be confirmed as a disposable fixture: {found}")
 
     @staticmethod
     def show(version: str, listed: str, _active_title: str | None) -> tuple[bool, str]:
@@ -900,7 +905,7 @@ class TabPerModel:
         return listed == title
 
     @staticmethod
-    def open_file(_version: str, raw_path: str) -> OpenFile:
+    def open_file(_version: str, raw_path: str, _title: str) -> OpenFile:
         return OpenFile(raw_path, outside_the_fixture_folders(raw_path))
 
     @staticmethod
@@ -996,7 +1001,7 @@ def guard_open_documents(version: str, command: str) -> str | None:
             f"refusing to {command}: active document {label!r} is unsaved and not a disposable fixture; "
             f"save or close it, or pass {DISCARD_FLAG} to discard open documents"
         )
-    document = layout.open_file(version, raw_path)
+    document = layout.open_file(version, raw_path, title)
     display = Path(document.path).name or raw_path
     if document.doubt:
         if active.get("modified") is not False:
@@ -1036,7 +1041,8 @@ def close_checked(version: str, path: str | None) -> str:
     running otherwise, since whatever opened may be anyone's."""
     flag = f"save or close open documents, or pass {DISCARD_FLAG} to discard them"
     if path is not None:
-        with unsaved_changes(version, path, keep=False) as closing:
+        title = evaluate(version, ACTIVE_DOCUMENT, timeout=10.0).get("title", "")
+        with unsaved_changes(version, path, title, keep=False) as closing:
             code = f"{CLOSE_AT}.call({ruby_string(path)}, {closing.arguments})"
             closed = run_with_dialog_guard(version, code, timeout=CLOSE_TIMEOUT_S)
         if last_value(closed) != "true":
@@ -1320,7 +1326,7 @@ def swap(
     if fresh_from is not None:
         model.write_bytes(fresh_from.read_bytes())
     set_recovery_copy_aside(version, model)
-    with unsaved_changes(version, old["path"], keep=discard_open_documents) as closing:
+    with unsaved_changes(version, old["path"], old["title"], keep=discard_open_documents) as closing:
         layout.replace(version, old["path"], model, windows, timeout, closing)
     evaluate(version, f"load {ruby_string(str(HELPERS))}")
 

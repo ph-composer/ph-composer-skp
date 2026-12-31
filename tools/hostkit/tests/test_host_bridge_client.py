@@ -387,7 +387,7 @@ class QuitTest(unittest.TestCase):
 
         def document() -> dict[str, object]:
             now = then if then is not None and calls else path
-            return {"open": True, "path": now, "title": "", "modified": True}
+            return {"open": True, "path": now, "title": Path(now).stem, "modified": True}
 
         calls: list[str] = []
         answers = iter(replies)
@@ -407,7 +407,12 @@ class QuitTest(unittest.TestCase):
         running = iter([[SKETCHUP], []])
         with (
             patch.object(hb, "sketchup_pids", side_effect=lambda _version: next(running)),
-            patch.object(hb, "document_windows", return_value=[hb.host_windows.Node("AXWindow")] * listed),
+            patch.object(
+                hb,
+                "document_windows",
+                return_value=[hb.host_windows.Node("AXWindow", title=f"{Path(path).name}{hb.DOCUMENT_MARK} 2026")]
+                * listed,
+            ),
             patch.object(
                 hb.host_windows, "document_path", side_effect=lambda _window: shows or str(document()["path"])
             ),
@@ -500,9 +505,9 @@ class QuitTest(unittest.TestCase):
 
     def test_a_document_no_window_confirms_as_a_fixture_is_closed_with_a_copy_of_its_changes(self) -> None:
         # SketchUp 2026 reports the path SketchUp 2027 wrote for a copy made since.
-        house = "/Users/someone/house.skp"
+        copied = "/Users/someone/a09.skp"
         for shows, listed, file in (
-            (house, 1, house),
+            (copied, 1, copied),
             (self.FIXTURE, 0, self.FIXTURE),
             (self.FIXTURE, 2, self.FIXTURE),
         ):
@@ -538,7 +543,7 @@ class QuitTest(unittest.TestCase):
         with (
             TemporaryDirectory() as folder,
             patch.object(hb, "SUPPORT", Path(folder)),
-            hb.unsaved_changes("2027", path, keep=True) as closing,
+            hb.unsaved_changes("2027", path, "", keep=True) as closing,
         ):
             pass
         self.assertLessEqual(len(Path(closing.changes).name.encode()), 255)
@@ -554,7 +559,7 @@ class QuitTest(unittest.TestCase):
             ):
                 with (
                     self.assertRaisesRegex(hb.BridgeError, "a later step"),
-                    hb.unsaved_changes("2027", path, keep=True) as closing,
+                    hb.unsaved_changes("2027", path, "", keep=True) as closing,
                 ):
                     changes = closing.changes
                     Path(changes).write_text("copy")
@@ -1728,14 +1733,19 @@ class OpenDocumentGuardTest(unittest.TestCase):
                     self.assertIn(hb.DISCARD_FLAG, str(raised.exception))
 
     def test_the_file_the_window_shows_must_be_on_disk_and_not_the_reported_path(self) -> None:
-        # The temporary file SketchUp 2027 wrote is often gone by the time its copy is open.
+        # The temporary file SketchUp 2027 wrote is often gone by the time its copy is open. A window with another
+        # title is another Model's, with the active one on another Space, so it says nothing about the active one.
         with TemporaryDirectory() as directory:
             there, gone = Path(directory) / "there.skp", Path(directory) / "gone.skp"
             there.write_text("saved")
-            for reported, shows, refused in ((gone, there, False), (there, gone, True)):
-                document = {"open": True, "path": str(reported), "title": shows.stem, "modified": False}
+            for reported, shows, title, refused in (
+                (gone, there, "there", False),
+                (there, gone, "gone", True),
+                (gone, there, "gone", True),
+            ):
+                document = {"open": True, "path": str(reported), "title": title, "modified": False}
                 with (
-                    self.subTest(shows=shows.name),
+                    self.subTest(shows=shows.name, title=title),
                     patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
                     patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
                     patch.object(hb, "evaluate", return_value=document),
