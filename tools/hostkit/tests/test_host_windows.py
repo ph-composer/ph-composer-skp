@@ -269,7 +269,7 @@ class CheckedQuitTest(TabbedHost):
     def names(windows: list[Node]) -> list[str]:
         return [model.name for model in host_windows.open_models(windows)]
 
-    CLOSE = f"{hb.CLOSE_AT}.call('{TabbedHost.FIXTURE}', 'drop')"
+    CLOSE = f"{hb.CLOSE_AT}.call('{TabbedHost.FIXTURE}', '{TabbedHost.FIXTURE}', 'drop')"
 
     def test_the_checked_fixture_is_closed_by_its_path_then_sketchup_quits(self) -> None:
         self.assertEqual(self.quit([main_window("alpha")], [main_window()]), [self.CLOSE, hb.QUIT])
@@ -403,7 +403,7 @@ class TabbedSwapTest(TabbedHost):
             old = "edited" if "edited" in documents else "a"
             script = (
                 f"{stub}$steps = []; $status = {status}; $open = {documents}.map {{ |path| M.new(path) }}; "
-                f"said = begin; {hb.TabPerModel.CLOSE_THEN_OPEN}.call('{old}', 'b', 'refuse'); "
+                f"said = begin; {hb.TabPerModel.CLOSE_THEN_OPEN}.call('{old}', 'b', '{old}', 'refuse'); "
                 "rescue => e; e.message; end; "
                 'puts "#{said} #{$steps.inspect}"'
             )
