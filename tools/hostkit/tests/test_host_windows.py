@@ -161,7 +161,7 @@ class TabbedHost(unittest.TestCase):
         self, *windows: Node, active: str | None = FIXTURE, known: int = 1, error: Exception | None = None
     ) -> Generator[None]:
         title = Path(active).stem if active else ""
-        document = {"open": active is not None, "path": active, "title": title}
+        document = {"open": active is not None, "id": "1:7", "path": active, "title": title}
 
         def evaluate(_version: str, code: str, **_options: float) -> object:
             if code == f"load {hb.ruby_string(str(hb.HELPERS))}":
@@ -233,7 +233,8 @@ class CheckedQuitTest(TabbedHost):
         """`listings` answers each window list, the last from then on. Returns the Ruby that was asked to run."""
         self.asked: list[str] = []
         documents = [
-            {"open": bool(self.names(windows)), "path": self.FIXTURE, "title": "alpha"} for windows in listings
+            {"open": bool(self.names(windows)), "id": "1:7", "path": self.FIXTURE, "title": "alpha"}
+            for windows in listings
         ]
         step = [0]
 
@@ -269,7 +270,7 @@ class CheckedQuitTest(TabbedHost):
     def names(windows: list[Node]) -> list[str]:
         return [model.name for model in host_windows.open_models(windows)]
 
-    CLOSE = f"{hb.CLOSE_AT}.call('{TabbedHost.FIXTURE}', '{TabbedHost.FIXTURE}', 'drop')"
+    CLOSE = f"{hb.CLOSE_CHECKED}.call('1:7', '{TabbedHost.FIXTURE}', '{TabbedHost.FIXTURE}', 'drop')"
 
     def test_the_checked_fixture_is_closed_by_its_path_then_sketchup_quits(self) -> None:
         self.assertEqual(self.quit([main_window("alpha")], [main_window()]), [self.CLOSE, hb.QUIT])
@@ -385,7 +386,8 @@ class TabbedSwapTest(TabbedHost):
     @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the step")
     def test_the_old_model_is_closed_before_the_next_opens_and_no_other_is_touched(self) -> None:
         stub = (
-            "class M; attr_reader :path; def initialize(path); @path = path; end; def active_path; nil; end; "
+            "def Process.pid; 1; end; class M; attr_reader :path; def initialize(path); @path = path.delete('!'); "
+            "@id = path.end_with?('!') ? 8 : 7; end; def object_id; @id; end; def active_path; nil; end; "
             "def modified?; path == 'edited'; end; "
             "def close(discard); $steps << [:close, path, discard]; $open.shift; end; end; "
             "module Sketchup; module Model; LOAD_STATUS_SUCCESS = 0; LOAD_STATUS_SUCCESS_MORE_RECENT = 1; end; "
@@ -396,6 +398,7 @@ class TabbedSwapTest(TabbedHost):
             (["a"], 0, 'true [[:close, "a", true], [:open, "b"]]'),
             (["a"], "false", r'could not open b .*old Model is closed.* \[\[:close, "a", true\], \[:open, "b"\]\]'),
             (["other"], 0, r"nothing was closed \[\]"),
+            (["a!"], 0, r"nothing was closed \[\]"),  # another Model at the same path
             (["a", "c"], 0, r'b was not opened \[\[:close, "a", true\]\]'),
             (["edited"], 0, r"edited has changes that are not on disk, so it was left open.* \[\]"),
         )
@@ -403,7 +406,7 @@ class TabbedSwapTest(TabbedHost):
             old = "edited" if "edited" in documents else "a"
             script = (
                 f"{stub}$steps = []; $status = {status}; $open = {documents}.map {{ |path| M.new(path) }}; "
-                f"said = begin; {hb.TabPerModel.CLOSE_THEN_OPEN}.call('{old}', 'b', '{old}', 'refuse'); "
+                f"said = begin; {hb.TabPerModel.CLOSE_THEN_OPEN}.call('b', '1:7', '{old}', '{old}', 'refuse'); "
                 "rescue => e; e.message; end; "
                 'puts "#{said} #{$steps.inspect}"'
             )
