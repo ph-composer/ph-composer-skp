@@ -89,6 +89,20 @@ class OpenModelsTest(unittest.TestCase):
                 host_windows.open_models(windows)
 
 
+class DocumentPathTest(unittest.TestCase):
+    def test_a_window_s_document_is_read_as_a_path(self) -> None:
+        # As SketchUp 26.1.188 gave them, with the accent decomposed.
+        cases = (
+            ("file:///Users/someone/other%20ne%CC%81e%20name.skp", "/Users/someone/other ne\u0301e name.skp"),
+            ("file:///Users/someone/100%25%20%231%3F.skp", "/Users/someone/100% #1?.skp"),
+            ("", ""),
+        )
+        for url, path in cases:
+            with patch.object(host_windows, "text", return_value=url) as read:
+                self.assertEqual(host_windows.document_path(Node("AXWindow", ref="window")), path)
+            read.assert_called_once_with("window", "AXDocument")
+
+
 class ClickModelTest(unittest.TestCase):
     """The pointer moves first, clicks once, and goes back. Two clicks would pull the tab out of its window."""
 
@@ -255,7 +269,7 @@ class CheckedQuitTest(TabbedHost):
     def names(windows: list[Node]) -> list[str]:
         return [model.name for model in host_windows.open_models(windows)]
 
-    CLOSE = f"{hb.CLOSE_AT}.call('{TabbedHost.FIXTURE}', 'drop')"
+    CLOSE = f"{hb.CLOSE_AT}.call('{TabbedHost.FIXTURE}', '{TabbedHost.FIXTURE}', 'drop')"
 
     def test_the_checked_fixture_is_closed_by_its_path_then_sketchup_quits(self) -> None:
         self.assertEqual(self.quit([main_window("alpha")], [main_window()]), [self.CLOSE, hb.QUIT])
@@ -389,7 +403,7 @@ class TabbedSwapTest(TabbedHost):
             old = "edited" if "edited" in documents else "a"
             script = (
                 f"{stub}$steps = []; $status = {status}; $open = {documents}.map {{ |path| M.new(path) }}; "
-                f"said = begin; {hb.TabPerModel.CLOSE_THEN_OPEN}.call('{old}', 'b', 'refuse'); "
+                f"said = begin; {hb.TabPerModel.CLOSE_THEN_OPEN}.call('{old}', 'b', '{old}', 'refuse'); "
                 "rescue => e; e.message; end; "
                 'puts "#{said} #{$steps.inspect}"'
             )

@@ -25,7 +25,7 @@ from collections.abc import Callable, Generator, Iterator
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import ClassVar, Self
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 import host_bridge as hb
 
@@ -33,11 +33,17 @@ import host_bridge as hb
 SKETCHUP, SKETCHUP_2027, MAIL, TERMINAL, RHINO = 4242, 2700, 100, 200, 300
 
 
-def window_list(ok: bool, titles: str) -> contextlib.AbstractContextManager[MagicMock]:
-    """What the window list answers: a window for each line of `titles`, or the reason it cannot be read."""
+@contextlib.contextmanager
+def window_list(ok: bool, titles: str, shows: str = "") -> Generator[MagicMock]:
+    """What the window list answers: a window for each line of `titles`, or the reason it cannot be read. Each window
+    shows the file `shows`."""
     windows = [hb.host_windows.Node("AXWindow", title=title) for title in titles.splitlines()]
     failure = None if ok else hb.host_windows.WindowError(titles)
-    return patch.object(hb.host_windows, "read_windows", return_value=windows, side_effect=failure)
+    with (
+        patch.object(hb.host_windows, "read_windows", return_value=windows, side_effect=failure) as read,
+        patch.object(hb.host_windows, "document_path", return_value=shows),
+    ):
+        yield read
 
 
 class DefaultVersionTest(unittest.TestCase):
@@ -363,7 +369,7 @@ class QuitTest(unittest.TestCase):
     """Every open document is closed before the quit; no document still means a clean quit."""
 
     FIXTURE = "/private/tmp/a09.skp"
-    CLOSE = f"{hb.CLOSE_ACTIVE}.call('{FIXTURE}', 'drop')"
+    CLOSE = f"{hb.CLOSE_ACTIVE}.call('{FIXTURE}', '{FIXTURE}', 'drop')"
 
     def quit_with(
         self,
@@ -372,13 +378,16 @@ class QuitTest(unittest.TestCase):
         windows: list[str] | None = None,
         path: str = FIXTURE,
         then: str | None = None,
+        shows: str | None = None,
+        listed: int = 1,
     ) -> tuple[str, list[str]]:
         """`active` answers the active-document check, given the calls so far; `windows` answers each raise. The open
-        document is the one at `path`, and the one at `then` after the first close step."""
+        document is the one at `path`, and the one at `then` after the first close step. Each of the `listed` document
+        windows shows the file `shows`, or else the open document's."""
 
         def document() -> dict[str, object]:
             now = then if then is not None and calls else path
-            return {"open": True, "path": now, "title": "", "modified": True}
+            return {"open": True, "path": now, "title": Path(now).stem, "modified": True}
 
         calls: list[str] = []
         answers = iter(replies)
@@ -398,6 +407,15 @@ class QuitTest(unittest.TestCase):
         running = iter([[SKETCHUP], []])
         with (
             patch.object(hb, "sketchup_pids", side_effect=lambda _version: next(running)),
+            patch.object(
+                hb,
+                "document_windows",
+                return_value=[hb.host_windows.Node("AXWindow", title=f"{Path(path).name}{hb.DOCUMENT_MARK} 2026")]
+                * listed,
+            ),
+            patch.object(
+                hb.host_windows, "document_path", side_effect=lambda _window: shows or str(document()["path"])
+            ),
             patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
             patch.object(hb, "run_with_dialog_guard", side_effect=guard),
             patch.object(
@@ -482,7 +500,22 @@ class QuitTest(unittest.TestCase):
             copy = hb.set_aside_folder("2026") / "house-"
         self.assertEqual(outcome, "SketchUp quit cleanly (closed 1 documents)")
         self.assertEqual(calls[0], self.CLOSE)
-        self.assertTrue(calls[1].startswith(f"{hb.CLOSE_ACTIVE}.call('/Users/someone/house.skp', '{copy}"), calls[1])
+        house = "/Users/someone/house.skp"
+        self.assertTrue(calls[1].startswith(f"{hb.CLOSE_ACTIVE}.call('{house}', '{house}', '{copy}"), calls[1])
+
+    def test_a_document_no_window_confirms_as_a_fixture_is_closed_with_a_copy_of_its_changes(self) -> None:
+        # SketchUp 2026 reports the path SketchUp 2027 wrote for a copy made since.
+        copied = "/Users/someone/a09.skp"
+        for shows, listed, file in (
+            (copied, 1, copied),
+            (self.FIXTURE, 0, self.FIXTURE),
+            (self.FIXTURE, 2, self.FIXTURE),
+        ):
+            with self.subTest(shows=shows, listed=listed):
+                _outcome, calls = self.quit_with(['"phc_closed:g1"', '"phc_no_document"'], shows=shows, listed=listed)
+                copy = hb.set_aside_folder("2026") / f"{Path(file).stem}-"
+                closes = f"{hb.CLOSE_ACTIVE}.call('{self.FIXTURE}', '{file}', '{copy}"
+                self.assertTrue(calls[0].startswith(closes), calls[0])
 
     def test_a_project_file_whose_changes_could_not_be_kept_leaves_sketchup_running(self) -> None:
         for path, name in (("/Users/someone/house.skp", "house"), ("", "Untitled")):
@@ -510,10 +543,10 @@ class QuitTest(unittest.TestCase):
         with (
             TemporaryDirectory() as folder,
             patch.object(hb, "SUPPORT", Path(folder)),
-            hb.unsaved_changes("2027", path, keep=True) as changes,
+            hb.unsaved_changes("2027", path, "", keep=True) as closing,
         ):
             pass
-        self.assertLessEqual(len(Path(changes).name.encode()), 255)
+        self.assertLessEqual(len(Path(closing.changes).name.encode()), 255)
 
     def test_the_copy_of_a_project_file_is_named_for_it_and_printed_even_when_a_later_step_fails(self) -> None:
         for path, name in (("/Users/someone/house.skp", "house"), ("", "Untitled")):
@@ -526,8 +559,9 @@ class QuitTest(unittest.TestCase):
             ):
                 with (
                     self.assertRaisesRegex(hb.BridgeError, "a later step"),
-                    hb.unsaved_changes("2027", path, keep=True) as changes,
+                    hb.unsaved_changes("2027", path, "", keep=True) as closing,
                 ):
+                    changes = closing.changes
                     Path(changes).write_text("copy")
                     raise hb.BridgeError("a later step")
                 self.assertEqual(Path(changes).parent, hb.set_aside_folder("2027"))
@@ -572,13 +606,21 @@ class QuitTest(unittest.TestCase):
             ("M.new(true, '')", "a.skp", "copy.skp", '"no copy of the changes in a.skp', False),
             ("M.new(true, 'refused')", "a.skp", "copy.skp", '"no copy of the changes in a.skp', False),
         )
-        for model, path, changes, expected, kept in cases:
+        # The file on disk decides whether it is gone, not the path the Model reports.
+        reports = "M.new(false, 'x', 'reported.skp')"
+        moved = (
+            (reports, "reported.skp", "a.skp", "refuse", closed, False),
+            (reports, "reported.skp", "gone.skp", "refuse", '"gone.skp has changes that are not on disk', False),
+            ("M.new(false, 'x')", "a.skp", "gone.skp", "copy.skp", copied, True),
+        )
+        same = ((model, path, path, changes, expected, kept) for model, path, changes, expected, kept in cases)
+        for model, path, file, changes, expected, kept in (*same, *moved):
             script = (
                 f"{stub}$did = []; $model = {model}; m = name = 42; "
-                f"value = begin; {hb.CLOSE_ACTIVE}.call('{path}', '{changes}'); rescue => e; e.message; end; "
+                f"value = begin; {hb.CLOSE_ACTIVE}.call('{path}', '{file}', '{changes}'); rescue => e; e.message; end; "
                 'puts "#{value.inspect} #{$did.inspect}", [m, name].sum'
             )
-            with self.subTest(model=model, changes=changes), TemporaryDirectory() as folder:
+            with self.subTest(model=model, file=file, changes=changes), TemporaryDirectory() as folder:
                 (Path(folder) / "a.skp").write_text("saved")
                 done = subprocess.run(["ruby", "-e", script], capture_output=True, text=True, check=True, cwd=folder)
                 said, shared = done.stdout.splitlines()
@@ -885,6 +927,10 @@ class SwapTest(unittest.TestCase):
             patch.object(hb, "read_state", return_value={"port": 1} if answering else None),
             patch.object(hb, "guard_open_documents", return_value=open_file) as self.guard,
             patch.object(hb.WindowPerModel, "listed", return_value=(True, titles, "")),
+            patch.object(
+                hb, "document_windows", return_value=[hb.host_windows.Node("AXWindow", title=title) for title in titles]
+            ),
+            patch.object(hb.host_windows, "document_path", return_value=open_file),
             patch.object(hb, "evaluate", side_effect=evaluate),
             patch.object(hb, "osascript", side_effect=osascript),
             patch.object(hb, "raise_document", side_effect=raise_document),
@@ -905,6 +951,8 @@ class SwapTest(unittest.TestCase):
         self.swap(other_space=True)
         self.assertEqual(self.steps, ["open next", "close old", "raise next.skp"])
         self.assertEqual(self.desk.moves, [MAIL])
+        # No window says which file it is, so an edit made since the guard's check is not dropped.
+        self.assertTrue(self.closed_with.endswith(", 'refuse')"), self.closed_with)
 
     def test_the_old_document_is_raised_to_close_it_when_the_next_model_is_already_active(self) -> None:
         self.swap(front=SKETCHUP, new_opens_active=True)
@@ -982,12 +1030,12 @@ class SwapTest(unittest.TestCase):
     def test_a_project_file_is_closed_only_unchanged_or_with_a_copy_of_its_changes(self) -> None:
         old = self.root / "old.skp"
         self.swap()
-        self.assertEqual(self.closed_with, f".call('{old}', 'drop')")
+        self.assertEqual(self.closed_with, f".call('{old}', '{old}', 'drop')")
         with patch.object(hb, "is_disposable_fixture", return_value=False):
             self.swap()
-            self.assertEqual(self.closed_with, f".call('{old}', 'refuse')")
+            self.assertEqual(self.closed_with, f".call('{old}', '{old}', 'refuse')")
             self.swap(discard_open_documents=True)
-        self.assertIn(f".call('{old}', '{hb.set_aside_folder('2026')}/old-", self.closed_with)
+        self.assertIn(f".call('{old}', '{old}', '{hb.set_aside_folder('2026')}/old-", self.closed_with)
 
     @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the open and close steps")
     def test_the_ruby_steps_refuse_to_open_without_a_model_and_close_only_the_named_one(self) -> None:
@@ -1002,7 +1050,7 @@ class SwapTest(unittest.TestCase):
             "m = 42; puts attempt, $opened.inspect; $m = M.new; "
             "[0, 1, false].each { |status| $status = status; puts attempt }; puts $opened; "
             f"close = {hb.CLOSE_AT}; "
-            "p close.call('/b.skp', 'drop'), $closed, close.call('/a.skp', 'drop'), $closed, m"
+            "p close.call('/b.skp', '/b.skp', 'drop'), $closed, close.call('/a.skp', '/a.skp', 'drop'), $closed, m"
         )
         done = subprocess.run(["ruby", "-e", script], capture_output=True, text=True, check=True)
         lines = done.stdout.splitlines()
@@ -1308,7 +1356,7 @@ class SketchUpProcessTest(unittest.TestCase):
             patch.object(hb, "read_state", return_value={"port": 1, "token": "t", "pid": SKETCHUP}),
             patch.object(hb, "evaluate", return_value=self.FIXTURE),
             patch.object(hb, "osascript", return_value=(True, "")) as self.osascript,
-            window_list(True, "a09.skp - SketchUp 2026") as self.window_list,
+            window_list(True, "a09.skp - SketchUp 2026", "/private/tmp/a09.skp") as self.window_list,
             patch.object(hb, "close_documents", return_value="closed 1 documents") as self.closed,
             patch.object(hb, "close_checked", return_value="closed 1 documents"),
             patch.object(hb, "request", side_effect=terminate),
@@ -1362,7 +1410,8 @@ class SketchUpProcessTest(unittest.TestCase):
     def test_the_guard_lists_the_windows_of_the_requested_version(self) -> None:
         with self.machine({SKETCHUP_2027: "2027", SKETCHUP: "2026"}):
             hb.guard_open_documents("2026", "quit")
-            self.window_list.assert_called_once_with(SKETCHUP, depth=0)
+            # Once for the file the window shows, once for the list of open documents.
+            self.assertEqual(self.window_list.call_args_list, [call(SKETCHUP, depth=0)] * 2)
 
     def test_two_processes_of_one_version_are_refused_even_when_discarding(self) -> None:
         # The bridge's state file names one of them; the other can be anyone's.
@@ -1622,20 +1671,20 @@ class OpenDocumentGuardTest(unittest.TestCase):
             (True, "a09.skp - SketchUp 2026"),
             (True, "a09 - SketchUp Pro 2026"),
             (True, "a09.skp — Edited - SketchUp 2026"),
-            (True, ""),
         ):
             with (
                 self.subTest(windows=windows_reply),
                 patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
                 patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
                 patch.object(hb, "evaluate", return_value=active),
-                window_list(*windows_reply),
+                window_list(*windows_reply, fixture_path),
             ):
                 hb.guard_open_documents("2026", "launch")
 
         refused_windows = (
             (True, "a09.skp - SketchUp 2026\nhouse.skp - SketchUp 2026", "house.skp - SketchUp 2026"),
             (True, "a09.skp - SketchUp 2026\na09.skp - SketchUp 2026", "2 SketchUp documents"),
+            (True, "", "may be on another Space"),
             (True, "house.skp - SketchUp 2026", "house.skp - SketchUp 2026"),
             (False, "not allowed assistive access", "not allowed assistive access"),
         )
@@ -1645,12 +1694,74 @@ class OpenDocumentGuardTest(unittest.TestCase):
                 patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
                 patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
                 patch.object(hb, "evaluate", return_value=active),
-                window_list(ok, listing),
+                window_list(ok, listing, fixture_path),
                 self.assertRaises(hb.BridgeError) as raised,
             ):
                 hb.guard_open_documents("2026", "quit")
             self.assertIn(expected, str(raised.exception))
             self.assertIn(hb.DISCARD_FLAG, str(raised.exception))
+
+    def test_a_copy_that_reports_a_fixture_s_path_is_a_project_file(self) -> None:
+        # SketchUp 26.1.188 reported the path SketchUp 2027 wrote, and a changed copy was closed without a question.
+        with TemporaryDirectory() as directory:
+            reported = Path(directory) / "house.skp"
+            reported.write_text("written by 2027")
+            document = {"open": True, "path": str(reported), "title": "house", "modified": True}
+            copy = "/Users/someone/Projects/house.skp"
+            for shows, refused in (
+                (copy, copy),
+                ("", "shows no file"),
+                (str(reported.with_name("other.skp")), "other.skp"),
+                (str(reported), None),
+                (str(reported.resolve()), None),
+            ):
+                with (
+                    self.subTest(shows=shows),
+                    patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
+                    patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
+                    patch.object(hb, "evaluate", return_value=document),
+                    window_list(True, "house.skp - SketchUp 2026", shows),
+                ):
+                    if refused is None:
+                        self.assertEqual(hb.guard_open_documents("2026", "swap"), str(reported))
+                        continue
+                    with self.assertRaisesRegex(
+                        hb.BridgeError, "has unsaved changes and cannot be confirmed"
+                    ) as raised:
+                        hb.guard_open_documents("2026", "swap")
+                    self.assertIn(refused, str(raised.exception))
+                    self.assertIn(hb.DISCARD_FLAG, str(raised.exception))
+
+    def test_the_file_the_window_shows_must_be_on_disk_and_not_the_reported_path(self) -> None:
+        # The temporary file SketchUp 2027 wrote is often gone by the time its copy is open. A window with another
+        # title is another Model's, with the active one on another Space, so it says nothing about the active one.
+        with TemporaryDirectory() as directory:
+            there, gone = Path(directory) / "there.skp", Path(directory) / "gone.skp"
+            accented = Path(directory) / "n\u00e9e.skp"
+            there.write_text("saved")
+            accented.write_text("saved")
+            doubled = Path(directory) / "there.skp.skp"
+            for reported, shows, title, refused in (
+                (gone, there, "there", False),
+                (gone, accented, "ne\u0301e", False),  # as SketchUp gave the title of that window's Model
+                (there, gone, "gone", True),
+                (gone, there, "gone", True),
+                (there, doubled, "there.skp", True),
+                (gone, there, "there.skp", True),  # the active Model is `there.skp.skp`, on another Space
+            ):
+                document = {"open": True, "path": str(reported), "title": title, "modified": False}
+                with (
+                    self.subTest(shows=shows.name, title=title),
+                    patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
+                    patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
+                    patch.object(hb, "evaluate", return_value=document),
+                    window_list(True, f"{shows.name} - SketchUp 2026", str(shows)),
+                ):
+                    if refused:
+                        with self.assertRaisesRegex(hb.BridgeError, r"'(gone|there\.skp)\.skp' is no longer on disk"):
+                            hb.guard_open_documents("2026", "quit")
+                    else:
+                        self.assertEqual(hb.guard_open_documents("2026", "quit"), str(reported))
 
     def test_single_letter_fixture_stem_does_not_match_unrelated_window(self) -> None:
         fixture_path = str((hb.REPO_ROOT / "_private" / "host" / "run" / "a.skp").resolve())
@@ -1658,7 +1769,7 @@ class OpenDocumentGuardTest(unittest.TestCase):
             patch.object(hb, "sketchup_pids", return_value=[SKETCHUP]),
             patch.object(hb, "read_state", return_value={"port": 1, "token": "t"}),
             patch.object(hb, "evaluate", return_value={"open": True, "path": fixture_path, "title": "a"}),
-            window_list(True, "plan_b.skp - SketchUp 2026"),
+            window_list(True, "plan_b.skp - SketchUp 2026", fixture_path),
             self.assertRaises(hb.BridgeError) as raised,
         ):
             hb.guard_open_documents("2026", "quit")
