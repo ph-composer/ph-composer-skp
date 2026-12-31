@@ -160,6 +160,7 @@ PhComposerUI.define("features/assemblies/stage", ["features/assemblies/canvas", 
       var label = ui.dimensionValue({ text: shared.format(selected.segment.width_mm, shared.DIMENSION),
         label: "Layer " + (selected.layerIndex + 1) + " · Layer-Segment " + (selected.segmentIndex + 1) + " width" });
       label.setAttribute("data-segment-width", selected.segment.id);
+      label.setAttribute("data-focus-key", "segment-width:" + selected.layer.id + ":" + selected.segment.id);
       line.appendChild(dimensionInline(this, label, width, false));
       var widthRow = el("div", "assembly-width-row");
       var track = el("div", "assembly-width-track");
@@ -198,6 +199,7 @@ PhComposerUI.define("features/assemblies/stage", ["features/assemblies/canvas", 
         var gear = ui.iconButton("Layer " + (index + 1) + " tools", "settings");
         gear.classList.add("assembly-layer-gear");
         gear.setAttribute("data-layer-tools-trigger", entry.layer.id);
+        gear.setAttribute("data-focus-key", "layer-tools:" + entry.layer.id);
         cell._gear = gear;
         var tools = layerTools.menu(self, record, entry.layer, entry.isMembrane, gear,
           "Layer " + (index + 1) + " tools", { detachedTrigger: true,
@@ -207,6 +209,7 @@ PhComposerUI.define("features/assemblies/stage", ["features/assemblies/canvas", 
         var button = ui.dimensionValue({ text: entry.isMembrane ? "Membrane" :
           shared.format(entry.layer.thickness_mm, shared.DIMENSION), label: "Layer " + (index + 1) + " thickness" });
         button.setAttribute("data-layer-thickness", entry.layer.id);
+        button.setAttribute("data-focus-key", "layer-thickness:" + entry.layer.id);
         var key = "thickness:" + entry.layer.id, previous = self.dimensions[key], dimension;
         // A category snapshot can remove numeric applicability, but only the user may cancel a draft.
         if (!entry.isMembrane || previous && previous.field.editing &&
@@ -257,6 +260,7 @@ PhComposerUI.define("features/assemblies/stage", ["features/assemblies/canvas", 
         hit.className = "assembly-hit-target";
         hit.setAttribute("data-layer-id", entry.layer.id);
         hit.setAttribute("data-segment-id", entry.segment.id);
+        hit.setAttribute("data-focus-key", "hit:" + entry.layer.id + ":" + entry.segment.id);
         hit.setAttribute("data-editor-local", "");
         hit.setAttribute("aria-label", "Layer " + (entry.layerIndex + 1) + " · Layer-Segment " +
           (entry.layer.segments.indexOf(entry.segment) + 1) + ": " + (material ? material.name : "No Material"));

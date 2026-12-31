@@ -12,6 +12,146 @@ const output = process.env.PH_COMPOSER_PREVIEW_EVIDENCE ||
 fs.mkdirSync(output, { recursive: true });
 
 check({ name: "keyboard_focus", output }, async ({ newPage, step }) => {
+  step("K1: Export tab preserves focus across start, status repaints, and completion");
+  {
+    const page = await newPage({ viewport: { width: 1280, height: 800 } });
+    await page.route("**/favicon.ico", route => route.fulfill({ status: 204 }));
+    await page.addInitScript(() => {
+      window.sent = [];
+      window.sketchup = { ph_composer_message: message => window.sent.push(JSON.parse(message)) };
+    });
+    await page.goto(`http://127.0.0.1:${port}/src/ph_composer/html/index.html`);
+    const deliver = (type, payload) => page.evaluate(([kind, body]) => {
+      PhComposerUI.get("panel").receive({ type: kind, payload: body });
+    }, [type, payload]);
+    const sent = type => page.evaluate(kind => window.sent.filter(message => message.type === kind), type);
+    await deliver("panel.snapshot", {
+      product: "PH-Composer", version: "0.1.0-dev", session: "session-k1", revision: 1,
+      build: { build: "0123456789ab", commit: null }, file_name: "model.skp", edit_path: [], sections: {},
+      preferences: { unit_system: "SI", dimension_formats: {}, number_format: { decimal: ".", locale: "en-US" } }
+    });
+    await page.evaluate(() => PhComposerUI.get("panel").showTab("export"));
+    const preflight = (await sent("export.preflight")).pop();
+    const latest = (await sent("export.latest")).pop();
+    await deliver("export.result", {
+      request_id: preflight.payload.request_id, session: "session-k1",
+      outcome: { status: "completed", value: {
+        findings: [], exporters: [{ name: "metr", label: "METr", format: "METr JSON" }], repairs: []
+      } }
+    });
+    await deliver("export.result", {
+      request_id: latest.payload.request_id, session: "session-k1",
+      outcome: { status: "completed", value: null }
+    });
+    const pane = page.locator("[data-section='export']");
+    // Cancelled destination picker returns focus to the pressed Export button.
+    const metr = pane.getByRole("button", { name: "Export METr…", exact: true });
+    await metr.focus();
+    await metr.press("Enter");
+    await page.waitForTimeout(20);
+    const cancelledStart = (await sent("export.start")).pop();
+    await deliver("export.result", {
+      request_id: cancelledStart.payload.request_id, session: "session-k1",
+      outcome: { status: "cancelled", message: "Export cancelled." }
+    });
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Export METr…",
+      "K1: cancelled start returns focus to Export METr…");
+
+    // Starting an export moves focus to Cancel export, which survives status poll repaints.
+    const hbjson = pane.getByRole("button", { name: "Export HBJSON…", exact: true });
+    await hbjson.focus();
+    await hbjson.press("Enter");
+    await page.waitForTimeout(20);
+    const start = (await sent("export.start")).pop();
+    await deliver("export.result", {
+      request_id: start.payload.request_id, session: "session-k1",
+      outcome: { status: "completed", value: { task_id: "task-k1", stage: "reading", cancellable: true, outcome: null } }
+    });
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Cancel export",
+      "K1: active export moves focus to Cancel export");
+
+    await page.waitForFunction(() => window.sent.some(message => message.type === "export.status"));
+    const poll = (await sent("export.status")).pop();
+    await deliver("export.result", {
+      request_id: poll.payload.request_id, session: "session-k1",
+      outcome: {
+        status: "completed",
+        value: { task_id: "task-k1", stage: "translating", cancellable: true, outcome: null }
+      }
+    });
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Cancel export",
+      "K1: Cancel export keeps focus across status poll repaint");
+    await page.screenshot({ path: path.join(output, "k1-export-cancel.png") });
+
+    // Cancelling returns focus to Export HBJSON… once the task ends.
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(20);
+    const cancelReq = (await sent("export.cancel")).pop();
+    await deliver("export.result", {
+      request_id: cancelReq.payload.request_id, session: "session-k1",
+      outcome: {
+        status: "completed",
+        value: { task_id: "task-k1", stage: "finished", cancellable: false,
+          outcome: { status: "cancelled", message: "Export cancelled." } }
+      }
+    });
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Export HBJSON…",
+      "K1: cancelling returns focus to Export HBJSON…");
+    for (const [width, height] of PANEL_SIZES) {
+      await setPanelSize(page, width, height);
+      const facts = await paneFacts(page, { floating: [], header: null });
+      assert.equal(facts.sideways, false, `K1 Export ${width}x${height}: no horizontal scroll`);
+    }
+    await page.close();
+  }
+
+  step("K2: Assembly Builder keeps focus on toolbar actions across Assembly changes");
+  {
+    const page = await newPage({ viewport: { width: 1280, height: 900 } });
+    await page.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=builder`);
+    await page.locator("[data-tab='assemblies']").click();
+    await page.getByRole("button", { name: "Open Wall", exact: true }).click();
+    const editor = page.locator(".assembly-editor");
+    await editor.getByRole("button", { name: "Back to Assemblies", exact: true }).waitFor();
+
+    // Delay Assembly actions by 20 ms so Chromium runs its deferred blur on disabled toolbar buttons.
+    await page.evaluate(() => {
+      const orig = window.sketchup.ph_composer_message;
+      window.sketchup.ph_composer_message = function (raw) {
+        const message = JSON.parse(raw);
+        if (message.type === "action.invoke") {
+          setTimeout(() => orig(raw), 20);
+          return;
+        }
+        return orig(raw);
+      };
+    });
+
+    const zoomIn = editor.getByRole("button", { name: "Zoom in", exact: true });
+    await zoomIn.focus();
+    await zoomIn.press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Zoom in",
+      "K2: Zoom in keeps focus across stage rebuild");
+
+    const more = editor.getByRole("button", { name: "More drawing actions", exact: true });
+    await more.focus();
+    await more.press("Enter");
+    const flip = editor.locator("[data-builder-action='layers.flip_orientation']");
+    await flip.waitFor();
+    await flip.focus();
+    await flip.press("Enter");
+    await page.waitForFunction(() => window.previewHost.assemblies.records[0].values.orientation === "last_layer_outside");
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "More drawing actions",
+      "K2: More drawing actions regains focus after async Assembly mutation");
+    await page.screenshot({ path: path.join(output, "k2-builder-toolbar.png") });
+    for (const [width, height] of PANEL_SIZES) {
+      await setPanelSize(page, width, height);
+      const facts = await paneFacts(page, { floating: [], header: null });
+      assert.equal(facts.sideways, false, `K2 Builder ${width}x${height}: no horizontal scroll`);
+    }
+    await page.close();
+  }
+
   step("K6: table sort toggle and column-menu sort announce the new order");
   {
     const page = await newPage({ viewport: { width: 1280, height: 800 } });
@@ -91,5 +231,5 @@ check({ name: "keyboard_focus", output }, async ({ newPage, step }) => {
     await page.close();
   }
 
-  return `Keyboard focus and announcement checks passed (K6, K7); evidence: ${output}`;
+  return `Keyboard focus and announcement checks passed (K1, K2, K6, K7); evidence: ${output}`;
 });

@@ -65,7 +65,7 @@ function setup() {
   }, function () {}, function () {}, function () {});
   doc.body.appendChild(editor.root);
   editor.refresh(state, "asm_1");
-  return { editor: editor, canvas: modules["features/assemblies/canvas"], state: state, sent: sent };
+  return { doc: doc, editor: editor, canvas: modules["features/assemblies/canvas"], state: state, sent: sent };
 }
 
 test("Editor.select updates only hit-target selection, SVG class, toolbar selection tools, and width row", function () {
@@ -246,5 +246,69 @@ test("refused segment update bypasses fast-path and restores Continuous insulati
   var restored = editor._selectionTools.querySelector("[aria-label='Continuous insulation']");
   assert.ok(restored);
   assert.strictEqual(restored.checked, false, "checkbox restored to stored Model value after refusal");
+  editor.dispose();
+});
+
+test("Assembly Builder keeps focus on Zoom in and returns focus to More drawing actions after Flip orientation",
+  function () {
+    var o = setup();
+    var editor = o.editor;
+    var doc = o.doc;
+    var zoomIn = editor.main.querySelector("[aria-label='Zoom in']");
+    assert.ok(zoomIn);
+    zoomIn.focus();
+    zoomIn.listeners.click({});
+    var zoomInAfter = editor.main.querySelector("[aria-label='Zoom in']");
+    assert.strictEqual(doc.activeElement === zoomInAfter, true, "Zoom in keeps focus across rebuild");
+
+    var more = editor.main.querySelector("[aria-label='More drawing actions']");
+    assert.ok(more);
+    more.focus();
+    more.listeners.click({});
+    var flip = editor.main.querySelector("[data-builder-action='layers.flip_orientation']");
+    assert.ok(flip);
+    flip.listeners.click({});
+    var reqId = editor.requests.pending;
+    assert.ok(reqId);
+    // Simulate Chromium blurring the disabled trigger while the action is in flight.
+    doc.activeElement = doc.body;
+
+    var nextState = JSON.parse(JSON.stringify(o.state));
+    nextState.revision = 2;
+    nextState.sections["ph_composer.assemblies.assemblies"].value.records[0].values.orientation = "last_layer_outside";
+    nextState.ui.actionResult = { request_id: reqId, session: "session-a",
+      outcome: { status: "completed", revision: 2 } };
+    editor.refresh(nextState, "asm_1");
+    var moreAfter = editor.main.querySelector("[aria-label='More drawing actions']");
+    assert.strictEqual(doc.activeElement === moreAfter, true,
+      "More drawing actions regains focus after Assembly rebuild");
+    editor.dispose();
+  });
+
+test("Assembly Builder moves focus to a remaining hit target after deleting a Layer-Segment", function () {
+  var o = setup();
+  var editor = o.editor;
+  var doc = o.doc;
+  // Unassign seg_2 so deleting it applies immediately without confirmation.
+  var segs = o.state.sections["ph_composer.assemblies.assemblies"].value.records[0].values.layers[0].segments;
+  segs[1].material_id = null;
+  editor.refresh(o.state, "asm_1");
+  editor.select({ layerId: "lyr_1", segmentId: "seg_2" });
+  var remove = editor._selectionTools.querySelector("[data-builder-action='segments.remove']");
+  assert.ok(remove);
+  remove.focus();
+  remove.listeners.click({});
+  var reqId = editor.requests.pending;
+  assert.ok(reqId);
+  doc.activeElement = doc.body;
+
+  var nextState = JSON.parse(JSON.stringify(o.state));
+  nextState.revision = 2;
+  nextState.sections["ph_composer.assemblies.assemblies"].value.records[0].values.layers[0].segments.pop();
+  nextState.ui.actionResult = { request_id: reqId, session: "session-a",
+    outcome: { status: "completed", revision: 2 } };
+  editor.refresh(nextState, "asm_1");
+  assert.strictEqual(doc.activeElement === editor._stage.hitTargets["lyr_1:seg_1"], true,
+    "deleting the selected Layer-Segment moves focus to a remaining hit target");
   editor.dispose();
 });

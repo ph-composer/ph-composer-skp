@@ -8,7 +8,8 @@ PhComposerUI.define("workspace", ["dom", "icons", "overlay", "table_contribution
   return {
     element: dom.element, svg: dom.svg, button: dom.button, option: dom.option, titleCase: dom.titleCase,
     number: dom.number, blank: dom.blank, compareText: dom.compareText, propertyRow: dom.propertyRow,
-    memoPaint: dom.memoPaint, pulse: dom.pulse, tooltip: dom.tooltip, chipInk: dom.chipInk, paintChip: dom.paintChip,
+    memoPaint: dom.memoPaint, focusKeeper: dom.focusKeeper, pulse: dom.pulse, tooltip: dom.tooltip,
+    chipInk: dom.chipInk, paintChip: dom.paintChip,
     svgIcon: icons.svgIcon, setSvgIcon: icons.setSvgIcon, glyph: icons.glyph, iconButton: icons.iconButton,
     paintIconButton: icons.paintIconButton,
     Bubble: overlay.Bubble, ActionMenu: overlay.ActionMenu, floatingNotice: overlay.floatingNotice,

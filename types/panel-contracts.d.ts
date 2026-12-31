@@ -682,6 +682,21 @@ interface PhComposerUITypedModules {
     compareText(a: any, b: any): number;
     propertyRow(label: string, value: any, unit?: string, prefix?: string): HTMLDivElement;
     memoPaint(owner: any, key: string, inputs: any, paint?: () => void): boolean;
+    focusKeeper(
+      root: HTMLElement,
+      options?: {
+        isBusy?: () => boolean;
+        match?: (node: Element) => boolean;
+        keyOf?: (node: Element) => string | null;
+        find?: (key: string) => Element | null;
+        fallback?: (key: string | null, node: Element) => string | Element | null;
+      }
+    ): {
+      capture(): boolean;
+      restore(): boolean;
+      preserve(fn?: () => void): void;
+      clear(): void;
+    };
     pulse(node: HTMLElement | null): Animation[] | null;
     chipInk(hex: string): string;
     paintChip(node: HTMLElement, hex: string): void;

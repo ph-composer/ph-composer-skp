@@ -25,6 +25,7 @@ PhComposerUI.define("features/assemblies/layer_tools", ["features/assemblies/edi
         (topIsExterior ? items : items.slice().reverse()).forEach(function (item) {
           var button = ui.iconButton(item[0], arrow(item[2]), function () { run(item[1]); });
           button.setAttribute("data-builder-action", action);
+          button.setAttribute("data-focus-key", action + ":" + layer.id + ":" + item[1]);
           controls.appendChild(button);
         });
         row.appendChild(controls);
@@ -44,7 +45,7 @@ PhComposerUI.define("features/assemblies/layer_tools", ["features/assemblies/edi
         var choice = ui.button(item[1], function () {
           var params = { layer_id: item[0] === "none" ? null : layer.id };
           if (item[0] !== "none") params.face = item[0];
-          bubble.close(false); owner.action("layers.set_air_barrier", params);
+          bubble.close(true); owner.action("layers.set_air_barrier", params);
         });
         choice.className = "phc-setting-choice";
         choice.setAttribute("aria-label", item[0] === "none" ? "No air barrier" : item[1] + " air barrier");
@@ -56,7 +57,7 @@ PhComposerUI.define("features/assemblies/layer_tools", ["features/assemblies/edi
       if (membrane) bubble.content.appendChild(ui.element("p", "muted",
         "Membranes carry no thermal resistance and are excluded from total thickness."));
       var remove = ui.button("Delete Layer", function () {
-        bubble.close(false);
+        bubble.close(true);
         owner.remove("layers.remove", { layer_id: layer.id }, "Delete Layer", layer.segments.some(function (segment) {
           return Boolean(segment.material_id);
         }) ? "Delete this Layer and all its Layer-Segments, including their Material assignments?" : null);

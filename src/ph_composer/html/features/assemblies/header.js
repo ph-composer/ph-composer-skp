@@ -37,6 +37,7 @@ PhComposerUI.define("features/assemblies/header", ["features/assemblies/editor_s
        calculation reported. Nothing here is editable. */
     function information(record, thermal, withheld) {
       var trigger = ui.iconButton("About this Assembly's U-value", "info");
+      trigger.setAttribute("data-focus-key", "assembly-info");
       var bubble = new ui.Bubble(trigger, "About this Assembly's U-value");
       var films = el("p", "", "Surface films (ISO 6946): Rsi " + shared.format(thermal.rsi_m2k_w, shared.R_VALUE) +
         " · Rse " + shared.format(thermal.rse_m2k_w, shared.R_VALUE) +
@@ -69,6 +70,7 @@ PhComposerUI.define("features/assemblies/header", ["features/assemblies/editor_s
       var back = ui.button("Assemblies", function () { self.close(); });
       back.className = "assembly-back"; back.setAttribute("aria-label", "Back to Assemblies");
       back.setAttribute("data-editor-local", "");
+      back.setAttribute("data-focus-key", "back");
       root.appendChild(back);
       var name = el("div", "assembly-name");
       this.edits.render(name, row, "name");
@@ -86,8 +88,10 @@ PhComposerUI.define("features/assemblies/header", ["features/assemblies/editor_s
       color.className = "assembly-color";
       color.style.backgroundColor = display.color || values.color || "#ffffff";
       color.setAttribute("aria-label", "Assembly color");
+      color.setAttribute("data-focus-key", "assembly-color");
       hints.appendChild(color);
       var notesButton = ui.button("Notes"), bubble = new ui.Bubble(notesButton, "Notes");
+      notesButton.setAttribute("data-focus-key", "assembly-notes");
       var notes = el("div");
       self.edits.render(notes, row, "notes");
       bubble.content.appendChild(notes);
