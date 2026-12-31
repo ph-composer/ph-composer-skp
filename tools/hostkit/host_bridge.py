@@ -846,8 +846,8 @@ class WindowPerModel:
             for candidate in candidates
         )
 
-    @staticmethod
-    def open_file(version: str, raw_path: str, title: str) -> OpenFile:
+    @classmethod
+    def open_file(cls, version: str, raw_path: str, title: str) -> OpenFile:
         """The file of the active Model, whose `Model#path` is `raw_path`. When SketchUp 2027 wrote a file and it was
         then copied, the copy's `Model#path` is the path 2027 wrote. So the one document window says which file it is,
         and must agree for a fixture. With several windows none can be matched to the active Model. The one window can
@@ -869,8 +869,19 @@ class WindowPerModel:
             found = f"its window could not be read ({error})"
         if not outside and is_disposable_fixture(shown) and same_file(Path(shown), Path(raw_path)):
             return OpenFile(shown, "")
-        path = shown if shown and composed(Path(shown).stem) == composed(title) else raw_path
+        path = shown if shown and cls.is_named(shown, title) else raw_path
         return OpenFile(path, outside or f"cannot be confirmed as a disposable fixture: {found}")
+
+    @staticmethod
+    def is_named(path: str, title: str) -> bool:
+        return composed(Path(path).stem) == composed(title)
+
+    @classmethod
+    def has_open(cls, version: str, active: OpenModel, model: Path) -> bool:
+        """Whether the active Model is the file `model`. `Model#path` counts only when no window says otherwise and it
+        has the Model's title: for a copy of a file SketchUp 2027 saved, it names the file 2027 wrote."""
+        path = cls.open_file(version, active.path, active.title).path
+        return cls.is_named(path, active.title) and same_file(Path(path), model)
 
     @staticmethod
     def show(version: str, listed: str, _active_title: str | None) -> tuple[bool, str]:
@@ -899,7 +910,7 @@ class WindowPerModel:
                 FRONT_PROCESS, str(sketchup_pid(version))
             )  # brings its Space forward, so the window can be raised
             raised = raise_document(version)
-            if not becomes_active(version, str(model)):
+            if not becomes_active(version, model):
                 raise BridgeError(f"{model.name} did not become the active Model ({raised}); use `launch`")
 
 
@@ -948,6 +959,10 @@ class TabPerModel:
         return OpenFile(raw_path, outside_the_fixture_folders(raw_path))
 
     @staticmethod
+    def has_open(_version: str, active: OpenModel, model: Path) -> bool:
+        return bool(active.path) and same_file(Path(active.path), model)
+
+    @staticmethod
     def show(version: str, listed: str, active_title: str | None) -> tuple[bool, str]:
         """One real click, which is the only thing that switches a tab, and none when the Model is already active."""
         if listed == active_title:
@@ -967,7 +982,7 @@ class TabPerModel:
         code = f"{cls.CLOSE_THEN_OPEN}.call({ruby_string(str(model))}, {closing.arguments})"
         with focus_handed_back(version):
             open_in_host(version, code, model, "may be closed", timeout)
-            if not becomes_active(version, str(model)):
+            if not becomes_active(version, model):
                 raise BridgeError(f"{model.name} did not become the active Model; use `launch`")
 
 
@@ -1269,10 +1284,13 @@ def launch(
                 f"{error}; a SketchUp prompt may be waiting, possibly on another display. "
                 f"Open windows: {open_windows(version)}"
             ) from error
+        # While SketchUp is in front, so that its window is on this Space and can say which file it shows.
+        if not becomes_active(version, model):
+            raise BridgeError(
+                f"SketchUp did not show {model.name} as its active document (open windows: {open_windows(version)}); "
+                f"it may have restored another one. Quit cleanly and launch again"
+            )
     evaluate(version, f"load {ruby_string(str(HELPERS))}")
-    opened = evaluate(version, "File.basename(Sketchup.active_model.path.to_s)")
-    if opened != model.name:
-        raise BridgeError(f"SketchUp restored another document ({opened}); quit cleanly and launch again")
     return state
 
 
@@ -1300,10 +1318,10 @@ def comes_true(check: Callable[[], bool]) -> bool:
     return True
 
 
-def becomes_active(version: str, path: str) -> bool:
+def becomes_active(version: str, model: Path) -> bool:
     def is_active() -> bool:
         active = active_model(version)
-        return active is not None and Path(active.path).resolve() == Path(path).resolve()
+        return active is not None and model_layout(version).has_open(version, active, model)
 
     return comes_true(is_active)
 
@@ -1361,7 +1379,7 @@ def swap(
     # The guard read the active Model for itself; this one is what gets closed.
     if not discard_open_documents and old != checked:
         raise BridgeError(f"refusing to swap: the active Model changed after it was checked ({old.title!r})")
-    if not (old.path and same_file(Path(old.path), model)):
+    if not layout.has_open(version, old, model):
         refuse_locked(model, "swap")
     elif fresh_from is not None or not layout.REOPENS_THE_OPEN_FILE:
         raise BridgeError(f"refusing to swap: {model.name} is already open; swap to a copy, or use `launch`")
@@ -1380,16 +1398,20 @@ def swap(
 # SketchUp 2026 writes before the action returns and 2027 after it, so the file is checked again in later host
 # calls. SketchUp saves on the thread that answers them, so none can see a half-written file.
 # The lambdas keep their names out of the binding every bridge request shares.
-FILE_STAMP = "->(path; s) { s = File.stat(path); [s.ino, s.mtime.to_r.to_s, s.size] }"
+# For a copy of a file SketchUp 2027 saved, `Model#path` in 2026 names the file 2027 wrote, which may be gone. It names
+# the copy once that is saved, and not after a No to "Save anyway?", so a path that moved is a save too.
+# A file that is not there has an empty stamp, which is the same in JSON and in Ruby, and is never a saved file.
+FILE_STAMP = "->(path; s) { next [] unless File.exist?(path); s = File.stat(path); [s.ino, s.mtime.to_r.to_s, s.size] }"
+IS_SAVED = f"->(path, before; now) {{ now = {FILE_STAMP}.call(path); now.any? && now != before }}"
 SAVE_ACTIVE = (
-    "->(;m, stamp, before) { m = Sketchup.active_model; "
+    "->(;m, before) { m = Sketchup.active_model; "
     'raise "no Model is active" unless m; '
     'raise "the Model has no file yet; save it once from SketchUp" if m.path.to_s.empty?; '
-    f"stamp = {FILE_STAMP}; before = stamp.call(m.path); "
+    f"before = {FILE_STAMP}.call(m.path); "
     'Sketchup.send_action("saveDocument:"); '
-    '{ "path" => m.path, "before" => before, "saved" => stamp.call(m.path) != before } }.call'
+    f'{{ "path" => m.path, "before" => before, "saved" => {IS_SAVED}.call(m.path, before) }} }}.call'
 )
-SAVED_SINCE = f'->(path, before) {{ {{ "saved" => {FILE_STAMP}.call(path) != before }} }}'
+SAVED_SINCE = f'->(path, before) {{ {{ "saved" => {IS_SAVED}.call(path, before) }} }}'
 SAVE_CONFIRM_S = 30.0
 
 
