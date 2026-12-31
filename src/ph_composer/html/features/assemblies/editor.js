@@ -29,6 +29,17 @@ function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, Mat
     this.chooseDimensionFormat = chooseDimensionFormat || function () {};
     this.root = el("div", "assembly-editor");
     this.main = el("div", "assembly-editor-main");
+    this.focus = ui.focusKeeper(this.main, {
+      isBusy: function () { return self.busy(); },
+      fallback: function (key) {
+        if (key === "segments.remove" || (key && key.indexOf("layer-tools:") === 0) ||
+            (key && key.indexOf("hit:") === 0)) {
+          return self.fallbackHitTarget(key) || "back";
+        }
+        if (key === "material-chip") return "material-library";
+        return null;
+      }
+    });
     this.requests = request.channel(session, send, "assembly-builder");
     this.dimensions = Object.create(null);
     this.selection = null;
@@ -152,8 +163,29 @@ function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, Mat
     return { layers: shared.clone(values.layers || []), orientation: values.orientation,
       air_barrier: values.air_barrier || null };
   };
+  Editor.prototype.fallbackHitTarget = function (key) {
+    var layers = (this.record && this.record.values && this.record.values.layers) || [];
+    var targetLayerId = null;
+    if (key && key.indexOf("layer-tools:") === 0) targetLayerId = key.slice("layer-tools:".length);
+    else if (key && key.indexOf("hit:") === 0) targetLayerId = key.split(":")[1];
+    else if (this._lastLayerId) targetLayerId = this._lastLayerId;
+    var index = this._lastLayerIndex || 0;
+    var chosenLayer = layers.filter(function (layer) { return layer.id === targetLayerId; })[0] ||
+      layers[Math.min(index, Math.max(0, layers.length - 1))] || null;
+    var target = chosenLayer && chosenLayer.segments.length && this._stage ?
+      this._stage.hitTargets[chosenLayer.id + ":" + chosenLayer.segments[0].id] :
+      this.main.querySelector(".assembly-hit-target");
+    if (target && typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    return target;
+  };
   Editor.prototype.remove = function (name, params, label, consequence) {
     if (!this.allowed()) return false;
+    var layers = (this.record && this.record.values && this.record.values.layers) || [];
+    var layerId = (params && params.layer_id) || (this.selection && this.selection.layerId) || null;
+    this._lastLayerId = layerId;
+    this._lastLayerIndex = Math.max(0, layers.map(function (layer) { return layer.id; }).indexOf(layerId));
     if (!consequence) return this.action(name, params);
     var self = this, expected = this.expected(), id = this.record.id;
     this.removal.replaceChildren(el("h2", "", label), el("p", "", consequence),
@@ -349,7 +381,8 @@ function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, Mat
     if (segment) this.selection = { layerId: host.id, segmentId: segment.id };
     this.focusSelection = Boolean(segment);
   };
-  Editor.prototype.paintPending = function () {
+  Editor.prototype.paintPending = function (deferFocusRestore) {
+    if (!deferFocusRestore) this.focus.capture();
     var busy = this.busy();
     Array.prototype.forEach.call(this.main.querySelectorAll("button, select, input"), function (control) {
       if (control.getAttribute("data-editor-local") !== null || control.getAttribute("data-record-field") !== null) {
@@ -362,6 +395,7 @@ function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, Mat
       this.dimensions[key].field.setDisabled(busy || !this.enabled || this.disposed);
     }, this);
     this.sidebar.paintActions();
+    if (!deferFocusRestore) this.focus.restore();
   };
   Editor.prototype.materialsFor = function (materialsPayload) {
     if (this._materialsPayload !== materialsPayload) {
@@ -476,6 +510,7 @@ function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, Mat
       !this.layerDrag.active()
     );
     if (canFastPath) {
+      this.focus.capture();
       var prevSelection = this.selection;
       this.selectInserted(record);
       if (this.selection && !shared.selected(record, this.selection)) this.selection = null;
@@ -500,7 +535,7 @@ function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, Mat
         if (insertedHit) insertedHit.focus({ preventScroll: true });
       }
       this.sidebar.refresh(state, { record: record, selection: this.selection }, Boolean(materialsPayload));
-      this.paintPending();
+      this.paintPending(true);
       if (this.inlineFocusKey && !this.busy()) {
         var returnedFast = this.dimensions[this.inlineFocusKey];
         this.inlineFocusKey = null;
@@ -508,6 +543,7 @@ function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, Mat
           returnedFast.inlineControl.trigger.focus({ preventScroll: true });
         }
       }
+      this.focus.restore();
       return true;
     }
     this.selectInserted(record);
@@ -515,9 +551,7 @@ function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, Mat
     if (this.selection && !shared.selected(record, this.selection)) this.selection = null;
     var oldScroll = this.main.querySelector(".assembly-stage-scroll");
     var position = oldScroll ? { top: oldScroll.scrollTop, left: oldScroll.scrollLeft } : null;
-    var focus = document.activeElement;
-    var focusedHit = focus && focus.classList.contains("assembly-hit-target") ? {
-      layerId: focus.getAttribute("data-layer-id"), segmentId: focus.getAttribute("data-segment-id") } : null;
+    this.focus.capture();
     var bubbleTitle = ui.Bubble.activeTitle(this.main);
     var layerToolsKey = Array.prototype.filter.call(this.main.querySelectorAll("[data-layer-tools-key]"),
       function (panel) { return !panel.hidden; }).map(function (panel) {
@@ -546,7 +580,7 @@ function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, Mat
       this.sidebar.revealLocal(this.createdMaterial);
       this.createdMaterial = null;
     }
-    this.paintPending();
+    this.paintPending(true);
     var scroll = this.main.querySelector(".assembly-stage-scroll");
     if (scroll && position) { scroll.scrollTop = position.top; scroll.scrollLeft = position.left; }
     if (bubbleTitle) {
@@ -560,22 +594,20 @@ function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, Mat
     // the keyboard still reach the Builder.
     if (this.focusSelection && this.selection) {
       this.focusSelection = false;
-      focusedHit = this.selection; focus = null;
-    }
-    if (focus && this.root.contains(focus)) focus.focus({ preventScroll: true });
-    else if (focusedHit) {
-      var restored = this._stage && this._stage.hitTargets[focusedHit.layerId + ":" + focusedHit.segmentId];
-      if (restored) restored.focus({ preventScroll: true });
+      var inserted = this._stage && this._stage.hitTargets[this.selection.layerId + ":" + this.selection.segmentId];
+      if (inserted) inserted.focus({ preventScroll: true });
     }
     if (this.inlineFocusKey && !this.busy()) {
       var returned = this.dimensions[this.inlineFocusKey];
       this.inlineFocusKey = null;
       if (returned && returned.inlineControl) returned.inlineControl.trigger.focus({ preventScroll: true });
     }
+    this.focus.restore();
     return true;
   };
   Editor.prototype.dispose = function () {
     this.layerDrag.end();
+    this.focus.clear();
     this.disposed = true;
     this.enabled = false;
     this._stage = null;

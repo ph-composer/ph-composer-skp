@@ -7,7 +7,7 @@
 PhComposerUI.define("sections/export", ["panel", "request", "workspace"], function (panel, requests, ui) {
   "use strict";
   var element = ui.element;
-  var sequence = 0, session = null, revision = null, last = null, timer = null;
+  var sequence = 0, session = null, revision = null, last = null, timer = null, focus = null;
   var checks = null, selected = {}, task = null, message = "", findings = [], retrieved = false;
   var blockedReport = null;
   // Which collapsible lists the user left open, by list: "" for Worth checking, the exporters' names for theirs.
@@ -242,8 +242,10 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     var collapsible = typeof openKey === "string";
     var block = element(collapsible ? "details" : "section", "phc-export-group" +
       (collapsible ? " phc-export-advisories" : ""));
-    block.appendChild(element(collapsible ? "summary" : "h2", "", collapsible ?
-      title + " · " + counted(rows.length, "finding") : title));
+    var heading = element(collapsible ? "summary" : "h2", "", collapsible ?
+      title + " · " + counted(rows.length, "finding") : title);
+    if (collapsible) heading.setAttribute("data-focus-key", "summary:" + openKey);
+    block.appendChild(heading);
     if (collapsible) {
       block.open = Boolean(openLists[openKey]);
       block.addEventListener("toggle", function () { if (block.isConnected) openLists[openKey] = block.open; });
@@ -263,15 +265,23 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
         return finding.object_id || (String(finding.message || "").match(RECORD_ID) || [""])[0].trim();
       }).filter(function (id, index, all) { return id && all.indexOf(id) === index; });
       if (ids.length) ui.tooltip(text, ids.slice(0, 20).join(", ") + (ids.length > 20 ? " and more" : ""));
-      if (locate) row.appendChild(ui.button(locate.capped ? "Locate first " + LOCATE_LIMIT :
-        count > 1 ? "Locate all" : "Locate", function () {
-        last.send("view.invoke", { request_id: "export-locate:" + String(sequence += 1), session: session,
-          name: locate.name, params: locate.params });
-      }));
+      if (locate) {
+        var locateBtn = ui.button(locate.capped ? "Locate first " + LOCATE_LIMIT :
+          count > 1 ? "Locate all" : "Locate", function () {
+          last.send("view.invoke", { request_id: "export-locate:" + String(sequence += 1), session: session,
+            name: locate.name, params: locate.params });
+        });
+        locateBtn.setAttribute("data-focus-key", "locate:" + title + "|" + cause(group.findings[0]));
+        row.appendChild(locateBtn);
+      }
       // The finding's code goes with the navigation, so the tab can open where that finding is fixed.
-      if (tab) row.appendChild(ui.button("Open " + tab.label, function () {
-        panel.navigate(tab.tab, { code: group.findings[0].code });
-      }));
+      if (tab) {
+        var openBtn = ui.button("Open " + tab.label, function () {
+          panel.navigate(tab.tab, { code: group.findings[0].code });
+        });
+        openBtn.setAttribute("data-focus-key", "open:" + title + "|" + cause(group.findings[0]));
+        row.appendChild(openBtn);
+      }
       list.appendChild(row);
     });
     block.appendChild(list);
@@ -291,8 +301,10 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
   function actionsRow() {
     var row = element("div", "phc-export-actions");
     if (active()) {
-      row.appendChild(ui.button(waiting("cancel") ? "Cancelling…" : "Cancel export", cancel,
-        !task.cancellable || waiting("cancel")));
+      var cancelBtn = ui.button(waiting("cancel") ? "Cancelling…" : "Cancel export", cancel,
+        !task.cancellable || waiting("cancel"));
+      cancelBtn.setAttribute("data-focus-key", "cancel");
+      row.appendChild(cancelBtn);
       return row;
     }
     var busy = Boolean(waiting("start") || waiting("preflight")), blocked = hbjsonBlocked();
@@ -301,24 +313,34 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     };
     var hbjson = ui.button(label("", "Export HBJSON…"), function () { choose(""); }, busy || blocked);
     hbjson.className = "primary";
+    hbjson.setAttribute("data-focus-key", "export:");
     row.appendChild(hbjson);
     var blockerSets = byExporters(blocks);
     declared().forEach(function (exporter) {
       var sets = blockerSets.filter(function (set) { return set.names.indexOf(exporter.name) >= 0; });
       // The button and its reason mark are one item of the row, so a narrow panel never wraps the mark alone.
       var action = element("span", "phc-export-action");
-      action.appendChild(ui.button(label(exporter.name, "Export " + exporter.label + "…"), function () {
+      var exportBtn = ui.button(label(exporter.name, "Export " + exporter.label + "…"), function () {
         choose(exporter.name);
-      }, busy || blocked || sets.length > 0));
+      }, busy || blocked || sets.length > 0);
+      exportBtn.setAttribute("data-focus-key", "export:" + exporter.name);
+      action.appendChild(exportBtn);
       if (sets.length) {
         var count = sets.reduce(function (total, set) { return total + grouped(set.rows).length; }, 0);
-        action.appendChild(ui.reasonButton("Export " + exporter.label, "Finish the " + things(count) +
+        var reason = ui.reasonButton("Export " + exporter.label, "Finish the " + things(count) +
           " under " + sets.map(blockersTitle).join(" and ") + "." +
-          (blocked ? "" : " Export HBJSON is not affected.")));
+          (blocked ? "" : " Export HBJSON is not affected."));
+        var reasonTrigger = reason.querySelector("button");
+        if (reasonTrigger) reasonTrigger.setAttribute("data-focus-key", "reason:" + exporter.name);
+        action.appendChild(reason);
       }
       row.appendChild(action);
     });
-    if (checks && checks.failed) row.appendChild(ui.button("Check again", checkAgain));
+    if (checks && checks.failed) {
+      var retry = ui.button("Check again", checkAgain);
+      retry.setAttribute("data-focus-key", "check-again");
+      row.appendChild(retry);
+    }
     return row;
   }
   /* A run whose pair was written and whose exporter's file was not: the host's sentence, and for a failed
@@ -336,6 +358,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       var detail = failureText(partValue("exporter") || exporter);
       var text = terminal.message + (detail ? "\n\n" + detail : "");
       var copy = ui.button("", function () { copyDetails(text, labelOf(exporter.name)); }, reading);
+      copy.setAttribute("data-focus-key", "copy-details");
       copy.appendChild(ui.glyph("duplicate"));
       copy.appendChild(element("span", "", reading ? "Reading details…" : "Copy details"));
       var actions = element("div", "phc-export-failure-actions");
@@ -345,7 +368,9 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
         var key = "failure:" + task.task_id, more = element("details", "phc-export-failure-detail");
         more.open = Boolean(openLists[key]);
         more.addEventListener("toggle", function () { if (more.isConnected) openLists[key] = more.open; });
-        more.appendChild(element("summary", "", "Details"));
+        var moreSummary = element("summary", "", "Details");
+        moreSummary.setAttribute("data-focus-key", "failure-details");
+        more.appendChild(moreSummary);
         more.appendChild(element("pre", "", detail));
         body.appendChild(more);
       }
@@ -399,10 +424,13 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       var exporterCauses = blockerSets.map(function (set) {
         return things(grouped(set.rows).length) + " before exporting " + set.labels.join(" or ");
       });
-      root.appendChild(element("p", "phc-export-readiness" + (causes || exporterCauses.length ? " is-blocked" : ""),
+      var readiness = element("p", "phc-export-readiness" + (causes || exporterCauses.length ? " is-blocked" : ""),
         checks.failed ? "The Model could not be checked." : (causes ? "Finish " + things(causes) +
           " before exporting." : exporterCauses.length ? "Ready to export HBJSON." : "Ready to export.") +
-          (exporterCauses.length ? " Finish " + exporterCauses.join(" and ") + "." : "")));
+          (exporterCauses.length ? " Finish " + exporterCauses.join(" and ") + "." : ""));
+      readiness.tabIndex = -1;
+      readiness.setAttribute("data-focus-key", "readiness");
+      root.appendChild(readiness);
       // Each blocker list is listed whenever the line above counts it, the first attached to the line; the
       // repairs follow them, so they sit with the commands they change.
       if (blocking.length) root.appendChild(findingList("Before exporting", blocking));
@@ -413,6 +441,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
         var label = element("label", "phc-export-repair"), input = element("input");
         input.type = "checkbox"; input.checked = Boolean(selected[repair.id]);
         input.disabled = Boolean(active() || waiting("start"));
+        input.setAttribute("data-focus-key", "repair:" + repair.id);
         input.addEventListener("change", function () { selected[repair.id] = input.checked; });
         label.appendChild(input); label.appendChild(element("span", "", repair.label)); root.appendChild(label);
       });
@@ -474,7 +503,9 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     var key = task.task_id + "|" + (inline ? "inline" : "read");
     if (!blockedReport || blockedReport.key !== key) {
       var details = element("details", "phc-export-blocked-report");
-      details.appendChild(element("summary", "", "Last export report"));
+      var summary = element("summary", "", "Last export report");
+      summary.setAttribute("data-focus-key", "report-summary");
+      details.appendChild(summary);
       blockedReport = { key: key, node: details, html: null, note: null };
       details.addEventListener("toggle", function () {
         if (details.open && !inline && details.isConnected) { fetchPart("report"); repaint(); }
@@ -512,14 +543,56 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     block.setAttribute("aria-label", "Exports by agents");
     block.appendChild(element("p", "muted", "An agent with export access writes only to a destination you " +
       "approve. Approved destinations are listed, renamed and revoked in the Libraries dialog."));
-    block.appendChild(ui.button(busy && approvals ? "Waiting for approval…" : "Allow agents to export here…",
-      allowAgents, busy));
+    var approveBtn = ui.button(busy && approvals ? "Waiting for approval…" : "Allow agents to export here…",
+      allowAgents, busy);
+    approveBtn.setAttribute("data-focus-key", "approve");
+    block.appendChild(approveBtn);
     return block;
+  }
+  function firstBlockerAction(root) {
+    if (!root) return null;
+    var groups = root.querySelectorAll(".phc-export-group");
+    for (var i = 0; i < groups.length; i += 1) {
+      var group = groups[i];
+      if (group.classList.contains("phc-export-advisories") || (group.tagName || "").toUpperCase() === "DETAILS") {
+        continue;
+      }
+      var buttons = group.querySelectorAll("button");
+      for (var j = 0; j < buttons.length; j += 1) {
+        if (!buttons[j].disabled) return buttons[j];
+      }
+    }
+    return null;
+  }
+  function focusFallback(key) {
+    if (!key) return null;
+    if (key.indexOf("export:") === 0) {
+      if (active()) return "cancel";
+      var name = key.slice("export:".length);
+      return name && isBlocked(name) ? "reason:" + name : "export:";
+    }
+    if (key === "cancel" && !active()) {
+      var desired = "export:" + (requested || "");
+      return requested && isBlocked(requested) ? "export:" : desired;
+    }
+    if (key === "check-again" && !active()) {
+      if (!hbjsonBlocked()) return "export:";
+      return firstBlockerAction(last && last.root) || "readiness";
+    }
+    return null;
   }
   function render(root, state, send) {
     last = { root: root, state: state, send: send };
     if (state.session !== session) {
       window.clearTimeout(timer); timer = null; session = state.session; revision = null;
+      if (focus) focus.clear();
+      focus = ui.focusKeeper(root, {
+        isBusy: function () {
+          return waiting("start") || waiting("cancel") || waiting("preflight") ||
+            Boolean(approvals && approvals.busy());
+        },
+        fallback: focusFallback
+      });
       Object.keys(channels).forEach(function (operation) { channels[operation].reset(); });
       channels = {};
       Object.keys(CHANNELS).forEach(function (operation) {
@@ -543,7 +616,10 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     if (terminal && terminal.code === "export.exporter_failed") fetchPart("exporter");
     ui.memoPaint(root, "export", [session, waiting("start"), waiting("cancel"), waiting("preflight"),
       Boolean(approvals && approvals.busy()), checks, task, message, findings, requested,
-      partState("exporter"), partState("report")], function () { paint(root); });
+      partState("exporter"), partState("report")], function () {
+      if (focus) focus.preserve(function () { paint(root); });
+      else paint(root);
+    });
   }
   // A run found while another tab is shown holds nothing: only leaving this tab would hide its progress.
   panel.navigationGuard("export", function () {

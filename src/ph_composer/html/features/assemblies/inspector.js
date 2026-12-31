@@ -15,6 +15,7 @@ PhComposerUI.define("features/assemblies/inspector", ["features/assemblies/edito
       button.disabled = Boolean(disabled);
       button._baseDisabled = Boolean(disabled);
       button.setAttribute("data-builder-action", action);
+      button.setAttribute("data-focus-key", action);
       root.appendChild(button);
       return button;
     }
@@ -25,6 +26,7 @@ PhComposerUI.define("features/assemblies/inspector", ["features/assemblies/edito
         // The sidebar already titles itself; the way to it is the kit's sidebar glyph, named in its tooltip.
         var library = ui.iconButton("Material Library", "sidebar", function () { owner.sidebar.reveal(null); });
         library.setAttribute("data-editor-local", "");
+        library.setAttribute("data-focus-key", "material-library");
         selection.appendChild(library);
         return selection;
       }
@@ -35,6 +37,7 @@ PhComposerUI.define("features/assemblies/inspector", ["features/assemblies/edito
         owner.sidebar.reveal(material && material.id);
       });
       choose.className = "assembly-material-chip";
+      choose.setAttribute("data-focus-key", "material-chip");
       if (material) {
         var swatch = el("span", "library-sidebar-swatch");
         swatch.style.backgroundColor = material.color || "#ffffff";
@@ -51,6 +54,7 @@ PhComposerUI.define("features/assemblies/inspector", ["features/assemblies/edito
       // An icon that cannot act says why, where its name would be.
       if (only) ui.tooltip(remove, "A Layer keeps at least one Layer-Segment");
       var trigger = ui.iconButton("Layer-Segment properties", "settings");
+      trigger.setAttribute("data-focus-key", "segment-properties");
       var spacingKey = "spacing:" + selected.layer.id + ":" + selected.segment.id;
       var bubble = new ui.Bubble(trigger, "Layer-Segment properties", { guard: function () {
         return owner.painting ? null : owner.settleDimension(spacingKey);
@@ -59,6 +63,7 @@ PhComposerUI.define("features/assemblies/inspector", ["features/assemblies/edito
       continuous.type = "checkbox";
       continuous.checked = Boolean(selected.segment.is_continuous_insulation);
       continuous.setAttribute("aria-label", "Continuous insulation");
+      continuous.setAttribute("data-focus-key", "segment-ci");
       continuous.addEventListener("change", function () {
         owner.action("segments.update", { layer_id: selected.layer.id, segment_id: selected.segment.id,
           values: { is_continuous_insulation: continuous.checked } });
@@ -83,10 +88,12 @@ PhComposerUI.define("features/assemblies/inspector", ["features/assemblies/edito
         facts.appendChild(row);
       });
       bubble.content.appendChild(facts);
-      bubble.content.appendChild(ui.button("Clear Material", function () {
+      var clearMaterial = ui.button("Clear Material", function () {
         owner.action("segments.set_material", { layer_id: selected.layer.id, segment_id: selected.segment.id,
           material_id: null });
-      }));
+      });
+      clearMaterial.setAttribute("data-focus-key", "clear-material");
+      bubble.content.appendChild(clearMaterial);
       selection.appendChild(bubble.root);
       return selection;
     }
@@ -99,14 +106,18 @@ PhComposerUI.define("features/assemblies/inspector", ["features/assemblies/edito
       this._selectionTools = selection;
       root.appendChild(selection);
       var view = el("div", "assembly-tool-group");
-      [["Zoom out", "zoom_out", function () { self.setZoom(canvas.previousZoom(self.zoom)); }],
-        ["Fit drawing", "fit", function () { self.setZoom(null); }],
-        ["Zoom in", "zoom_in", function () { self.setZoom(canvas.nextZoom(self.zoom)); }]].forEach(function (item) {
-        var button = ui.iconButton(item[0], item[1], item[2]);
-        button.setAttribute("data-editor-local", "");
-        view.appendChild(button);
-      });
-      view.appendChild(unitFields.DimensionFormatControl(shared.DIMENSION.scope, this.chooseDimensionFormat).root);
+      [["Zoom out", "zoom_out", "zoom-out", function () { self.setZoom(canvas.previousZoom(self.zoom)); }],
+        ["Fit drawing", "fit", "zoom-fit", function () { self.setZoom(null); }],
+        ["Zoom in", "zoom_in", "zoom-in", function () { self.setZoom(canvas.nextZoom(self.zoom)); }]]
+        .forEach(function (item) {
+          var button = ui.iconButton(item[0], item[1], item[3]);
+          button.setAttribute("data-editor-local", "");
+          button.setAttribute("data-focus-key", item[2]);
+          view.appendChild(button);
+        });
+      var dimensionFormat = unitFields.DimensionFormatControl(shared.DIMENSION.scope, this.chooseDimensionFormat);
+      dimensionFormat.trigger.setAttribute("data-focus-key", "dimension-format");
+      view.appendChild(dimensionFormat.root);
       root.appendChild(view);
       var tools = el("div", "assembly-tool-group");
       // An action another feature offers on this Assembly (painting it onto Faces); that feature runs it.
@@ -117,10 +128,12 @@ PhComposerUI.define("features/assemblies/inspector", ["features/assemblies/edito
         });
         button.disabled = Boolean(action.disabled);
         button._baseDisabled = Boolean(action.disabled);
+        button.setAttribute("data-focus-key", "contrib:" + action.id);
         if (action.pressed !== undefined) button.setAttribute("aria-pressed", String(Boolean(action.pressed)));
         tools.appendChild(button);
       });
       var more = new ui.ActionMenu("More drawing actions");
+      more.trigger.setAttribute("data-focus-key", "more-actions");
       [["Mirror Layer-Segments", "segments.mirror"], ["Flip Layers", "layers.flip"],
         ["Flip orientation", "layers.flip_orientation"]].forEach(function (item) {
         more.add(item[0], function () { self.action(item[1], {}); }).setAttribute("data-builder-action", item[1]);

@@ -1085,6 +1085,11 @@ this foundation when their feature lands.
   positioning, one active bubble, Escape, outside-click and scroll dismissal, focus return. A scroll event is
   delivered on the next frame, so a surface that closes on scroll calls `ui.openingFrame(control)` as it opens and
   re-places itself, instead of closing, while the test it returns is true (`late_scroll_checks.cjs`).
+- `ui.focusKeeper(root, { isBusy, match, keyOf, find, fallback })` for surfaces that rebuild DOM (`replaceChildren`)
+  or temporarily disable focused buttons while a host request runs (`dom.js`): captures focus inside `root` by live
+  node or `data-focus-key`, holds the pending key across Chromium's deferred blur fixup while `isBusy()` is true,
+  restores focus once enabled (or moves it to `fallback(key, node)` when the activated control intentionally
+  disappears), and never steals focus if the user moved elsewhere or the surface is hidden.
 - `ui.actionRow(cancel, primary, destructive)` for confirmation rows. Cancel on the left with an x;
   the primary action on the right with a check, or a trash icon and red treatment for deletion.
   Action-specific text (Apply, Create, Delete), never OK.

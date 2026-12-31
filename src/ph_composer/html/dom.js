@@ -123,7 +123,121 @@ PhComposerUI.define("dom", [], function () {
     else node.style.removeProperty("--choice-chevron");
   }
 
+  /* Keeps keyboard focus across a DOM replacement (`replaceChildren`) and across a transient `disabled = true`
+     while a host request is in flight. `options`:
+       - `isBusy()`: true while a request that disabled controls is still unanswered; focus memory stays
+         pending across Chromium's deferred blur fixup until `!isBusy()`, unless the user moves focus elsewhere.
+       - `match(node)`: optional predicate limiting which controls inside `root` are tracked.
+       - `keyOf(node)`: optional focus-identity reader (defaults to `data-focus-key`).
+       - `find(key)`: optional lookup inside `root` (defaults to matching `data-focus-key`).
+       - `fallback(key, node)`: optional function returning a fallback key or element when the original
+         control is gone or permanently disabled once `!isBusy()`.
+     Never steals focus when the user moved focus to another control, or while `root` is hidden. */
+  function focusLost(active) {
+    return !active || active === document.body || active === document.documentElement || !active.isConnected;
+  }
+  function isVisible(node) {
+    if (!node || !node.isConnected) return false;
+    var previous = null;
+    for (var current = node; current; current = current.parentNode) {
+      if (current.hidden) return false;
+      if ((current.tagName || "").toUpperCase() === "DETAILS" && !current.open &&
+          previous && (previous.tagName || "").toUpperCase() !== "SUMMARY") return false;
+      previous = current;
+    }
+    return true;
+  }
+  function isFocusable(node) {
+    return Boolean(node) && !node.disabled && isVisible(node) && typeof node.focus === "function";
+  }
+  function findByFocusKey(root, key) {
+    if (!key) return null;
+    var nodes = root.querySelectorAll("[data-focus-key]");
+    for (var i = 0; i < nodes.length; i += 1) {
+      if (nodes[i].getAttribute("data-focus-key") === key) return nodes[i];
+    }
+    return null;
+  }
+  function focusKeeper(root, options) {
+    var config = options || {}, pending = null, listening = false;
+    var isBusy = typeof config.isBusy === "function" ? config.isBusy : function () { return false; };
+    var match = typeof config.match === "function" ? config.match : null;
+    var keyOf = typeof config.keyOf === "function" ? config.keyOf : function (node) {
+      return node && typeof node.getAttribute === "function" ? node.getAttribute("data-focus-key") : null;
+    };
+    var find = typeof config.find === "function" ? config.find : function (key) {
+      return findByFocusKey(root, key);
+    };
+    function sameTarget(node, entry) {
+      if (!node || !entry) return false;
+      if (node === entry.node) return true;
+      return Boolean(entry.key) && keyOf(node) === entry.key;
+    }
+    function onFocusIn(event) {
+      var target = event && event.target;
+      if (!pending || focusLost(target) || sameTarget(target, pending)) return;
+      clear();
+    }
+    function watchFocus() {
+      if (listening || !document.addEventListener) return;
+      document.addEventListener("focusin", onFocusIn, true);
+      listening = true;
+    }
+    function stopWatch() {
+      if (!listening || !document.removeEventListener) return;
+      document.removeEventListener("focusin", onFocusIn, true);
+      listening = false;
+    }
+    function resolve(candidate) {
+      if (!candidate) return null;
+      return typeof candidate === "string" ? find(candidate) : candidate;
+    }
+    function capture() {
+      var active = document.activeElement;
+      if (active && active !== root && root.contains(active) && (!match || match(active))) {
+        pending = { node: active, key: keyOf(active) };
+        watchFocus();
+        return true;
+      }
+      if (!focusLost(active)) clear();
+      return Boolean(pending);
+    }
+    function restore() {
+      if (!pending) return false;
+      var active = document.activeElement, busy = Boolean(isBusy());
+      if (!focusLost(active)) {
+        if (busy && sameTarget(active, pending)) return false;
+        clear();
+        return false;
+      }
+      var entry = pending;
+      var visible = isVisible(root);
+      var target = entry.node && root.contains(entry.node) ? entry.node : (entry.key ? find(entry.key) : null);
+      if (visible && isFocusable(target)) {
+        clear();
+        target.focus({ preventScroll: true });
+        return true;
+      }
+      if (busy) return false;
+      clear();
+      if (!visible) return false;
+      var next = typeof config.fallback === "function" ? resolve(config.fallback(entry.key, entry.node)) : null;
+      if (isFocusable(next)) { next.focus({ preventScroll: true }); return true; }
+      return false;
+    }
+    function preserve(fn) {
+      capture();
+      try { if (fn) fn(); } finally { restore(); }
+    }
+    function clear() {
+      pending = null;
+      stopWatch();
+    }
+    return { capture: capture, restore: restore, preserve: preserve, clear: clear };
+  }
+
   return { element: element, svg: svg, button: button, option: option, titleCase: titleCase,
     number: number, blank: blank, compareText: compareText, propertyRow: propertyRow, memoPaint: memoPaint,
-    pulse: pulse, tooltip: tooltip, symbolText: symbolText, chipInk: chipInk, paintChip: paintChip };
+    focusKeeper: focusKeeper, pulse: pulse, tooltip: tooltip, symbolText: symbolText, chipInk: chipInk,
+    paintChip: paintChip };
 });
