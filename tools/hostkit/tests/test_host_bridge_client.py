@@ -656,10 +656,11 @@ class SaveTest(unittest.TestCase):
         with TemporaryDirectory() as folder:
             for name in ("a.skp", "other.skp"):
                 (Path(folder) / name).write_text("before")
+            # `save` writes the first answer's JSON into the later check's Ruby, so it has to be both.
             # The seeded names stand for another script's, in the binding every bridge request shares.
             script = (
                 f'{stub}require "json"; m = before = stamp = 1; sent = ({hb.SAVE_ACTIVE}); {then}; '
-                f'later = {hb.SAVED_SINCE}.call(sent["path"], JSON.parse(JSON.generate(sent["before"]))); '
+                f'later = {hb.SAVED_SINCE}.call(sent["path"], eval(JSON.generate(sent["before"]))); '
                 'puts $action, sent["saved"], later["saved"], [m, before, stamp].sum'
             )
             done = subprocess.run(["ruby", "-e", script], capture_output=True, text=True, check=False, cwd=folder)
@@ -706,6 +707,13 @@ class SaveTest(unittest.TestCase):
             no = self.host(action="nil", path=path)
             with self.subTest(reported=reported):
                 self.assertEqual((yes[1], no[1:3]), ("true", ["false", "false"]), self.stderr)
+
+    @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the save step")
+    def test_a_file_that_disappears_is_not_a_save(self) -> None:
+        during = self.host(action='File.delete("a.skp")')
+        after = self.host(action="nil", then='File.delete("a.skp")')
+
+        self.assertEqual((during[1:3], after[1:3]), (["false", "false"], ["false", "false"]), self.stderr)
 
     def test_a_late_save_is_awaited_and_a_save_already_written_asks_nothing_more(self) -> None:
         sent: dict[str, object] = {"path": "/tmp/a.skp", "before": [1, "2/1", 3], "saved": False}

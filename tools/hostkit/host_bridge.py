@@ -1400,16 +1400,18 @@ def swap(
 # The lambdas keep their names out of the binding every bridge request shares.
 # For a copy of a file SketchUp 2027 saved, `Model#path` in 2026 names the file 2027 wrote, which may be gone. It names
 # the copy once that is saved, and not after a No to "Save anyway?", so a path that moved is a save too.
-FILE_STAMP = "->(path; s) { s = File.stat(path) if File.exist?(path); s && [s.ino, s.mtime.to_r.to_s, s.size] }"
+# A file that is not there has an empty stamp, which is the same in JSON and in Ruby, and is never a saved file.
+FILE_STAMP = "->(path; s) { next [] unless File.exist?(path); s = File.stat(path); [s.ino, s.mtime.to_r.to_s, s.size] }"
+IS_SAVED = f"->(path, before; now) {{ now = {FILE_STAMP}.call(path); now.any? && now != before }}"
 SAVE_ACTIVE = (
-    "->(;m, stamp, before) { m = Sketchup.active_model; "
+    "->(;m, before) { m = Sketchup.active_model; "
     'raise "no Model is active" unless m; '
     'raise "the Model has no file yet; save it once from SketchUp" if m.path.to_s.empty?; '
-    f"stamp = {FILE_STAMP}; before = stamp.call(m.path); "
+    f"before = {FILE_STAMP}.call(m.path); "
     'Sketchup.send_action("saveDocument:"); '
-    '{ "path" => m.path, "before" => before, "saved" => stamp.call(m.path) != before } }.call'
+    f'{{ "path" => m.path, "before" => before, "saved" => {IS_SAVED}.call(m.path, before) }} }}.call'
 )
-SAVED_SINCE = f'->(path, before) {{ {{ "saved" => {FILE_STAMP}.call(path) != before }} }}'
+SAVED_SINCE = f'->(path, before) {{ {{ "saved" => {IS_SAVED}.call(path, before) }} }}'
 SAVE_CONFIRM_S = 30.0
 
 
