@@ -1043,8 +1043,9 @@ What must be finished first is listed under **Before exporting METr or WUFI-Pass
 **Locate** frames the Zone's Faces), a Space with no floor area, a Site with no complete climate, and a Model with no
 Building Segment included in certification. While any remains, both buttons are unavailable and the mark beside each
 says why; Export HBJSON is not affected. Warnings about what the files receive are under **Worth checking for METr
-and WUFI-Passive**. **Worth checking for METr** names each certified Building Segment that uses climate data for its
-limits. You can export the file, but METr's **Check data** will stop until you supply the missing station inputs.
+and WUFI-Passive**. **Worth checking for METr** lists certified Building Segments that have exported Zones and use
+climate data for their limits. You can export the file, but METr's **Check data** will stop until you supply the
+missing station inputs.
 WUFI-Passive has no Phius 2024 program, so its file says Phius 2021 CORE or ZERO instead, and
 WUFI-Passive checks source energy against the 2021 target. A warning under **Worth checking for WUFI-Passive** names
 each Building Segment this affects.

@@ -227,9 +227,6 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   assert(await warning.isHidden(), "a Segment outside certification has no METr case");
   assert.deepEqual([await from.inputValue(), await heatingDemand.inputValue()], ["climate_data", "18"],
     "leaving certification keeps the target choice and entered limit");
-  await from.selectOption("entered");
-  await from.selectOption("climate_data");
-  assert(await warning.isHidden(), "changing the choice outside certification still needs no METr inputs");
   await setPanelSize(page, 1280, 1280);
   await certification.evaluate(node => node.scrollIntoView({ block: "start" }));
   await settings.screenshot({ path: path.join(output, "certification-climate-excluded.png") });
@@ -238,6 +235,8 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   const uncertifiedPayload = await page.evaluate(() => window.previewHost.zoneOptions.building_segments
     .filter(entry => entry.id === "bsg_house")[0].extension_data["ph_composer.certification.segment"].payload);
   assert.equal(uncertifiedPayload.certified, false, "unchecking saves certified: false");
+  assert.deepEqual([uncertifiedPayload.limits_from, uncertifiedPayload.heating_demand_kwh_m2],
+    ["climate_data", 18], "Save preserves the choice and value without touching the limits again");
   await main.getByText("Not certified", { exact: true }).waitFor();
   await main.screenshot({ path: path.join(output, "segment-heading-not-certified.png") });
   await main.hover();
@@ -245,6 +244,10 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   await settings.waitFor();
   assert.equal(await scopeBox.isChecked(), false, "reopening shows the unchecked scope");
   assert(await warning.isHidden(), "the saved Segment still has no METr case");
+  assert.equal(await from.inputValue(), "climate_data", "reopening keeps the saved target choice");
+  await from.selectOption("entered");
+  await from.selectOption("climate_data");
+  assert(await warning.isHidden(), "changing the choice outside certification still needs no METr inputs");
   await certification.screenshot({ path: path.join(output, "certification-not-certified.png") });
   await scopeBox.check();
   assert(await warning.isVisible(), "returning to certification restores the METr warning");
@@ -293,6 +296,9 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   await gasCo2e.fill("73.28 g/kBtu");
   await certification.getByRole("textbox", { name: "Source of entered factors", exact: true }).fill(" Synthetic letter ");
   step("Phius certification: the performance limits, each beside its note, the defaults shown, left to METr or typed");
+  assert.deepEqual([await heatingDemand.inputValue(), await heatingDemand.getAttribute("placeholder"),
+    await coolingLoad.getAttribute("placeholder")], ["", "15", "10"],
+    "blank limits keep their defaults after a program change");
   assert.match(await certification.innerText(), /Source energy, kWh\/\(person yr\)/, "per person while residential");
   await from.selectOption("climate_data");
   assert.equal(await heatingDemand.isDisabled(), true, "the four limits are pending in METr");
