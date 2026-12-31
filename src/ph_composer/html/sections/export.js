@@ -549,6 +549,21 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     block.appendChild(approveBtn);
     return block;
   }
+  function firstBlockerAction(root) {
+    if (!root) return null;
+    var groups = root.querySelectorAll(".phc-export-group");
+    for (var i = 0; i < groups.length; i += 1) {
+      var group = groups[i];
+      if (group.classList.contains("phc-export-advisories") || (group.tagName || "").toUpperCase() === "DETAILS") {
+        continue;
+      }
+      var buttons = group.querySelectorAll("button");
+      for (var j = 0; j < buttons.length; j += 1) {
+        if (!buttons[j].disabled) return buttons[j];
+      }
+    }
+    return null;
+  }
   function focusFallback(key) {
     if (!key) return null;
     if (key.indexOf("export:") === 0) {
@@ -562,8 +577,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     }
     if (key === "check-again" && !active()) {
       if (!hbjsonBlocked()) return "export:";
-      var blockerAction = last && last.root && last.root.querySelector(".phc-export-group button");
-      return blockerAction || "readiness";
+      return firstBlockerAction(last && last.root) || "readiness";
     }
     return null;
   }

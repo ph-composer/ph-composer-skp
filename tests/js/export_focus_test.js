@@ -216,13 +216,19 @@ test("Check again resolving to a global blocker moves focus to readiness when Ex
     outcome: {
       status: "completed",
       value: {
-        exporters: [],
+        exporters: [{ name: "metr", label: "METr", format: "METr JSON" }],
         repairs: [],
-        findings: [{ code: "zones.none", section: "ph_composer.zones.export.zones",
-          message: "The Model has no Zones.", blocks_export: true }]
+        findings: [
+          { code: "project.missing", section: "ph_composer.project.export.details",
+            message: "Project details are missing.", blocks_export: true },
+          { code: "mechanical.fan_quantity_not_in_metr", section: "ph_composer.mechanical.export.fans",
+            message: "Fan quantity note.", blocks_export: false, exporters: ["metr"],
+            locate: { name: "ph_composer.mechanical.fans.locate", params: { ids: ["fan_1"] } } }
+        ]
       }
     }
   });
   var readiness = o.root.querySelector(".phc-export-readiness");
-  assert.strictEqual(o.doc.activeElement === readiness, true, "focus lands on readiness line when Export is blocked");
+  assert.strictEqual(o.doc.activeElement === readiness, true,
+    "focus lands on readiness line instead of a collapsed advisory Locate button");
 });
