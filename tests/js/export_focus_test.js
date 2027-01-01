@@ -318,3 +318,64 @@ test("Export tab updates untouched repair defaults across preflights while prese
   buttonNamed(o.root, "Export HBJSON…").listeners.click({});
   assert.deepStrictEqual(o.lastSent("export.start").payload.repairs, []);
 });
+
+test("Export tab keeps explicit repair opt-outs across a failed preflight and preserves declared repair order",
+  function () {
+    var o = setup();
+    var restoreId = "ph_composer.zones.restore.zon_BBBBBBBBBBBB";
+    var solveId = "ph_composer.zones.solve_all";
+    deliverPreflight(o, 2, [
+      { id: restoreId, label: "Restore exploded Zone", checked: false },
+      { id: solveId, label: "Re-solve adjacencies before export", checked: true }
+    ]);
+    var solveBox = repairInput(o.root, solveId);
+    solveBox.checked = false;
+    solveBox.listeners.change({});
+
+    // A busy preflight failure must not wipe the user's opt-out.
+    o.deliver("panel.snapshot", {
+      session: "s1",
+      revision: 3,
+      sections: {},
+      preferences: { unit_system: "SI", dimension_formats: {}, number_format: { decimal: ".", locale: "en-US" } }
+    });
+    o.deliver("export.result", {
+      request_id: o.lastSent("export.preflight").payload.request_id,
+      session: "s1",
+      outcome: { status: "refused", code: "session.busy", message: "Busy." }
+    });
+    buttonNamed(o.root, "Check again").listeners.click({});
+    o.deliver("export.result", {
+      request_id: o.lastSent("export.preflight").payload.request_id,
+      session: "s1",
+      outcome: {
+        status: "completed",
+        value: {
+          findings: [],
+          exporters: [{ name: "metr", label: "METr", format: "METr JSON" }],
+          repairs: [
+            { id: restoreId, label: "Restore exploded Zone", checked: false },
+            { id: solveId, label: "Re-solve adjacencies before export", checked: true }
+          ]
+        }
+      }
+    });
+    assert.strictEqual(repairInput(o.root, solveId).checked, false);
+    buttonNamed(o.root, "Export HBJSON…").listeners.click({});
+    assert.deepStrictEqual(o.lastSent("export.start").payload.repairs, []);
+
+    // Cancel start, check both repairs in reverse order, and confirm declared order is sent.
+    o.deliver("export.result", {
+      request_id: o.lastSent("export.start").payload.request_id,
+      session: "s1",
+      outcome: { status: "cancelled", message: "Export cancelled." }
+    });
+    var second = repairInput(o.root, solveId);
+    second.checked = true;
+    second.listeners.change({});
+    var first = repairInput(o.root, restoreId);
+    first.checked = true;
+    first.listeners.change({});
+    buttonNamed(o.root, "Export HBJSON…").listeners.click({});
+    assert.deepStrictEqual(o.lastSent("export.start").payload.repairs, [restoreId, solveId]);
+  });

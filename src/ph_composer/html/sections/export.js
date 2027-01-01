@@ -177,17 +177,19 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       checks = outcome.status === "completed" ? outcome.value : {
         failed: true, findings: [{ message: outcome.code === "request.abandoned" ?
           "PH-Composer did not answer the check." : outcome.message, blocks_export: true }], repairs: [] };
-      var nextSelected = Object.create(null), nextTouched = Object.create(null);
-      (Array.isArray(checks.repairs) ? checks.repairs : []).forEach(function (repair) {
-        if (touched[repair.id]) {
-          nextSelected[repair.id] = Boolean(selected[repair.id]);
-          nextTouched[repair.id] = true;
-        } else {
-          nextSelected[repair.id] = repair.checked === true;
-        }
-      });
-      selected = nextSelected;
-      touched = nextTouched;
+      if (outcome.status === "completed") {
+        var nextSelected = Object.create(null), nextTouched = Object.create(null);
+        (Array.isArray(checks.repairs) ? checks.repairs : []).forEach(function (repair) {
+          if (touched[repair.id]) {
+            nextSelected[repair.id] = Boolean(selected[repair.id]);
+            nextTouched[repair.id] = true;
+          } else {
+            nextSelected[repair.id] = repair.checked === true;
+          }
+        });
+        selected = nextSelected;
+        touched = nextTouched;
+      }
       // The reason is in the list under the readiness line, so the status line does not repeat it.
       if (outcome.status !== "completed") { message = ""; findings = outcome.findings || []; }
     } else if (outcome.status === "completed") {
