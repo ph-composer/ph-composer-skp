@@ -58,6 +58,27 @@
 .phc-selection-field { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
 .phc-selection-field select { min-width: 120px; max-width: 200px; color: var(--ink); }
 .phc-selection-assembly { display: grid; gap: 4px; }
+.phc-selection-shading { flex-wrap: wrap; }
+.phc-selection-shading-input { width: 96px; min-width: 72px; color: var(--ink); text-align: right;
+  font-variant-numeric: tabular-nums; }
+.phc-selection-shading-input::placeholder { color: var(--muted); }
+.phc-selection-shading-reset { padding: 3px 8px; min-height: 26px; font-size: 12px; }
+.phc-selection-shading-error { flex-basis: 100%; font-size: 12px; }
+.phc-overview .phc-table th.col-opaque_shading_factor { min-width: 104px; }
+.phc-overview .phc-table td.phc-shading-cell { position: relative; }
+.phc-overview .phc-table td.phc-shading-cell .phc-shading-input { font-variant-numeric: tabular-nums; }
+.phc-overview .phc-table td.phc-shading-cell.has-reset .phc-shading-input { padding-right: 26px; }
+.phc-overview .phc-table td.phc-shading-cell .phc-shading-input::placeholder { color: var(--muted); }
+.phc-overview .phc-table td.phc-shading-cell .phc-shading-reset,
+.phc-overview .phc-table td.phc-shading-ignored-cell .phc-shading-reset {
+  position: absolute; top: 50%; right: 2px; transform: translateY(-50%); width: 22px; height: 22px;
+  min-width: 22px; min-height: 22px; padding: 0; border-color: transparent; background: transparent;
+  color: var(--muted); box-shadow: none; }
+.phc-overview .phc-table td.phc-shading-cell .phc-shading-reset:hover,
+.phc-overview .phc-table td.phc-shading-ignored-cell .phc-shading-reset:hover { color: var(--ink); }
+.phc-overview .phc-table td.phc-shading-ignored-cell { position: relative; padding-right: 26px; text-align: right; }
+.phc-overview .phc-table td.phc-shading-ignored-cell .phc-shading-ignored-value {
+  display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 
 

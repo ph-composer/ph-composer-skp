@@ -264,6 +264,43 @@
     return face.values.face_type;
   }).slice(0, 2).map(function (face) { return face.reference; });
 
+  // Opaque surface shading reduction factor states: 0, 0.4, explicit 1, unset Default (1.0), RoofCeiling,
+  // ineligible Ground floor, and an ineligible Ground wall holding an ignored override.
+  FIXTURES.opaqueshading = JSON.parse(JSON.stringify(FIXTURES.inventories));
+  FIXTURES.opaqueshading.zoneOptions = JSON.parse(JSON.stringify(AUTHORING_OPTIONS));
+  FIXTURES.opaqueshading.zones = [zone("zon_Aa11Bb22Cc33", "Living Zone", "lvl_ground", 7)];
+  FIXTURES.opaqueshading.faces = [
+    face("zon_Aa11Bb22Cc33", 101, "fac_ShadeZero001", 12,
+      { id: "fac_ShadeZero001", face_type: "Wall", boundary_condition: "Outdoors",
+        assembly_id: "asm_a", opaque_shading_factor: 0 }, "classified"),
+    face("zon_Aa11Bb22Cc33", 102, "fac_ShadeFrac002", 14,
+      { id: "fac_ShadeFrac002", face_type: "Wall", boundary_condition: "Outdoors",
+        assembly_id: "asm_a", opaque_shading_factor: 0.4 }, "classified"),
+    face("zon_Aa11Bb22Cc33", 103, "fac_ShadeOne0003", 16,
+      { id: "fac_ShadeOne0003", face_type: "Wall", boundary_condition: "Outdoors",
+        assembly_id: "asm_a", opaque_shading_factor: 1 }, "classified"),
+    face("zon_Aa11Bb22Cc33", 104, "fac_ShadeDef0004", 18,
+      { id: "fac_ShadeDef0004", face_type: "Wall", boundary_condition: "Outdoors",
+        assembly_id: "asm_a" }, "classified"),
+    face("zon_Aa11Bb22Cc33", 105, "fac_ShadeRoof005", 30,
+      { id: "fac_ShadeRoof005", face_type: "RoofCeiling", boundary_condition: "Outdoors",
+        assembly_id: "asm_b" }, "classified"),
+    face("zon_Aa11Bb22Cc33", 106, "fac_ShadeFlr0006", 30,
+      { id: "fac_ShadeFlr0006", face_type: "Floor", boundary_condition: "Ground" }, "classified"),
+    Object.assign(
+      face("zon_Aa11Bb22Cc33", 107, "fac_ShadeIgn0007", 10,
+        { id: "fac_ShadeIgn0007", face_type: "Wall", boundary_condition: "Ground",
+          opaque_shading_factor: 0.3 }, "classified"),
+      { findings: [{ code: "face.opaque_shading_ignored",
+        message: "This Face's opaque shading reduction factor (0.3) is ignored because its boundary is Ground, " +
+          "not Outdoors. Clear it or change the boundary to Outdoors.", assembly_id: null }] }
+    )
+  ];
+  FIXTURES.opaqueshading.selectedFaces = [
+    FIXTURES.opaqueshading.faces[0].reference,
+    FIXTURES.opaqueshading.faces[3].reference
+  ];
+
   FIXTURES.libraries = JSON.parse(JSON.stringify(FIXTURES.builder));
   FIXTURES.libraries.libraryProviders = [{ id: "synthetic", provider_kind: "ph_composer.library.file",
     label: "Synthetic library", kinds: ["materials"] }, { id: "other", provider_kind: "example.provider",

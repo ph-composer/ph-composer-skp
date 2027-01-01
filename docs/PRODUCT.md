@@ -339,6 +339,18 @@ to create the Groups and preserve the original Face identities.
 4. Set Face Type, Face Boundary and Face Assembly from the context menu. To paint a value onto
    several Faces, use the paint icon beside it in the column menu. An Attached zone, such as
    a garage or attic, defines a boundary with a temperature reduction factor.
+   For exterior (Outdoors) opaque Faces (Wall, Roof or ceiling, Floor), the **Shading** column and
+   the Geometry selection bar set an optional METr solar shading reduction factor from `0` (fully
+   shaded) to `1` (no reduction). Leave it blank for **Default (1.0)** so METr uses its default
+   opaque shading factor. An explicit `1` is stored separately from Default (1.0) and keeps the
+   Face distinct from adjacent Faces with a different factor even when they share an Assembly.
+   Clear the field or click its reset icon to return to Default (1.0). If a shaded Face is
+   reclassified off Outdoors manually, the stored factor is flagged as ignored and left out of
+   export until you clear it or set the boundary back to Outdoors. **Solve** strips the factor from
+   paired interior Surface Faces while keeping it on exterior remainders, and **Split walls at
+   grade** keeps it above grade and strips it below grade. Windows, separate Shading objects and
+   shared Assemblies do not inherit a Face's opaque shading factor. WUFI-Passive XML has no
+   opaque shading reduction factor field and reports affected Faces as a non-blocking export notice.
 5. Check the Zones you want to pair and choose **Solve**. Include both Zones in a shared
    adjacency. Solve cuts partial overlaps and assigns the Surface boundary to the paired regions. The
    Faces can be L-shaped or U-shaped or have a courtyard, and two Faces can share several separate

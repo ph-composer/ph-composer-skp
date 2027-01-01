@@ -1950,17 +1950,74 @@
       if (!zone) return refused("target.not_found", "That Zone is unavailable. " + NOTHING_WRITTEN, this.revision);
       zone.values = JSON.parse(JSON.stringify(payload.params.values));
     } else if (payload.name === "ph_composer.zones.faces.classify") {
-      var reference = payload.params.faces[0];
-      var face = this.faces.filter(function (item) {
-        return item.reference.entity_path.join(",") === reference.entity_path.join(",");
-      })[0];
-      if (!face) return refused("target.not_found", "That Face is unavailable. " + NOTHING_WRITTEN, this.revision);
-      Object.keys(payload.params.intent).forEach(function (field) {
-        var intent = payload.params.intent[field];
-        if (intent.mode === "set") face.values[field] = intent.value;
-        if (intent.mode === "clear") delete face.values[field];
+      var refs = payload.params.faces || [];
+      var targets = refs.map(function (reference) {
+        return this.faces.filter(function (item) {
+          return item.reference.entity_path.join(",") === reference.entity_path.join(",");
+        })[0];
+      }, this);
+      if (!targets.length || targets.some(function (face) { return !face; })) {
+        return refused("target.not_found", "That Face is unavailable. " + NOTHING_WRITTEN, this.revision);
+      }
+      var expected = payload.params.expected_values;
+      if (expected && typeof expected === "object") {
+        var mismatched = targets.some(function (face) {
+          return Object.keys(expected).some(function (key) {
+            var want = expected[key];
+            var has = Object.prototype.hasOwnProperty.call(face.values, key);
+            if (want === null) return has && face.values[key] !== null && face.values[key] !== undefined;
+            return !has || face.values[key] !== want;
+          });
+        });
+        if (mismatched) {
+          return refused("target.changed", "That Face changed since it was read. " + NOTHING_WRITTEN, this.revision);
+        }
+      }
+      var intent = payload.params.intent || {};
+      var shadingIntent = intent.opaque_shading_factor;
+      if (shadingIntent && shadingIntent.mode === "set") {
+        var factor = shadingIntent.value;
+        if (typeof factor !== "number" || !Number.isFinite(factor) || factor < 0 || factor > 1) {
+          return refused("params.invalid", "Opaque shading reduction factor must be a number from 0 to 1. " +
+            NOTHING_WRITTEN, this.revision);
+        }
+        var opaqueTypes = { Wall: true, RoofCeiling: true, Floor: true };
+        var ineligible = targets.filter(function (face) {
+          var nextType = intent.face_type && intent.face_type.mode === "set" ? intent.face_type.value :
+            intent.face_type && intent.face_type.mode === "clear" ? null : face.values.face_type;
+          var nextBound = intent.boundary_condition && intent.boundary_condition.mode === "set" ?
+            intent.boundary_condition.value :
+            intent.boundary_condition && intent.boundary_condition.mode === "clear" ? null :
+            face.values.boundary_condition;
+          return !(nextBound === "Outdoors" && opaqueTypes[nextType]);
+        });
+        if (ineligible.length) {
+          return refused("face.opaque_shading_ineligible",
+            "Opaque shading reduction factor applies only to exterior (Outdoors) opaque Faces. " + NOTHING_WRITTEN,
+            this.revision);
+        }
+      }
+      targets.forEach(function (face) {
+        Object.keys(intent).forEach(function (field) {
+          var spec = intent[field];
+          if (spec.mode === "set") face.values[field] = spec.value;
+          if (spec.mode === "clear") delete face.values[field];
+        });
+        face.state = face.values.face_type && face.values.boundary_condition ? "classified" : "incomplete";
+        var hasFactor = Object.prototype.hasOwnProperty.call(face.values, "opaque_shading_factor");
+        var eligible = face.values.boundary_condition === "Outdoors" &&
+          { Wall: true, RoofCeiling: true, Floor: true }[face.values.face_type];
+        face.findings = (face.findings || []).filter(function (f) { return f.code !== "face.opaque_shading_ignored"; });
+        if (hasFactor && !eligible) {
+          face.findings.push({
+            code: "face.opaque_shading_ignored",
+            message: "This Face's opaque shading reduction factor (" + face.values.opaque_shading_factor +
+              ") is ignored because its boundary is " + (face.values.boundary_condition || "unset") +
+              ", not Outdoors. Clear it or change the boundary to Outdoors.",
+            assembly_id: null
+          });
+        }
       });
-      face.state = face.values.face_type && face.values.boundary_condition ? "classified" : "incomplete";
     } else if (payload.name === "ph_composer.zones.faces.auto_classify") {
       this.faces.filter(function (item) {
         return item.reference.zone_id === payload.params.zone.zone_id && item.state === "unclassified";
