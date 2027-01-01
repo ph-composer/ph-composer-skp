@@ -66,15 +66,17 @@ module PhComposer
                           "message" => error.message, "blocks_export" => true }
           end
         end
+        has_exported = zones.any? { |zone| Schema.exported?(zone.record) }
         findings.concat(structural_findings(scope, index))
         findings.concat(open_zone_findings(valid_exported, index))
         findings.concat(unpaired_zone_findings(zones, valid_exported, index))
-        exploded_findings, restore_repairs = exploded_zone_results(request, scope, index)
+        exploded_findings, restore_repairs = exploded_zone_results(request, scope, index,
+                                                                   :can_offer_restore => has_exported)
         findings.concat(exploded_findings)
         findings.concat(metadata_findings(request, zones.select { |zone| Schema.exported?(zone.record) }))
         findings.concat(left_out_findings(request, zones, index))
-        repairs = zones.empty? ? [] : [solve_repair(zones)]
-        { "findings" => findings, "repairs" => repairs + restore_repairs }
+        solve = zones.empty? ? [] : [solve_repair(zones, :exploded => !exploded_findings.empty?)]
+        { "findings" => findings, "repairs" => restore_repairs + solve }
       end
 
       def structural_findings(scope, index)
@@ -146,26 +148,34 @@ module PhComposer
       }.freeze
 
       # An exploded Zone whose stamped Faces remain outside any live Zone (Repair.orphans): non-blocking
-      # warning per orphaned Zone id, plus an unchecked Restore Zone repair when restore can run cleanly.
-      def exploded_zone_results(request, scope, index)
+      # warning per orphaned Zone id, plus an unchecked Restore Zone repair when restore can run cleanly
+      # and export is not already blocked by having no exported Zone.
+      def exploded_zone_results(request, scope, index, can_offer_restore: true)
         offers = Repair.orphans(scope, :index => index).sort_by { |offer| offer.fetch("zone_id") }
+        children = ChildLookup.new
+        rows = offers.map do |offer|
+          [offer, exploded_zone_summary(offer), exploded_refusal_reason(request, offer, children)]
+        end
+        restorable_counts = rows.filter_map { |_offer, summary, reason| summary unless reason }.tally
         findings = []
         repairs = []
-        offers.each do |offer|
+        rows.each do |offer, summary, reason|
           zone_id = offer.fetch("zone_id")
-          reason = exploded_refusal_reason(request, offer)
           findings << { "code" => "zone.exploded", "section" => SECTION, "object_id" => zone_id,
-                        "message" => exploded_zone_message(offer, reason), "blocks_export" => false }
-          next if reason
+                        "message" => exploded_zone_message(summary, reason, :can_offer_restore => can_offer_restore),
+                        "blocks_export" => false }
+          next if reason || !can_offer_restore
 
-          repairs << { "id" => "#{FEATURE_ID}.restore.#{zone_id}", "label" => restore_repair_label(offer),
+          repairs << { "id" => "#{FEATURE_ID}.restore.#{zone_id}",
+                       "label" => restore_repair_label(summary, zone_id,
+                                                       :duplicate => restorable_counts.fetch(summary) > 1),
                        "checked" => false, "action" => "#{FEATURE_ID}.restore",
                        "params" => { "parent_path" => offer.fetch("parent_path"), "zone_id" => zone_id } }
         end
         [findings, repairs]
       end
 
-      def exploded_refusal_reason(request, offer)
+      def exploded_refusal_reason(request, offer, children)
         refusal = offer.fetch("refusal")
         return EXPLODED_REFUSALS.fetch(refusal, refusal) if refusal
         if Options::Adoption.needs_adoption?(request.engine, offer.fetch("choice_record"))
@@ -173,16 +183,12 @@ module PhComposer
         end
 
         parent_path = offer.fetch("parent_path")
-        parent_entities = Repair.path_entities(request.model, parent_path)
-        if parent_entities.any? { |entity| entity.respond_to?(:locked?) && entity.locked? }
-          return "its parent Group is locked"
-        end
-        if parent_entities.any? { |entity| Occurrences.shared_storage?(entity) }
-          return "its parent Group shares its contents with a copy"
-        end
+        parent_entities = Repair.path_entities(request.model, parent_path, :children => children)
+        parent_issue = exploded_parent_refusal(request.model, parent_path, parent_entities)
+        return parent_issue if parent_issue
 
-        members = Occurrences.entities_at(request.model, parent_path)
-        entities = offer.fetch("entity_ids").map { |id| Occurrences.unique_entity(members, id) }
+        members = parent_entities.empty? ? OccurrencePath.root_entities(request.model) : parent_entities.last.entities
+        entities = offer.fetch("entity_ids").map { |id| Occurrences.unique_entity(members, id, :children => children) }
         if Records::EntityStore.claimed?(entities + parent_entities) || Records::EntityStore.claimed_within?(entities)
           return "some of its Faces belong to another PH-Composer feature"
         end
@@ -190,6 +196,32 @@ module PhComposer
         nil
       rescue CodedError => error
         error.message
+      end
+
+      def exploded_parent_refusal(model, parent_path, parent_entities)
+        if parent_entities.any? { |entity| entity.respond_to?(:locked?) && entity.locked? }
+          return "its parent Group is locked"
+        end
+        if parent_entities.any? { |entity| Occurrences.shared_storage?(entity) }
+          return "its parent Group shares its contents with a copy"
+        end
+        return nil if parent_path == Occurrences.active_path(model)
+
+        edit_context_refusal(parent_path, parent_entities)
+      end
+
+      def edit_context_refusal(parent_path, parent_entities)
+        if parent_path.empty?
+          return "its Faces sit at the Model root while another edit context is open (close the open Group first)"
+        end
+
+        parent = parent_entities.last
+        name = safe_option_name(parent.respond_to?(:name) ? parent.name : nil)
+        if name
+          "its parent Group \"#{name}\" is not open for editing (open it first)"
+        else
+          "its parent Group is not open for editing (open that Group first)"
+        end
       end
 
       def exploded_zone_summary(offer)
@@ -206,36 +238,46 @@ module PhComposer
         text = name.to_s.strip
         return nil if text.empty? || Diagnostics.absolute_path?(text)
 
-        text
+        OccurrencePath.bounded_names("name" => text).fetch("name")
       end
 
-      def exploded_zone_message(offer, reason)
-        summary = exploded_zone_summary(offer)
+      def exploded_zone_message(summary, reason, can_offer_restore: true)
         if reason
           "An exploded Zone (#{summary}) has stamped Faces left outside any Zone. Restore Zone cannot regroup " \
             "it automatically because #{reason}; use Undo or regroup the Faces manually."
+        elsif !can_offer_restore
+          "An exploded Zone (#{summary}) has stamped Faces left outside any Zone. Use Undo, or open Zones to run " \
+            "Restore Zone (recovers the Zone id, Building-Segment and Level only)."
         else
           "An exploded Zone (#{summary}) has stamped Faces left outside any Zone. Use Undo, or run Restore Zone " \
             "before export to regroup it (recovers the Zone id, Building-Segment and Level only)."
         end
       end
 
-      def restore_repair_label(offer)
-        "Restore exploded Zone (#{exploded_zone_summary(offer)}; recovers id, Building-Segment and Level only)"
+      def restore_repair_label(summary, zone_id, duplicate: false)
+        prefix = duplicate ? "Restore exploded Zone #{zone_id}" : "Restore exploded Zone"
+        "#{prefix} (#{summary}; recovers id, Building-Segment and Level only)"
       end
 
       # Re-solving every Zone before export. Solve pairs coincident Faces whatever their boundary, so while a Zone
-      # is in no Building Segment it would pair again the Faces made its Attached zone, which then refuse: the
-      # repair is offered unchecked, and says so.
-      def solve_repair(zones)
+      # is in no Building Segment it would pair again the Faces made its Attached zone, which then refuse, and
+      # while an exploded Zone exists a paired counterpart refuses unresolved: the repair is offered unchecked,
+      # and says so.
+      def solve_repair(zones, exploded: false)
         left_out = zones.any? { |zone| !Schema.exported?(zone.record) }
-        label = if left_out
-                  "Re-solve adjacencies before export (this pairs again the Faces made the Attached zone of a " \
-                    "Zone in no Building Segment)"
-                else
+        reasons = []
+        if left_out
+          reasons << "this pairs again the Faces made the Attached zone of a Zone in no Building Segment"
+        end
+        if exploded
+          reasons << "an exploded Zone is present; restore it first or clear any unresolved Surface pair"
+        end
+        label = if reasons.empty?
                   "Re-solve adjacencies before export"
+                else
+                  "Re-solve adjacencies before export (#{reasons.join('; ')})"
                 end
-        { "id" => "#{FEATURE_ID}.solve_all", "label" => label, "checked" => !left_out,
+        { "id" => "#{FEATURE_ID}.solve_all", "label" => label, "checked" => reasons.empty?,
           "action" => "#{FEATURE_ID}.solve_adjacency", "params" => { "zones" => zones.map(&:reference) } }
       end
 

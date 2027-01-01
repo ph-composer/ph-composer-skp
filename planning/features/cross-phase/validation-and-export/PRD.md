@@ -98,7 +98,7 @@ The table is that PRD's validation contract with the state of each row in the me
 | Adjacency endpoint unresolved or ambiguous | warning; blocking for EnergyPlus | Resolve identity ambiguity, then Solve adjacencies | Implemented: preflight `adjacency.unresolved` on the Face |
 | Retired adjacency needs boundary classification | warning; blocking for EnergyPlus | Classify or Solve adjacencies | Implemented: preflight `face.boundary_unassigned` |
 | Sliver skipped; overlapping Zones; Face overlaps more than one neighbour | warning | Named with both Zones or neighbours | Implemented as Solve findings, not export validation rows |
-| Orphaned stamped contents | warning | Native Undo, or limited Restore Zone when eligible | V4 in `#1006` — Implemented (API 1.209): preflight `zone.exploded`, non-blocking, plus an unchecked `ph_composer.zones.restore` repair when restore can run without refusal, adoption, lock, shared storage or feature-ownership conflict |
+| Orphaned stamped contents | warning | Native Undo, or limited Restore Zone when eligible | V4 in `#1006` — Implemented (API 1.209): preflight `zone.exploded`, non-blocking, plus an unchecked `ph_composer.zones.restore` repair (ordered before unchecked `solve_all`) when at least one exported Zone exists, the orphan's parent context is open for editing, and restore can run without refusal, adoption, lock, shared storage or feature-ownership conflict |
 | Zone inside a Zone, or a component marked as a Zone | warning | Regroup | Implemented as blocking: `zone.component`, and `target.wrong_hierarchy` for a nested Zone |
 | Interior window | blocking for export | Move the window to an Outdoors face | Owned by window-types |
 
