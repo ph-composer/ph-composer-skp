@@ -13,7 +13,11 @@ PhComposerUI.define("features/zones/opaque_shading.pure", [], function () {
     "(0 = fully shaded, 1 = no reduction). Leave blank for Default (1.0).";
   var INELIGIBLE_TOOLTIP = "Applies only to exterior (Outdoors) opaque Faces (Wall, Roof or ceiling, Floor).";
   var INVALID_MESSAGE = "Enter a number from 0 to 1, or leave blank for Default (1.0).";
-  var NUMBER_PATTERN = /^[+-]?(?:\d+\.?\d*|\.\d+)$/;
+  var NUMBER_PATTERN = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+  function normalizeZero(value) {
+    return value === 0 ? 0 : value;
+  }
 
   function hasFactor(values) {
     return Boolean(values) && Object.prototype.hasOwnProperty.call(values, "opaque_shading_factor") &&
@@ -30,8 +34,7 @@ PhComposerUI.define("features/zones/opaque_shading.pure", [], function () {
 
   function formatFactor(value) {
     if (value === null || value === undefined || typeof value !== "number" || !Number.isFinite(value)) return "";
-    var normalized = Math.abs(value) < 1e-12 ? 0 : Number(value.toPrecision(6));
-    return String(normalized);
+    return String(normalizeZero(value));
   }
 
   function parseInput(raw) {
@@ -40,11 +43,11 @@ PhComposerUI.define("features/zones/opaque_shading.pure", [], function () {
     if (!NUMBER_PATTERN.test(text)) return { ok: false, message: INVALID_MESSAGE };
     var number = Number(text);
     if (!Number.isFinite(number) || number < 0 || number > 1) return { ok: false, message: INVALID_MESSAGE };
-    return { ok: true, mode: "set", value: Math.abs(number) < 1e-12 ? 0 : number };
+    return { ok: true, mode: "set", value: normalizeZero(number) };
   }
 
   function sameFactor(a, b) {
-    return Math.abs(a - b) <= 1e-9;
+    return normalizeZero(a) === normalizeZero(b);
   }
 
   function classifyIntent(parsed) {

@@ -132,6 +132,38 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
       var key = occurrence(face.reference.zone_path);
       (vs.byZone[key] = vs.byZone[key] || []).push(face);
     });
+    reconcileShadingDrafts(vs);
+  }
+
+  function barTargetsKey(targets) {
+    return (targets || []).map(function (t) {
+      return JSON.stringify([t.reference.zone_path || [], t.reference.entity_path || [],
+        t.expected_values.face_type || "", t.expected_values.boundary_condition || "",
+        shading.hasFactor(t.expected_values) ? t.expected_values.opaque_shading_factor : "unset"]);
+    }).join("|");
+  }
+
+  /* Drop shading drafts whose target vanished, turned ineligible/gated, or left the selection bar so a
+     hidden draft never keeps blocking navigation. */
+  function reconcileShadingDrafts(vs) {
+    var live = Object.create(null);
+    vs.faces.forEach(function (face) { live[shadingKey(face)] = face; });
+    Object.keys(vs.shadingDrafts).forEach(function (key) {
+      var face = live[key], gated = face && vs.host.gated[occurrence(face.reference.zone_path)];
+      if (!face || gated || !shading.isEligible(face.values)) {
+        var entry = vs.shadingDrafts[key];
+        delete vs.shadingDrafts[key];
+        if (entry && entry.drop) entry.drop();
+      }
+    });
+    if (vs.barShading) {
+      var key = barTargetsKey(vs.barTargets);
+      if (key !== vs.barShading.targetKey) {
+        vs.barShading.targetKey = key;
+        vs.barShading.dirty = false;
+        vs.barShading.error = "";
+      }
+    }
   }
 
   /* The ordinary cells can stay when the Face and Assembly reads keep their data and the palette
@@ -423,10 +455,37 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
       { faces: [face.reference], intent: intent, expected_values: face.values });
   }
 
-  function applyShading(vs, face, parsed) {
-    vs.host.edits.run("ph_composer.zones.faces.classify", {
-      faces: [face.reference], intent: shading.classifyIntent(parsed), expected_values: face.values
+  function applyShading(vs, face, parsed, expectedOverride) {
+    var sent = vs.host.edits.run("ph_composer.zones.faces.classify", {
+      faces: [face.reference], intent: shading.classifyIntent(parsed),
+      expected_values: expectedOverride || face.values
     });
+    if (sent) panel.repaint();
+    return sent;
+  }
+
+  function shadingBaseline(face) {
+    var values = JSON.parse(JSON.stringify(face.values || {}));
+    var has = shading.hasFactor(values);
+    var expected = JSON.parse(JSON.stringify(values));
+    if (!has) expected.opaque_shading_factor = null;
+    return {
+      reference: JSON.parse(JSON.stringify(face.reference)),
+      expected: expected,
+      faceType: values.face_type || null,
+      boundary: values.boundary_condition || null,
+      hasFactor: has,
+      factor: has ? Number(values.opaque_shading_factor) : null
+    };
+  }
+
+  function baselineMatches(baseline, face) {
+    if (!baseline || !face) return false;
+    var values = face.values || {}, has = shading.hasFactor(values);
+    if (baseline.faceType !== (values.face_type || null) ||
+        baseline.boundary !== (values.boundary_condition || null) ||
+        baseline.hasFactor !== has) return false;
+    return !has || shading.sameFactor(baseline.factor, Number(values.opaque_shading_factor));
   }
 
   function shadingKey(face) {
@@ -501,7 +560,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
       resetBtn.classList.add("phc-shading-reset");
       resetBtn.addEventListener("mousedown", function (event) { event.preventDefault(); });
       ctrl = td._shading = { input: input, reset: resetBtn, errorNode: error, dirty: false, error: "",
-        committing: false };
+        stale: false, baseline: null, committing: false };
       ctrl.syncVisual = function () {
         var f = td._face, set = shading.hasFactor(f.values);
         var hasErr = Boolean(ctrl.error);
@@ -516,18 +575,30 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
         resetBtn.setAttribute("aria-label", ctrl.dirty || hasErr ?
           "Cancel shading edit on " + td._rowName :
           "Reset " + td._rowName + " shading factor to Default (1.0)");
+        ui.tooltip(td, ctrl.error || shading.HELP_TOOLTIP);
         if (hasErr) ui.placeCellError(td);
+      };
+      ctrl.drop = function () {
+        ctrl.dirty = false; ctrl.error = ""; ctrl.stale = false; ctrl.baseline = null; ctrl.committing = false;
       };
       ctrl.restore = function () {
         var f = td._face, set = shading.hasFactor(f.values);
-        ctrl.dirty = false; ctrl.error = ""; ctrl.committing = false;
+        ctrl.drop();
         delete td._view.shadingDrafts[td._shadingKey];
         input.value = set ? shading.formatFactor(f.values.opaque_shading_factor) : "";
         ctrl.syncVisual();
       };
       ctrl.commit = function () {
-        if (ctrl.committing) return;
+        if (ctrl.committing || !ctrl.dirty) return;
         var f = td._face, view = td._view;
+        if (view.host.edits.busy()) return;
+        if (ctrl.stale || (ctrl.baseline && !baselineMatches(ctrl.baseline, f))) {
+          ctrl.stale = true;
+          ctrl.error = "This Face changed in the Model. Press Escape to reload it.";
+          view.shadingDrafts[td._shadingKey] = ctrl;
+          ctrl.syncVisual();
+          return;
+        }
         var parsed = shading.parseInput(input.value);
         if (!parsed.ok) {
           ctrl.dirty = true;
@@ -548,23 +619,27 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
           view.host.refuse(blocked);
           return;
         }
+        var target = ctrl.baseline ? { reference: ctrl.baseline.reference, values: f.values } : f;
+        var expected = ctrl.baseline ? ctrl.baseline.expected : f.values;
         ctrl.committing = true;
-        ctrl.dirty = false;
-        ctrl.error = "";
+        var sent = applyShading(view, target, parsed, expected);
+        ctrl.committing = false;
+        if (!sent) return;
+        ctrl.drop();
         delete view.shadingDrafts[td._shadingKey];
         ctrl.syncVisual();
-        applyShading(view, f, parsed);
-        ctrl.committing = false;
       };
       input.addEventListener("input", function () {
+        if (!ctrl.baseline) ctrl.baseline = shadingBaseline(td._face);
         ctrl.dirty = true;
+        ctrl.stale = false;
         ctrl.error = "";
         td._view.shadingDrafts[td._shadingKey] = ctrl;
         ctrl.syncVisual();
       });
       input.addEventListener("keydown", function (event) {
         if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); ctrl.restore(); input.blur(); }
-        else if (event.key === "Enter") { event.preventDefault(); ctrl.commit(); }
+        else if (event.key === "Enter") { event.preventDefault(); if (ctrl.dirty) ctrl.commit(); }
       });
       input.addEventListener("blur", function () {
         if (ctrl.dirty && !ctrl.committing) ctrl.commit();
@@ -575,14 +650,15 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     td._view = vs; td._face = face; td._rowName = row.record.name; td._shadingKey = key;
     var active = vs.shadingDrafts[key];
     if (!active) {
-      ctrl.dirty = false;
-      ctrl.error = "";
+      ctrl.drop();
       ctrl.input.value = shading.hasFactor(face.values) ? shading.formatFactor(face.values.opaque_shading_factor) : "";
+    } else if (ctrl.baseline && !baselineMatches(ctrl.baseline, face)) {
+      ctrl.stale = true;
+      ctrl.error = "This Face changed in the Model. Press Escape to reload it.";
     }
     ctrl.input.readOnly = vs.host.edits.busy();
     ctrl.reset.disabled = vs.host.edits.busy();
     ctrl.input.setAttribute("aria-label", row.record.name + " shading factor");
-    ui.tooltip(td, ctrl.error || shading.HELP_TOOLTIP);
     ctrl.syncVisual();
     return true;
   }
@@ -677,7 +753,8 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
       })[0];
       var factorText = shading.hasFactor(face.values) ?
         " " + shading.formatFactor(face.values.opaque_shading_factor) +
-        (shading.isIgnored(face.values) ? " ignored" : "") : "";
+        (shading.isIgnored(face.values) ? " ignored" : "") :
+        shading.isEligible(face.values) ? " " + shading.DEFAULT_LABEL : "";
       return words.faceType(face.values.face_type) + " " + words.boundary(face.values.boundary_condition) + " " +
         (assigned ? assigned.name : face.values.assembly_id || "") + factorText;
     })).join(" ");
@@ -1086,10 +1163,12 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
         var params = { faces: vs.barTargets.map(function (target) { return target.reference; }),
           intent: shading.classifyIntent(parsed) };
         if (vs.barTargets.length === 1) params.expected_values = vs.barTargets[0].expected_values;
-        host.edits.run("ph_composer.zones.faces.classify", params);
+        var sent = host.edits.run("ph_composer.zones.faces.classify", params);
+        if (sent) panel.repaint();
+        return sent;
       }
       function commitBarShading() {
-        if (state.committing) return;
+        if (state.committing || !state.dirty || host.edits.busy()) return;
         var summary = shading.selectionSummary(vs.barTargets);
         if (!summary.allEligible) { state.cancel(); return; }
         var parsed = shading.parseInput(input.value);
@@ -1114,13 +1193,14 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
           return;
         }
         state.committing = true;
+        var sent = runBarShading(parsed);
+        state.committing = false;
+        if (!sent) return;
         state.dirty = false;
         state.error = "";
         input.setAttribute("aria-invalid", "false");
         err.textContent = "";
         err.hidden = true;
-        runBarShading(parsed);
-        state.committing = false;
       }
       input.addEventListener("input", function () {
         state.dirty = true;
@@ -1131,7 +1211,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
       });
       input.addEventListener("keydown", function (event) {
         if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); state.cancel(); input.blur(); }
-        else if (event.key === "Enter") { event.preventDefault(); commitBarShading(); }
+        else if (event.key === "Enter") { event.preventDefault(); if (state.dirty) commitBarShading(); }
       });
       input.addEventListener("blur", function () {
         if (state.dirty && !state.committing) commitBarShading();
@@ -1145,11 +1225,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     var barShading = buildBarShading();
     function paintBarShading(tooMany) {
       var summary = shading.selectionSummary(vs.barTargets);
-      var key = vs.barTargets.map(function (t) {
-        return JSON.stringify([t.reference.zone_path || [], t.reference.entity_path || [],
-          t.expected_values.face_type || "", t.expected_values.boundary_condition || "",
-          shading.hasFactor(t.expected_values) ? t.expected_values.opaque_shading_factor : "unset"]);
-      }).join("|");
+      var key = barTargetsKey(vs.barTargets);
       if (key !== barShading.state.targetKey) {
         barShading.state.targetKey = key;
         barShading.state.dirty = false;

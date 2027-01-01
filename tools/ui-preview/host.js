@@ -1959,6 +1959,20 @@
       if (!targets.length || targets.some(function (face) { return !face; })) {
         return refused("target.not_found", "That Face is unavailable. " + NOTHING_WRITTEN, this.revision);
       }
+      var expected = payload.params.expected_values;
+      if (expected && typeof expected === "object") {
+        var mismatched = targets.some(function (face) {
+          return Object.keys(expected).some(function (key) {
+            var want = expected[key];
+            var has = Object.prototype.hasOwnProperty.call(face.values, key);
+            if (want === null) return has && face.values[key] !== null && face.values[key] !== undefined;
+            return !has || face.values[key] !== want;
+          });
+        });
+        if (mismatched) {
+          return refused("target.changed", "That Face changed since it was read. " + NOTHING_WRITTEN, this.revision);
+        }
+      }
       var intent = payload.params.intent || {};
       var shadingIntent = intent.opaque_shading_factor;
       if (shadingIntent && shadingIntent.mode === "set") {

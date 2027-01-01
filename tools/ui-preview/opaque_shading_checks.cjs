@@ -54,16 +54,60 @@ check({ name: "opaque_shading", output }, async ({ newPage, step }) => {
   assert.equal(await barInput.getAttribute("placeholder"), "Mixed");
   assert.equal(await barReset.isVisible(), true);
 
-  // Select explicit 1 (Wall 3) + unset (Wall 4) -> still Mixed!
+  // Select explicit 1 (Wall 3) + unset (Wall 4) -> still Mixed, and untouched Enter writes nothing!
+  const writes = () => page.evaluate(() => window.previewHost.sent.filter(m => m.type === "action.invoke").length);
   await page.evaluate(() => {
     window.previewHost.selectedFaces = [window.previewHost.faces[2].reference, window.previewHost.faces[3].reference];
     window.previewHost.snapshot();
   });
   await page.waitForFunction(() => document.querySelector(".phc-selection-shading-input").placeholder === "Mixed");
   assert.equal(await barInput.inputValue(), "");
+  const beforeUntouchedEnter = await writes();
+  await barInput.focus();
+  await barInput.press("Enter");
+  assert.equal(await writes(), beforeUntouchedEnter);
+  assert.equal(await page.evaluate(() => window.previewHost.faces[2].values.opaque_shading_factor), 1);
+
+  step("invalid bar draft clears when selection empties so navigation is never stuck");
+  await barInput.fill("2.5");
+  await barInput.press("Enter");
+  assert.equal(await barInput.getAttribute("aria-invalid"), "true");
+  await page.evaluate(() => {
+    window.previewHost.selectedFaces = [];
+    window.previewHost.snapshot();
+  });
+  await page.locator("[data-tab='assemblies']").click();
+  await page.locator("[data-pane='assemblies']").waitFor({ state: "visible" });
+  await page.locator("[data-tab='overview']").click();
+  await page.evaluate(() => {
+    window.previewHost.selectedFaces = [window.previewHost.faces[2].reference, window.previewHost.faces[3].reference];
+    window.previewHost.snapshot();
+  });
+  await page.waitForFunction(() => document.querySelector(".phc-selection-shading-input").placeholder === "Mixed");
+
+  step("concurrent model change invalidates open inline draft rather than overwriting newer value");
+  await w2.click();
+  await w2.fill("0.6");
+  const beforeConcurrent = await writes();
+  await page.evaluate(() => {
+    window.previewHost.faces[1].values.opaque_shading_factor = 0.8;
+    window.previewHost.revision += 1;
+    window.previewHost.snapshot();
+  });
+  await w2.press("Enter");
+  assert.equal(await w2.getAttribute("aria-invalid"), "true");
+  assert.equal(await writes(), beforeConcurrent);
+  assert.equal(await page.evaluate(() => window.previewHost.faces[1].values.opaque_shading_factor), 0.8);
+  await w2.press("Escape");
+  assert.equal(await w2.inputValue(), "0.8");
+
+  step("text search finds Default (1.0)");
+  const filterBox = page.getByRole("searchbox", { name: "Filter Zones", exact: true });
+  await filterBox.fill("Default (1.0)");
+  await page.getByRole("textbox", { name: "Living Zone name", exact: true }).waitFor();
+  await filterBox.fill("");
 
   step("invalid input in cell holds value, marks aria-invalid, writes nothing, and Escape restores");
-  const writes = () => page.evaluate(() => window.previewHost.sent.filter(m => m.type === "action.invoke").length);
   const beforeInvalid = await writes();
   await w4.click();
   await w4.fill("1.5");

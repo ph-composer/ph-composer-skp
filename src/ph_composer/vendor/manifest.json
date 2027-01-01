@@ -736,9 +736,9 @@
       "sha256": "7859c0db76f6c87e14457d8e18aa769c21cff1276f0236f843c9614b8291b628"
     },
     "html/features/zones/faces_view.js": {
-      "bytes": 62423,
+      "bytes": 65717,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "e8a00b1d14dda5c903a5c250f22dadba829913144be7034acae9fa44dcfdd78a"
+      "sha256": "21d585f5a589795d9cc7191213d476e891852515f3e98c7754a0c4776c71337d"
     },
     "html/features/zones/grade_split.js": {
       "bytes": 22169,
@@ -746,9 +746,9 @@
       "sha256": "98d7c0b1a8c03e29cb250cb33a8aa19da08cd8d295f685f51770dd86ee8c6f73"
     },
     "html/features/zones/opaque_shading.pure.js": {
-      "bytes": 5075,
+      "bytes": 5094,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "304038037ccf178b8c3b260df60222139bd5c98a4c5317906e851abbf3cef7e0"
+      "sha256": "e4acced101f671266b889963a398b8ec85bb03c2fa29854375e4763a2685936e"
     },
     "html/features/zones/option_dialog.js": {
       "bytes": 16559,

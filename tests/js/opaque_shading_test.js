@@ -35,6 +35,9 @@ test("parseInput accepts 0..1 decimals, treats blank as clear, and refuses inval
   assert.deepStrictEqual(JSON.parse(JSON.stringify(s.parseInput(".4"))), { ok: true, mode: "set", value: 0.4 });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(s.parseInput("1"))), { ok: true, mode: "set", value: 1 });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(s.parseInput("1.0"))), { ok: true, mode: "set", value: 1 });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(s.parseInput("1e-7"))), { ok: true, mode: "set", value: 1e-7 });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(s.parseInput("0.0000000000001"))),
+    { ok: true, mode: "set", value: 1e-13 });
 
   ["-0.01", "1.01", "abc", "0.4px", "NaN", "Infinity", "1e2"].forEach(function (bad) {
     var parsed = s.parseInput(bad);
@@ -42,7 +45,7 @@ test("parseInput accepts 0..1 decimals, treats blank as clear, and refuses inval
   });
 });
 
-test("formatFactor preserves 0 and explicit 1 without treating 0 as empty", function () {
+test("formatFactor preserves 0, explicit 1, small fractions and round-trips through parseInput", function () {
   var s = shading();
   assert.strictEqual(s.hasFactor({ opaque_shading_factor: 0 }), true);
   assert.strictEqual(s.hasFactor({ opaque_shading_factor: 1 }), true);
@@ -50,6 +53,12 @@ test("formatFactor preserves 0 and explicit 1 without treating 0 as empty", func
   assert.strictEqual(s.formatFactor(0), "0");
   assert.strictEqual(s.formatFactor(0.4), "0.4");
   assert.strictEqual(s.formatFactor(1), "1");
+  [0, 1e-13, 1e-7, 1 / 3, 0.4, 1].forEach(function (val) {
+    var parsed = s.parseInput(s.formatFactor(val));
+    assert.strictEqual(parsed.ok, true);
+    assert.strictEqual(s.sameFactor(parsed.value, val), true);
+  });
+  assert.strictEqual(s.sameFactor(0, 1e-10), false);
 });
 
 test("selectionSummary distinguishes explicit 1 from unset Default (1.0) as Mixed", function () {
