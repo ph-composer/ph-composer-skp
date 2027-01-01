@@ -67,7 +67,7 @@ def test_the_left_out_adu_reaches_wufi_xml_and_metr_json_once_as_the_attached_zo
 
     building = metr["lVariant"][0]["building"]
     assert [(zone["n"], zone["typeZ"]) for zone in building["lZone"]] == [("House", 1), ("ADU", 2)]
-    # METr carries the attached zone but not its factor: PHX's writer leaves its default of 1.0.
-    assert building["lZone"][1]["desCondZ"]["TRedUD"] == 1.0
+    # PHX 2.1.117 writes the attached zone's user-defined temperature reduction factor to METr.
+    assert building["lZone"][1]["desCondZ"]["TRedUD"] == 0.95
     walls = [row for row in metr_components(metr) if row["idEC"] == building["lZone"][1]["id"]]
     assert [round(row["areaC"], 6) for row in walls] == [24.0]

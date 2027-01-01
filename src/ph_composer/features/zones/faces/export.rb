@@ -53,9 +53,14 @@ module PhComposer
           feature.export_contributor(SECTION,
                                      :section_version => 2,
                                      :preflight => "#{PREFIX}.export_preflight", :projection => method(:contexts),
-                                     :result => { "surface_omissions" => [
-                                       Export::Privacy.fields(%w[face_id zone_id code reason area_m2])
-                                     ] }, :report => method(:omission_report)) { |reader| records(reader) }
+                                     :result => {
+                                       "surface_omissions" => [
+                                         Export::Privacy.fields(%w[face_id zone_id code reason area_m2])
+                                       ],
+                                       "opaque_shading_factors" => [
+                                         Export::Privacy.fields(%w[face_id opaque_shading_factor])
+                                       ]
+                                     }, :report => method(:omission_report)) { |reader| records(reader) }
         end
 
         def omission_report(result, display_units)

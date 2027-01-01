@@ -216,15 +216,31 @@ def test_a_writer_that_raises_fails_at_write_wufi(monkeypatch: pytest.MonkeyPatc
     assert output.failure.message.startswith("PHX could not write the WUFI-Passive XML (")
 
 
-def test_a_control_character_in_a_name_fails_at_write_wufi_and_the_detail_quotes_the_name() -> None:
+def test_a_control_character_in_a_name_is_stripped_by_phx_and_guard_still_catches_raw_xml(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     value = json.loads(MIXED_USE.read_text().replace("Retail ERV", "Retail E\\u0001RV"))
-    output = run_exporter(WUFI, hbjson(run(value)), {})
-    assert output.failure is not None and output.content == b""
-    assert (output.failure.stage, output.failure.message) == (
+    hb = hbjson(run(value))
+    output = run_exporter(WUFI, hb, {})
+    assert output.failure is None
+    xml_text = output.content.decode("utf-8")
+    assert "\x01" not in xml_text
+    assert "<Name>Retail ERV</Name>" in xml_text
+    ElementTree.fromstring(xml_text)
+
+    xml_builder = pytest.importorskip("PHX.to_WUFI_XML.xml_builder")
+    monkeypatch.setattr(
+        xml_builder,
+        "generate_WUFI_XML_from_object",
+        lambda _project: "<WUFIplusProject>\n<Name>Retail E\x01RV</Name>\n</WUFIplusProject>",
+    )
+    guarded = run_exporter(WUFI, hb, {})
+    assert guarded.failure is not None and guarded.content == b""
+    assert (guarded.failure.stage, guarded.failure.message) == (
         "write_wufi",
         "PHX could not write the WUFI-Passive XML (ControlCharacterInName).",
     )
-    assert "U+0001 in '<Name>Retail E\\x01RV</Name>'" in output.failure.detail
+    assert "U+0001 in '<Name>Retail E\\x01RV</Name>'" in guarded.failure.detail
 
 
 # What the preflight's findings about the WUFI-Passive file rest on (context/CONTRACTS.md, "Translation sections and

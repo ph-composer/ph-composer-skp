@@ -16,7 +16,7 @@ from typing import Any
 
 from . import stack
 from .constructions import CONSTRUCTIONS
-from .contract import JSONObject, JSONValue, RecordError, as_number, as_text, user_data, with_user_data
+from .contract import JSONObject, JSONValue, RecordError, as_number, as_text, bounded, user_data, with_user_data
 from .result import Finding
 from .sections import MODEL, Attachment, AttachmentRefused, DependencyUnavailable, Inputs, Requirement, Section
 
@@ -53,6 +53,9 @@ class AttachedZoneSpec:
 #: honeybee-ph's Grasshopper component writes every attached zone as this type, and PHX reads each as one.
 ATTACHED_ZONE_TYPE = "Unheated space"
 
+#: Face types that represent opaque envelope surfaces eligible for `opaque_shading_factor`.
+OPAQUE_FACE_TYPES = frozenset({"Wall", "RoofCeiling", "Floor"})
+
 
 @dataclass(frozen=True)
 class FaceSpec:
@@ -69,6 +72,7 @@ class FaceSpec:
     # The counterpart side of a Surface pair: it names the pair's Assembly and takes its layers reversed.
     assembly_reversed: bool = False
     attached_zone: AttachedZoneSpec | None = None
+    opaque_shading_factor: float | None = None
 
 
 @dataclass(frozen=True)
@@ -96,8 +100,8 @@ FACES = Requirement(FACE_SECTION_ID, FaceSpec)
 
 class FaceSection(Section[FaceSpec, FaceSpec]):
     id = FACE_SECTION_ID
-    # Version 2 carries `attached_zone` on an AttachedZone Face.
-    versions = frozenset({2})
+    # Version 2 carries `attached_zone` on an AttachedZone Face; version 3 adds optional `opaque_shading_factor`.
+    versions = frozenset({2, 3})
     object_type = FaceSpec
 
     def read(self, raw: Mapping[str, object]) -> FaceSpec:
@@ -139,6 +143,7 @@ class FaceSection(Section[FaceSpec, FaceSpec]):
         if area < 0:
             raise RecordError(f"face {identifier} area_m2 must not be negative")
         attached = _read_attached_zone(raw.get("attached_zone"), identifier, boundary)
+        opaque_shading = _read_opaque_shading_factor(raw.get("opaque_shading_factor"), identifier, face_type, boundary)
         return FaceSpec(
             identifier,
             zone_id,
@@ -152,6 +157,7 @@ class FaceSection(Section[FaceSpec, FaceSpec]):
             user_data(raw.get("user_data"), f"face {identifier}"),
             reversed_assembly,
             attached,
+            opaque_shading,
         )
 
     def translate(self, record: FaceSpec, inputs: Inputs) -> FaceSpec:
@@ -170,8 +176,18 @@ class FaceSection(Section[FaceSpec, FaceSpec]):
         ]
 
     def result_fields(self, objects: Mapping[str, FaceSpec]) -> Mapping[str, JSONValue]:
-        rows: list[JSONValue] = [omission.row(identifier) for identifier, omission in _omissions(objects).items()]
-        return {"surface_omissions": rows}
+        omissions = _omissions(objects)
+        rows: list[JSONValue] = [omission.row(identifier) for identifier, omission in omissions.items()]
+        shading: list[JSONValue] = [
+            {"face_id": identifier, "opaque_shading_factor": spec.opaque_shading_factor}
+            for identifier, spec in sorted(objects.items())
+            if identifier not in omissions and spec.opaque_shading_factor is not None
+        ]
+        return {"surface_omissions": rows, "opaque_shading_factors": shading}
+
+    def conformance(self, model: Any, fields: Mapping[str, JSONValue]) -> None:
+        """Every reported Face opaque_shading_factor survives reload in HBJSON, and unset Faces carry none."""
+        _check_opaque_shading_factors(model, fields)
 
     @staticmethod
     def _loops(value: object, identifier: str) -> tuple[tuple[tuple[float, float, float], ...], ...]:
@@ -276,6 +292,8 @@ class ZoneSection(Section[ZoneRecord, TranslatedZone]):
                 # one whose counterpart is in another Building-Segment.
                 if construction is not None:
                     face.properties.energy.construction = construction
+                if specification.opaque_shading_factor is not None:
+                    _set_opaque_shading_factor(face, face_id, specification.opaque_shading_factor)
             except (AssertionError, AttributeError, KeyError, ValueError) as error:
                 raise RecordError(f"face {face_id} could not be built: {error}") from error
             faces[face_id] = face
@@ -573,6 +591,67 @@ class _ConstructionUsage:
 
     def row(self, assembly_id: str) -> JSONValue:
         return {"assembly_id": assembly_id, "face_count": self.face_count, "gross_area_m2": self.gross_area_m2}
+
+
+def _read_opaque_shading_factor(value: object, identifier: str, face_type: str, boundary: str | None) -> float | None:
+    """Optional solar shading reduction factor (0..1) for an exterior opaque Face."""
+    if value is None:
+        return None
+    factor = bounded(value, f"face {identifier} opaque_shading_factor", 0.0, 1.0)
+    if boundary != "Outdoors" or face_type not in OPAQUE_FACE_TYPES:
+        raise RecordError(f"face {identifier} opaque_shading_factor applies only to Outdoors opaque Faces")
+    return factor
+
+
+def _set_opaque_shading_factor(face: Any, face_id: str, factor: float) -> None:
+    """Set `properties.ph.opaque_shading_factor`, refusing if the runtime lacks class-level support."""
+    ph = getattr(face.properties, "ph", None)
+    if ph is None or not hasattr(type(ph), "opaque_shading_factor"):
+        raise RecordError(
+            f"Face {face_id} sets opaque_shading_factor ({factor:g}), but the installed honeybee-ph runtime "
+            "does not support Face opaque_shading_factor. Reinstall PH-Composer with honeybee-ph 2.0.24 or "
+            "later to restore support."
+        )
+    ph.opaque_shading_factor = factor
+
+
+def _check_opaque_shading_factors(model: Any, fields: Mapping[str, JSONValue]) -> None:
+    expected: dict[str, float] = {}
+    for room in model.rooms:
+        for face in room.faces:
+            ph = getattr(face.properties, "ph", None)
+            value = getattr(ph, "opaque_shading_factor", None) if ph is not None else None
+            if value is not None:
+                expected[face.identifier] = float(value)
+    raw = fields.get("opaque_shading_factors")
+    if raw is None:
+        raw_rows: list[object] = []
+    elif isinstance(raw, list):
+        raw_rows = raw
+    else:
+        raise ValueError("opaque_shading_factors must be a list")
+    reported: dict[str, float] = {}
+    for row in raw_rows:
+        if not isinstance(row, dict):
+            raise ValueError("an opaque_shading_factors row is not an object")
+        face_id = row.get("face_id")
+        factor = row.get("opaque_shading_factor")
+        if not isinstance(face_id, str) or not face_id:
+            raise ValueError(f"invalid opaque_shading_factors face_id {face_id!r}")
+        if face_id in reported:
+            raise ValueError(f"duplicate opaque_shading_factors face_id {face_id!r}")
+        if isinstance(factor, bool) or not isinstance(factor, (int, float)) or not math.isfinite(factor):
+            raise ValueError(f"opaque_shading_factors {face_id} factor must be a finite number")
+        reported[face_id] = float(factor)
+    if set(reported) != set(expected):
+        raise ValueError(
+            f"opaque_shading_factors faces {sorted(reported)} do not match reloaded model {sorted(expected)}"
+        )
+    for face_id, expected_factor in expected.items():
+        if not math.isclose(reported[face_id], expected_factor, rel_tol=0.0, abs_tol=1e-9):
+            raise ValueError(
+                f"opaque_shading_factors {face_id} reported {reported[face_id]}, reloaded {expected_factor}"
+            )
 
 
 def _read_attached_zone(value: object, identifier: str, boundary: str | None) -> AttachedZoneSpec | None:
