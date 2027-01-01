@@ -131,7 +131,7 @@ def test_conflicting_segment_definitions_withhold_canonical_model(conflict: str)
 
 @pytest.mark.parametrize(
     "section_id,version",
-    [(ZoneSection.id, 1), (ZoneSection.id, 3), (FaceSection.id, 1), (FaceSection.id, 3)],
+    [(ZoneSection.id, 1), (ZoneSection.id, 3), (FaceSection.id, 1), (FaceSection.id, 4)],
 )
 def test_unsupported_zone_and_face_section_versions_refuse_before_translation(section_id: str, version: int) -> None:
     payload = document()

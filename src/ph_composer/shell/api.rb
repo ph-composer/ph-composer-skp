@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 204
+    MINOR = 205
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1206,7 +1206,13 @@ module PhComposer
         "change" => "ph_composer.zones.update_field takes a Level or a Building Segment by its id as well as by its " \
                     "name. A value that is not one existing option still refuses reference.invalid, and the message " \
                     "now says that an id or a name is expected; a number refuses the same way instead of failing " \
-                    "with operation.failed." }
+                    "with operation.failed." },
+      { "minor" => 205, "date" => "2027-01-01",
+        "change" => "Exports ship honeybee-ph 2.0.27 and PHX 2.1.117. FaceSection accepts section version 3 with " \
+                    "optional opaque_shading_factor (0..1) on Outdoors opaque Faces, reporting " \
+                    "opaque_shading_factors for reload conformance and writing METr shadeC without silently " \
+                    "dropping zero or merging distinct factors. METr attached zones now receive their " \
+                    "temperature reduction factor (TRedUD)." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

@@ -3403,13 +3403,14 @@ WUFI-Passive and METr as written: converted by PHX 1.59.4, each Variant and its 
   reuse it) makes them AttachedZone in one Undo step, ending each pair. Moving the Zone back leaves them so;
   Solve adjacencies pairs them again.
 
-The Faces section is version 2: an AttachedZone Face carries `attached_zone`, its Attached zone's `id`,
+The Faces section accepts versions 2 and 3 (version 3 adds optional `opaque_shading_factor` on `Outdoors`
+opaque Faces): an AttachedZone Face carries `attached_zone`, its Attached zone's `id`,
 `name` and `temperature_reduction_factor`, and translates to honeybee-ph `PhAdditionalZone` with zone type
 "Unheated space", as honeybee-ph's Grasshopper component writes it. PHX 1.59.4 merges a Segment's Rooms
 before it collects attached zones, so one Attached zone that two Rooms name reaches WUFI-Passive and METr as
 one attached zone, and its Faces' exterior exposure names it; it carries no appliance devices (PHX 1.59.2 and
 later), so a Segment's devices are counted once. WUFI XML carries its factor; METr JSON carries
-the zone with `typeZ` 2 and PHX's default `TRedUD` of 1.0, not the factor
+the zone with `typeZ` 2 and writes its `temperature_reduction_factor` to `TRedUD`
 (`tests/python/test_segment_phx_round_trip.py`). The Attached zone's kind stays in the Model.
 
 ## Foundation interfaces
@@ -3580,10 +3581,11 @@ withholds the canonical model, even when the section's per-object translation is
 section with none has no key. After the export reloads the canonical HBJSON, each section's
 `conformance(model, fields)` checks it against that section's own fields.
 
-The Zones and Faces sections (`ph_composer.zones.export.zones` and
-`ph_composer.zones.faces.export.faces`) accept extraction section version 2 only, with managed
+The Zones section (`ph_composer.zones.export.zones`) accepts extraction section version 2 only, with managed
 Building Segment identity (`building_segment_id` and `building_segment_export_identifier`)
-required on every Zone record and no legacy fallback.
+required on every Zone record and no legacy fallback. The Faces section
+(`ph_composer.zones.faces.export.faces`) accepts versions 2 and 3, where version 3 carries optional
+`opaque_shading_factor` (`0.0` to `1.0`) on `Outdoors` opaque Faces (`Wall`, `RoofCeiling`, `Floor`).
 
 Spaces is the first section to attach to `ROOM`: `ph_composer.spaces.export.spaces` (Ruby
 `features/spaces/export.rb`, Python `space_sections.py`) keys each honeybee-ph `Space` on its Zone

@@ -411,7 +411,7 @@ that exporter on the canonical HBJSON in the same session (`entry.export_file_js
 its own `runtime.exported` message, so the host's export task shows the conversion as the `converting` stage:
 `{name, format, suffix, state: "complete", content_base64, findings, software}` or
 `{name, format, suffix, state: "failed", failure: {stage, message, subject, detail}}`. `software` names what
-wrote the file (`PHX 2.1.3, honeybee-ph 2.0.3`). A name nothing registers is a failure at stage `unknown`,
+wrote the file (`PHX 2.1.117, honeybee-ph 2.0.27`). A name nothing registers is a failure at stage `unknown`,
 and so is an answer that does not serialize or a runtime that fails around the exporter. Nothing the exporter
 does changes or fails the result, so the canonical HBJSON/report pair stands. Unlike the
 translation's own failure report, which carries class and frames only, `message` and `subject` can
@@ -426,8 +426,8 @@ report, so the two files describe the same building and fail alike. Each adds it
 (`metr_builder.generate_metr_json_text`), and `write_wufi`, which splits cooling of 200 kW or more over several
 systems (`_bug_fixes.split_cooling_into_multiple_systems`), as PHX's own command does for WUFI-Passive, and writes
 the XML (`xml_builder.generate_WUFI_XML_from_object`). The XML names no encoding, so it is read as the UTF-8 it is
-written in. PHX writes a name's text as it is, so a control character in one, which XML cannot hold, fails at
-`write_wufi` rather than giving a file nothing opens. The WUFI-Passive exporter needs no wheel the METr one does not. The failure subject is the innermost traceback frame's
+written in. PHX 2.1.117 strips XML 1.0 forbidden control characters from names in `xml_builder`, and `write_wufi`
+still guards the serialized XML with `ControlCharacterInName` so invalid XML is refused rather than written. The WUFI-Passive exporter needs no wheel the METr one does not. The failure subject is the innermost traceback frame's
 honeybee or PHX Room, Zone, construction, Face or Aperture, by display name; it does not read the
 exception's arguments, since PHX's `KeyError` names a missing field as often as an item. Its detail
 opens with the PHX and honeybee-ph versions read from the unpacked wheels' metadata and is cut at

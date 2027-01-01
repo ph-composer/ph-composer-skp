@@ -409,8 +409,8 @@ To clear that refusal, make the left-out Zone the Attached zone of the Faces it 
    Solve repair unchecked; leave it unchecked to keep the Attached zone.
 
 An AttachedZone Face exports as honeybee-ph `PhAdditionalZone`, with its Attached zone's id, name and
-temperature reduction factor. Through PHX, WUFI-Passive receives the factor; METr receives the attached
-zone with a factor of 1.0.
+temperature reduction factor. Through PHX, both WUFI-Passive and METr receive the attached zone and its
+temperature reduction factor.
 
 ### Building Segment settings
 

@@ -779,3 +779,161 @@ def test_an_attached_zone_face_becomes_ph_additional_zone_and_refuses_without_it
         section.read({**outdoors, "attached_zone": face["attached_zone"]})
     with pytest.raises(RecordError, match="between 0 and 1"):
         section.read({**face, "attached_zone": {**face["attached_zone"], "temperature_reduction_factor": 1.5}})
+
+
+def test_face_section_accepts_v2_and_v3_and_validates_opaque_shading_factor() -> None:
+    document = load_full_fixture()
+    faces_section = document["sections"]["ph_composer.zones.faces.export.faces"]
+    assert faces_section["version"] == 2
+    outdoors_wall = next(
+        row
+        for row in faces_section["records"]
+        if row["boundary_condition"] == "Outdoors" and row["face_type"] == "Wall"
+    )
+    section = FaceSection()
+
+    assert section.read(outdoors_wall).opaque_shading_factor is None
+    for value, expected in ((0, 0.0), (0.0, 0.0), (0.4, 0.4), (1, 1.0), (1.0, 1.0)):
+        spec = section.read({**outdoors_wall, "opaque_shading_factor": value})
+        assert spec.opaque_shading_factor == expected
+
+    for bad in (-0.01, 1.01, True, False, "0.4", float("nan"), float("inf")):
+        with pytest.raises(RecordError, match="opaque_shading_factor"):
+            section.read({**outdoors_wall, "opaque_shading_factor": bad})
+
+    for face_type, boundary in (
+        ("Wall", "Ground"),
+        ("Wall", "Adiabatic"),
+        ("Wall", "Surface"),
+        ("AirBoundary", "Outdoors"),
+    ):
+        candidate = {**outdoors_wall, "face_type": face_type, "boundary_condition": boundary}
+        with pytest.raises(RecordError, match="Outdoors opaque Faces"):
+            section.read({**candidate, "opaque_shading_factor": 0.4})
+
+    # RoofCeiling and Floor facing Outdoors are eligible.
+    for face_type in ("RoofCeiling", "Floor"):
+        spec = section.read({**outdoors_wall, "face_type": face_type, "opaque_shading_factor": 0.0})
+        assert spec.opaque_shading_factor == 0.0
+
+
+def test_opaque_shading_factor_round_trips_through_hbjson_and_conformance() -> None:
+    from ph_composer_translation.conformance import check
+
+    document = load_full_fixture()
+    faces_section = document["sections"]["ph_composer.zones.faces.export.faces"]
+    faces_section["version"] = 3
+    outdoors_walls = [
+        row
+        for row in faces_section["records"]
+        if row["boundary_condition"] == "Outdoors" and row["face_type"] == "Wall"
+    ]
+    roof = next(
+        row
+        for row in faces_section["records"]
+        if row["boundary_condition"] == "Outdoors" and row["face_type"] == "RoofCeiling"
+    )
+    zero_id = outdoors_walls[0]["id"]
+    frac_id = outdoors_walls[1]["id"]
+    one_id = outdoors_walls[2]["id"]
+    unset_id = outdoors_walls[3]["id"]
+    roof_id = roof["id"]
+
+    outdoors_walls[0]["opaque_shading_factor"] = 0.0
+    outdoors_walls[1]["opaque_shading_factor"] = 0.4
+    outdoors_walls[2]["opaque_shading_factor"] = 1.0
+    roof["opaque_shading_factor"] = 0.0
+
+    result = cast(dict[str, Any], translate(document, SECTIONS).to_document())
+    assert result["summary"]["publishable"] is True, result["findings"]
+    check(result["canonical_model"], result, SECTIONS)
+
+    hbjson = json.loads(result["canonical_model"]["hbjson"])
+    raw_by_id = {face["identifier"]: face for room in hbjson["rooms"] for face in room["faces"]}
+    assert raw_by_id[zero_id]["properties"]["ph"]["opaque_shading_factor"] == 0.0
+    assert raw_by_id[frac_id]["properties"]["ph"]["opaque_shading_factor"] == 0.4
+    assert raw_by_id[one_id]["properties"]["ph"]["opaque_shading_factor"] == 1.0
+    assert raw_by_id[roof_id]["properties"]["ph"]["opaque_shading_factor"] == 0.0
+    assert "opaque_shading_factor" not in raw_by_id[unset_id].get("properties", {}).get("ph", {})
+
+    reloaded = reload_model(result)
+    by_id = {face.identifier: face for face in reloaded.faces}
+    assert by_id[zero_id].properties.ph.opaque_shading_factor == 0.0
+    assert by_id[frac_id].properties.ph.opaque_shading_factor == 0.4
+    assert by_id[one_id].properties.ph.opaque_shading_factor == 1.0
+    assert by_id[roof_id].properties.ph.opaque_shading_factor == 0.0
+    assert by_id[unset_id].properties.ph.opaque_shading_factor is None
+
+    # Conformance catches a dropped zero or altered factor.
+    tampered = json.loads(json.dumps(result))
+    tampered["ph_composer.zones.faces.export.faces"]["opaque_shading_factors"] = [
+        row
+        for row in tampered["ph_composer.zones.faces.export.faces"]["opaque_shading_factors"]
+        if row["face_id"] != zero_id
+    ]
+    with pytest.raises(ValueError, match="do not match reloaded model"):
+        check(tampered["canonical_model"], tampered, SECTIONS)
+
+
+def test_unsupported_honeybee_ph_runtime_refuses_opaque_shading_factor_naming_all_faces(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An older honeybee-ph lacking FacePhProperties.opaque_shading_factor must refuse naming every affected Face."""
+    monkeypatch.setattr("ph_composer_translation.model_sections.stack.load", fake_stack)
+    document = load_fixture()
+    faces_section = document["sections"]["ph_composer.zones.faces.export.faces"]
+    faces_section["version"] = 3
+    first_zone = faces_section["records"][0]["zone_id"]
+    targets = [
+        row
+        for row in faces_section["records"]
+        if row["zone_id"] == first_zone
+        and row["boundary_condition"] == "Outdoors"
+        and row["face_type"] in {"Wall", "RoofCeiling"}
+    ][:2]
+    assert len(targets) == 2
+    targets[0]["opaque_shading_factor"] = 0.0
+    targets[1]["opaque_shading_factor"] = 0.4
+
+    result = cast(
+        dict[str, Any],
+        translate(
+            document,
+            (
+                FakeConstructionSection(),
+                FaceSection(),
+                ZoneSection(),
+                MaterialSourcesSection(),
+                ModelMetadataSection(),
+                SiteSection(),
+                ProjectDetailsSection(),
+                CertificationSection(),
+                FoundationSection(),
+                AirtightnessSection(),
+                MechanicalSegmentSection(),
+                SpaceSection(),
+                ThermalBridgeSection(),
+                ShadeSection(),
+                WindowConstructionSection(),
+                ApertureSection(),
+                DoorSection(),
+                OpaqueInstallSection(),
+                VentilationSection(),
+                HotWaterSection(),
+                HeatPumpSection(),
+                ElectricHeaterSection(),
+                PumpSection(),
+                FanSection(),
+                PhotovoltaicSection(),
+                PipingSection(),
+                DuctingSection(),
+                *program_sections(),
+            ),
+        ).to_document(),
+    )
+    assert result["summary"]["publishable"] is False
+    blocking = [f for f in result["findings"] if f["blocks_export"]]
+    assert any(
+        targets[0]["id"] in f["message"] and targets[1]["id"] in f["message"] and "honeybee-ph 2.0.24" in f["message"]
+        for f in blocking
+    )
