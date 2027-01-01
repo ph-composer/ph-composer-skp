@@ -14,9 +14,10 @@
 PhComposerUI.define("features/zones/faces_view", ["panel", "workspace", "snapshot", "units", "fields", "face_words",
   "table_views", "features/zones/attached_zone_assignment", "features/zones/zone_settings",
   "features/zones/selection_assignment", "features/zones/assembly_assignment", "features/zones/zone_cells",
-  "features/zones/checked_faces.pure", "features/zones/classify", "selection_bar"],
+  "features/zones/checked_faces.pure", "features/zones/opaque_shading.pure", "features/zones/classify",
+  "selection_bar"],
 function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignment, ZoneSettings,
-          SelectionAssignment, assemblies, ZoneCells, CheckedFaces, classify, selectionBars) {
+          SelectionAssignment, assemblies, ZoneCells, CheckedFaces, shading, classify, selectionBars) {
   "use strict";
   var AREA = fields.AREA_M2;
   var SHARED_FACE = "Read only while this Face's Zone is shared with another occurrence.";
@@ -25,8 +26,9 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
   var OPEN_UP_TO = 10, SHOWN_AT_FIRST = 50;
   /* The view's own columns: those a Face's value fills, the ones with a value filter (read from the Face), the
      Colour-by mode each shows and the order the column menus offer. */
-  var FACE_FIELDS = { face_type: true, boundary_condition: true, assembly_id: true };
-  var SORTED = ["face_type", "boundary_condition", "area_m2", "assembly_id"];
+  var FACE_FIELDS = { face_type: true, boundary_condition: true, assembly_id: true, opaque_shading_factor: true };
+  var SORTED = ["face_type", "boundary_condition", "area_m2", "assembly_id", "opaque_shading_factor"];
+  var shadingErrorSeq = 0;
   /* These are this feature's own modes; Assembly binds to the "construction" group, so Window Type reaches this
      column without Zones naming it. */
   var COLOUR_BY = { face_type: { mode: "ph_composer.zones.faces.by_face_type" },
@@ -36,7 +38,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
   /* This view's state for one Model, with the host handle it reaches the shared state through. */
   function create(host) {
     var vs = { host: host, checked: new CheckedFaces(),
-      showAll: Object.create(null), locating: false,
+      showAll: Object.create(null), shadingDrafts: Object.create(null), locating: false,
       faces: [], barTargets: [], limit: Infinity, faceTypes: [], boundaries: [] };
     // The Assembly chip keeps the object it was painted with and reads it again when the user chooses, so it
     // is one object for the session whose fields follow the host's.
@@ -65,6 +67,8 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
 
   function dispose(vs) {
     if (vs.attachedDraft) vs.attachedDraft.dispose();
+    vs.shadingDrafts = Object.create(null);
+    vs.barShading = null;
     vs.settings.dispose();
     vs.selectionAssignment.dispose();
     if (vs.bar) withdrawBar(vs.bar);
@@ -75,7 +79,28 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     if (vs.attachedDraft) return "Finish the Attached zone assignment first.";
     if (vs.selectionAssignment.active()) return "Finish the selected Faces assignment first.";
     if (vs.settings.busy()) return "Wait for the Zone settings change to finish.";
+    if (hasShadingDraft(vs)) return "Finish or cancel the Shading edit first.";
     return null;
+  }
+
+  function hasShadingDraft(vs) {
+    if (vs.barShading && (vs.barShading.dirty || vs.barShading.error)) return true;
+    return Object.keys(vs.shadingDrafts).length > 0;
+  }
+
+  function cancelShadingDrafts(vs) {
+    var cancelled = false;
+    if (vs.barShading && (vs.barShading.dirty || vs.barShading.error)) {
+      vs.barShading.cancel();
+      cancelled = true;
+    }
+    Object.keys(vs.shadingDrafts).forEach(function (key) {
+      var entry = vs.shadingDrafts[key];
+      delete vs.shadingDrafts[key];
+      if (entry && entry.restore) entry.restore();
+      cancelled = true;
+    });
+    return cancelled;
   }
 
   /* What this view reads from one snapshot, before the host builds rows. A new SketchUp selection replaces
@@ -171,7 +196,8 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
 
   function columns(vs, profile) {
     return [["face_type", "Type"], ["boundary_condition", "Boundary"],
-      ["area_m2", units.header("Gross area", AREA, profile)], ["assembly_id", "Assembly"]];
+      ["area_m2", units.header("Gross area", AREA, profile)], ["assembly_id", "Assembly"],
+      ["opaque_shading_factor", "Shading"]];
   }
 
   /* The Zone row's marker for this view, after the host's own (a shared or nested Zone): its unclassified
@@ -199,6 +225,12 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     if (field === "face_type") return words.faceType(face.values.face_type);
     if (field === "boundary_condition") return words.boundary(face.values.boundary_condition);
     if (field === "area_m2") return area(face.area_m2, profile);
+    if (field === "opaque_shading_factor") {
+      if (shading.isIgnored(face.values)) return shading.formatFactor(face.values.opaque_shading_factor) + " (ignored)";
+      if (!shading.isEligible(face.values)) return "\u2014";
+      return shading.hasFactor(face.values) ? shading.formatFactor(face.values.opaque_shading_factor) :
+        shading.DEFAULT_LABEL;
+    }
     return "";
   }
 
@@ -238,6 +270,25 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
   }
 
   function decorate(vs, td, row, field) {
+    if (field === "opaque_shading_factor") {
+      var face = row.record.face;
+      if (!face) { td.classList.remove("is-muted", "is-flagged"); ui.tooltip(td, ""); return; }
+      if (row.record.gated) {
+        var ignored = shading.isIgnored(face.values), eligible = shading.isEligible(face.values);
+        td.classList.toggle("is-flagged", ignored);
+        td.classList.toggle("is-muted", !ignored && (!eligible || !shading.hasFactor(face.values)));
+        ui.tooltip(td, SHARED_FACE);
+        return;
+      }
+      if (!shading.isEligible(face.values) && !shading.isIgnored(face.values)) {
+        td.classList.add("is-muted");
+        td.classList.remove("is-flagged");
+        ui.tooltip(td, face.state === "unclassified" ?
+          "Classify this Face as an exterior (Outdoors) opaque Face to set a shading factor." :
+          shading.INELIGIBLE_TOOLTIP);
+      }
+      return;
+    }
     flag(td, problem(row.record.face, field));
   }
 
@@ -288,6 +339,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
       if (td._assemblyChip) { td._assemblyChip = null; td.className = "col-assembly_id"; }
       return false;
     }
+    if (field === "opaque_shading_factor") return shadingCell(vs, td, row);
     if (!face || (field !== "face_type" && field !== "boundary_condition")) return false;
     var issue = problem(face, field);
     if (row.record.gated) return readOnly(td, field, face, SHARED_FACE);
@@ -371,6 +423,170 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
       { faces: [face.reference], intent: intent, expected_values: face.values });
   }
 
+  function applyShading(vs, face, parsed) {
+    vs.host.edits.run("ph_composer.zones.faces.classify", {
+      faces: [face.reference], intent: shading.classifyIntent(parsed), expected_values: face.values
+    });
+  }
+
+  function shadingKey(face) {
+    return JSON.stringify([face.reference.zone_path || [], face.reference.entity_path || []]);
+  }
+
+  function resetShadingControl(td) {
+    if (td._shading) {
+      if (td._shadingKey && td._view) delete td._view.shadingDrafts[td._shadingKey];
+      td._shading = null;
+      td._shadingKey = null;
+      td.className = "col-opaque_shading_factor";
+    }
+    if (td._shadingIgnored) {
+      td._shadingIgnored = null;
+      td.className = "col-opaque_shading_factor";
+    }
+  }
+
+  /* Inline Shading cell: editable fraction input for eligible Outdoors opaque Faces, amber ignored badge
+     with Clear for ineligible Faces carrying a retained override, and read-only text otherwise. */
+  function shadingCell(vs, td, row) {
+    var face = row.record.face;
+    if (!face || row.record.gated) { resetShadingControl(td); return false; }
+    if (shading.isIgnored(face.values)) {
+      if (td._shading) resetShadingControl(td);
+      var box = td._shadingIgnored;
+      if (!box) {
+        var text = ui.element("span", "phc-shading-ignored-value");
+        var clearBtn = ui.iconButton("Clear ignored shading factor", "clear", function () {
+          if (td._view.host.edits.busy()) return;
+          var reason = td._view.host.draftReason();
+          if (reason) { td._view.host.refuse(reason); return; }
+          applyShading(td._view, td._face, { mode: "clear" });
+        });
+        clearBtn.classList.add("phc-shading-reset");
+        box = td._shadingIgnored = { text: text, clear: clearBtn };
+        td.className = "col-opaque_shading_factor is-flagged phc-shading-ignored-cell";
+        td.replaceChildren(text, clearBtn);
+      }
+      td._view = vs; td._face = face;
+      box.text.textContent = shading.formatFactor(face.values.opaque_shading_factor) + " (ignored)";
+      box.clear.disabled = vs.host.edits.busy();
+      box.clear.setAttribute("aria-label", "Clear ignored shading factor on " + row.record.name);
+      ui.tooltip(td, shading.ignoredMessage(face));
+      return true;
+    }
+    if (!shading.isEligible(face.values)) { resetShadingControl(td); return false; }
+    if (td._shadingIgnored) resetShadingControl(td);
+    var ctrl = td._shading, key = shadingKey(face);
+    if (!ctrl) {
+      var input = ui.element("input", "phc-cell-input phc-shading-input");
+      input.setAttribute("type", "text");
+      input.setAttribute("inputmode", "decimal");
+      input.setAttribute("spellcheck", "false");
+      input.setAttribute("autocomplete", "off");
+      input.placeholder = shading.DEFAULT_LABEL;
+      var error = ui.element("small", "cell-error");
+      error.setAttribute("id", "phc-shading-error-" + (++shadingErrorSeq));
+      error.setAttribute("role", "alert");
+      error.hidden = true;
+      input.setAttribute("aria-describedby", error.id);
+      var resetBtn = ui.iconButton("Reset shading factor to Default (1.0)", "clear", function () {
+        var view = td._view;
+        if (view.host.edits.busy()) return;
+        var current = td._shading;
+        if (current && (current.dirty || current.error)) { current.restore(); return; }
+        var reason = view.host.draftReason();
+        if (reason) { view.host.refuse(reason); return; }
+        applyShading(view, td._face, { mode: "clear" });
+      });
+      resetBtn.classList.add("phc-shading-reset");
+      resetBtn.addEventListener("mousedown", function (event) { event.preventDefault(); });
+      ctrl = td._shading = { input: input, reset: resetBtn, errorNode: error, dirty: false, error: "",
+        committing: false };
+      ctrl.syncVisual = function () {
+        var f = td._face, set = shading.hasFactor(f.values);
+        var hasErr = Boolean(ctrl.error);
+        input.setAttribute("aria-invalid", String(hasErr));
+        error.textContent = ctrl.error;
+        error.hidden = !hasErr;
+        td.classList.toggle("has-cell-error", hasErr);
+        td.classList.toggle("is-muted", !ctrl.dirty && !hasErr && !set);
+        var showReset = set || ctrl.dirty || hasErr;
+        resetBtn.hidden = !showReset;
+        td.classList.toggle("has-reset", showReset);
+        resetBtn.setAttribute("aria-label", ctrl.dirty || hasErr ?
+          "Cancel shading edit on " + td._rowName :
+          "Reset " + td._rowName + " shading factor to Default (1.0)");
+        if (hasErr) ui.placeCellError(td);
+      };
+      ctrl.restore = function () {
+        var f = td._face, set = shading.hasFactor(f.values);
+        ctrl.dirty = false; ctrl.error = ""; ctrl.committing = false;
+        delete td._view.shadingDrafts[td._shadingKey];
+        input.value = set ? shading.formatFactor(f.values.opaque_shading_factor) : "";
+        ctrl.syncVisual();
+      };
+      ctrl.commit = function () {
+        if (ctrl.committing) return;
+        var f = td._face, view = td._view;
+        var parsed = shading.parseInput(input.value);
+        if (!parsed.ok) {
+          ctrl.dirty = true;
+          ctrl.error = parsed.message;
+          view.shadingDrafts[td._shadingKey] = ctrl;
+          ctrl.syncVisual();
+          return;
+        }
+        var set = shading.hasFactor(f.values), prev = set ? Number(f.values.opaque_shading_factor) : null;
+        if ((parsed.mode === "clear" && !set) ||
+            (parsed.mode === "set" && set && shading.sameFactor(parsed.value, prev))) {
+          ctrl.restore();
+          return;
+        }
+        var blocked = view.host.draftReason();
+        if (blocked && blocked !== "Finish or cancel the Shading edit first.") {
+          ctrl.restore();
+          view.host.refuse(blocked);
+          return;
+        }
+        ctrl.committing = true;
+        ctrl.dirty = false;
+        ctrl.error = "";
+        delete view.shadingDrafts[td._shadingKey];
+        ctrl.syncVisual();
+        applyShading(view, f, parsed);
+        ctrl.committing = false;
+      };
+      input.addEventListener("input", function () {
+        ctrl.dirty = true;
+        ctrl.error = "";
+        td._view.shadingDrafts[td._shadingKey] = ctrl;
+        ctrl.syncVisual();
+      });
+      input.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); ctrl.restore(); input.blur(); }
+        else if (event.key === "Enter") { event.preventDefault(); ctrl.commit(); }
+      });
+      input.addEventListener("blur", function () {
+        if (ctrl.dirty && !ctrl.committing) ctrl.commit();
+      });
+      td.className = "col-opaque_shading_factor phc-editable-cell is-numeric phc-shading-cell";
+      td.replaceChildren(input, resetBtn, error);
+    }
+    td._view = vs; td._face = face; td._rowName = row.record.name; td._shadingKey = key;
+    var active = vs.shadingDrafts[key];
+    if (!active) {
+      ctrl.dirty = false;
+      ctrl.error = "";
+      ctrl.input.value = shading.hasFactor(face.values) ? shading.formatFactor(face.values.opaque_shading_factor) : "";
+    }
+    ctrl.input.readOnly = vs.host.edits.busy();
+    ctrl.reset.disabled = vs.host.edits.busy();
+    ctrl.input.setAttribute("aria-label", row.record.name + " shading factor");
+    ui.tooltip(td, ctrl.error || shading.HELP_TOOLTIP);
+    ctrl.syncVisual();
+    return true;
+  }
+
   /* The Zone occurrences every write refuses, keyed by path, and why a gesture naming one of them cannot run.
      A bulk change is refused whole rather than quietly leaving out the Faces the user checked. */
   function gatedReason(vs, references, selected) {
@@ -387,6 +603,11 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
 
   /* A Face keeps its stored values in `values`. */
   function filterValue(face, field) {
+    if (field === "opaque_shading_factor") {
+      if (shading.isIgnored(face.values)) return "ignored";
+      if (!shading.isEligible(face.values)) return "ineligible";
+      return shading.hasFactor(face.values) ? shading.formatFactor(face.values.opaque_shading_factor) : "";
+    }
     var value = face.values[field];
     return value === null || value === undefined ? "" : String(value);
   }
@@ -395,6 +616,12 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
   function filterLabel(vs, field, value) {
     if (field === "face_type" || field === "boundary_condition") {
       return value ? chipLabel(field, value) : "Unclassified";
+    }
+    if (field === "opaque_shading_factor") {
+      if (!value) return shading.DEFAULT_LABEL;
+      if (value === "ignored") return "Ignored";
+      if (value === "ineligible") return "Not applicable";
+      return value;
     }
     if (!value) return "None";
     var record = assemblies.choices(vs.host.snapshot, []).filter(function (entry) { return entry.id === value; })[0];
@@ -448,8 +675,11 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
       var assigned = assemblies.choices(vs.host.snapshot, []).filter(function (record) {
         return record.id === face.values.assembly_id;
       })[0];
+      var factorText = shading.hasFactor(face.values) ?
+        " " + shading.formatFactor(face.values.opaque_shading_factor) +
+        (shading.isIgnored(face.values) ? " ignored" : "") : "";
       return words.faceType(face.values.face_type) + " " + words.boundary(face.values.boundary_condition) + " " +
-        (assigned ? assigned.name : face.values.assembly_id || "");
+        (assigned ? assigned.name : face.values.assembly_id || "") + factorText;
     })).join(" ");
   }
 
@@ -463,6 +693,12 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     function faceValue(row) {
       var face = row.record.face;
       if (field === "area_m2") return Number(face.area_m2) || 0;
+      if (field === "opaque_shading_factor") {
+        if (shading.isEligible(face.values)) {
+          return shading.hasFactor(face.values) ? Number(face.values.opaque_shading_factor) : 1.0001;
+        }
+        return shading.isIgnored(face.values) ? 2 : 3;
+      }
       return FACE_FIELDS[field] ? filterLabel(vs, field, filterValue(face, field)) : row.record.place;
     }
     function byFace(a, b) {
@@ -593,6 +829,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
      first, then the checked set, then Locate's outline. True when this view used the key. */
   function escape(vs) {
     if (classify.showing()) return false;
+    if (cancelShadingDrafts(vs)) return true;
     if (vs.checked.among(vs.faces).length || Object.keys(vs.checked.rows).length) {
       clearChecks(vs); panel.repaint(); return true;
     }
@@ -814,6 +1051,130 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
       });
       assembly.hidden = vs.selectionAssignment.root.hidden;
       vs.selectionAssignment.assembly.limit(tooMany);
+      paintBarShading(tooMany);
+    }
+    function buildBarShading() {
+      var wrap = ui.element("div", "phc-selection-field phc-selection-shading");
+      var label = ui.element("span", "", "Shading");
+      var input = ui.element("input", "phc-selection-shading-input");
+      input.setAttribute("type", "text");
+      input.setAttribute("inputmode", "decimal");
+      input.setAttribute("spellcheck", "false");
+      input.setAttribute("autocomplete", "off");
+      input.setAttribute("aria-label", "Shading factor for selected Faces");
+      var err = ui.element("span", "cell-error phc-selection-shading-error");
+      err.setAttribute("id", "phc-bar-shading-error");
+      err.setAttribute("role", "alert");
+      err.hidden = true;
+      input.setAttribute("aria-describedby", err.id);
+      var reset = ui.button("Reset", function () {
+        if (host.edits.busy()) return;
+        if (state.dirty || state.error) { state.cancel(); return; }
+        var reason = host.draftReason();
+        if (reason) { host.refuse(reason); return; }
+        runBarShading({ mode: "clear" });
+      });
+      reset.classList.add("phc-selection-shading-reset");
+      reset.setAttribute("aria-label", "Reset shading factor for selected Faces");
+      reset.addEventListener("mousedown", function (event) { event.preventDefault(); });
+      var state = vs.barShading = { dirty: false, error: "", committing: false, targetKey: "",
+        cancel: function () {
+          state.dirty = false; state.error = ""; state.committing = false;
+          paintBarShading(false);
+        } };
+      function runBarShading(parsed) {
+        var params = { faces: vs.barTargets.map(function (target) { return target.reference; }),
+          intent: shading.classifyIntent(parsed) };
+        if (vs.barTargets.length === 1) params.expected_values = vs.barTargets[0].expected_values;
+        host.edits.run("ph_composer.zones.faces.classify", params);
+      }
+      function commitBarShading() {
+        if (state.committing) return;
+        var summary = shading.selectionSummary(vs.barTargets);
+        if (!summary.allEligible) { state.cancel(); return; }
+        var parsed = shading.parseInput(input.value);
+        if (!parsed.ok) {
+          state.dirty = true;
+          state.error = parsed.message;
+          input.setAttribute("aria-invalid", "true");
+          err.textContent = state.error;
+          err.hidden = false;
+          ui.tooltip(input, state.error);
+          return;
+        }
+        if ((parsed.mode === "clear" && !summary.anySet) ||
+            (parsed.mode === "set" && summary.kind === "value" && shading.sameFactor(parsed.value, summary.value))) {
+          state.cancel();
+          return;
+        }
+        var reason = host.draftReason();
+        if (reason && reason !== "Finish or cancel the Shading edit first.") {
+          state.cancel();
+          host.refuse(reason);
+          return;
+        }
+        state.committing = true;
+        state.dirty = false;
+        state.error = "";
+        input.setAttribute("aria-invalid", "false");
+        err.textContent = "";
+        err.hidden = true;
+        runBarShading(parsed);
+        state.committing = false;
+      }
+      input.addEventListener("input", function () {
+        state.dirty = true;
+        state.error = "";
+        input.setAttribute("aria-invalid", "false");
+        err.textContent = "";
+        err.hidden = true;
+      });
+      input.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); state.cancel(); input.blur(); }
+        else if (event.key === "Enter") { event.preventDefault(); commitBarShading(); }
+      });
+      input.addEventListener("blur", function () {
+        if (state.dirty && !state.committing) commitBarShading();
+      });
+      wrap.appendChild(label);
+      wrap.appendChild(input);
+      wrap.appendChild(reset);
+      wrap.appendChild(err);
+      return { root: wrap, input: input, reset: reset, err: err, state: state };
+    }
+    var barShading = buildBarShading();
+    function paintBarShading(tooMany) {
+      var summary = shading.selectionSummary(vs.barTargets);
+      var key = vs.barTargets.map(function (t) {
+        return JSON.stringify([t.reference.zone_path || [], t.reference.entity_path || [],
+          t.expected_values.face_type || "", t.expected_values.boundary_condition || "",
+          shading.hasFactor(t.expected_values) ? t.expected_values.opaque_shading_factor : "unset"]);
+      }).join("|");
+      if (key !== barShading.state.targetKey) {
+        barShading.state.targetKey = key;
+        barShading.state.dirty = false;
+        barShading.state.error = "";
+      }
+      var busy = host.edits.busy();
+      var disabled = busy || tooMany || !summary.allEligible;
+      barShading.input.disabled = disabled;
+      barShading.input.placeholder = summary.anyIneligible ? (summary.anySet ? "Mixed" : "\u2014") :
+        summary.placeholder;
+      if (!barShading.state.dirty && !barShading.state.error) {
+        barShading.input.value = summary.allEligible && summary.kind === "value" ? summary.text : "";
+      }
+      var hasErr = Boolean(barShading.state.error);
+      barShading.input.setAttribute("aria-invalid", String(hasErr));
+      barShading.err.textContent = barShading.state.error;
+      barShading.err.hidden = !hasErr;
+      barShading.reset.hidden = !summary.anySet;
+      barShading.reset.disabled = busy || tooMany;
+      ui.tooltip(barShading.input, hasErr ? barShading.state.error :
+        summary.anyIneligible ? "Selection includes Faces that are not exterior (Outdoors) opaque Faces. " +
+          "Select only exterior opaque Faces to set a shading factor." : shading.HELP_TOOLTIP);
+      ui.tooltip(barShading.reset, summary.anyIgnored ?
+        "Clear shading factor (including ignored overrides) on all selected Faces." :
+        "Reset shading factor to Default (1.0) on all selected Faces.");
     }
     var assembly = ui.element("label", "phc-selection-field");
     control("face_type", "Type");
@@ -821,6 +1182,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     assembly.appendChild(ui.element("span", "", "Assembly"));
     assembly.appendChild(vs.selectionAssignment.root);
     root.appendChild(assembly);
+    root.appendChild(barShading.root);
     root.appendChild(over);
     return { root: root, paint: paint };
   }
@@ -834,7 +1196,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     // Most Zones keep the default, so Ground depth waits in the Columns menu until it is wanted.
     hiddenColumns: { ground_depth_mm: true },
     // Sized so the whole table shows at the panel's usual width with the Zone columns beside them.
-    widths: { face_type: 126, boundary_condition: 110, area_m2: 104, assembly_id: 156 },
+    widths: { face_type: 126, boundary_condition: 110, area_m2: 104, assembly_id: 156, opaque_shading_factor: 116 },
     create: create, attach: attach, dispose: dispose, draftReason: draftReason, consume: consume,
     retainRows: retainRows, retainOnActionResult: true,
     zoneRecord: zoneRecord,
@@ -864,6 +1226,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     },
     leaveReason: function (vs) {
       return classify.draftReason() ||
+        (hasShadingDraft(vs) ? "Finish or cancel the Shading edit first." : null) ||
         (vs.settings.held() ? "Correct the Faces settings, or press Escape to restore them, first." : null);
     },
     // The Classify palette paints this view's columns from their header and their menu.

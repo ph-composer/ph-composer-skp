@@ -132,6 +132,7 @@ type PhComposerUIGeneratedModuleName =
   | "features/zones/classify"
   | "features/zones/faces_view"
   | "features/zones/grade_split"
+  | "features/zones/opaque_shading.pure"
   | "features/zones/option_dialog"
   | "features/zones/overview"
   | "features/zones/paint_run"

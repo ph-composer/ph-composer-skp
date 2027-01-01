@@ -736,14 +736,19 @@
       "sha256": "7859c0db76f6c87e14457d8e18aa769c21cff1276f0236f843c9614b8291b628"
     },
     "html/features/zones/faces_view.js": {
-      "bytes": 45599,
+      "bytes": 62423,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "44d5d57ddc5ffeb3c1cfffcfee20157f3a4e428c14d1b734879f83b5fa08f56f"
+      "sha256": "e8a00b1d14dda5c903a5c250f22dadba829913144be7034acae9fa44dcfdd78a"
     },
     "html/features/zones/grade_split.js": {
       "bytes": 22169,
       "mime": "text/javascript; charset=utf-8",
       "sha256": "98d7c0b1a8c03e29cb250cb33a8aa19da08cd8d295f685f51770dd86ee8c6f73"
+    },
+    "html/features/zones/opaque_shading.pure.js": {
+      "bytes": 5075,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "304038037ccf178b8c3b260df60222139bd5c98a4c5317906e851abbf3cef7e0"
     },
     "html/features/zones/option_dialog.js": {
       "bytes": 16559,
@@ -791,9 +796,9 @@
       "sha256": "260284f4f31732e0639dda8579367b93bd13eaf7caa32dc984215663542b9f83"
     },
     "html/features/zones/zones.css": {
-      "bytes": 16660,
+      "bytes": 18388,
       "mime": "text/css; charset=utf-8",
-      "sha256": "f7a027e14928a22af2e10905389ab05b9ad724943663358efb75da411a7ccc1a"
+      "sha256": "90737a798e97e7a9d51e85df62107aa7147545c0df2e90d2c1988cbce934eb5b"
     },
     "html/feedback.css": {
       "bytes": 2829,
@@ -816,9 +821,9 @@
       "sha256": "1bf9ad59eb3886be83213cc1038232bd7d066b2dcb3804fc7cb8d8cbe9ce0ad5"
     },
     "html/index.html": {
-      "bytes": 15485,
+      "bytes": 15551,
       "mime": "text/html; charset=utf-8",
-      "sha256": "4a28ef2d2cffe82bd4cde1026ad275242f763d20d6120d9691be217523405824"
+      "sha256": "5a07fb487c05e4472de0b6761b307d5881a7d80cc2dac6c4ad27ed2a9f45f918"
     },
     "html/inventory.js": {
       "bytes": 16472,
