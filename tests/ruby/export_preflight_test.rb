@@ -436,6 +436,23 @@ class ExportPreflightTest < PhComposerTestCase
     refute_includes preflight_codes, "adjacency.unpaired"
   end
 
+  def test_unpaired_warning_keeps_existing_surface_pair_competitor_during_partitioning
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Host", :origin => [0.0, 0.0, 0.0])
+    seed_closed_zone(:id => "zon_#{'B' * 12}", :group_id => 200, :name => "Paired", :origin => [4.0, 0.0, 0.0])
+    writer = API.connect(:session_id => @session.id, :capabilities => %w[read model_write])
+    refs = [{ "zone_id" => "zon_#{'A' * 12}", "zone_path" => [100] },
+            { "zone_id" => "zon_#{'B' * 12}", "zone_path" => [200] }]
+    solved = API.invoke(:context => writer, :name => "ph_composer.zones.solve_adjacency",
+                        :params => { "zones" => refs },
+                        :request => { "sequence" => 1, "expected_revision" => @session.revision })
+    assert_equal "completed", solved.fetch("status"), solved.inspect
+
+    seed_closed_zone(:id => "zon_#{'C' * 12}", :group_id => 300, :name => "Third", :origin => [4.0, 0.0, 0.0])
+    all_refs = refs + [{ "zone_id" => "zon_#{'C' * 12}", "zone_path" => [300] }]
+    assert_empty PhComposer::Zones::Adjacency.plan(@model, all_refs).matches
+    refute_includes preflight_codes, "adjacency.unpaired"
+  end
+
   def test_unpaired_warning_preserves_traversal_order_for_slightly_skewed_faces
     # Narrow vertical Face on x = 0 added first (traversal order 0), wider Face on x = 0.001*y added second
     # with min_x < 0 (sweep order 0): Solve checks narrow against tilted plane and accepts one match.

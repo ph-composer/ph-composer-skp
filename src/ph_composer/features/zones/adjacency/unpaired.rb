@@ -41,10 +41,10 @@ module PhComposer
           entries = all_zones.each_with_index.filter_map { |zone, order| zone_candidates(zone, order, index) }
           return [] if entries.length < 2
 
-          matches, reciprocals = candidate_matches(entries, index)
+          matches, competitors = candidate_matches(entries, exported_paths, index)
           return [] if matches.empty?
 
-          matches = promote_contested_reciprocals(matches, reciprocals, index)
+          matches = promote_contested(matches, competitors, index)
           accepted = accept_matches(matches).select { |match| warning_match?(match, exported_paths) }
           pairs = accepted.map do |match|
             pair = [match.fetch(:left).fetch(:occurrence).zone, match.fetch(:right).fetch(:occurrence).zone]
@@ -77,10 +77,10 @@ module PhComposer
                         :box => face_box(measurements.loops_m))
         end
 
-        def candidate_matches(entries, index)
+        def candidate_matches(entries, exported_paths, index)
           sorted = entries.sort_by { |entry| [entry.box.min_x, entry.order] }
           matches = []
-          reciprocals = []
+          competitors = []
           sorted.each_with_index do |first_zone, first_index|
             ((first_index + 1)...sorted.length).each do |second_index|
               second_zone = sorted[second_index]
@@ -90,41 +90,62 @@ module PhComposer
               # Preserve Solve's Zone traversal order so directional coplanarity matches Adjacency.examine.
               left_zone, right_zone = first_zone.order < second_zone.order ? [first_zone, second_zone] :
                                                                              [second_zone, first_zone]
-              collect_pair_matches(left_zone.faces, right_zone.faces, index, matches, reciprocals)
+              both_exported = exported_paths.include?(left_zone.zone.path) &&
+                              exported_paths.include?(right_zone.zone.path)
+              collect_pair_matches(left_zone.faces, right_zone.faces, both_exported, index, matches, competitors)
             end
           end
-          [matches, reciprocals]
+          [matches, competitors]
         end
 
-        def collect_pair_matches(left_faces, right_faces, index, matches, reciprocals)
+        def collect_pair_matches(left_faces, right_faces, both_exported, index, matches, competitors)
           left_faces.each do |left|
             right_faces.each do |right|
               next unless possible_pair?(left, right)
 
-              if Adjacency.reciprocal?(left.record, right.record)
-                reciprocals << [left, right]
-                next
+              if both_exported && warning_pair?(left.record, right.record)
+                append_overlap_matches(left, right, index, matches)
+              else
+                competitors << [left, right]
               end
-              append_overlap_matches(left, right, index, matches)
             end
           end
         end
 
-        # Include already-reciprocal pairs only when one of their Faces also appears in an unpaired
-        # match, so contested-neighbour partitioning matches Solve without clipping clean pairs.
-        def promote_contested_reciprocals(matches, reciprocals, index)
-          return matches if reciprocals.empty?
+        # Expand deferred competitors (reciprocal pairs, intentional non-Surface pairs, and pairs
+        # involving left-out Zones) only when they share a Face transitively with a warning match,
+        # so disconnected left-out or paired clusters never pay for Overlap.between or partitioning.
+        def promote_contested(matches, competitors, index)
+          return matches if competitors.empty?
 
-          touched = Set.new
+          by_face = Hash.new { |hash, key| hash[key] = [] }
+          competitors.each_with_index do |(left, right), idx|
+            by_face[face_key(left.occurrence)] << idx
+            by_face[face_key(right.occurrence)] << idx
+          end
+          visited_faces = Set.new
+          queue = []
           matches.each do |match|
-            touched.add(match_face_key(match.fetch(:left)))
-            touched.add(match_face_key(match.fetch(:right)))
+            [match.fetch(:left), match.fetch(:right)].each do |side|
+              key = match_face_key(side)
+              queue << key if visited_faces.add?(key)
+            end
           end
           promoted = matches.dup
-          reciprocals.each do |left, right|
-            next unless touched.include?(face_key(left.occurrence)) || touched.include?(face_key(right.occurrence))
+          seen = Set.new
+          while (key = queue.shift)
+            by_face[key].each do |idx|
+              next unless seen.add?(idx)
 
-            append_overlap_matches(left, right, index, promoted)
+              left, right = competitors[idx]
+              before = promoted.length
+              append_overlap_matches(left, right, index, promoted)
+              next if promoted.length == before
+
+              [face_key(left.occurrence), face_key(right.occurrence)].each do |other|
+                queue << other if visited_faces.add?(other)
+              end
+            end
           end
           promoted
         end
@@ -149,14 +170,14 @@ module PhComposer
         def warning_match?(match, exported_paths)
           left = match.fetch(:left)
           right = match.fetch(:right)
-          return false unless exported_paths.include?(left.fetch(:occurrence).zone.path) &&
-                              exported_paths.include?(right.fetch(:occurrence).zone.path)
+          exported_paths.include?(left.fetch(:occurrence).zone.path) &&
+            exported_paths.include?(right.fetch(:occurrence).zone.path) &&
+            warning_pair?(left.fetch(:record), right.fetch(:record))
+        end
 
-          left_record = left.fetch(:record)
-          right_record = right.fetch(:record)
-          return false if Adjacency.reciprocal?(left_record, right_record)
-
-          !INTENTIONAL_NON_SURFACE.include?(left_record["boundary_condition"]) &&
+        def warning_pair?(left_record, right_record)
+          !Adjacency.reciprocal?(left_record, right_record) &&
+            !INTENTIONAL_NON_SURFACE.include?(left_record["boundary_condition"]) &&
             !INTENTIONAL_NON_SURFACE.include?(right_record["boundary_condition"])
         end
 
@@ -237,7 +258,7 @@ module PhComposer
         end
 
         private_class_method :zone_sort_key, :zone_candidates, :candidate, :candidate_matches, :collect_pair_matches,
-                             :promote_contested_reciprocals, :append_overlap_matches, :warning_match?,
+                             :promote_contested, :append_overlap_matches, :warning_match?, :warning_pair?,
                              :possible_pair?, :face_box, :merge_boxes, :accept_matches, :face_key, :match_face_key,
                              :readable_record
       end
