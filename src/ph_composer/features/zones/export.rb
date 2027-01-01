@@ -83,14 +83,20 @@ module PhComposer
       end
 
       # An exported Zone whose written Faces do not close as one solid within 1 cm (EnclosedVolume):
-      # non-blocking for HBJSON/METr/WUFI, naming the Zone and locating its Faces.
+      # non-blocking for HBJSON/METr/WUFI, naming the Zone and locating its Faces when it has any.
       def open_zone_findings(zones, index)
         zones.filter_map do |zone|
           next unless index.zone_volume_m3(zone).nil?
 
-          { "code" => "zone.not_closed", "section" => SECTION, "object_id" => zone.record.fetch("id"),
-            "message" => open_zone_message(zone.record.fetch("name")), "blocks_export" => false,
-            "locate" => { "name" => "#{Faces::PREFIX}.locate", "params" => { "zones" => [zone.reference] } } }
+          finding = { "code" => "zone.not_closed", "section" => SECTION, "object_id" => zone.record.fetch("id"),
+                      "message" => open_zone_message(zone.record.fetch("name")), "blocks_export" => false }
+          unless Occurrences.faces(zone, :index => index).empty?
+            finding["locate"] = { "name" => "#{Faces::PREFIX}.locate", "params" => { "zones" => [zone.reference] } }
+          end
+          finding
+        rescue CodedError => error
+          { "code" => error.code, "section" => SECTION, "object_id" => zone.record.fetch("id"),
+            "message" => error.message, "blocks_export" => true }
         end
       end
 

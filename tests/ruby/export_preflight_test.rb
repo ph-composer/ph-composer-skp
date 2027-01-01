@@ -279,6 +279,25 @@ class ExportPreflightTest < PhComposerTestCase
     assert_includes findings.first.fetch("message"), "volume is unknown"
   end
 
+  def test_not_closed_omits_locate_for_a_zone_with_no_faces_and_isolates_invalid_geometry
+    empty = Sketchup::Group.new(100, Sketchup::Entities.new([]))
+    @model.entities << empty
+    write_managed_zone(empty, :id => "zon_#{'A' * 12}", :name => "Empty", :building_segment => "Main")
+    bad = seed_closed_zone(:id => "zon_#{'B' * 12}", :group_id => 200, :name => "Collapsed")
+    bad.transformation = Geom::Transformation.new([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
+
+    outcome = API.query(:context => @context, :name => "ph_composer.zones.export_preflight")
+    assert_equal "completed", outcome.fetch("status")
+    findings = outcome.dig("value", "findings")
+    empty_row = findings.find { |row| row["object_id"] == "zon_#{'A' * 12}" && row["code"] == "zone.not_closed" }
+    refute_nil empty_row
+    refute empty_row.key?("locate")
+    bad_row = findings.find { |row| row["object_id"] == "zon_#{'B' * 12}" && row["code"] == "geometry.invalid" }
+    refute_nil bad_row
+    assert bad_row.fetch("blocks_export")
+    refute_empty outcome.dig("value", "repairs")
+  end
+
   private
 
   def contributors
