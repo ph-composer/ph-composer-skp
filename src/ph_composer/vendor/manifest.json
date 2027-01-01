@@ -1041,9 +1041,9 @@
       "sha256": "82aa1df5ded191fbca2876be93dd6660438e63a7a56d40c9f23a6135e4f1c296"
     },
     "html/sections/export.js": {
-      "bytes": 34802,
+      "bytes": 35406,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "293e65f967177673e90406939caffcfbbe33dfbeab89e5a644d82bd9486b9d18"
+      "sha256": "bc639e35387638f4c81a38317a2bb3c5168e827e4da593b52e8612e27e9e2ba8"
     },
     "html/sections/setup.js": {
       "bytes": 2677,

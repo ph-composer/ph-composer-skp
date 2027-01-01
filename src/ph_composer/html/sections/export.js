@@ -8,7 +8,8 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
   "use strict";
   var element = ui.element;
   var sequence = 0, session = null, revision = null, last = null, timer = null, focus = null;
-  var checks = null, selected = {}, task = null, message = "", findings = [], retrieved = false;
+  var checks = null, selected = Object.create(null), touched = Object.create(null), task = null;
+  var message = "", findings = [], retrieved = false;
   var blockedReport = null;
   // Which collapsible lists the user left open, by list: "" for Worth checking, the exporters' names for theirs.
   var openLists = {};
@@ -96,7 +97,11 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     if (active() || waiting("start") || waiting("preflight") || hbjsonBlocked() ||
         (name && isBlocked(name))) return;
     message = ""; findings = []; requested = name || "";
-    var payload = { repairs: Object.keys(selected).filter(function (id) { return selected[id]; }) };
+    var offered = checks && Array.isArray(checks.repairs) ? checks.repairs : [];
+    var payload = {
+      repairs: offered.filter(function (repair) { return Boolean(selected[repair.id]); })
+        .map(function (repair) { return repair.id; })
+    };
     if (name) payload.exporter = name;
     request("start", payload);
     repaint();
@@ -172,9 +177,17 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       checks = outcome.status === "completed" ? outcome.value : {
         failed: true, findings: [{ message: outcome.code === "request.abandoned" ?
           "PH-Composer did not answer the check." : outcome.message, blocks_export: true }], repairs: [] };
-      checks.repairs.forEach(function (repair) {
-        if (!Object.prototype.hasOwnProperty.call(selected, repair.id)) selected[repair.id] = repair.checked === true;
+      var nextSelected = Object.create(null), nextTouched = Object.create(null);
+      (Array.isArray(checks.repairs) ? checks.repairs : []).forEach(function (repair) {
+        if (touched[repair.id]) {
+          nextSelected[repair.id] = Boolean(selected[repair.id]);
+          nextTouched[repair.id] = true;
+        } else {
+          nextSelected[repair.id] = repair.checked === true;
+        }
       });
+      selected = nextSelected;
+      touched = nextTouched;
       // The reason is in the list under the readiness line, so the status line does not repeat it.
       if (outcome.status !== "completed") { message = ""; findings = outcome.findings || []; }
     } else if (outcome.status === "completed") {
@@ -442,7 +455,10 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
         input.type = "checkbox"; input.checked = Boolean(selected[repair.id]);
         input.disabled = Boolean(active() || waiting("start"));
         input.setAttribute("data-focus-key", "repair:" + repair.id);
-        input.addEventListener("change", function () { selected[repair.id] = input.checked; });
+        input.addEventListener("change", function () {
+          selected[repair.id] = input.checked;
+          touched[repair.id] = true;
+        });
         label.appendChild(input); label.appendChild(element("span", "", repair.label)); root.appendChild(label);
       });
     }
@@ -598,7 +614,8 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       Object.keys(CHANNELS).forEach(function (operation) {
         channels[operation] = requests.channel(session, send, "export-" + operation, CHANNELS[operation]);
       });
-      checks = null; selected = {}; task = null; message = ""; findings = []; retrieved = false;
+      checks = null; selected = Object.create(null); touched = Object.create(null); task = null;
+      message = ""; findings = []; retrieved = false;
       blockedReport = null; approvals = state.session ? requests.channel(state.session, send, "export-approve",
         "setup.invoke") : null;
       openLists = {}; requested = null; reads = {};

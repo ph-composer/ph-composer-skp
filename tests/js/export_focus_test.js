@@ -232,3 +232,89 @@ test("Check again resolving to a global blocker moves focus to readiness when Ex
   assert.strictEqual(o.doc.activeElement === readiness, true,
     "focus lands on readiness line instead of a collapsed advisory Locate button");
 });
+
+function deliverPreflight(o, revision, repairs) {
+  o.deliver("panel.snapshot", {
+    session: "s1",
+    revision: revision,
+    sections: {},
+    preferences: { unit_system: "SI", dimension_formats: {}, number_format: { decimal: ".", locale: "en-US" } }
+  });
+  var pre = o.lastSent("export.preflight");
+  o.deliver("export.result", {
+    request_id: pre.payload.request_id,
+    session: "s1",
+    outcome: {
+      status: "completed",
+      value: { findings: [], exporters: [{ name: "metr", label: "METr", format: "METr JSON" }], repairs: repairs }
+    }
+  });
+}
+
+function repairInput(root, id) {
+  return root.querySelectorAll("input").filter(function (node) {
+    return node.getAttribute("data-focus-key") === "repair:" + id;
+  })[0] || null;
+}
+
+test("Export tab drops vanished repair IDs and resets them to their default if they reappear", function () {
+  var o = setup();
+  var restoreId = "ph_composer.zones.restore.zon_BBBBBBBBBBBB";
+  var solveId = "ph_composer.zones.solve_all";
+  deliverPreflight(o, 2, [
+    { id: restoreId, label: "Restore exploded Zone", checked: false },
+    { id: solveId, label: "Re-solve adjacencies before export", checked: false }
+  ]);
+  var box = repairInput(o.root, restoreId);
+  assert.ok(box);
+  assert.strictEqual(box.checked, false);
+  box.checked = true;
+  box.listeners.change({});
+
+  // Preflight updates after Undo or Restore: restoreId disappears.
+  deliverPreflight(o, 3, [
+    { id: solveId, label: "Re-solve adjacencies before export", checked: true }
+  ]);
+  buttonNamed(o.root, "Export HBJSON…").listeners.click({});
+  var start = o.lastSent("export.start");
+  assert.deepStrictEqual(start.payload.repairs, [solveId]);
+
+  // Cancel start so another preflight can run, then restoreId reappears unchecked.
+  o.deliver("export.result", {
+    request_id: start.payload.request_id,
+    session: "s1",
+    outcome: { status: "cancelled", message: "Export cancelled." }
+  });
+  deliverPreflight(o, 4, [
+    { id: restoreId, label: "Restore exploded Zone", checked: false },
+    { id: solveId, label: "Re-solve adjacencies before export", checked: false }
+  ]);
+  assert.strictEqual(repairInput(o.root, restoreId).checked, false);
+});
+
+test("Export tab updates untouched repair defaults across preflights while preserving user toggles", function () {
+  var o = setup();
+  var solveId = "ph_composer.zones.solve_all";
+  var otherId = "ph_composer.spaces.restore_position.vol_1";
+  deliverPreflight(o, 2, [
+    { id: solveId, label: "Re-solve adjacencies before export", checked: true },
+    { id: otherId, label: "Restore Volume position", checked: true }
+  ]);
+  assert.strictEqual(repairInput(o.root, solveId).checked, true);
+
+  // User explicitly unchecks otherId, leaves solveId untouched.
+  var otherBox = repairInput(o.root, otherId);
+  otherBox.checked = false;
+  otherBox.listeners.change({});
+
+  // Next preflight flips solveId default to false while keeping otherId default true.
+  deliverPreflight(o, 3, [
+    { id: solveId, label: "Re-solve adjacencies before export (exploded Zone)", checked: false },
+    { id: otherId, label: "Restore Volume position", checked: true }
+  ]);
+  assert.strictEqual(repairInput(o.root, solveId).checked, false);
+  assert.strictEqual(repairInput(o.root, otherId).checked, false);
+
+  buttonNamed(o.root, "Export HBJSON…").listeners.click({});
+  assert.deepStrictEqual(o.lastSent("export.start").payload.repairs, []);
+});
