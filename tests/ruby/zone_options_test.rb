@@ -94,7 +94,7 @@ class ZoneOptionsTest < PhComposerTestCase
     revision = @session.revision
 
     assert query.dig("adoption", "required")
-    findings = query("#{Z::FEATURE_ID}.export_preflight").fetch("findings")
+    findings = query("#{Z::FEATURE_ID}.export_preflight").fetch("findings").select { |row| row.fetch("blocks_export") }
     assert_equal %w[zon_BBBBBBBBBBBB zon_CCCCCCCCCCCC], findings.map { |row| row.fetch("object_id") }.sort
     assert findings.all? { |row| row.fetch("code") == "zone.options_adoption_required" && row.fetch("blocks_export") }
     assert findings.all? { |row| row.fetch("message").include?("Adopt") }
@@ -114,7 +114,8 @@ class ZoneOptionsTest < PhComposerTestCase
     end
     result = invoke("#{O::PREFIX}.adopt", "mappings" => choices)
     assert_equal "completed", result.fetch("status"), result.inspect
-    assert_empty query("#{Z::FEATURE_ID}.export_preflight").fetch("findings")
+    remaining = query("#{Z::FEATURE_ID}.export_preflight").fetch("findings").select { |row| row.fetch("blocks_export") }
+    assert_empty remaining
   end
 
   def test_fresh_managed_default_also_blocks_copied_zone_export
@@ -125,7 +126,7 @@ class ZoneOptionsTest < PhComposerTestCase
     segment = query.fetch("building_segments").first
     add_zone(200, copied_zone("zon_BBBBBBBBBBBB", segment.dig("values", "name"), nil))
 
-    findings = query("#{Z::FEATURE_ID}.export_preflight").fetch("findings")
+    findings = query("#{Z::FEATURE_ID}.export_preflight").fetch("findings").select { |row| row.fetch("blocks_export") }
     assert_equal ["zone.options_adoption_required"], findings.map { |row| row.fetch("code") }
     assert_equal ["zon_BBBBBBBBBBBB"], findings.map { |row| row.fetch("object_id") }
   end

@@ -1327,7 +1327,7 @@ class ExportTasksTest < PhComposerTestCase
   # `findings` less what every run reports of that bare Zone: no Spaces, Ventilator, Hot Water System or counts.
   def beside_the_zone(findings)
     standing = %w[certification.limits_not_entered mechanical.zone_unventilated mechanical.zone_no_hot_water
-                  programs.counts_missing programs.no_floor_area space.zone_without_spaces]
+                  programs.counts_missing programs.no_floor_area space.zone_without_spaces zone.not_closed]
     findings.reject { |finding| standing.include?(finding.fetch("code")) }
   end
 

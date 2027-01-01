@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 206
+    MINOR = 207
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1221,7 +1221,11 @@ module PhComposer
                     "boundary preserves the stored value with a non-blocking face.opaque_shading_ignored finding " \
                     "and omits it from export; Solve adjacencies strips it on paired Surface Faces and Split " \
                     "walls at grade strips it on below-grade pieces. ph_composer.zones.faces.export.faces " \
-                    "emits section version 3." }
+                    "emits section version 3." },
+      { "minor" => 207, "date" => "2027-01-01",
+        "change" => "ph_composer.zones.export_preflight warns zone.not_closed (non-blocking, with locate over the " \
+                    "Zone's Faces) when an exported Zone's written Faces do not close as one solid within 1 cm " \
+                    "(EnclosedVolume), and declares geometry.invalid among its refusals." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
