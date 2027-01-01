@@ -246,8 +246,8 @@ module PhComposer
           "An exploded Zone (#{summary}) has stamped Faces left outside any Zone. Restore Zone cannot regroup " \
             "it automatically because #{reason}; use Undo or regroup the Faces manually."
         elsif !can_offer_restore
-          "An exploded Zone (#{summary}) has stamped Faces left outside any Zone. Use Undo, or open Zones to run " \
-            "Restore Zone (recovers the Zone id, Building-Segment and Level only)."
+          "An exploded Zone (#{summary}) has stamped Faces left outside any Zone. Use Undo, regroup the Faces " \
+            "with Make Zone, or invoke #{FEATURE_ID}.restore (recovers the Zone id, Building-Segment and Level only)."
         else
           "An exploded Zone (#{summary}) has stamped Faces left outside any Zone. Use Undo, or run Restore Zone " \
             "before export to regroup it (recovers the Zone id, Building-Segment and Level only)."

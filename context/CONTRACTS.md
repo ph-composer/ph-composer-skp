@@ -3390,8 +3390,8 @@ WUFI-Passive and METr as written: converted by PHX 1.59.4, each Variant and its 
   non-blocking `zone.exploded` warning from `ph_composer.zones.export_preflight`, plus an unchecked
   `ph_composer.zones.restore` repair (ordered before unchecked `solve_all`) when at least one exported Zone
   exists, the orphan's parent context is active, and restore can run without refusal, adoption, lock, shared
-  storage, or feature-ownership conflict; `Export::Workflow` refreshes later selected repairs from a fresh
-  preflight after an earlier repair changes the Model (API 1.209).
+  storage, or feature-ownership conflict; `Export::Workflow` refreshes later selected repairs from their
+  owning contributor's preflight (matching both id and action) after an earlier repair changes the Model (API 1.209).
 - A Zone in no Building Segment is left out with everything that hangs on it. The Zones section leaves its
   record out and notes `zone.left_out` with its Face count; the Faces section leaves its Faces out; Spaces,
   Thermal bridges and Windows leave out the Spaces, assigned Edges and Window Units in it or on its Faces,

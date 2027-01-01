@@ -588,7 +588,8 @@ class ExportPreflightTest < PhComposerTestCase
     assert_includes codes, "zone.none"
     assert_includes codes, "zone.exploded"
     finding = outcome.dig("value", "findings").find { |row| row["code"] == "zone.exploded" }
-    assert_includes finding.fetch("message"), "open Zones to run Restore Zone"
+    assert_includes finding.fetch("message"), "regroup the Faces with Make Zone"
+    assert_includes finding.fetch("message"), "ph_composer.zones.restore"
     assert_empty outcome.dig("value", "repairs")
   end
 
@@ -620,6 +621,50 @@ class ExportPreflightTest < PhComposerTestCase
     final_codes = API.query(:context => @context, :name => "ph_composer.zones.export_preflight")
                      .dig("value", "findings").map { |row| row.fetch("code") }
     assert_empty final_codes
+  end
+
+  def test_workflow_refreshes_only_owning_contributor_and_ignores_mismatched_action
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Intact", :origin => [0.0, 0.0, 0.0])
+    seed_orphan_zone("zon_#{'B' * 12}", 201, [10.0, 0.0, 0.0], :classify => true)
+    seed_orphan_zone("zon_#{'C' * 12}", 301, [20.0, 0.0, 0.0], :classify => true)
+    assign_export_assembly_to_all_faces
+    writer = API.connect(:session_id => @session.id, :capabilities => %w[read model_write])
+    repairs = API.export_preflight(:context => @context).dig("value", "repairs")
+    assert_equal 3, repairs.length
+
+    full_calls = 0
+    spaces_calls = 0
+    original_full = API.method(:export_preflight)
+    original_spaces = PhComposer::Spaces::ExportProjection.method(:preflight)
+    API.stub(:export_preflight, lambda { |**args|
+      full_calls += 1
+      original_full.call(**args)
+    }) do
+      PhComposer::Spaces::ExportProjection.stub(:preflight, lambda { |req|
+        spaces_calls += 1
+        original_spaces.call(req)
+      }) do
+        refute_nil run_workflow_with_repairs(writer, repairs.map { |row| row.fetch("id") })
+      end
+    end
+    assert_equal 2, full_calls, "3 selected Zones repairs should run full preflight only on initial and final check"
+    assert_equal 2, spaces_calls, "3 selected Zones repairs should run Spaces preflight only on initial and final check"
+
+    # A refreshed repair whose action changed must not be invoked.
+    original_query = API.method(:query)
+    mutated = { "id" => repairs.last.fetch("id"), "action" => "ph_composer.zones.restore", "params" => {} }
+    API.stub(:query, lambda { |**args|
+      if args[:name] == "ph_composer.zones.export_preflight"
+        PhComposer::Outcome.completed(:revision => @session.revision,
+                                      :value => { "findings" => [], "repairs" => [mutated] })
+      else
+        original_query.call(**args)
+      end
+    }) do
+      matched, failed = PhComposer::Export::Workflow.send(:refreshed_repair, repairs.last, writer)
+      assert_nil matched
+      assert_nil failed
+    end
   end
 
   def test_duplicate_exploded_zones_get_distinct_restore_labels_and_bounded_option_names
@@ -774,11 +819,19 @@ class ExportPreflightTest < PhComposerTestCase
     )
   end
 
-  def seed_orphan_zone(zone_id, id_start, origin, building_segment: "Main", level: nil)
+  def seed_orphan_zone(zone_id, id_start, origin, building_segment: "Main", level: nil, classify: false)
     stamp = orphan_stamp(zone_id, :building_segment => building_segment, :level => level)
-    box_faces(id_start, origin, [4.0, 4.0, 3.0]).each do |face|
+    types = %w[Floor RoofCeiling Wall Wall Wall Wall]
+    box_faces(id_start, origin, [4.0, 4.0, 3.0]).each_with_index do |face, index|
       @model.entities << face
       PhComposer::Zones::STAMP_STORE.write(face, stamp)
+      next unless classify
+
+      PhComposer::Zones::Faces::FACE_STORE.write(face, {
+        "id" => format("fac_%08d%04d", id_start, index), "schema_version" => 1,
+        "face_type" => types.fetch(index), "boundary_condition" => "Outdoors",
+        "user_data" => {}, "extension_data" => {}
+      })
     end
   end
 
