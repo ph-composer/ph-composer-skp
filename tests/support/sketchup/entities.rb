@@ -365,7 +365,8 @@ module Sketchup
     attr_accessor :line_width, :drawing_color, :pick_result, :line_stipple, :tooltip
     attr_accessor :model_units_per_pixel, :apertures
     attr_reader :camera
-    attr_reader :model, :draws, :screen_draws, :texts, :invalidations, :zoomed, :picks, :inferences, :input_draws
+    attr_reader :model, :draws, :screen_draws, :texts, :invalidations, :refreshes, :zoomed, :picks, :inferences,
+                :input_draws
 
     def initialize(model)
       @model = model
@@ -373,6 +374,7 @@ module Sketchup
       @screen_draws = []
       @texts = []
       @invalidations = 0
+      @refreshes = 0
       @zoomed = []
       @picks = {}
       @inferences = {}
@@ -457,6 +459,11 @@ module Sketchup
 
     def invalidate
       @invalidations += 1
+      self
+    end
+
+    def refresh
+      @refreshes += 1
       self
     end
 

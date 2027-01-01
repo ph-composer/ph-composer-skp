@@ -33,6 +33,7 @@ require_relative "colour_modes"
 require_relative "export"
 require_relative "units/areas"
 require_relative "units/host_watch"
+require_relative "units/view_refresh"
 require_relative "codes"
 require_relative "refuses"
 
@@ -60,6 +61,7 @@ module PhComposer
       Units::Areas.install(feature, registry)
       Units::ZoneCopy.install(feature)
       Units::HostWatch.install(feature)
+      Units::ViewRefresh.install(feature)
       Codes.install(feature)
     end
   end
