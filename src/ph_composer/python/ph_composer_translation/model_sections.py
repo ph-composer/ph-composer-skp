@@ -258,6 +258,7 @@ class ZoneSection(Section[ZoneRecord, TranslatedZone]):
 
         faces: dict[str, Any] = {}
         specifications: dict[str, FaceSpec] = {}
+        unsupported_shading_faces: list[str] = []
         for face_id in record.face_ids:
             specification = inputs.get(FACES, face_id)
             if specification.zone_id != record.identifier:
@@ -293,10 +294,19 @@ class ZoneSection(Section[ZoneRecord, TranslatedZone]):
                 if construction is not None:
                     face.properties.energy.construction = construction
                 if specification.opaque_shading_factor is not None:
-                    _set_opaque_shading_factor(face, face_id, specification.opaque_shading_factor)
+                    if not _supports_opaque_shading(face):
+                        unsupported_shading_faces.append(face_id)
+                    else:
+                        face.properties.ph.opaque_shading_factor = specification.opaque_shading_factor
             except (AssertionError, AttributeError, KeyError, ValueError) as error:
                 raise RecordError(f"face {face_id} could not be built: {error}") from error
             faces[face_id] = face
+        if unsupported_shading_faces:
+            listed = ", ".join(sorted(unsupported_shading_faces))
+            raise RecordError(
+                "Reinstall PH-Composer with honeybee-ph 2.0.24 or later to export Face opaque_shading_factor "
+                f"(affected Faces: {listed})."
+            )
         if not faces:
             # honeybee writes a Room with no Faces but cannot read it back, so the diagnostic model
             # would not reload. The Zone is refused instead; its omitted Faces report themselves.
@@ -603,16 +613,10 @@ def _read_opaque_shading_factor(value: object, identifier: str, face_type: str, 
     return factor
 
 
-def _set_opaque_shading_factor(face: Any, face_id: str, factor: float) -> None:
-    """Set `properties.ph.opaque_shading_factor`, refusing if the runtime lacks class-level support."""
+def _supports_opaque_shading(face: Any) -> bool:
+    """Whether the installed honeybee-ph FacePhProperties class declares `opaque_shading_factor`."""
     ph = getattr(face.properties, "ph", None)
-    if ph is None or not hasattr(type(ph), "opaque_shading_factor"):
-        raise RecordError(
-            f"Face {face_id} sets opaque_shading_factor ({factor:g}), but the installed honeybee-ph runtime "
-            "does not support Face opaque_shading_factor. Reinstall PH-Composer with honeybee-ph 2.0.24 or "
-            "later to restore support."
-        )
-    ph.opaque_shading_factor = factor
+    return ph is not None and hasattr(type(ph), "opaque_shading_factor")
 
 
 def _check_opaque_shading_factors(model: Any, fields: Mapping[str, JSONValue]) -> None:

@@ -4,6 +4,7 @@ exporter seam"). It shares the stages that read the HBJSON and build the PHX pro
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -36,7 +37,20 @@ STAGES: tuple[Stage, ...] = (READ_HBJSON, BUILD_PROJECT, Stage("write_wufi", "wr
 
 
 def convert(hbjson: str, options: Mapping[str, JSONValue], stages: Sequence[Stage] = STAGES) -> ExporterOutput:
-    return phx_exporter.convert(hbjson, stages, "WUFI-Passive")
+    shaded = (
+        sorted(phx_exporter.hbjson_opaque_shading_faces(json.loads(hbjson)))
+        if '"opaque_shading_factor"' in hbjson
+        else []
+    )
+    output = phx_exporter.convert(hbjson, stages, "WUFI-Passive")
+    if not shaded:
+        return output
+    summary = phx_exporter.summarize_faces(shaded)
+    finding = (
+        f"WUFI-Passive XML does not carry Face opaque shading reduction factors ({summary}); "
+        "these overrides are written to HBJSON and METr JSON only."
+    )
+    return ExporterOutput(output.content, findings=(*output.findings, finding), software=output.software)
 
 
 WUFI = Exporter(name="wufi", format="WUFI-Passive XML", suffix=".wufi.xml", run=convert)

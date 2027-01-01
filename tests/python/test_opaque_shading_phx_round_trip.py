@@ -12,6 +12,7 @@ Skipped without the optional `phx` group:
 
 from __future__ import annotations
 
+import copy
 import json
 import math
 from pathlib import Path
@@ -24,7 +25,9 @@ from ph_composer_translation.conformance import check
 from ph_composer_translation.exporters import run_exporter
 from ph_composer_translation.metr_exporter import METR
 from ph_composer_translation.model_sections import FACE_SECTION_ID
+from ph_composer_translation.phx_exporter import UnsupportedOpaqueShadingError
 from ph_composer_translation.shade_sections import SHADE_SECTION_ID
+from ph_composer_translation.wufi_exporter import WUFI
 from test_certification_sections import run
 from test_shade_sections import document as shade_document
 from test_site_phx_round_trip import convert
@@ -191,47 +194,116 @@ def test_explicit_one_merges_with_unset_and_preserves_fractional_on_adjacent_wal
     assert mapped_frac[ids_frac["right"]]["shadeC"] == 1.0
 
 
-def test_host_wall_zero_shading_does_not_alter_hosted_window_shading_or_opaque_area() -> None:
+def test_coplanar_walls_with_window_preserve_net_area_u_values_and_window_shading() -> None:
+    """Two adjacent coplanar exterior walls sharing one Assembly, with a Window in one wall: setting one wall to
+    0.0 and leaving the other unset keeps distinct METr opaque components while preserving total net opaque area,
+    Uph, Uhom, window area, and window shading fields (including dCorShadeMC)."""
     from test_window_sections import document as window_document
-    from test_window_sections import result as window_result
 
-    base_doc = window_document()
-    base_res = window_result(base_doc)
+    win_fixture = window_document()
+    window_constructions = win_fixture["sections"]["ph_composer.windows.export.window_constructions"]["records"]
+    sample_aperture = copy.deepcopy(win_fixture["sections"]["ph_composer.windows.export.apertures"]["records"][0])
+
+    base_doc, ids = _coplanar_south_walls_document(None, None)
+    base_doc["sections"]["ph_composer.windows.export.window_constructions"]["records"] = copy.deepcopy(
+        window_constructions
+    )
+    left_face = next(row for row in base_doc["sections"][FACE_SECTION_ID]["records"] if row["id"] == ids["left"])
+    xs = sorted({pt[0] for pt in left_face["geometry"]["loops_m"][0]})
+    zs = sorted({pt[2] for pt in left_face["geometry"]["loops_m"][0]})
+    y0 = left_face["geometry"]["loops_m"][0][0][1]
+    x_mid = (xs[0] + xs[-1]) / 2.0
+    z_mid = (zs[0] + zs[-1]) / 2.0
+    sample_aperture["zone_id"] = left_face["zone_id"]
+    sample_aperture["host_face_id"] = ids["left"]
+    sample_aperture["geometry"] = {
+        "loops_m": [
+            [
+                [x_mid - 0.5, y0, z_mid - 0.5],
+                [x_mid + 0.5, y0, z_mid - 0.5],
+                [x_mid + 0.5, y0, z_mid + 0.5],
+                [x_mid - 0.5, y0, z_mid + 0.5],
+            ]
+        ],
+        "area_m2": 1.0,
+    }
+    base_doc["sections"]["ph_composer.windows.export.apertures"]["records"] = [sample_aperture]
+
+    shaded_doc = copy.deepcopy(base_doc)
+    shaded_left = next(row for row in shaded_doc["sections"][FACE_SECTION_ID]["records"] if row["id"] == ids["left"])
+    shaded_left["opaque_shading_factor"] = 0.0
+
+    base_res = run(base_doc)
+    shaded_res = run(shaded_doc)
     assert base_res["summary"]["publishable"] is True, base_res["findings"]
-    base_out = run_exporter(METR, base_res["canonical_model"]["hbjson"], {})
-    assert base_out.failure is None
-    base_metr = json.loads(base_out.content)
-
-    shaded_doc = json.loads(json.dumps(base_doc))
-    faces_section = shaded_doc["sections"][FACE_SECTION_ID]
-    faces_section["version"] = 3
-    aperture_host_id = shaded_doc["sections"]["ph_composer.windows.export.apertures"]["records"][0]["host_face_id"]
-    host_record = next(row for row in faces_section["records"] if row["id"] == aperture_host_id)
-    host_record["opaque_shading_factor"] = 0.0
-
-    shaded_res = window_result(shaded_doc)
     assert shaded_res["summary"]["publishable"] is True, shaded_res["findings"]
     check(shaded_res["canonical_model"], shaded_res, SECTIONS)
+
+    base_hb = json.loads(base_res["canonical_model"]["hbjson"])
+    shaded_hb = json.loads(shaded_res["canonical_model"]["hbjson"])
+    base_out = run_exporter(METR, base_res["canonical_model"]["hbjson"], {})
     shaded_out = run_exporter(METR, shaded_res["canonical_model"]["hbjson"], {})
-    assert shaded_out.failure is None
+    assert base_out.failure is None and shaded_out.failure is None
+    base_metr = json.loads(base_out.content)
     shaded_metr = json.loads(shaded_out.content)
 
-    hb_shaded = json.loads(shaded_res["canonical_model"]["hbjson"])
-    mapped_base = _map_faces_to_metr_components(json.loads(base_res["canonical_model"]["hbjson"]), base_metr)
-    mapped_shaded = _map_faces_to_metr_components(hb_shaded, shaded_metr)
+    mapped_base = _map_faces_to_metr_components(base_hb, base_metr)
+    mapped_shaded = _map_faces_to_metr_components(shaded_hb, shaded_metr)
 
-    assert mapped_shaded[aperture_host_id]["shadeC"] == 0.0
-    assert mapped_shaded[aperture_host_id]["areaC"] == pytest.approx(mapped_base[aperture_host_id]["areaC"])
-    assert mapped_shaded[aperture_host_id]["idAssC"] == mapped_base[aperture_host_id]["idAssC"]
+    # Baseline merges the two coplanar south walls; shaded keeps them separate with equal Assembly and U-values.
+    assert mapped_base[ids["left"]]["id"] == mapped_base[ids["right"]]["id"]
+    left_c = mapped_shaded[ids["left"]]
+    right_c = mapped_shaded[ids["right"]]
+    base_c = mapped_base[ids["left"]]
+    assert left_c["id"] != right_c["id"]
+    assert left_c["idAssC"] == right_c["idAssC"] == base_c["idAssC"]
+    assert left_c["shadeC"] == 0.0
+    assert right_c["shadeC"] == 1.0
+    assert left_c["areaC"] + right_c["areaC"] == pytest.approx(base_c["areaC"])
+    assert left_c["Uph"] == pytest.approx(base_c["Uph"])
+    assert right_c["Uph"] == pytest.approx(base_c["Uph"])
+    assert left_c["Uhom"] == pytest.approx(base_c["Uhom"])
+    assert right_c["Uhom"] == pytest.approx(base_c["Uhom"])
 
-    # Window components keep identical shadeC/shadeSumC and areas.
+    # Window component preserves area, shadeC, shadeSumC, and monthly shading factor dCorShadeMC.
     base_windows = [c for c in base_metr["lVariant"][0]["building"]["lComponent"] if c.get("idWtC", -1) != -1]
     shaded_windows = [c for c in shaded_metr["lVariant"][0]["building"]["lComponent"] if c.get("idWtC", -1) != -1]
-    assert len(base_windows) == len(shaded_windows) and len(base_windows) >= 1
-    for bw, sw in zip(base_windows, shaded_windows, strict=True):
-        assert sw["areaC"] == pytest.approx(bw["areaC"])
-        assert sw.get("shadeC") == bw.get("shadeC")
-        assert sw.get("shadeSumC") == bw.get("shadeSumC")
+    assert len(base_windows) == len(shaded_windows) == 1
+    assert shaded_windows[0]["areaC"] == pytest.approx(base_windows[0]["areaC"])
+    assert shaded_windows[0].get("shadeC") == base_windows[0].get("shadeC")
+    assert shaded_windows[0].get("shadeSumC") == base_windows[0].get("shadeSumC")
+    assert shaded_windows[0].get("dCorShadeMC") == base_windows[0].get("dCorShadeMC")
+
+
+def test_wufi_export_reports_finding_when_opaque_shading_override_is_present() -> None:
+    doc_shaded, ids = _coplanar_south_walls_document(0.0, None)
+    shaded_out = run_exporter(WUFI, run(doc_shaded)["canonical_model"]["hbjson"], {})
+    assert shaded_out.failure is None
+    assert len(shaded_out.findings) == 1
+    assert ids["left"] in shaded_out.findings[0]
+    assert "METr" in shaded_out.findings[0]
+
+    doc_plain, _ = _coplanar_south_walls_document(None, None)
+    plain_out = run_exporter(WUFI, run(doc_plain)["canonical_model"]["hbjson"], {})
+    assert plain_out.failure is None
+    assert plain_out.findings == ()
+
+
+def test_long_face_list_keeps_recovery_instructions_under_host_message_limit() -> None:
+    many_ids = [f"fac_LONGID{idx:06d}" for idx in range(30)]
+    error = UnsupportedOpaqueShadingError(many_ids, "PHX", "2.1.116")
+    message = str(error)
+    assert len(message) <= 500
+    assert message.startswith("Reinstall PH-Composer with PHX 2.1.116")
+    assert "30 Faces" in message and "25 more" in message
+
+    from ph_composer_translation.phx_exporter import Stage, failure
+
+    report = failure(Stage("build_project", "build the PHX project", lambda x: x), error, "METr")
+    assert len(report.message) <= 500
+    assert "Reinstall PH-Composer with PHX 2.1.116" in report.message
+    for face_id in many_ids:
+        assert face_id in report.detail
 
 
 def test_phx_exporter_refuses_when_phx_lacks_opaque_shading_support(monkeypatch: pytest.MonkeyPatch) -> None:

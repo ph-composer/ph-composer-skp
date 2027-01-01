@@ -31,17 +31,31 @@ class Stage:
     run: Callable[[Any], Any]
 
 
+#: Maximum Face IDs named inline in a user-facing summary; full lists stay in failure detail.
+MAX_INLINE_FACES = 5
+
+
+def summarize_faces(face_ids: Sequence[str], limit: int = MAX_INLINE_FACES) -> str:
+    """Bounded inline summary of Face identifiers so user messages never truncate recovery text."""
+    ordered = sorted(face_ids)
+    shown = ordered[:limit]
+    extra = len(ordered) - len(shown)
+    noun = "Face" if len(ordered) == 1 else "Faces"
+    listed = ", ".join(shown)
+    if extra > 0:
+        return f"{len(ordered)} {noun}: {listed}, and {extra} more"
+    return f"{noun} {listed}"
+
+
 class UnsupportedOpaqueShadingError(RuntimeError):
     """Raised when an HBJSON requests opaque_shading_factor on Faces but the runtime cannot export it."""
 
     def __init__(self, face_ids: Sequence[str], package: str, minimum_version: str) -> None:
         self.face_ids = tuple(sorted(face_ids))
-        listed = ", ".join(self.face_ids)
-        noun = "Face" if len(self.face_ids) == 1 else "Faces"
+        summary = summarize_faces(self.face_ids)
         super().__init__(
-            f"Opaque shading reduction factor on {noun} {listed} cannot be exported because this runtime's "
-            f"{package} does not support it. Reinstall PH-Composer with {package} {minimum_version} or later "
-            "to restore support."
+            f"Reinstall PH-Composer with {package} {minimum_version} or later to export Face opaque shading "
+            f"reduction factors ({summary})."
         )
 
     @property
@@ -49,7 +63,7 @@ class UnsupportedOpaqueShadingError(RuntimeError):
         return {"kind": "Face", "name": self.face_ids[0]} if self.face_ids else None
 
 
-def _hbjson_opaque_shading_faces(data: object) -> dict[str, float]:
+def hbjson_opaque_shading_faces(data: object) -> dict[str, float]:
     if not isinstance(data, Mapping):
         return {}
     found: dict[str, float] = {}
@@ -114,7 +128,7 @@ def _require_phx_opaque_shading_support(face_ids: Sequence[str]) -> None:
 
 def read_hbjson(hbjson: str) -> Any:
     data = json.loads(hbjson)
-    requested = _hbjson_opaque_shading_faces(data)
+    requested = hbjson_opaque_shading_faces(data) if '"opaque_shading_factor"' in hbjson else {}
     stack.load("honeybee_energy._extend_honeybee")
     stack.load("honeybee_ph")
     reader = stack.load("PHX.from_HBJSON.read_HBJSON_file")
@@ -178,7 +192,11 @@ def failure(stage: Stage, error: BaseException, label: str) -> ExporterFailure:
         message = f"This runtime does not carry PHX, so no {label} file was written."
         return ExporterFailure(stage.id, message, None, detail)
     if isinstance(error, UnsupportedOpaqueShadingError):
-        return ExporterFailure(stage.id, str(error), error.subject, detail)
+        affected = "Affected Faces: " + ", ".join(error.face_ids)
+        full_detail = f"{versions()}\n{affected}\n{trace}"
+        if len(full_detail) > MAX_DETAIL:
+            full_detail = full_detail[:MAX_DETAIL] + "\n[detail truncated]"
+        return ExporterFailure(stage.id, str(error), error.subject, full_detail)
     found = subject(error)
     at = f' at {found["kind"]} "{found["name"]}"' if found else ""
     message = f"PHX could not {stage.action}{at} ({type(error).__name__})."

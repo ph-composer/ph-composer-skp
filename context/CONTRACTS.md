@@ -3403,13 +3403,14 @@ WUFI-Passive and METr as written: converted by PHX 1.59.4, each Variant and its 
   reuse it) makes them AttachedZone in one Undo step, ending each pair. Moving the Zone back leaves them so;
   Solve adjacencies pairs them again.
 
-The Faces section is version 2: an AttachedZone Face carries `attached_zone`, its Attached zone's `id`,
+The Faces section accepts versions 2 and 3 (version 3 adds optional `opaque_shading_factor` on `Outdoors`
+opaque Faces): an AttachedZone Face carries `attached_zone`, its Attached zone's `id`,
 `name` and `temperature_reduction_factor`, and translates to honeybee-ph `PhAdditionalZone` with zone type
 "Unheated space", as honeybee-ph's Grasshopper component writes it. PHX 1.59.4 merges a Segment's Rooms
 before it collects attached zones, so one Attached zone that two Rooms name reaches WUFI-Passive and METr as
 one attached zone, and its Faces' exterior exposure names it; it carries no appliance devices (PHX 1.59.2 and
 later), so a Segment's devices are counted once. WUFI XML carries its factor; METr JSON carries
-the zone with `typeZ` 2 and PHX's default `TRedUD` of 1.0, not the factor
+the zone with `typeZ` 2 and writes its `temperature_reduction_factor` to `TRedUD`
 (`tests/python/test_segment_phx_round_trip.py`). The Attached zone's kind stays in the Model.
 
 ## Foundation interfaces

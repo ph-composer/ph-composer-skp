@@ -1306,14 +1306,14 @@
       "sha256": "c9185a0a20c6a2396a82a606174c3b1c30ab08b8b15226990cb39f05f94ac937"
     },
     "python/ph_composer_translation/model_sections.py": {
-      "bytes": 39407,
+      "bytes": 39555,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "bb1910e7ac8983299da6ade3540558a2508935eb2a1fc34866be72a550b5e1be"
+      "sha256": "10bd1c9d0b54545b34df35b3244aa9ebe996669932b0c1ac4814df98c0e7beed"
     },
     "python/ph_composer_translation/phx_exporter.py": {
-      "bytes": 9350,
+      "bytes": 10088,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "6ed5aadef839028b5c78109604957956c0f948b63aeda493bc05c006b24cc9e4"
+      "sha256": "23d9c96764d5583b08fc6fd005093a7f56d2e5b56e30af5c6155c188a08d2fdd"
     },
     "python/ph_composer_translation/piping_sections.py": {
       "bytes": 13293,
@@ -1386,9 +1386,9 @@
       "sha256": "d9f97eb4ffcc263fd53af5b97c77dc3cb068ebd3d9a2e106001f80a7fe12709a"
     },
     "python/ph_composer_translation/wufi_exporter.py": {
-      "bytes": 1926,
+      "bytes": 2484,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "6b3aa5804d4e67dc4a3a07ffbc9c6f25757c71bb4772f01e11e80b15ea66fae6"
+      "sha256": "4b786d62e0e5b317ec394fb98a4cc90feb160cae9d41de848807b4d26a0ae164"
     },
     "vendor/pyodide/pyodide-lock.json": {
       "bytes": 84412,

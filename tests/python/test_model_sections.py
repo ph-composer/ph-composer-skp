@@ -875,20 +875,25 @@ def test_opaque_shading_factor_round_trips_through_hbjson_and_conformance() -> N
         check(tampered["canonical_model"], tampered, SECTIONS)
 
 
-def test_unsupported_honeybee_ph_runtime_refuses_opaque_shading_factor_naming_the_face(
+def test_unsupported_honeybee_ph_runtime_refuses_opaque_shading_factor_naming_all_faces(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """An older honeybee-ph lacking FacePhProperties.opaque_shading_factor must refuse rather than drop 0.0."""
+    """An older honeybee-ph lacking FacePhProperties.opaque_shading_factor must refuse naming every affected Face."""
     monkeypatch.setattr("ph_composer_translation.model_sections.stack.load", fake_stack)
     document = load_fixture()
     faces_section = document["sections"]["ph_composer.zones.faces.export.faces"]
     faces_section["version"] = 3
-    target = next(
+    first_zone = faces_section["records"][0]["zone_id"]
+    targets = [
         row
         for row in faces_section["records"]
-        if row["boundary_condition"] == "Outdoors" and row["face_type"] == "Wall"
-    )
-    target["opaque_shading_factor"] = 0.0
+        if row["zone_id"] == first_zone
+        and row["boundary_condition"] == "Outdoors"
+        and row["face_type"] in {"Wall", "RoofCeiling"}
+    ][:2]
+    assert len(targets) == 2
+    targets[0]["opaque_shading_factor"] = 0.0
+    targets[1]["opaque_shading_factor"] = 0.4
 
     result = cast(
         dict[str, Any],
@@ -928,4 +933,7 @@ def test_unsupported_honeybee_ph_runtime_refuses_opaque_shading_factor_naming_th
     )
     assert result["summary"]["publishable"] is False
     blocking = [f for f in result["findings"] if f["blocks_export"]]
-    assert any(target["id"] in f["message"] and "honeybee-ph 2.0.24" in f["message"] for f in blocking)
+    assert any(
+        targets[0]["id"] in f["message"] and targets[1]["id"] in f["message"] and "honeybee-ph 2.0.24" in f["message"]
+        for f in blocking
+    )
