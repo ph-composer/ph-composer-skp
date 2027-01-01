@@ -29,5 +29,5 @@ the chosen records in one Undo step, as often as needed. The one-time Ruby Conso
 ## Related
 
 - [#624](https://github.com/ph-composer/ph-composer-skp/issues/624), the first handoff, which this replaces.
-- [#786](https://github.com/ph-composer/ph-composer-skp/issues/786), [opaque wall elements](../opaque-wall-elements/README.md):
+- [#786](https://github.com/ph-composer/ph-composer-skp/issues/786), [opaque wall elements](../../../archive/opaque-wall-elements/README.md):
   whichever lands second adds its element kind to the Window Type library row.

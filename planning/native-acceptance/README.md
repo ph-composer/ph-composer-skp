@@ -6,7 +6,7 @@ ISSUE: none (local tooling work)
 
 [`cases.json`](cases.json) holds case identities, owning authorities, deferred scope and source
 dependency patterns. [`results.jsonl`](results.jsonl) is an append-only result index with
-15 historical evidence pointers and 410 observed results. Historical pointers are not reconstructed host runs. Detailed case requirements
+15 historical evidence pointers and 415 observed results. Historical pointers are not reconstructed host runs. Detailed case requirements
 and closure remain in [the owning acceptance register](../archive/phase-01-faces-and-zones/ACCEPTANCE.md). Add finer case IDs
 when a gate needs independent reruns; a partial subcase does not close its parent.
 
@@ -38,6 +38,7 @@ not make them disposable.
 
 | Summary | Purpose |
 | --- | --- |
+| [Opaque wall elements](evidence/opaque-wall-elements-2027-01-01.md) | Issue #786 on SketchUp 27.0.300 and live METr v.1.98/2.75: `OE01` to `OE05` pass (`OE01` to `OE03` on merged `0c75b6c5b38e`, `OE04` Run 2 on `b6751238d936` after #1122 / PR #1123 fixed viewport repaint, `OE05` on `2f9a456cf788`, all five current on `build a0ca6364f21c`); closes #786 |
 | [SketchUp 27.0.300](evidence/sketchup-2027-2026-12-30.md) | Issue #1051 on SketchUp 27.0.300: 16 cases chosen for what SketchUp 2027 changed. 13 passed on `b08cfa7b6f67` (`build c444e8e4e86f`). `E13`, `T07` and `MU01` passed on `c07245dc9e0b` (`build 6a65479f1ee3`), after #1077 and #1072, with both `MU01` files calculated in live METr v.1.98/2.75 |
 | [Photovoltaics](evidence/photovoltaics-2026-12-24.md) | Issue #776 on SketchUp 26.1.188 and live METr v.1.98/2.75 (`e91445f2`, `build b6c7f5c39eca`): `PV01` to `PV03` passed; `PV04` and `PV05` failed, because METr gives an exported Array no credit until PHX writes `idCPH`, ignores a typed factor and does not apply the off-site factors |
 | [Make Zone beside large drawings](evidence/make-zone-timing-2026-12-23.md) | Issue #912 on SketchUp 26.1.188 (`b13c3fd17989`, `build 5496d19b618c`): what creates the live Edge objects, collection cost to 1,000,000 Edges, Make Zone to 100 Zones, and `CU02` rerun, which failed the 10% Make Zone limit again (`+13.4%`) with identical HBJSON |

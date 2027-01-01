@@ -1,7 +1,7 @@
 # Opaque wall elements: doors and through-wall equipment
 
 DATE: 2026-12-16
-STATUS: Approved 2026-12-22. Built: OE-01 to OE-03 merged 2026-12-24; host rows OE01 to OE05 owed
+STATUS: Complete 2027-01-01 and archived. OE-01 to OE-03 merged 2026-12-24; #1122 fixed in PR #1123; host rows OE01 to OE05 pass ([evidence](../../native-acceptance/evidence/opaque-wall-elements-2027-01-01.md))
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#786](https://github.com/ph-composer/ph-composer-skp/issues/786)
 
