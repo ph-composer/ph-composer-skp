@@ -391,9 +391,92 @@ class ExportPreflightTest < PhComposerTestCase
               .select { |row| row["code"] == "adjacency.unpaired" }
     assert_equal ["zon_#{'A' * 12}-zon_#{'B' * 12}", "zon_#{'B' * 12}-zon_#{'C' * 12}"],
                  rows.map { |row| row.fetch("object_id") }
+    assert_includes rows.first.fetch("message"), "To neighbour"
+    assert_includes rows.first.fetch("message"), "Re-solve adjacencies before export"
+  end
+
+  def test_unpaired_warning_deduplicates_multiple_matching_faces_between_two_zones
+    left_faces = [
+      Sketchup::Face.new(101, :points => points_m([[4, 0, 0], [4, 2, 0], [4, 2, 3], [4, 0, 3]]),
+                              :normal => Geom::Vector3d.new(1, 0, 0)),
+      Sketchup::Face.new(102, :points => points_m([[4, 2, 0], [4, 4, 0], [4, 4, 3], [4, 2, 3]]),
+                              :normal => Geom::Vector3d.new(1, 0, 0))
+    ]
+    right_faces = [
+      Sketchup::Face.new(201, :points => points_m([[4, 0, 0], [4, 0, 3], [4, 2, 3], [4, 2, 0]]),
+                              :normal => Geom::Vector3d.new(-1, 0, 0)),
+      Sketchup::Face.new(202, :points => points_m([[4, 2, 0], [4, 2, 3], [4, 4, 3], [4, 4, 0]]),
+                              :normal => Geom::Vector3d.new(-1, 0, 0))
+    ]
+    seed_face_zone("zon_#{'A' * 12}", 100, "Alpha", left_faces)
+    seed_face_zone("zon_#{'B' * 12}", 200, "Beta", right_faces)
+
+    rows = API.export_preflight(:context => @context).dig("value", "findings")
+              .select { |row| row["code"] == "adjacency.unpaired" }
+    assert_equal 1, rows.length
+    assert_equal "zon_#{'A' * 12}-zon_#{'B' * 12}", rows.first.fetch("object_id")
+  end
+
+  def test_unpaired_warning_keeps_adiabatic_and_left_out_competitors_during_partitioning
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Host", :origin => [0.0, 0.0, 0.0],
+                     :size => [4.0, 4.0, 3.0])
+    seed_closed_zone(:id => "zon_#{'B' * 12}", :group_id => 200, :name => "Neighbour", :origin => [4.0, 0.0, 0.0],
+                     :size => [4.0, 2.0, 3.0])
+    competitor = seed_closed_zone(:id => "zon_#{'C' * 12}", :group_id => 300, :name => "Overlap",
+                                  :origin => [4.0, 0.0, 0.0], :size => [4.0, 2.0, 3.0])
+    west = competitor.entities.to_a[4]
+    record = PhComposer::Zones::Faces::FACE_STORE.read(west)
+    PhComposer::Zones::Faces::FACE_STORE.write(west, record.merge("boundary_condition" => "Adiabatic"))
+
+    refute_includes preflight_codes, "adjacency.unpaired"
+
+    PhComposer::Zones::Faces::FACE_STORE.write(west, record.merge("boundary_condition" => "Outdoors"))
+    write_managed_zone(competitor, :id => "zon_#{'C' * 12}", :name => "Overlap", :building_segment => nil,
+                                   :faces => competitor.entities.to_a)
+    refute_includes preflight_codes, "adjacency.unpaired"
+  end
+
+  def test_unpaired_warning_preserves_traversal_order_for_slightly_skewed_faces
+    # Narrow vertical Face on x = 0 added first (traversal order 0), wider Face on x = 0.001*y added second
+    # with min_x < 0 (sweep order 0): Solve checks narrow against tilted plane and accepts one match.
+    narrow = Sketchup::Face.new(
+      101, :points => points_m([[0.0, 0.0, 0.0], [0.0, 0.02, 0.0], [0.0, 0.02, 1.0], [0.0, 0.0, 1.0]]),
+           :normal => Geom::Vector3d.new(1, 0, 0)
+    )
+    tilted = Sketchup::Face.new(
+      201, :points => points_m([[-0.001, -1.0, 0.0], [-0.001, -1.0, 1.0], [0.001, 1.0, 1.0], [0.001, 1.0, 0.0]]),
+           :normal => Geom::Vector3d.new(-1.0, 0.001, 0.0)
+    )
+    seed_face_zone("zon_#{'A' * 12}", 100, "Narrow", [narrow])
+    seed_face_zone("zon_#{'B' * 12}", 200, "Tilted", [tilted])
+
+    refs = [{ "zone_id" => "zon_#{'A' * 12}", "zone_path" => [100] },
+            { "zone_id" => "zon_#{'B' * 12}", "zone_path" => [200] }]
+    plan = PhComposer::Zones::Adjacency.plan(@model, refs)
+    assert_equal 1, plan.matches.length
+    assert_includes preflight_codes, "adjacency.unpaired"
   end
 
   private
+
+  def points_m(coords)
+    scale = 1.0 / 0.0254
+    coords.map { |point| Geom::Point3d.new(*(point.map { |value| value * scale })) }
+  end
+
+  def seed_face_zone(id, group_id, name, faces)
+    group = Sketchup::Group.new(group_id, Sketchup::Entities.new(faces))
+    @model.entities << group
+    write_managed_zone(group, :id => id, :name => name, :building_segment => "Main", :faces => faces)
+    faces.each_with_index do |face, index|
+      PhComposer::Zones::Faces::FACE_STORE.write(face, {
+        "id" => format("fac_%08d%04d", group_id, index), "schema_version" => 1,
+        "face_type" => "Wall", "boundary_condition" => "Outdoors",
+        "user_data" => {}, "extension_data" => {}
+      })
+    end
+    group
+  end
 
   def contributors
     PhComposer::Registry.current.export_contributors.values.filter_map(&:preflight)
