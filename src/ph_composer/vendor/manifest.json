@@ -736,9 +736,9 @@
       "sha256": "7859c0db76f6c87e14457d8e18aa769c21cff1276f0236f843c9614b8291b628"
     },
     "html/features/zones/faces_view.js": {
-      "bytes": 65717,
+      "bytes": 66500,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "21d585f5a589795d9cc7191213d476e891852515f3e98c7754a0c4776c71337d"
+      "sha256": "895c73d03b85519ae4efca39628e39d6793eaa9be3c1ec7f8dd118d3f900cab3"
     },
     "html/features/zones/grade_split.js": {
       "bytes": 22169,

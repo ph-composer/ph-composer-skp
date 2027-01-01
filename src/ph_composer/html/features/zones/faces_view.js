@@ -146,16 +146,19 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
   /* Drop shading drafts whose target vanished, turned ineligible/gated, or left the selection bar so a
      hidden draft never keeps blocking navigation. */
   function reconcileShadingDrafts(vs) {
-    var live = Object.create(null);
-    vs.faces.forEach(function (face) { live[shadingKey(face)] = face; });
-    Object.keys(vs.shadingDrafts).forEach(function (key) {
-      var face = live[key], gated = face && vs.host.gated[occurrence(face.reference.zone_path)];
-      if (!face || gated || !shading.isEligible(face.values)) {
-        var entry = vs.shadingDrafts[key];
-        delete vs.shadingDrafts[key];
-        if (entry && entry.drop) entry.drop();
-      }
-    });
+    var draftKeys = Object.keys(vs.shadingDrafts);
+    if (draftKeys.length) {
+      var live = Object.create(null);
+      vs.faces.forEach(function (face) { live[shadingKey(face)] = face; });
+      draftKeys.forEach(function (key) {
+        var face = live[key], gated = face && vs.host.gated[occurrence(face.reference.zone_path)];
+        if (!face || gated || !shading.isEligible(face.values)) {
+          var entry = vs.shadingDrafts[key];
+          delete vs.shadingDrafts[key];
+          if (entry && entry.drop) entry.drop();
+        }
+      });
+    }
     if (vs.barShading) {
       var key = barTargetsKey(vs.barTargets);
       if (key !== vs.barShading.targetKey) {
@@ -455,12 +458,26 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
       { faces: [face.reference], intent: intent, expected_values: face.values });
   }
 
+  /* Lock mounted Shading controls while a write is in flight without forcing a full table reprojection. */
+  function syncShadingBusy(vs) {
+    var busy = vs.host.edits.busy();
+    if (vs.mount) {
+      Array.prototype.slice.call(vs.mount.querySelectorAll(".phc-shading-input")).forEach(function (el) {
+        el.readOnly = busy;
+      });
+      Array.prototype.slice.call(vs.mount.querySelectorAll(".phc-shading-reset")).forEach(function (el) {
+        el.disabled = busy;
+      });
+    }
+    if (vs.barShading && vs.barShading.setBusy) vs.barShading.setBusy(busy);
+  }
+
   function applyShading(vs, face, parsed, expectedOverride) {
     var sent = vs.host.edits.run("ph_composer.zones.faces.classify", {
       faces: [face.reference], intent: shading.classifyIntent(parsed),
       expected_values: expectedOverride || face.values
     });
-    if (sent) panel.repaint();
+    if (sent) syncShadingBusy(vs);
     return sent;
   }
 
@@ -1155,6 +1172,9 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
       reset.setAttribute("aria-label", "Reset shading factor for selected Faces");
       reset.addEventListener("mousedown", function (event) { event.preventDefault(); });
       var state = vs.barShading = { dirty: false, error: "", committing: false, targetKey: "",
+        setBusy: function (busy) {
+          if (busy) { input.disabled = true; reset.disabled = true; }
+        },
         cancel: function () {
           state.dirty = false; state.error = ""; state.committing = false;
           paintBarShading(false);
@@ -1164,7 +1184,7 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
           intent: shading.classifyIntent(parsed) };
         if (vs.barTargets.length === 1) params.expected_values = vs.barTargets[0].expected_values;
         var sent = host.edits.run("ph_composer.zones.faces.classify", params);
-        if (sent) panel.repaint();
+        if (sent) syncShadingBusy(vs);
         return sent;
       }
       function commitBarShading() {
