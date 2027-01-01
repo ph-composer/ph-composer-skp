@@ -2,6 +2,7 @@
 
 require_relative "records"
 require_relative "definition_plan"
+require_relative "view_refresh"
 
 module PhComposer
   module Windows
@@ -44,6 +45,7 @@ module PhComposer
                                                          "generated_size_m" => {
                                                            "width_m" => plan.width_m, "height_m" => plan.height_m
                                                          }))
+          ViewRefresh.schedule_for(model)
           definition
         end
 

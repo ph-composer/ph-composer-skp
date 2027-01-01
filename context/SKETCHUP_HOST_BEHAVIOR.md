@@ -68,6 +68,7 @@ A second pass on 27.0.300 and 26.1.188 on 2026-12-29, with both open at once, me
 | `UI.savepanel` opens in the folder it is given, and asks before it replaces a file. 26.1.188 opened in Documents. | Write wherever the panel returns, as export does. |
 | Each Model keeps its own tool across tab clicks. Leaving sends the tool `onCancel` with reason 1, and no `suspend` or `deactivate`. A Move partway is cancelled and reports state 0. | A tool must drop a pending gesture in `onCancel`, whatever the reason. |
 | Closing the main window with one unedited Model open ends SketchUp. Closing every Model from Ruby leaves an empty window and a running process. | Do not expect a 2027 process to outlive its window. |
+| Rewriting a `ComponentDefinition`'s faces in place with unchanged bounds (switching a placed Window Type between glass and opaque inside a `disable_ui` operation, and native Undo of that change) left the viewport showing the prior material after 1 s and unchanged byte-for-byte after `active_view.invalidate`; `active_view.refresh` repainted both directions at once. Measured 2027-01-01 (#1122). | `Windows::Units::ViewRefresh` schedules one coalesced post-transaction `active_view.refresh` on `DefinitionWriter.rewrite` and on Undo/Redo when Window definitions exist. |
 
 ## Observers and edit contexts
 
