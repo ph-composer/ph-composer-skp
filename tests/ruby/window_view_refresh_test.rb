@@ -39,6 +39,12 @@ class WindowViewRefreshTest < PhComposerTestCase
     type_id
   end
 
+  def test_first_placement_does_not_schedule_a_view_refresh
+    before = @model.active_view.refreshes
+    place_window_type
+    assert_equal before, @model.active_view.refreshes
+  end
+
   def test_switching_export_as_on_placed_type_schedules_post_commit_view_refresh
     type_id = place_window_type
     element_id = assignment_query("ph_composer.windows.types.all").fetch("records")
@@ -69,6 +75,7 @@ class WindowViewRefreshTest < PhComposerTestCase
                                   "export_as" => choice)
       assert_equal "completed", outcome.fetch("status"), outcome.inspect
     end
+    assert_equal before, @model.active_view.refreshes
 
     UI.run_timers
     assert_equal before + 1, @model.active_view.refreshes
@@ -111,9 +118,12 @@ class WindowViewRefreshTest < PhComposerTestCase
   def test_session_detach_cancels_pending_view_refresh
     place_window_type
     before = @model.active_view.refreshes
+    state = W::Units::ViewRefresh.state(@session)
 
     @session.host_event(:transaction_undone)
+    assert state.scheduled?
     @session.detach
+    refute state.scheduled?
     UI.run_timers
 
     assert_equal before, @model.active_view.refreshes

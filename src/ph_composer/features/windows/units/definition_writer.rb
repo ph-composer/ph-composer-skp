@@ -21,10 +21,16 @@ module PhComposer
 
         def create(model:, type:, plan:)
           definition = model.definitions.add(NAME_PREFIX + type.fetch("name"))
-          rewrite(:model => model, :definition => definition, :type => type, :plan => plan)
+          write_entities(:model => model, :definition => definition, :type => type, :plan => plan)
         end
 
         def rewrite(model:, definition:, type:, plan:)
+          write_entities(:model => model, :definition => definition, :type => type, :plan => plan)
+          ViewRefresh.schedule_for(model)
+          definition
+        end
+
+        def write_entities(model:, definition:, type:, plan:)
           type_id = type.fetch("id")
           definition.name = NAME_PREFIX + type.fetch("name")
           definition.entities.clear!
@@ -45,7 +51,6 @@ module PhComposer
                                                          "generated_size_m" => {
                                                            "width_m" => plan.width_m, "height_m" => plan.height_m
                                                          }))
-          ViewRefresh.schedule_for(model)
           definition
         end
 
@@ -73,7 +78,7 @@ module PhComposer
           behavior.snapto = SnapTo_Arbitrary
           behavior.no_scale_mask = 127
         end
-        private_class_method :material, :configure
+        private_class_method :write_entities, :material, :configure
       end
     end
   end

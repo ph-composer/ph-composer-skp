@@ -22,7 +22,7 @@ module PhComposer
         end
 
         def schedule_for(model)
-          session = Sessions.all.find { |candidate| candidate.model.equal?(model) }
+          session = Sessions.open_sessions.find { |candidate| candidate.model.equal?(model) }
           state(session).schedule if session
         end
 
@@ -52,6 +52,11 @@ module PhComposer
 
           def schedule
             @timer.schedule { ViewRefresh.refresh_view(@session.model) }
+          end
+
+          # Not named `pending?`: ModelSession#busy_reason treats `pending?` as blocking deferred Model work.
+          def scheduled?
+            @timer.pending?
           end
 
           def detach
