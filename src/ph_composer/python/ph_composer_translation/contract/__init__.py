@@ -55,11 +55,23 @@ def with_user_data(own: Mapping[str, object], user: JSONObject) -> dict[str, obj
     return {**user, **own}
 
 
+def finite_float(value: object) -> float | None:
+    """`value` as a finite IEEE 754 float, or None when it is not a JSON number or overflows float."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    try:
+        number = float(value)
+    except OverflowError:
+        return None
+    return number if math.isfinite(number) else None
+
+
 def as_number(value: object, label: str) -> float:
     """A finite JSON number. A boolean is not a number, and a numeric string is a misread upstream."""
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+    number = finite_float(value)
+    if number is None:
         raise RecordError(f"{label} must be a finite number")
-    return float(value)
+    return number
 
 
 def whole(value: object, label: str, allowed: range | None = None, minimum: int | None = None) -> int:

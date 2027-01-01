@@ -877,6 +877,48 @@ def test_opaque_shading_factor_round_trips_through_hbjson_and_conformance() -> N
     with pytest.raises(ValueError, match="do not match reloaded model"):
         check(tampered["canonical_model"], tampered, SECTIONS)
 
+    # Conformance rejects an oversized integer factor as ValueError rather than OverflowError.
+    overflowed = json.loads(json.dumps(result))
+    for row in overflowed["ph_composer.zones.faces.export.faces"]["opaque_shading_factors"]:
+        if row["face_id"] == zero_id:
+            row["opaque_shading_factor"] = 10**350
+    with pytest.raises(ValueError, match="factor must be a finite number"):
+        check(overflowed["canonical_model"], overflowed, SECTIONS)
+
+
+def test_oversized_json_integer_emits_blocking_finding_instead_of_overflow_error() -> None:
+    """Raw extraction JSON carrying an oversized integer (too large for IEEE 754 float) must report
+    a blocking object.unavailable finding naming the record and field, never a runtime OverflowError."""
+    from ph_composer_translation.entry import export_report_json
+
+    document = load_full_fixture()
+    faces_section = document["sections"]["ph_composer.zones.faces.export.faces"]
+    faces_section["version"] = 3
+    target = next(
+        row
+        for row in faces_section["records"]
+        if row["boundary_condition"] == "Outdoors" and row["face_type"] == "Wall"
+    )
+    target_id = target["id"]
+    target["opaque_shading_factor"] = 10**350
+
+    report = json.loads(export_report_json(json.dumps(document), SECTIONS))
+    assert "failure" not in report, report
+    result = report["result"]
+    assert result["summary"]["publishable"] is False
+    matching = [
+        finding
+        for finding in result["findings"]
+        if finding["code"] == "object.unavailable"
+        and finding["section"] == "ph_composer.zones.faces.export.faces"
+        and finding["object_id"] == target_id
+        and finding["blocks_export"] is True
+    ]
+    assert len(matching) == 1, result["findings"]
+    assert target_id in matching[0]["message"]
+    assert "opaque_shading_factor" in matching[0]["message"]
+    assert "must be a finite number" in matching[0]["message"]
+
 
 def test_unsupported_honeybee_ph_runtime_refuses_opaque_shading_factor_naming_all_faces(
     monkeypatch: pytest.MonkeyPatch,

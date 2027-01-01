@@ -204,3 +204,33 @@ def test_a_runtime_without_phx_says_so_at_the_first_stage(monkeypatch: pytest.Mo
         output = run_exporter(exporter, json.dumps({"type": "Model"}), {})
         assert output.failure is not None and output.failure.stage == "read_hbjson"
         assert output.failure.message == f"This runtime does not carry PHX, so no {label} file was written."
+
+
+def test_phx_exporter_opaque_shading_guards_oversized_integers() -> None:
+    from types import SimpleNamespace
+
+    from ph_composer_translation.phx_exporter import (
+        UnsupportedOpaqueShadingError,
+        _verify_model_opaque_shading,
+        hbjson_opaque_shading_faces,
+    )
+
+    data = {
+        "rooms": [
+            {
+                "faces": [
+                    {"identifier": "fac_OVERFLOW", "properties": {"ph": {"opaque_shading_factor": 10**350}}},
+                    {"identifier": "fac_VALID", "properties": {"ph": {"opaque_shading_factor": 0.4}}},
+                ]
+            }
+        ]
+    }
+    assert hbjson_opaque_shading_faces(data) == {"fac_VALID": 0.4}
+
+    face = SimpleNamespace(
+        identifier="fac_VALID",
+        properties=SimpleNamespace(ph=SimpleNamespace(opaque_shading_factor=10**350)),
+    )
+    model = SimpleNamespace(rooms=[SimpleNamespace(faces=[face])])
+    with pytest.raises(UnsupportedOpaqueShadingError, match="fac_VALID"):
+        _verify_model_opaque_shading(model, {"fac_VALID": 0.4})
