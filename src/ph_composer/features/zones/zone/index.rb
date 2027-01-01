@@ -81,7 +81,61 @@ module PhComposer
         faces_by_id.fetch(id, [])
       end
 
+      # One Face occurrence's world loops, normal, area and highest Z, measured once per read pass.
+      def face_measurements(face)
+        @face_measurements ||= {}
+        key = [face.zone.path, face.path]
+        @face_measurements.fetch(key) do
+          measured = Faces::Geometry.measure(face)
+          freeze_measurements(measured) if @shared
+          @face_measurements[key] = measured
+        end
+      end
+
+      # One Face occurrence's detached FaceGeometry, reusing its cached measurements once per read pass.
+      def face_geometry(face)
+        @face_geometries ||= {}
+        key = [face.zone.path, face.path]
+        @face_geometries.fetch(key) do
+          measured = face_measurements(face)
+          geometry = FaceGeometry.build(:loops_m => measured.loops_m, :normal => measured.normal,
+                                        :has_glued_instances => face.entity.get_glued_instances.any?)
+          freeze_geometry(geometry) if @shared
+          @face_geometries[key] = geometry
+        end
+      end
+
+      # The volume enclosed by `zone`'s written Faces (EnclosedVolume), computed once per read pass.
+      # When `written` is omitted, reads each Face's stored record and keeps those export writes (skipping
+      # invalid or unreadable Face records so a Zone closure check never hides a Face finding).
+      def zone_volume_m3(zone, written: nil)
+        @zone_volumes ||= {}
+        return @zone_volumes[zone.path] if @zone_volumes.key?(zone.path)
+
+        loops = written || written_face_loops(zone)
+        @zone_volumes[zone.path] = EnclosedVolume.m3(loops)
+      end
+
       private
+
+      def written_face_loops(zone)
+        faces(zone).filter_map do |face|
+          record = readable_face_record(face.entity)
+          next unless record && Faces::Schema.problems(record).empty?
+
+          boundary = record["boundary_condition"]
+          next if boundary.nil?
+          next if boundary == "Surface" && Adjacency.state(@scope, face, record, :index => self) != "current"
+
+          face_measurements(face).loops_m
+        end
+      end
+
+      def readable_face_record(entity)
+        Faces::FACE_STORE.read(entity)
+      rescue CodedError
+        nil
+      end
 
       def scan
         @scan ||= Occurrences.scan_zones(@scope).tap { |found| freeze_scan(found) if @shared }
@@ -97,6 +151,19 @@ module PhComposer
 
       def freeze_faces(faces)
         faces.each { |face| [face.path, face].each(&:freeze) }.freeze
+      end
+
+      def freeze_measurements(measured)
+        DeepCopy.freeze_tree(measured.loops_m)
+        measured.normal.freeze
+        measured.freeze
+      end
+
+      def freeze_geometry(geometry)
+        DeepCopy.freeze_tree(geometry.loops_m)
+        geometry.normal.freeze
+        geometry.digest.freeze
+        geometry.freeze
       end
     end
 

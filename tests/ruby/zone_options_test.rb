@@ -94,10 +94,13 @@ class ZoneOptionsTest < PhComposerTestCase
     revision = @session.revision
 
     assert query.dig("adoption", "required")
-    findings = query("#{Z::FEATURE_ID}.export_preflight").fetch("findings")
+    all_findings = query("#{Z::FEATURE_ID}.export_preflight").fetch("findings")
+    findings, open = all_findings.partition { |row| row.fetch("blocks_export") }
     assert_equal %w[zon_BBBBBBBBBBBB zon_CCCCCCCCCCCC], findings.map { |row| row.fetch("object_id") }.sort
     assert findings.all? { |row| row.fetch("code") == "zone.options_adoption_required" && row.fetch("blocks_export") }
     assert findings.all? { |row| row.fetch("message").include?("Adopt") }
+    assert_equal ["zone.not_closed"], open.map { |row| row.fetch("code") }
+    assert_equal ["zon_AAAAAAAAAAAA"], open.map { |row| row.fetch("object_id") }
     outcome = API.export_preflight(:context => @context)
     assert_equal "completed", outcome.fetch("status"), outcome.inspect
     blockers = outcome.dig("value", "findings").select { |row| row.fetch("code") == "zone.options_adoption_required" }
@@ -114,7 +117,10 @@ class ZoneOptionsTest < PhComposerTestCase
     end
     result = invoke("#{O::PREFIX}.adopt", "mappings" => choices)
     assert_equal "completed", result.fetch("status"), result.inspect
-    assert_empty query("#{Z::FEATURE_ID}.export_preflight").fetch("findings")
+    after = query("#{Z::FEATURE_ID}.export_preflight").fetch("findings")
+    assert_equal %w[zone.not_closed zone.not_closed zone.not_closed], after.map { |row| row.fetch("code") }
+    assert_equal %w[zon_AAAAAAAAAAAA zon_BBBBBBBBBBBB zon_CCCCCCCCCCCC],
+                 after.map { |row| row.fetch("object_id") }.sort
   end
 
   def test_fresh_managed_default_also_blocks_copied_zone_export
@@ -125,9 +131,11 @@ class ZoneOptionsTest < PhComposerTestCase
     segment = query.fetch("building_segments").first
     add_zone(200, copied_zone("zon_BBBBBBBBBBBB", segment.dig("values", "name"), nil))
 
-    findings = query("#{Z::FEATURE_ID}.export_preflight").fetch("findings")
+    all_findings = query("#{Z::FEATURE_ID}.export_preflight").fetch("findings")
+    findings, open = all_findings.partition { |row| row.fetch("blocks_export") }
     assert_equal ["zone.options_adoption_required"], findings.map { |row| row.fetch("code") }
     assert_equal ["zon_BBBBBBBBBBBB"], findings.map { |row| row.fetch("object_id") }
+    assert_equal ["zone.not_closed"], open.map { |row| row.fetch("code") }
   end
 
   def test_first_make_names_the_default_segment_neutrally_not_after_the_file

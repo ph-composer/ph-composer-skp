@@ -20,7 +20,8 @@ class ExportPreflightTest < PhComposerTestCase
   def beside_spaces(outcome)
     findings = outcome.dig("value", "findings")
     lacking = %w[space.zone_without_spaces mechanical.zone_unventilated mechanical.zone_no_hot_water
-                 climate.missing programs.counts_missing programs.no_floor_area certification.limits_not_entered]
+                 climate.missing programs.counts_missing programs.no_floor_area certification.limits_not_entered
+                 zone.not_closed]
     spaces, others = findings.partition { |finding| lacking.include?(finding["code"]) }
     assert(spaces.none? { |finding| finding.fetch("blocks_export") })
     others
@@ -239,6 +240,64 @@ class ExportPreflightTest < PhComposerTestCase
     end
   end
 
+  def test_closed_zone_gets_no_not_closed_warning
+    seed_closed_zone(:name => "Living")
+    refute_includes preflight_codes, "zone.not_closed"
+    assert_empty @model.operations
+  end
+
+  def test_zone_missing_one_face_gets_non_blocking_not_closed_warning_with_locate
+    seed_closed_zone(:name => "Living", :drop_face => 1)
+    outcome = API.export_preflight(:context => @context)
+    assert_equal "completed", outcome.fetch("status")
+    finding = outcome.dig("value", "findings").find { |row| row["code"] == "zone.not_closed" }
+    refute_nil finding
+    assert_equal PhComposer::Zones::ExportProjection::SECTION, finding.fetch("section")
+    assert_equal "zon_#{'A' * 12}", finding.fetch("object_id")
+    refute finding.fetch("blocks_export")
+    assert_includes finding.fetch("message"), "Living"
+    assert_includes finding.fetch("message"), "volume is unknown"
+    assert_equal "ph_composer.zones.faces.locate", finding.dig("locate", "name")
+    assert_equal [{ "zone_id" => "zon_#{'A' * 12}", "zone_path" => [100] }], finding.dig("locate", "params", "zones")
+    located = API.view(:context => API.connect(:session_id => @session.id, :capabilities => %w[read view]),
+                       :name => finding.dig("locate", "name"), :params => finding.dig("locate", "params"))
+    assert_equal %w[completed ok], located.values_at("status", "code")
+    assert_equal({ "found" => 1, "missing" => 0 }, located.fetch("value"))
+    assert_empty @model.operations
+  end
+
+  def test_not_closed_warning_skips_left_out_zones_and_omits_path_like_zone_names
+    seed_closed_zone(:name => "/Users/example/secret", :drop_face => 1)
+    left_out = Sketchup::Group.new(200, Sketchup::Entities.new([Sketchup::Face.new(201)]))
+    @model.entities << left_out
+    write_managed_zone(left_out, :id => "zon_#{'B' * 12}", :name => "Unassigned", :building_segment => nil)
+
+    findings = API.export_preflight(:context => @context).dig("value", "findings")
+                  .select { |row| row["code"] == "zone.not_closed" }
+    assert_equal ["zon_#{'A' * 12}"], findings.map { |row| row.fetch("object_id") }
+    refute_includes findings.first.fetch("message"), "/Users/example"
+    assert_includes findings.first.fetch("message"), "volume is unknown"
+  end
+
+  def test_not_closed_omits_locate_for_a_zone_with_no_faces_and_isolates_invalid_geometry
+    empty = Sketchup::Group.new(100, Sketchup::Entities.new([]))
+    @model.entities << empty
+    write_managed_zone(empty, :id => "zon_#{'A' * 12}", :name => "Empty", :building_segment => "Main")
+    bad = seed_closed_zone(:id => "zon_#{'B' * 12}", :group_id => 200, :name => "Collapsed")
+    bad.transformation = Geom::Transformation.new([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
+
+    outcome = API.query(:context => @context, :name => "ph_composer.zones.export_preflight")
+    assert_equal "completed", outcome.fetch("status")
+    findings = outcome.dig("value", "findings")
+    empty_row = findings.find { |row| row["object_id"] == "zon_#{'A' * 12}" && row["code"] == "zone.not_closed" }
+    refute_nil empty_row
+    refute empty_row.key?("locate")
+    bad_row = findings.find { |row| row["object_id"] == "zon_#{'B' * 12}" && row["code"] == "geometry.invalid" }
+    refute_nil bad_row
+    assert bad_row.fetch("blocks_export")
+    refute_empty outcome.dig("value", "repairs")
+  end
+
   private
 
   def contributors
@@ -254,5 +313,46 @@ class ExportPreflightTest < PhComposerTestCase
     @model.entities << group
     write_managed_zone(group, :id => "zon_#{'A' * 12}", :name => "Fixture", :building_segment => "Main")
     group
+  end
+
+  def seed_closed_zone(id: "zon_#{'A' * 12}", group_id: 100, name: "Fixture", origin: [0.0, 0.0, 0.0],
+                       size: [4.0, 4.0, 3.0], drop_face: nil)
+    faces = box_faces(group_id + 1, origin, size)
+    faces.delete_at(drop_face) if drop_face
+    group = Sketchup::Group.new(group_id, Sketchup::Entities.new(faces))
+    @model.entities << group
+    write_managed_zone(group, :id => id, :name => name, :building_segment => "Main", :faces => faces)
+    types = %w[Floor RoofCeiling Wall Wall Wall Wall]
+    types.delete_at(drop_face) if drop_face
+    faces.each_with_index do |face, index|
+      PhComposer::Zones::Faces::FACE_STORE.write(face, {
+        "id" => format("fac_%08d%04d", group_id, index), "schema_version" => 1,
+        "face_type" => types.fetch(index), "boundary_condition" => "Outdoors",
+        "user_data" => {}, "extension_data" => {}
+      })
+    end
+    group
+  end
+
+  def box_faces(id_start, origin, size)
+    x0, y0, z0 = origin
+    dx, dy, dz = size
+    s = 1.0 / 0.0254
+    p000 = Geom::Point3d.new(x0 * s, y0 * s, z0 * s)
+    p100 = Geom::Point3d.new((x0 + dx) * s, y0 * s, z0 * s)
+    p110 = Geom::Point3d.new((x0 + dx) * s, (y0 + dy) * s, z0 * s)
+    p010 = Geom::Point3d.new(x0 * s, (y0 + dy) * s, z0 * s)
+    p001 = Geom::Point3d.new(x0 * s, y0 * s, (z0 + dz) * s)
+    p101 = Geom::Point3d.new((x0 + dx) * s, y0 * s, (z0 + dz) * s)
+    p111 = Geom::Point3d.new((x0 + dx) * s, (y0 + dy) * s, (z0 + dz) * s)
+    p011 = Geom::Point3d.new(x0 * s, (y0 + dy) * s, (z0 + dz) * s)
+    [
+      Sketchup::Face.new(id_start + 0, :points => [p000, p010, p110, p100], :normal => Geom::Vector3d.new(0, 0, -1)),
+      Sketchup::Face.new(id_start + 1, :points => [p001, p101, p111, p011], :normal => Geom::Vector3d.new(0, 0, 1)),
+      Sketchup::Face.new(id_start + 2, :points => [p000, p100, p101, p001], :normal => Geom::Vector3d.new(0, -1, 0)),
+      Sketchup::Face.new(id_start + 3, :points => [p010, p011, p111, p110], :normal => Geom::Vector3d.new(0, 1, 0)),
+      Sketchup::Face.new(id_start + 4, :points => [p000, p001, p011, p010], :normal => Geom::Vector3d.new(-1, 0, 0)),
+      Sketchup::Face.new(id_start + 5, :points => [p100, p110, p111, p101], :normal => Geom::Vector3d.new(1, 0, 0))
+    ]
   end
 end

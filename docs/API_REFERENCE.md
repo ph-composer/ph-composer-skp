@@ -69476,7 +69476,7 @@ Example params:
 
 All-Zone export checks and adjacency repair. Owner: `ph_composer.zones`.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.in_use`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `validation.failed`, `zone.option_duplicate`, `zone.option_export_conflict`, `zone.option_last_segment`, `zone.options_adoption_required`, `zone.options_conflict`, and the `query` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `geometry.invalid`, `record.unreadable`, `reference.in_use`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `validation.failed`, `zone.option_duplicate`, `zone.option_export_conflict`, `zone.option_last_segment`, `zone.options_adoption_required`, `zone.options_conflict`, and the `query` common set.
 
 Params:
 
@@ -152802,6 +152802,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `zone.left_out` | A Zone is in no Building Segment, so export leaves it out with its Faces and everything inside it. |
 | `zone.no_segment` | No Zone is in a Building Segment, so export has nothing to write. |
 | `zone.none` | The Model has no Zone to export. |
+| `zone.not_closed` | An exported Zone's exported Faces do not close as one solid within 1 cm, so its volume is unknown. |
 | `zone.option_duplicate` | An equivalent managed option name already exists. |
 | `zone.option_export_conflict` | Distinct Building Segments share one export identifier; map to a survivor. |
 | `zone.option_last_segment` | The Model keeps at least one Building Segment, so the last one cannot be deleted. |
@@ -153022,3 +153023,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.204 | 2026-12-29 | ph_composer.zones.update_field takes a Level or a Building Segment by its id as well as by its name. A value that is not one existing option still refuses reference.invalid, and the message now says that an id or a name is expected; a number refuses the same way instead of failing with operation.failed. |
 | 1.205 | 2027-01-01 | Exports ship honeybee-ph 2.0.27 and PHX 2.1.117. FaceSection accepts section version 3 with optional opaque_shading_factor (0..1) on Outdoors opaque Faces, reporting opaque_shading_factors for reload conformance and writing METr shadeC without silently dropping zero or merging distinct factors. METr attached zones now receive their temperature reduction factor (TRedUD). |
 | 1.206 | 2027-01-01 | Face records gain optional opaque_shading_factor (0..1) for Outdoors opaque Faces (Wall, RoofCeiling, Floor). ph_composer.zones.faces.classify accepts intent.opaque_shading_factor (keep, set, clear), refusing an entire batch with face.opaque_shading_ineligible before writing if any target is ineligible. Reclassifying an Outdoors Face to an ineligible boundary preserves the stored value with a non-blocking face.opaque_shading_ignored finding and omits it from export; Solve adjacencies strips it on paired Surface Faces and Split walls at grade strips it on below-grade pieces. ph_composer.zones.faces.export.faces emits section version 3. |
+| 1.207 | 2027-01-01 | ph_composer.zones.export_preflight warns zone.not_closed (non-blocking, with locate over the Zone's Faces) when an exported Zone's written Faces do not close as one solid within 1 cm (EnclosedVolume), and declares geometry.invalid among its refusals. |

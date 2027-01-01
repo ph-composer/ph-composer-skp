@@ -84,6 +84,8 @@ module PhComposer
                            "inside it.",
         "zone.no_segment" => "No Zone is in a Building Segment, so export has nothing to write.",
         "zone.none" => "The Model has no Zone to export.",
+        "zone.not_closed" => "An exported Zone's exported Faces do not close as one solid within 1 cm, so its " \
+                             "volume is unknown.",
         "zone.segment_empty" => "A Building Segment holds no Zone, so export leaves it out.",
         "zone.restore_is_limited" => "Restore recovers the Zone id, Building-Segment and Level only.",
         "zone.restore_unsafe" => "The Zone cannot be restored from what remains."

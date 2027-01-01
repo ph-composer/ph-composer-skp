@@ -162,12 +162,12 @@ module PhComposer
         volumes = zones.map do |zone|
           written = Zones::Occurrences.faces(zone, :index => index).filter_map do |face|
             request.snapshot_reads&.checkpoint
-            measurements = Geometry.measure(face)
+            measurements = index.face_measurements(face)
             entry = face_base_entry(request, face, :index => index, :measurements => measurements)
             entries << entry
             measurements.loops_m if written?(entry.fetch(:row))
           end
-          { "zone_path" => zone.path, "volume_m3" => EnclosedVolume.m3(written) }
+          { "zone_path" => zone.path, "volume_m3" => index.zone_volume_m3(zone, :written => written) }
         end
         generation = request.snapshot_reads&.model_generation
         if generation && generation == request.session.panel_generations.model_generation

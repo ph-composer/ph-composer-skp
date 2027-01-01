@@ -3379,6 +3379,9 @@ WUFI-Passive and METr as written: converted by PHX 1.59.4, each Variant and its 
 (`tests/python/test_site_phx_round_trip.py`). A name holding control characters is not covered.
 
 - With Zones in the Model and none in a Segment, the Zones preflight and section refuse `zone.no_segment`.
+- Each exported Zone whose written Faces do not close as one solid within 1 cm (`EnclosedVolume`) gets a
+  non-blocking `zone.not_closed` warning from `ph_composer.zones.export_preflight`, naming the Zone, stating its
+  volume is unknown, and carrying `ph_composer.zones.faces.locate` over `zones` (API 1.207).
 - A Zone in no Building Segment is left out with everything that hangs on it. The Zones section leaves its
   record out and notes `zone.left_out` with its Face count; the Faces section leaves its Faces out; Spaces,
   Thermal bridges and Windows leave out the Spaces, assigned Edges and Window Units in it or on its Faces,

@@ -14,6 +14,9 @@ module PhComposer
     TOLERANCE_M = 0.01
     # The side of the cells corners are looked up by, wide enough that most stand in one.
     CELL_M = TOLERANCE_M * 10
+    # What makes a Zone's Faces close as one solid, for the Programs "?" and for the export check.
+    ONE_SOLID = "Give every Face a Face Type and a Face Boundary, close any gap, remove any step under 1 cm, and " \
+                "make each separate solid its own Zone"
 
     # One stretch of a Face's outline, from corner `from` to corner `to`, each an index into the corners.
     Edge = Struct.new(:face, :from, :to)

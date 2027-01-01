@@ -32,7 +32,8 @@ module PhComposer
                    :requires => [CONSTRUCTIONS], :report => method(:report), :projection => method(:occurrences)
         ) { |reader| records(reader) }
         feature.query("#{FEATURE_ID}.export_preflight", :description => "All-Zone export checks and adjacency repair.",
-                                                        :refuses => Options::Registration::REFUSALS,
+                                                        :refuses => (Options::Registration::REFUSALS +
+                                                                     %w[geometry.invalid]).uniq,
                                                         :params => Shapes::NONE, :result => Export::PREFLIGHT_RESULT,
                                                         :examples => [{}]) { |request| preflight(request) }
       end
@@ -49,6 +50,7 @@ module PhComposer
           findings << { "code" => "zone.no_segment", "section" => SECTION, "object_id" => nil,
                         "message" => NO_SEGMENT, "blocks_export" => true }
         end
+        valid_exported = []
         zones.each do |zone|
           begin
             Schema.validate!(zone.record)
@@ -58,6 +60,7 @@ module PhComposer
             check_choices!(request, zone.record)
             resolved = Occurrences.resolve_zone(scope, zone.reference, :index => index)
             Occurrences.exportable_zone!(resolved)
+            valid_exported << resolved
           rescue CodedError => error
             findings << { "code" => error.code, "section" => SECTION, "object_id" => zone.record["id"],
                           "message" => error.message, "blocks_export" => true }
@@ -73,9 +76,33 @@ module PhComposer
                         "object_id" => finding.dig("reference", "zone_id"), "message" => finding.fetch("message"),
                         "blocks_export" => false }
         end
+        findings.concat(open_zone_findings(valid_exported, index))
         findings.concat(metadata_findings(request, zones.select { |zone| Schema.exported?(zone.record) }))
         findings.concat(left_out_findings(request, zones, index))
         { "findings" => findings, "repairs" => zones.empty? ? [] : [solve_repair(zones)] }
+      end
+
+      # An exported Zone whose written Faces do not close as one solid within 1 cm (EnclosedVolume):
+      # non-blocking for HBJSON/METr/WUFI, naming the Zone and locating its Faces when it has any.
+      def open_zone_findings(zones, index)
+        zones.filter_map do |zone|
+          next unless index.zone_volume_m3(zone).nil?
+
+          finding = { "code" => "zone.not_closed", "section" => SECTION, "object_id" => zone.record.fetch("id"),
+                      "message" => open_zone_message(zone.record.fetch("name")), "blocks_export" => false }
+          unless Occurrences.faces(zone, :index => index).empty?
+            finding["locate"] = { "name" => "#{Faces::PREFIX}.locate", "params" => { "zones" => [zone.reference] } }
+          end
+          finding
+        rescue CodedError => error
+          { "code" => error.code, "section" => SECTION, "object_id" => zone.record.fetch("id"),
+            "message" => error.message, "blocks_export" => true }
+        end
+      end
+
+      def open_zone_message(name)
+        label = Diagnostics.absolute_path?(name.to_s.strip) ? "A Zone" : Records::Names.titled("Zone", name)
+        "#{label} does not close as one solid, so its volume is unknown. #{EnclosedVolume::ONE_SOLID}."
       end
 
       # Re-solving every Zone before export. Solve pairs coincident Faces whatever their boundary, so while a Zone

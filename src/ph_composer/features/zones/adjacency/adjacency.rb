@@ -399,7 +399,9 @@ module PhComposer
         other_record = Faces::FACE_STORE.read(counterpart.entity)
         return "unresolved" unless other_record && reciprocal?(record, Faces::Schema.validate!(other_record))
 
-        geometries = [occurrence, counterpart].map { |side| FaceCapture.call(side.entity, side.transform) }
+        geometries = [occurrence, counterpart].map do |side|
+          index ? index.face_geometry(side) : FaceCapture.call(side.entity, side.transform)
+        end
         geometry_current?(record, other_record, *geometries) ? "current" : "stale"
       rescue CodedError
         "unresolved"

@@ -764,7 +764,9 @@ A Zone in no Building Segment is left out of export with what it holds (API 1.75
 Segments at export"): the preflights skip it and report it in info rows, refuse `zone.no_segment` when no
 Zone is in a Segment and `face.partner_left_out` on a Surface pair across that boundary, and
 `ph_composer.zones.faces.attached_zone.offer` reads the Faces to make AttachedZone instead, through the
-existing Attached zone actions.
+existing Attached zone actions. Since API 1.207 `ph_composer.zones.export_preflight` warns `zone.not_closed`
+(non-blocking, with `ph_composer.zones.faces.locate` over `zones`) when an exported Zone's written Faces do not
+close as one solid within 1 cm (`EnclosedVolume`), and declares `geometry.invalid` among its refusals.
 `API.start_export`, `export_status`, `cancel_export` and `latest_export` require the separate `export`
 grant. A scripted start names an approved save destination as `location` and, to replace a pair,
 the state `export_preflight(location:)` reported (see "Locations only the user can choose").
