@@ -7040,6 +7040,8 @@
         "src/ph_composer/features/windows/units/definition_plan.rb",
         "src/ph_composer/features/windows/units/definition_writer.rb",
         "src/ph_composer/features/windows/units/type_change_step.rb",
+        "src/ph_composer/features/windows/units/view_refresh.rb",
+        "src/ph_composer/features/windows/install.rb",
         "tools/hostkit/opaque_elements_check.rb",
         "tools/hostkit/mixed_use_fixture.rb"
       ]
@@ -7056,6 +7058,7 @@
         "src/ph_composer/features/windows/export_rows.rb",
         "src/ph_composer/features/windows/export_opaque_installs.rb",
         "src/ph_composer/features/windows/export_opaque_report.rb",
+        "src/ph_composer/python/ph_composer_translation/contract/door_records.py",
         "src/ph_composer/python/ph_composer_translation/door_sections.py",
         "src/ph_composer/python/ph_composer_translation/phx_exporter.py",
         "src/ph_composer/vendor/wheels/*",
