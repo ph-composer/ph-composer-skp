@@ -109,14 +109,48 @@ module PhComposer
       end
 
       # Each chosen repair through its owner's public action, in order; the first that does not complete
-      # is the outcome, and nil means every one did.
+      # is the outcome, and nil means every one did. After an earlier repair changes the Model, each later
+      # repair reads fresh params from its owning contributor's preflight (matching both id and action) so
+      # references created by the earlier one are included without rerunning unrelated contributors.
       def run_repairs(repairs, context, request)
-        repairs.each do |repair|
+        repairs.each_with_index do |repair, index|
+          if index.positive?
+            repair, failed = refreshed_repair(repair, context)
+            return failed if failed
+            next unless repair
+          end
+
           outcome = API.invoke(:context => context, :name => repair.fetch("action"), :params => repair.fetch("params"),
                                :request => request.call)
           return outcome unless outcome["status"] == "completed"
         end
         nil
+      end
+
+      def refreshed_repair(repair, context)
+        queries = contributor_preflights(repair.fetch("action"))
+        return [repair, nil] if queries.empty?
+
+        queries.each do |query_name|
+          outcome = API.query(:context => context, :name => query_name)
+          return [nil, outcome] unless outcome["status"] == "completed"
+
+          match = outcome.dig("value", "repairs").find do |row|
+            row.fetch("id") == repair.fetch("id") && row.fetch("action") == repair.fetch("action")
+          end
+          return [match, nil] if match
+        end
+        [nil, nil]
+      end
+
+      def contributor_preflights(action_name)
+        registry = Registry.current
+        owner = registry.actions[action_name]&.owner
+        return [] unless owner
+
+        registry.export_contributors.values.sort_by(&:name).filter_map do |contributor|
+          contributor.preflight if contributor.preflight && contributor.owner == owner
+        end
       end
 
       # The preflight, or export.blocked when a finding blocks the HBJSON or the exporter asked for.
@@ -135,7 +169,8 @@ module PhComposer
                                           "exporting it.", :revision => session.revision, :findings => findings)
       end
       private_class_method :checked_preflight, :chosen_repairs, :consent, :confirm_files, :replace_question,
-                           :written_files, :unchanged?, :model_changed, :run_repairs
+                           :written_files, :unchanged?, :model_changed, :run_repairs, :refreshed_repair,
+                           :contributor_preflights
 
       def default_name(model)
         name = File.basename(model.path.to_s, ".skp")

@@ -183,10 +183,10 @@ module PhComposer
       end
 
       # The entities on a root-to-Zone path, through Groups and ComponentInstances alike.
-      def path_entities(model, path)
+      def path_entities(model, path, children: nil)
         entities = OccurrencePath.root_entities(model)
         path.map do |persistent_id|
-          entity = Occurrences.unique_entity(entities, persistent_id)
+          entity = Occurrences.unique_entity(entities, persistent_id, :children => children)
           entities = entity.is_a?(Sketchup::ComponentInstance) ? entity.definition.entities : entity.entities
           entity
         end

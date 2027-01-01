@@ -1,9 +1,11 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
+require_relative "../support/assembly_record_fixtures"
 require_relative "../support/outside_contributor"
 
 class ExportPreflightTest < PhComposerTestCase
+  include AssemblyRecordFixtures
   include OutsideContributor
 
   API = PhComposer::API
@@ -474,7 +476,364 @@ class ExportPreflightTest < PhComposerTestCase
     assert_includes preflight_codes, "adjacency.unpaired"
   end
 
+  def test_exploded_restorable_zone_gets_warning_and_unchecked_restore_repair_that_clears_it
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Intact", :origin => [0.0, 0.0, 0.0])
+    exploded_id = "zon_#{'B' * 12}"
+    stamp = PhComposer::Zones::Schema.stamp(
+      managed_zone_record(:model => @model, :id => exploded_id, :name => "Exploded", :building_segment => "Main")
+    )
+    orphan_faces = box_faces(201, [10.0, 0.0, 0.0], [4.0, 4.0, 3.0])
+    orphan_faces.each do |face|
+      @model.entities << face
+      PhComposer::Zones::STAMP_STORE.write(face, stamp)
+    end
+
+    outcome = API.export_preflight(:context => @context)
+    assert_equal "completed", outcome.fetch("status")
+    finding = outcome.dig("value", "findings").find { |row| row["code"] == "zone.exploded" }
+    refute_nil finding
+    assert_equal PhComposer::Zones::ExportProjection::SECTION, finding.fetch("section")
+    assert_equal exploded_id, finding.fetch("object_id")
+    refute finding.fetch("blocks_export")
+    assert_includes finding.fetch("message"), "6 Faces"
+    assert_includes finding.fetch("message"), "Main"
+    assert_includes finding.fetch("message"), "Restore Zone"
+    repair = outcome.dig("value", "repairs").find { |row| row["action"] == "ph_composer.zones.restore" }
+    refute_nil repair
+    assert_equal false, repair.fetch("checked")
+    assert_equal({ "parent_path" => [], "zone_id" => exploded_id }, repair.fetch("params"))
+    assert_empty @model.operations
+
+    writer = API.connect(:session_id => @session.id, :capabilities => %w[read model_write])
+    restored = API.invoke(:context => writer, :name => repair.fetch("action"), :params => repair.fetch("params"),
+                          :request => { "sequence" => 1, "expected_revision" => @session.revision })
+    assert_equal "completed", restored.fetch("status"), restored.inspect
+    refute_includes preflight_codes, "zone.exploded"
+    refute(API.export_preflight(:context => @context).dig("value", "repairs")
+              .any? { |row| row["action"] == "ph_composer.zones.restore" })
+  end
+
+  def test_non_restorable_exploded_zone_warns_without_offering_restore_repair
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Intact", :origin => [0.0, 0.0, 0.0])
+    exploded_id = "zon_#{'B' * 12}"
+    stamp = PhComposer::Zones::Schema.stamp(
+      managed_zone_record(:model => @model, :id => exploded_id, :name => "Exploded", :building_segment => "Main")
+    )
+    shared = Sketchup::Edge.new(300, Geom::Point3d.new(0, 0, 0), Geom::Point3d.new(10, 0, 0))
+    stamped_face = Sketchup::Face.new(301, :edges => [shared])
+    unstamped_face = Sketchup::Face.new(302, :edges => [shared])
+    @model.entities << stamped_face << unstamped_face
+    PhComposer::Zones::STAMP_STORE.write(stamped_face, stamp)
+
+    outcome = API.export_preflight(:context => @context)
+    finding = outcome.dig("value", "findings").find { |row| row["code"] == "zone.exploded" }
+    refute_nil finding
+    assert_equal exploded_id, finding.fetch("object_id")
+    refute finding.fetch("blocks_export")
+    assert_includes finding.fetch("message"), "share an Edge with unstamped geometry"
+    refute(outcome.dig("value", "repairs").any? { |row| row["action"] == "ph_composer.zones.restore" })
+  end
+
+  def test_exploded_zone_offers_restore_only_when_its_parent_context_is_open
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Intact", :origin => [0.0, 0.0, 0.0])
+    exploded_id = "zon_#{'B' * 12}"
+    stamp = PhComposer::Zones::Schema.stamp(
+      managed_zone_record(:model => @model, :id => exploded_id, :name => "Exploded", :building_segment => "Main")
+    )
+    orphan_faces = box_faces(201, [10.0, 0.0, 0.0], [4.0, 4.0, 3.0])
+    orphan_faces.each { |face| PhComposer::Zones::STAMP_STORE.write(face, stamp) }
+    wrapper = Sketchup::Group.new(900, Sketchup::Entities.new(orphan_faces))
+    wrapper.name = "Wing"
+    @model.entities << wrapper
+
+    closed_outcome = API.export_preflight(:context => @context)
+    finding = closed_outcome.dig("value", "findings").find { |row| row["code"] == "zone.exploded" }
+    refute_nil finding
+    assert_includes finding.fetch("message"), 'parent Group "Wing" is not open for editing'
+    refute(closed_outcome.dig("value", "repairs").any? { |row| row["action"] == "ph_composer.zones.restore" })
+
+    @model.active_path = [wrapper]
+    open_outcome = API.export_preflight(:context => @context)
+    repair = open_outcome.dig("value", "repairs").find { |row| row["action"] == "ph_composer.zones.restore" }
+    refute_nil repair
+    assert_equal({ "parent_path" => [900], "zone_id" => exploded_id }, repair.fetch("params"))
+
+    writer = API.connect(:session_id => @session.id, :capabilities => %w[read model_write])
+    restored = API.invoke(:context => writer, :name => repair.fetch("action"), :params => repair.fetch("params"),
+                          :request => { "sequence" => 1, "expected_revision" => @session.revision })
+    assert_equal "completed", restored.fetch("status"), restored.inspect
+    refute_includes preflight_codes, "zone.exploded"
+  end
+
+  def test_exploded_zone_at_root_refuses_restore_while_another_group_is_open
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Intact", :origin => [0.0, 0.0, 0.0])
+    exploded_id = "zon_#{'B' * 12}"
+    seed_orphan_zone(exploded_id, 201, [10.0, 0.0, 0.0])
+    other = Sketchup::Group.new(950, Sketchup::Entities.new([]))
+    @model.entities << other
+    @model.active_path = [other]
+
+    outcome = API.export_preflight(:context => @context)
+    finding = outcome.dig("value", "findings").find { |row| row["code"] == "zone.exploded" }
+    refute_nil finding
+    assert_includes finding.fetch("message"), "close the open Group first"
+    refute(outcome.dig("value", "repairs").any? { |row| row["action"] == "ph_composer.zones.restore" })
+  end
+
+  def test_only_zone_exploded_warns_without_offering_unusable_restore_repair
+    seed_orphan_zone("zon_#{'B' * 12}", 201, [10.0, 0.0, 0.0])
+
+    outcome = API.export_preflight(:context => @context)
+    codes = outcome.dig("value", "findings").map { |row| row.fetch("code") }
+    assert_includes codes, "zone.none"
+    assert_includes codes, "zone.exploded"
+    finding = outcome.dig("value", "findings").find { |row| row["code"] == "zone.exploded" }
+    assert_includes finding.fetch("message"), "regroup the Faces with Make Zone"
+    assert_includes finding.fetch("message"), "ph_composer.zones.restore"
+    assert_empty outcome.dig("value", "repairs")
+  end
+
+  def test_exploded_paired_zone_unchecks_solve_and_runs_restore_before_refreshed_solve
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Living", :origin => [0.0, 0.0, 0.0])
+    paired = seed_closed_zone(:id => "zon_#{'B' * 12}", :group_id => 200, :name => "Kitchen",
+                              :origin => [4.0, 0.0, 0.0])
+    writer = API.connect(:session_id => @session.id, :capabilities => %w[read model_write])
+    refs = [{ "zone_id" => "zon_#{'A' * 12}", "zone_path" => [100] },
+            { "zone_id" => "zon_#{'B' * 12}", "zone_path" => [200] }]
+    solved = API.invoke(:context => writer, :name => "ph_composer.zones.solve_adjacency",
+                        :params => { "zones" => refs },
+                        :request => { "sequence" => 1, "expected_revision" => @session.revision })
+    assert_equal "completed", solved.fetch("status"), solved.inspect
+
+    paired.entities.to_a.each { |face| @model.entities << face }
+    @model.entities.erase_entities(paired)
+
+    outcome = API.export_preflight(:context => @context)
+    repairs = outcome.dig("value", "repairs")
+    assert_equal %w[ph_composer.zones.restore ph_composer.zones.solve_adjacency],
+                 repairs.map { |row| row.fetch("action") }
+    assert_equal [false, false], repairs.map { |row| row.fetch("checked") }
+    assert_includes repairs.last.fetch("label"), "exploded Zone"
+
+    assign_export_assembly_to_all_faces
+    dispatched = run_workflow_with_repairs(writer, repairs.map { |row| row.fetch("id") })
+    refute_nil dispatched
+    final_codes = API.query(:context => @context, :name => "ph_composer.zones.export_preflight")
+                     .dig("value", "findings").map { |row| row.fetch("code") }
+    assert_empty final_codes
+  end
+
+  def test_workflow_refreshes_only_owning_contributor_and_ignores_mismatched_action
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Intact", :origin => [0.0, 0.0, 0.0])
+    seed_orphan_zone("zon_#{'B' * 12}", 201, [10.0, 0.0, 0.0], :classify => true)
+    seed_orphan_zone("zon_#{'C' * 12}", 301, [20.0, 0.0, 0.0], :classify => true)
+    assign_export_assembly_to_all_faces
+    writer = API.connect(:session_id => @session.id, :capabilities => %w[read model_write])
+    repairs = API.export_preflight(:context => @context).dig("value", "repairs")
+    assert_equal 3, repairs.length
+
+    full_calls = 0
+    spaces_calls = 0
+    original_full = API.method(:export_preflight)
+    original_spaces = PhComposer::Spaces::ExportProjection.method(:preflight)
+    API.stub(:export_preflight, lambda { |**args|
+      full_calls += 1
+      original_full.call(**args)
+    }) do
+      PhComposer::Spaces::ExportProjection.stub(:preflight, lambda { |req|
+        spaces_calls += 1
+        original_spaces.call(req)
+      }) do
+        refute_nil run_workflow_with_repairs(writer, repairs.map { |row| row.fetch("id") })
+      end
+    end
+    assert_equal 2, full_calls, "3 selected Zones repairs should run full preflight only on initial and final check"
+    assert_equal 2, spaces_calls, "3 selected Zones repairs should run Spaces preflight only on initial and final check"
+
+    # A refreshed repair whose action changed must not be invoked.
+    original_query = API.method(:query)
+    mutated = { "id" => repairs.last.fetch("id"), "action" => "ph_composer.zones.restore", "params" => {} }
+    API.stub(:query, lambda { |**args|
+      if args[:name] == "ph_composer.zones.export_preflight"
+        PhComposer::Outcome.completed(:revision => @session.revision,
+                                      :value => { "findings" => [], "repairs" => [mutated] })
+      else
+        original_query.call(**args)
+      end
+    }) do
+      matched, failed = PhComposer::Export::Workflow.send(:refreshed_repair, repairs.last, writer)
+      assert_nil matched
+      assert_nil failed
+    end
+  end
+
+  def test_duplicate_exploded_zones_get_distinct_restore_labels_and_bounded_option_names
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Intact", :origin => [0.0, 0.0, 0.0])
+    long_level = "L" * 400
+    seed_orphan_zone("zon_#{'B' * 12}", 201, [10.0, 0.0, 0.0], :level => long_level)
+    seed_orphan_zone("zon_#{'C' * 12}", 301, [20.0, 0.0, 0.0], :level => long_level)
+
+    outcome = API.export_preflight(:context => @context)
+    restores = outcome.dig("value", "repairs").select { |row| row["action"] == "ph_composer.zones.restore" }
+    assert_equal 2, restores.length
+    labels = restores.map { |row| row.fetch("label") }
+    assert_equal 2, labels.uniq.length
+    assert_includes labels[0], "zon_#{'B' * 12}"
+    assert_includes labels[1], "zon_#{'C' * 12}"
+    labels.each { |label| refute_includes label, "L" * (PhComposer::OccurrencePath::NAME_CHARACTERS + 1) }
+    outcome.dig("value", "findings").select { |row| row["code"] == "zone.exploded" }.each do |finding|
+      refute_includes finding.fetch("message"), "L" * (PhComposer::OccurrencePath::NAME_CHARACTERS + 1)
+    end
+  end
+
+  def test_exploded_zone_refusal_guards_cover_adoption_locked_shared_and_claimed_paths
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Intact", :origin => [0.0, 0.0, 0.0])
+
+    # 1. Copied choices requiring adoption (foreign segment id not present in this Model's catalog)
+    foreign_id = "zon_#{'B' * 12}"
+    foreign_seg = { "id" => "bsg_#{'F' * 12}", "schema_version" => 1, "name" => "Foreign",
+                    "colour" => "#112233", "export_identifier" => "bseg_foreign" }
+    foreign_stamp = { "schema_version" => PhComposer::Zones::ZONE_SCHEMA_VERSION, "zone_id" => foreign_id,
+                      "building_segment_id" => foreign_seg.fetch("id"), "level_id" => nil,
+                      "choice_evidence" => { "source_model_id" => "foreign-model",
+                                             "building_segment" => foreign_seg, "level" => nil } }
+    adopt_face = box_faces(201, [10.0, 0.0, 0.0], [4.0, 4.0, 3.0]).first
+    @model.entities << adopt_face
+    PhComposer::Zones::STAMP_STORE.write(adopt_face, foreign_stamp)
+
+    # 2. Locked parent Group
+    locked_id = "zon_#{'C' * 12}"
+    locked_face = box_faces(301, [20.0, 0.0, 0.0], [4.0, 4.0, 3.0]).first
+    PhComposer::Zones::STAMP_STORE.write(locked_face, orphan_stamp(locked_id))
+    locked_parent = Sketchup::Group.new(910, Sketchup::Entities.new([locked_face]), :locked => true)
+    @model.entities << locked_parent
+
+    # 3. Shared parent Group (another Group placement outside this scope shares the same definition)
+    shared_id = "zon_#{'D' * 12}"
+    shared_face = box_faces(401, [30.0, 0.0, 0.0], [4.0, 4.0, 3.0]).first
+    PhComposer::Zones::STAMP_STORE.write(shared_face, orphan_stamp(shared_id))
+    shared_entities = Sketchup::Entities.new([shared_face])
+    shared_a = Sketchup::Group.new(920, shared_entities)
+    Sketchup::Group.new(921, shared_entities)
+    @model.entities << shared_a
+
+    # 4. Feature-owned entity claim (Face carries Spaces::VOLUME_STORE dictionary)
+    claimed_id = "zon_#{'E' * 12}"
+    claimed_face = box_faces(501, [40.0, 0.0, 0.0], [4.0, 4.0, 3.0]).first
+    @model.entities << claimed_face
+    PhComposer::Zones::STAMP_STORE.write(claimed_face, orphan_stamp(claimed_id))
+    claimed_face.set_attribute(PhComposer::Spaces::VOLUME_STORE.dictionary, "record", "{}")
+
+    outcome = API.export_preflight(:context => @context)
+    by_id = outcome.dig("value", "findings").select { |row| row["code"] == "zone.exploded" }
+                   .to_h { |row| [row.fetch("object_id"), row.fetch("message")] }
+    assert_includes by_id.fetch(foreign_id), "must be adopted first"
+    assert_includes by_id.fetch(locked_id), "parent Group is locked"
+    assert_includes by_id.fetch(shared_id), "shares its contents with a copy"
+    assert_includes by_id.fetch(claimed_id), "belong to another PH-Composer feature"
+    refute(outcome.dig("value", "repairs").any? { |row| row["action"] == "ph_composer.zones.restore" })
+  end
+
+  def test_clean_closed_paired_model_gets_no_new_zone_checks
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Living", :origin => [0.0, 0.0, 0.0])
+    seed_closed_zone(:id => "zon_#{'B' * 12}", :group_id => 200, :name => "Kitchen", :origin => [4.0, 0.0, 0.0])
+    writer = API.connect(:session_id => @session.id, :capabilities => %w[read model_write])
+    refs = [{ "zone_id" => "zon_#{'A' * 12}", "zone_path" => [100] },
+            { "zone_id" => "zon_#{'B' * 12}", "zone_path" => [200] }]
+    solved = API.invoke(:context => writer, :name => "ph_composer.zones.solve_adjacency",
+                        :params => { "zones" => refs },
+                        :request => { "sequence" => 1, "expected_revision" => @session.revision })
+    assert_equal "completed", solved.fetch("status"), solved.inspect
+
+    codes = API.query(:context => @context, :name => "ph_composer.zones.export_preflight")
+               .dig("value", "findings").map { |row| row.fetch("code") }
+    assert_empty codes
+  end
+
+  def test_exploded_zone_eligibility_scans_parent_collection_once
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Intact", :origin => [0.0, 0.0, 0.0])
+    stamp = orphan_stamp("zon_#{'B' * 12}")
+    faces = (0...20).map do |index|
+      box_faces(300 + (index * 10), [10.0 + (index * 5.0), 0.0, 0.0], [1.0, 1.0, 1.0]).first.tap do |face|
+        PhComposer::Zones::STAMP_STORE.write(face, stamp)
+      end
+    end
+    wrapper = Sketchup::Group.new(990, Sketchup::Entities.new(faces))
+    @model.entities << wrapper
+    @model.active_path = [wrapper]
+    scans = 0
+    original_to_a = wrapper.entities.method(:to_a)
+    wrapper.entities.define_singleton_method(:to_a) do
+      scans += 1
+      original_to_a.call
+    end
+
+    outcome = API.query(:context => @context, :name => "ph_composer.zones.export_preflight")
+    assert_equal "completed", outcome.fetch("status")
+    assert_operator scans, :<=, 3, "expected ChildLookup to scan parent once, saw #{scans} scans"
+  end
+
   private
+
+  def assign_export_assembly_to_all_faces
+    fixture_materials.each_value { |row| PhComposer::Assemblies::Materials::Schema::KIND.store.write(@model, row) }
+    assembly = fixture_assembly(reference_layers)
+    PhComposer::Assemblies::Assembly::Schema::KIND.store.write(@model, assembly)
+    @model.entities.grep(Sketchup::Group).flat_map { |group| group.entities.grep(Sketchup::Face) }
+          .concat(@model.entities.grep(Sketchup::Face)).each do |face|
+      rec = PhComposer::Zones::Faces::FACE_STORE.read(face)
+      next unless rec
+
+      PhComposer::Zones::Faces::FACE_STORE.write(face, rec.merge("assembly_id" => assembly.fetch("id")))
+    end
+  end
+
+  def run_workflow_with_repairs(writer, repair_ids)
+    seq = 10
+    dispatched = nil
+    Dir.mktmpdir("phc-restore-solve") do |dir|
+      UI.selected_save_path = File.join(dir, "model.hbjson")
+      session = @session
+      real_dispatch = PhComposer::Dispatch.new
+      real_dispatch.define_singleton_method(:export_task) do |_ctx, action, **opts|
+        dispatched = [action, opts]
+        PhComposer::Outcome.completed(:revision => session.revision, :value => { "started" => true })
+      end
+      PhComposer::Dispatch.stub(:new, real_dispatch) do
+        started = PhComposer::Export::Workflow.start(
+          @session,
+          :context => writer,
+          :repairs => repair_ids,
+          :request => -> { { "sequence" => (seq += 1), "expected_revision" => @session.revision } }
+        )
+        assert_equal "completed", started.fetch("status"), started.inspect
+      end
+    end
+    dispatched
+  end
+
+  def orphan_stamp(zone_id, building_segment: "Main", level: nil)
+    PhComposer::Zones::Schema.stamp(
+      managed_zone_record(:model => @model, :id => zone_id, :name => "Exploded",
+                          :building_segment => building_segment, :level => level)
+    )
+  end
+
+  def seed_orphan_zone(zone_id, id_start, origin, building_segment: "Main", level: nil, classify: false)
+    stamp = orphan_stamp(zone_id, :building_segment => building_segment, :level => level)
+    types = %w[Floor RoofCeiling Wall Wall Wall Wall]
+    box_faces(id_start, origin, [4.0, 4.0, 3.0]).each_with_index do |face, index|
+      @model.entities << face
+      PhComposer::Zones::STAMP_STORE.write(face, stamp)
+      next unless classify
+
+      PhComposer::Zones::Faces::FACE_STORE.write(face, {
+        "id" => format("fac_%08d%04d", id_start, index), "schema_version" => 1,
+        "face_type" => types.fetch(index), "boundary_condition" => "Outdoors",
+        "user_data" => {}, "extension_data" => {}
+      })
+    end
+  end
 
   def points_m(coords)
     scale = 1.0 / 0.0254

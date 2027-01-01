@@ -769,7 +769,9 @@ existing Attached zone actions. Since API 1.207 `ph_composer.zones.export_prefli
 close as one solid within 1 cm (`EnclosedVolume`), and declares `geometry.invalid` among its refusals. Since
 API 1.208 it also warns `adjacency.unpaired` (non-blocking, with `locate` over both Zones) when two exported
 Zones share touching Faces that `Solve adjacencies` would pair now, excluding `Adiabatic` and `AttachedZone`
-Faces.
+Faces. Since API 1.209 it warns `zone.exploded` (non-blocking) for exploded Zones whose stamped Faces remain
+outside any live Zone and offers an unchecked `ph_composer.zones.restore` repair (before unchecked `solve_all`)
+when an exported Zone exists, the orphan's parent context is active, and restore can run without refusal.
 `API.start_export`, `export_status`, `cancel_export` and `latest_export` require the separate `export`
 grant. A scripted start names an approved save destination as `location` and, to replace a pair,
 the state `export_preflight(location:)` reported (see "Locations only the user can choose").
