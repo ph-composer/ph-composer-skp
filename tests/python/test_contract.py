@@ -8,13 +8,25 @@ from pathlib import Path
 
 import pytest
 
-from ph_composer_translation.contract import RecordError, as_number, as_text
+from ph_composer_translation.contract import RecordError, as_number, as_text, bounded, finite_float
+
+OVERSIZED_INTS = [
+    pytest.param(10**350, id="overflow_pos"),
+    pytest.param(-(10**350), id="overflow_neg"),
+]
 
 
-@pytest.mark.parametrize("value", [True, None, "1.5", math.nan, math.inf, [1]])
+@pytest.mark.parametrize("value", [True, None, "1.5", math.nan, math.inf, -math.inf, *OVERSIZED_INTS, [1]])
 def test_only_a_finite_json_number_is_a_number(value: object) -> None:
+    assert finite_float(value) is None
     with pytest.raises(RecordError, match="length must be a finite number"):
         as_number(value, "length")
+
+
+@pytest.mark.parametrize("value", OVERSIZED_INTS)
+def test_bounded_refuses_oversized_integers_with_record_error(value: object) -> None:
+    with pytest.raises(RecordError, match="factor must be a finite number"):
+        bounded(value, "factor", 0.0, 1.0)
 
 
 def test_integers_and_floats_read_as_floats() -> None:

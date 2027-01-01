@@ -17,7 +17,7 @@ from types import TracebackType
 from typing import Any
 
 from . import stack
-from .contract import JSONObject
+from .contract import JSONObject, finite_float
 from .exporters import ExporterFailure, ExporterOutput
 
 
@@ -83,14 +83,8 @@ def hbjson_opaque_shading_faces(data: object) -> dict[str, float]:
             ph = props.get("ph") if isinstance(props, Mapping) else None
             value = ph.get("opaque_shading_factor") if isinstance(ph, Mapping) else None
             face_id = face.get("identifier")
-            if (
-                isinstance(face_id, str)
-                and value is not None
-                and not isinstance(value, bool)
-                and isinstance(value, (int, float))
-                and math.isfinite(value)
-            ):
-                found[face_id] = float(value)
+            if isinstance(face_id, str) and (factor := finite_float(value)) is not None:
+                found[face_id] = factor
     return found
 
 
@@ -101,7 +95,8 @@ def _verify_model_opaque_shading(model: Any, requested: Mapping[str, float]) -> 
         face = faces.get(face_id)
         ph = getattr(getattr(face, "properties", None), "ph", None) if face is not None else None
         actual = getattr(ph, "opaque_shading_factor", None) if ph is not None else None
-        if actual is None or not math.isclose(float(actual), expected, rel_tol=0.0, abs_tol=1e-9):
+        actual_factor = finite_float(actual)
+        if actual_factor is None or not math.isclose(actual_factor, expected, rel_tol=0.0, abs_tol=1e-9):
             dropped.append(face_id)
     if dropped:
         raise UnsupportedOpaqueShadingError(dropped, "honeybee-ph", "2.0.24")

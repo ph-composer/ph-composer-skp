@@ -16,7 +16,17 @@ from typing import Any
 
 from . import stack
 from .constructions import CONSTRUCTIONS
-from .contract import JSONObject, JSONValue, RecordError, as_number, as_text, bounded, user_data, with_user_data
+from .contract import (
+    JSONObject,
+    JSONValue,
+    RecordError,
+    as_number,
+    as_text,
+    bounded,
+    finite_float,
+    user_data,
+    with_user_data,
+)
 from .result import Finding
 from .sections import MODEL, Attachment, AttachmentRefused, DependencyUnavailable, Inputs, Requirement, Section
 
@@ -644,9 +654,10 @@ def _check_opaque_shading_factors(model: Any, fields: Mapping[str, JSONValue]) -
             raise ValueError(f"invalid opaque_shading_factors face_id {face_id!r}")
         if face_id in reported:
             raise ValueError(f"duplicate opaque_shading_factors face_id {face_id!r}")
-        if isinstance(factor, bool) or not isinstance(factor, (int, float)) or not math.isfinite(factor):
+        parsed_factor = finite_float(factor)
+        if parsed_factor is None:
             raise ValueError(f"opaque_shading_factors {face_id} factor must be a finite number")
-        reported[face_id] = float(factor)
+        reported[face_id] = parsed_factor
     if set(reported) != set(expected):
         raise ValueError(
             f"opaque_shading_factors faces {sorted(reported)} do not match reloaded model {sorted(expected)}"

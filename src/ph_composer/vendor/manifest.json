@@ -1201,9 +1201,9 @@
       "sha256": "bb9ebb913c75c4c958bfd0d9ac159733e1e13434838b04deeaa71ceea03f99a5"
     },
     "python/ph_composer_translation/contract/__init__.py": {
-      "bytes": 3410,
+      "bytes": 3744,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "1d4ad570a1dc1c4691cc042636762e7b94b24c84ddc1af4d4b01788f5b0982fe"
+      "sha256": "08f4cc83f7da6cffde147d41d73e4d3cd0032aa43316fda61bb0ea597fa60a31"
     },
     "python/ph_composer_translation/contract/assembly_records.py": {
       "bytes": 8013,
@@ -1311,14 +1311,14 @@
       "sha256": "c9185a0a20c6a2396a82a606174c3b1c30ab08b8b15226990cb39f05f94ac937"
     },
     "python/ph_composer_translation/model_sections.py": {
-      "bytes": 39555,
+      "bytes": 39583,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "10bd1c9d0b54545b34df35b3244aa9ebe996669932b0c1ac4814df98c0e7beed"
+      "sha256": "50e3ad6f8a71e08fbd471ac87f8dde5eaf020b6024fe3505f4208c31595bd61c"
     },
     "python/ph_composer_translation/phx_exporter.py": {
-      "bytes": 10088,
+      "bytes": 9985,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "23d9c96764d5583b08fc6fd005093a7f56d2e5b56e30af5c6155c188a08d2fdd"
+      "sha256": "7d71c48e8b7a6640ca6c7e1042265d8897e4b6b597810abcc092a8bfdd6ad8b9"
     },
     "python/ph_composer_translation/piping_sections.py": {
       "bytes": 13293,
