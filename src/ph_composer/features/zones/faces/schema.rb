@@ -173,8 +173,10 @@ module PhComposer
           end
         end
 
+        EMPTY_FINDINGS = [].freeze
+
         def opaque_shading_findings(record)
-          return [] unless opaque_shading_ignored?(record)
+          return EMPTY_FINDINGS unless opaque_shading_ignored?(record)
 
           [{ "code" => "face.opaque_shading_ignored", "message" => opaque_shading_ignored_message(record),
              "assembly_id" => nil }]

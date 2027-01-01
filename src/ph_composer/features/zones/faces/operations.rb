@@ -556,7 +556,10 @@ module PhComposer
       end
 
       # Setting `opaque_shading_factor` validates every target in the batch before any step is proposed,
-      # reporting every ineligible Face together.
+      # reporting every ineligible Face together (bounded in `detail["faces"]` so large batches stay under
+      # Agent Access reply budgets).
+      MAX_INELIGIBLE_SHADING_DETAIL = 50
+
       def check_opaque_shading_eligibility!(planned, intent)
         return unless intent.dig("opaque_shading_factor", "mode") == "set"
 
@@ -570,11 +573,14 @@ module PhComposer
 
         listed = ineligible.first(5).map { |entry| entry.fetch(:label) }.join(", ")
         extra = ineligible.length > 5 ? ", and #{ineligible.length - 5} more" : ""
+        detail = { "faces" => ineligible.first(MAX_INELIGIBLE_SHADING_DETAIL).map { |entry| entry.fetch(:reference) },
+                   "total_ineligible" => ineligible.length }
+        detail["truncated"] = true if ineligible.length > MAX_INELIGIBLE_SHADING_DETAIL
         raise CodedError.new(
           "face.opaque_shading_ineligible",
           "Opaque shading reduction factor applies only to exterior (Outdoors) opaque Faces " \
           "(Wall, RoofCeiling, Floor). Invalid Face(s): #{listed}#{extra}.",
-          "faces" => ineligible.map { |entry| entry.fetch(:reference) }
+          detail
         )
       end
 

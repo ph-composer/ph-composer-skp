@@ -138141,7 +138141,7 @@ Create one Attached zone and assign it to explicit Face occurrences. Owner: `ph_
 
 Undo step: Create and Assign Attached Zone. Creates one Attached zone and classifies its Faces in one Undo step.
 
-Refuses: `adjacency.not_surface`, `adjacency.unresolved`, `face.opaque_shading_ineligible`, `face.outside_envelope`, `gesture.retirement_conflict`, `gesture.too_large`, `record.unreadable`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `target.wrong_zone`, `validation.failed`, and the `action` common set.
+Refuses: `adjacency.not_surface`, `adjacency.unresolved`, `face.outside_envelope`, `gesture.retirement_conflict`, `gesture.too_large`, `record.unreadable`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `target.wrong_zone`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -139215,7 +139215,7 @@ Example params:
       "entity_path": [
         1202
       ],
-      "entity_id": null
+      "entity_id": "fac_Ab12Cd34Ef56"
     }
   ],
   "intent": {

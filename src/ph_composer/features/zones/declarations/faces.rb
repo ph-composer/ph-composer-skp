@@ -337,13 +337,13 @@ module PhComposer
                                      "boundary_condition" => { "mode" => "set", "value" => "Outdoors" } } }
           feature.action("#{PREFIX}.classify",
                          :description => "Apply explicit keep, set or clear intent to Faces.",
-                         :refuses => Refuses::CLASSIFY + %w[reference.invalid],
+                         :refuses => Refuses::CLASSIFY + %w[reference.invalid face.opaque_shading_ineligible],
                          :params => CLASSIFY_PARAMS, :result => FACE_IDS_RESULT, :undo_name => "Classify Faces",
                          :examples => [classify,
                                        { "faces" => [EXAMPLE_FACE],
                                          "intent" => { "assembly_id" => { "mode" => "set",
                                                                           "value" => "asm_Ab12Cd34Ef56" } } },
-                                       { "faces" => [EXAMPLE_FACE],
+                                       { "faces" => [EXAMPLE_FACE.merge("entity_id" => "fac_Ab12Cd34Ef56")],
                                          "intent" => { "opaque_shading_factor" => { "mode" => "set",
                                                                                     "value" => 0.4 } } }],
                          :side_effects => "Writes face assignments and Zone stamps.") do |request, proposal|

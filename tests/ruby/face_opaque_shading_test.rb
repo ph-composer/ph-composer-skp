@@ -2,12 +2,15 @@
 
 require_relative "../test_helper"
 require_relative "../support/grade_fixtures"
+require_relative "../support/window_record_fixtures"
 require_relative "../support/zone_options"
+require_relative "../../src/ph_composer/features/windows/export"
 
 # Authoring, batch validation, lifecycle (reclassify, Solve adjacencies, Split walls at grade, native split,
 # Zone copy), and export section v3 behavior for Face `opaque_shading_factor` (#1103).
 class FaceOpaqueShadingTest < PhComposerTestCase
   include GradeFixtures
+  include WindowRecordFixtures
   include ZoneOptionsSupport
 
   API = PhComposer::API
@@ -62,8 +65,10 @@ class FaceOpaqueShadingTest < PhComposerTestCase
     # Save and reopen preserves explicit 1.0 and 0.4 while leaving other walls unset.
     reopened_ctx = reopen_session("/tmp/ph-composer-opaque-shading.skp")
     south_after = list_face(reopened_ctx, "fac_A00000000003")
+    roof_after = list_face(reopened_ctx, roof_row.dig("reference", "entity_id"))
     east_after = list_face(reopened_ctx, "fac_A00000000004")
     assert_equal 1.0, south_after.dig("values", "opaque_shading_factor")
+    assert_in_delta 0.4, roof_after.dig("values", "opaque_shading_factor"), 1e-9
     refute east_after.fetch("values").key?("opaque_shading_factor")
 
     # Clearing removes the stored key and restores the legacy unset default.
@@ -202,7 +207,7 @@ class FaceOpaqueShadingTest < PhComposerTestCase
   def test_solve_adjacencies_strips_override_on_paired_surface_and_keeps_it_on_exterior_remainder
     # Full overlap: two touching boxes sharing the x=4 plane; both shared walls start Outdoors with 0.3 / 0.6.
     box("A", 100, [0, 0, 4, 3])
-    box("B", 200, [4, 0, 4, 3])
+    box("B", 200, [4, 0, 8, 3])
     east_a = find_face("fac_A00000000004") # x=4 wall of A
     west_b = find_face("fac_B00000000006") # x=4 wall of B
     south_a = find_face("fac_A00000000003") # exterior south wall of A
@@ -213,6 +218,7 @@ class FaceOpaqueShadingTest < PhComposerTestCase
     zones = query("ph_composer.zones.list").dig("value", "zones").map { |z| z.fetch("reference") }
     solved = invoke("ph_composer.zones.solve_adjacency", { "zones" => zones })
     assert_equal %w[completed committed], solved.values_at("status", "effect")
+    assert_empty solved.fetch("findings")
 
     east_a_after = find_face("fac_A00000000004")
     west_b_after = find_face("fac_B00000000006")
@@ -228,13 +234,14 @@ class FaceOpaqueShadingTest < PhComposerTestCase
     # Zone A x=[0,4], y=[0,6]; Zone B x=[4,8], y=[0,3]. The shared half on x=4 becomes Surface (no factor),
     # while A's exterior remainder y=[3,6] stays Outdoors and keeps 0.4.
     box("A", 100, [0, 0, 4, 6])
-    box("B", 200, [4, 0, 4, 3])
+    box("B", 200, [4, 0, 8, 3])
     east_a = find_face("fac_A00000000004")
     assert_equal "completed", set_shading([east_a], 0.4).fetch("status")
 
     zones = query("ph_composer.zones.list").dig("value", "zones").map { |z| z.fetch("reference") }
     solved = invoke("ph_composer.zones.solve_adjacency", { "zones" => zones })
     assert_equal %w[completed committed], solved.values_at("status", "effect")
+    assert_empty solved.fetch("findings")
 
     a_faces = face_rows.select { |row| row.dig("reference", "zone_id") == "zon_AAAAAAAAAAAA" }
     paired_a = a_faces.select { |row| row.dig("values", "boundary_condition") == "Surface" }
@@ -242,6 +249,28 @@ class FaceOpaqueShadingTest < PhComposerTestCase
     refute paired_a.first.fetch("values").key?("opaque_shading_factor")
 
     # Remainder east wall piece kept 0.4.
+    shaded_a = a_faces.select { |row| row.dig("values", "opaque_shading_factor") == 0.4 }
+    assert_equal 1, shaded_a.length
+    assert_equal "Outdoors", shaded_a.first.dig("values", "boundary_condition")
+  end
+
+  def test_partitioned_adjacency_strips_paired_pieces_and_preserves_exterior_remainder
+    # Zone A x=[0,4], y=[0,9] meets Zone B y=[0,3] and Zone C y=[3,6] along x=4 (PartitionAndPairStep).
+    box("A", 100, [0, 0, 4, 9])
+    box("B", 200, [4, 0, 8, 3])
+    box("C", 300, [4, 3, 8, 6])
+    assert_equal "completed", set_shading([find_face("fac_A00000000004")], 0.4).fetch("status")
+
+    zones = query("ph_composer.zones.list").dig("value", "zones").map { |z| z.fetch("reference") }
+    solved = invoke("ph_composer.zones.solve_adjacency", { "zones" => zones })
+    assert_equal %w[completed committed], solved.values_at("status", "effect")
+    assert_empty solved.fetch("findings")
+
+    a_faces = face_rows.select { |row| row.dig("reference", "zone_id") == "zon_AAAAAAAAAAAA" }
+    paired_a = a_faces.select { |row| row.dig("values", "boundary_condition") == "Surface" }
+    assert_equal 2, paired_a.length
+    assert paired_a.none? { |row| row.fetch("values").key?("opaque_shading_factor") }
+
     shaded_a = a_faces.select { |row| row.dig("values", "opaque_shading_factor") == 0.4 }
     assert_equal 1, shaded_a.length
     assert_equal "Outdoors", shaded_a.first.dig("values", "boundary_condition")
@@ -262,6 +291,27 @@ class FaceOpaqueShadingTest < PhComposerTestCase
     below = south_pieces.select { |r| r.dig("grade", "side") == "below" }
     assert_equal 1, above.length
     assert below.none? { |r| r.key?("opaque_shading_factor") }
+  end
+
+  def test_grade_split_strips_ignored_override_on_wall_already_ground_before_reexposure
+    box("A", 100, [0, 0, 4, 3])
+    south = find_face("fac_A00000000003")
+    assert_equal "completed", set_shading([south], 0.4).fetch("status")
+    assert_equal "completed", invoke("ph_composer.zones.faces.classify", {
+      "faces" => [find_face("fac_A00000000003").fetch("reference")],
+      "intent" => { "boundary_condition" => { "mode" => "set", "value" => "Ground" } }
+    }).fetch("status")
+    assert_equal 0.4, find_face("fac_A00000000003").dig("values", "opaque_shading_factor")
+
+    # Apply grade wholly above the wall: strips the stale override even though the wall was already Ground.
+    assert_equal "committed", split("grade" => { "height_m" => 5.0 }).fetch("effect")
+    refute find_face("fac_A00000000003").fetch("values").key?("opaque_shading_factor")
+
+    # Lowering grade later re-exposes the wall as Outdoors without reviving the old 0.4 factor.
+    assert_equal "committed", split("grade" => { "height_m" => -1.0 }).fetch("effect")
+    reexposed = find_face("fac_A00000000003")
+    assert_equal "Outdoors", reexposed.dig("values", "boundary_condition")
+    refute reexposed.fetch("values").key?("opaque_shading_factor")
   end
 
   def test_native_split_repair_and_zone_copy_preserve_override_independently
@@ -324,6 +374,66 @@ class FaceOpaqueShadingTest < PhComposerTestCase
     assert_equal "completed", set_shading([copied_shaded], 0.0).fetch("status")
     assert_in_delta 0.4, find_face("fac_A00000000003").dig("values", "opaque_shading_factor"), 1e-9
     assert_equal 0.0, find_face(copied_shaded.dig("reference", "entity_id")).dig("values", "opaque_shading_factor")
+  end
+
+  def test_shared_definition_make_independent_preserves_override_locally
+    original = box("A", 100, [0, 0, 4, 3])
+    assert_equal "completed", set_shading([find_face("fac_A00000000003")], 0.4).fetch("status")
+
+    copy = Sketchup::Group.new(400, original.entities, :name => "A shared copy")
+    Z::ZONE_STORE.write(copy, Z::ZONE_STORE.read(original))
+    @model.entities << copy
+    treat_duplicates_as_existing(@model)
+
+    isolated = invoke("ph_composer.zones.make_independent", { "zone_path" => [400] })
+    assert_equal %w[completed committed], isolated.values_at("status", "effect")
+    assert isolated.dig("value", "storage_isolated")
+
+    copy_rows = face_rows.select { |row| row.dig("reference", "zone_path").last == 400 }
+    copied_shaded = copy_rows.find { |row| row.dig("values", "opaque_shading_factor") == 0.4 }
+    refute_nil copied_shaded
+    refute_equal "fac_A00000000003", copied_shaded.dig("reference", "entity_id")
+
+    assert_equal "completed", set_shading([copied_shaded], 0.0).fetch("status")
+    assert_in_delta 0.4, find_face("fac_A00000000003").dig("values", "opaque_shading_factor"), 1e-9
+    assert_equal 0.0, find_face(copied_shaded.dig("reference", "entity_id")).dig("values", "opaque_shading_factor")
+  end
+
+  def test_host_override_never_transfers_to_hosted_window_export
+    group = box("A", 100, [0, 0, 8, 6], :top => 6.0)
+    south_face = group.entities.grep(Sketchup::Face).find { |f| STORE.read(f)&.fetch("id") == "fac_A00000000003" }
+    unit, type, products, settings = build_hosted_window(group, south_face)
+
+    before = assess_window(south_face, type, products, settings)
+    assert_equal "completed", set_shading([find_face("fac_A00000000003")], 0.0).fetch("status")
+    after = assess_window(south_face, type, products, settings)
+
+    assert_equal before.apertures, after.apertures
+    assert_equal before.constructions, after.constructions
+    refute PhComposer::Windows::Units.read(unit).key?("opaque_shading_factor")
+    assert after.apertures.none? { |row| row.key?("opaque_shading_factor") }
+    assert after.constructions.none? { |row| row.key?("opaque_shading_factor") }
+  end
+
+  def test_large_invalid_batch_refusal_stays_bounded_under_agent_access_budget
+    group = box("A", 100, [0, 0, 4, 3])
+    template = group.entities.grep(Sketchup::Face).first
+    249.times do |idx|
+      extra = Sketchup::Face.new(1000 + idx, {}, :points => template.vertices.map(&:position),
+                                                 :normal => template.normal)
+      STORE.write(extra, STORE.read(template).merge("id" => format("fac_G%011d", idx + 1)))
+      Z::STAMP_STORE.write(extra, Z::STAMP_STORE.read(template))
+      group.entities << extra
+    end
+    ground_rows = face_rows.select { |row| row.dig("values", "boundary_condition") == "Ground" }
+    assert_equal 250, ground_rows.length
+
+    refused = set_shading(ground_rows, 0.4)
+    assert_equal %w[refused face.opaque_shading_ineligible none], refused.values_at("status", "code", "effect")
+    assert_equal 250, refused.dig("detail", "total_ineligible")
+    assert_equal true, refused.dig("detail", "truncated")
+    assert_equal 50, refused.dig("detail", "faces").length
+    assert_operator JSON.generate(refused).bytesize, :<, PhComposer::Pages::REPLY_BYTES
   end
 
   def test_host_override_never_transfers_to_shared_assembly_or_shading_object
@@ -405,6 +515,45 @@ class FaceOpaqueShadingTest < PhComposerTestCase
   def list_face(context, id)
     rows = API.query(:context => context, :name => "ph_composer.zones.faces.list").dig("value", "faces")
     rows.find { |row| row.dig("reference", "entity_id") == id }
+  end
+
+  def build_hosted_window(group, host_face)
+    type = window_record
+    type["elements"].first.merge!(
+      "glazing_id" => "glz_AAAAAAAAAAAA", "operation" => { "type" => "fixed", "directions" => [] },
+      "frames" => W::Types::SIDES.to_h { |side| [side, "frm_AAAAAAAAAAAA"] }
+    )
+    products = {
+      "frames" => { "frm_AAAAAAAAAAAA" => { "id" => "frm_AAAAAAAAAAAA", "name" => "Frame",
+                                            "width_m" => 0.1, "uf_w_m2k" => 1.0, "psi_g_w_mk" => 0.03 } },
+      "glazings" => { "glz_AAAAAAAAAAAA" => { "id" => "glz_AAAAAAAAAAAA", "name" => "Glazing",
+                                              "ug_w_m2k" => 0.6, "g_value" => 0.5 } },
+      "psi_install_types" => { "psi_AAAAAAAAAAAA" => { "id" => "psi_AAAAAAAAAAAA", "name" => "Standard",
+                                                       "psi_w_mk" => 0.04 } }
+    }
+    settings = W::Settings::DEFAULTS.merge("default_psi_install_id" => "psi_AAAAAAAAAAAA",
+                                           "default_install_depth_m" => 0.1)
+    plan = W::Units::DefinitionPlan.build(type)
+    definition = W::Units::DefinitionWriter.create(:model => @model, :type => type, :plan => plan)
+    W::Units::DefinitionIndex.write(@model, { type["id"] => definition.persistent_id }, :expected => {})
+    plane = W::Placement::Plane.new(PhComposer::FaceCapture.call(host_face, Geom::Transformation.new))
+    axes = [plane.x_axis, plane.y_axis, plane.normal]
+    transform = Geom::Transformation.new(axes.flat_map { |a| a + [0] } + [1.5 / INCH_TO_M, 0, 2.5 / INCH_TO_M, 1])
+    unit = group.entities.add_instance(definition, transform)
+    unit.glued_to = host_face
+    W::Units.write(unit, { "id" => "wun_AAAAAAAAAAAA", "schema_version" => 1,
+                           "window_type_id" => type["id"], "anchor" => "sill_center" })
+    [unit, type, products, settings]
+  end
+
+  def assess_window(host_face, type, products, settings)
+    snap = PhComposer::Export::GeometrySnapshot.capture(@model, :revision => 0)
+    entry = snap.entries.find { |e| e.kind == "face" && e.path.last == host_face.persistent_id }
+    PhComposer::Windows::ExportProjection.assess(
+      :snapshot => snap, :types => { type["id"] => type }, :products => products, :settings => settings,
+      :faces => [{ "path" => entry.path, "geometry" => entry.geometry, "zone_id" => "zon_AAAAAAAAAAAA",
+                   "left_out" => false, "record" => STORE.read(host_face) }]
+    )
   end
 
   def invoke_ctx(context, sequence, name, params)

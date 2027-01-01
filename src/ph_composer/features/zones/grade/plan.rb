@@ -239,7 +239,10 @@ module PhComposer
           { "below" => planned.pieces.below, "above" => planned.pieces.above }.all? do |side, shapes|
             pieces = wall.faces.select { |piece| piece.record.dig("grade", "side") == side }
             pieces.length == shapes.length &&
-              pieces.all? { |piece| piece.boundary == RESULT_BOUNDARY.fetch(SIDE_RESULTS.fetch(side)) } &&
+              pieces.all? do |piece|
+                piece.boundary == RESULT_BOUNDARY.fetch(SIDE_RESULTS.fetch(side)) &&
+                  (side != "below" || !piece.record.key?("opaque_shading_factor"))
+              end &&
               shapes.all? do |loops_uw|
                 loops_m = loops_uw.map { |loop| loop.map { |point| basis.unproject(point) } }
                 pieces.count { |piece| FaceGeometry.traces_loops?(piece.geometry, loops_m, TRACE_TOLERANCE_M) } == 1
@@ -301,8 +304,10 @@ module PhComposer
 
           result = PIECE_RESULTS.fetch(pieces.kind)
           # A wall taken back from being left out changes too: its mark is removed. Joining pieces is a change.
+          # A wholly Ground wall carrying a stale opaque_shading_factor is cleaned up too.
+          stale_shading = result == "ground" && wall.record.key?("opaque_shading_factor")
           changes = wall.joined? || result == "cut" || wall.boundary != RESULT_BOUNDARY.fetch(result) ||
-                    wall.record.dig("grade", "exempt") == true
+                    wall.record.dig("grade", "exempt") == true || stale_shading
           Outcome.new(:wall => wall, :result => result, :changes => changes, :line => line, :pieces => pieces, **areas)
         end
 
