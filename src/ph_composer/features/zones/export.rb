@@ -77,6 +77,7 @@ module PhComposer
                         "blocks_export" => false }
         end
         findings.concat(open_zone_findings(valid_exported, index))
+        findings.concat(unpaired_zone_findings(valid_exported, index))
         findings.concat(metadata_findings(request, zones.select { |zone| Schema.exported?(zone.record) }))
         findings.concat(left_out_findings(request, zones, index))
         { "findings" => findings, "repairs" => zones.empty? ? [] : [solve_repair(zones)] }
@@ -101,8 +102,34 @@ module PhComposer
       end
 
       def open_zone_message(name)
-        label = Diagnostics.absolute_path?(name.to_s.strip) ? "A Zone" : Records::Names.titled("Zone", name)
-        "#{label} does not close as one solid, so its volume is unknown. #{EnclosedVolume::ONE_SOLID}."
+        "#{safe_zone_label(name)} does not close as one solid, so its volume is unknown. #{EnclosedVolume::ONE_SOLID}."
+      end
+
+      # Two exported Zones with touching Faces that Solve would pair now, excluding Faces the user
+      # explicitly classified as Adiabatic or AttachedZone: non-blocking, naming both Zones and
+      # locating their Faces alongside the solve_all repair.
+      def unpaired_zone_findings(zones, index)
+        Adjacency::Unpaired.zone_pairs(zones, index).map do |first, second|
+          { "code" => "adjacency.unpaired", "section" => SECTION,
+            "object_id" => "#{first.record.fetch('id')}-#{second.record.fetch('id')}",
+            "message" => unpaired_zone_message(first.record.fetch("name"), second.record.fetch("name")),
+            "blocks_export" => false,
+            "locate" => { "name" => "#{Faces::PREFIX}.locate",
+                          "params" => { "zones" => [first.reference, second.reference] } } }
+        end
+      end
+
+      def unpaired_zone_message(first_name, second_name)
+        first = safe_zone_label(first_name)
+        second = safe_zone_label(second_name, :lowercase => true)
+        "#{first} and #{second} touch without a Surface pair. Run Solve adjacencies to pair their shared Faces, " \
+          "or classify them as Adiabatic or Attached zone if they should stay separate."
+      end
+
+      def safe_zone_label(name, lowercase: false)
+        return lowercase ? "a Zone" : "A Zone" if Diagnostics.absolute_path?(name.to_s.strip)
+
+        Records::Names.titled("Zone", name)
       end
 
       # Re-solving every Zone before export. Solve pairs coincident Faces whatever their boundary, so while a Zone

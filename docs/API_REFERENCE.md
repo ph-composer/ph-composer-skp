@@ -152758,6 +152758,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `adjacency.overlapping_zones` | Two Zones overlap, facing the same way, so no Surface pair was made. |
 | `adjacency.sliver_skipped` | A shared region below the geometry tolerance was not cut. |
 | `adjacency.stale` | A Surface pair's geometry changed since it was matched; the Face is omitted. |
+| `adjacency.unpaired` | Two exported Zones share touching Faces that Solve adjacencies would pair, and are not paired. |
 | `adjacency.unresolved` | A Surface pair's counterpart cannot be found or does not point back. |
 | `adjacency.unsupported_shape` | A shared region's shape cannot be cut exactly. |
 | `assignment.pending` | An Attached zone assignment is still open; finish it first. |
@@ -153024,3 +153025,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.205 | 2027-01-01 | Exports ship honeybee-ph 2.0.27 and PHX 2.1.117. FaceSection accepts section version 3 with optional opaque_shading_factor (0..1) on Outdoors opaque Faces, reporting opaque_shading_factors for reload conformance and writing METr shadeC without silently dropping zero or merging distinct factors. METr attached zones now receive their temperature reduction factor (TRedUD). |
 | 1.206 | 2027-01-01 | Face records gain optional opaque_shading_factor (0..1) for Outdoors opaque Faces (Wall, RoofCeiling, Floor). ph_composer.zones.faces.classify accepts intent.opaque_shading_factor (keep, set, clear), refusing an entire batch with face.opaque_shading_ineligible before writing if any target is ineligible. Reclassifying an Outdoors Face to an ineligible boundary preserves the stored value with a non-blocking face.opaque_shading_ignored finding and omits it from export; Solve adjacencies strips it on paired Surface Faces and Split walls at grade strips it on below-grade pieces. ph_composer.zones.faces.export.faces emits section version 3. |
 | 1.207 | 2027-01-01 | ph_composer.zones.export_preflight warns zone.not_closed (non-blocking, with locate over the Zone's Faces) when an exported Zone's written Faces do not close as one solid within 1 cm (EnclosedVolume), and declares geometry.invalid among its refusals. |
+| 1.208 | 2027-01-01 | ph_composer.zones.export_preflight warns adjacency.unpaired (non-blocking, naming both Zones and carrying locate over both) when two exported Zones have touching Faces that Solve adjacencies would pair now, excluding Faces classified as Adiabatic or AttachedZone. |

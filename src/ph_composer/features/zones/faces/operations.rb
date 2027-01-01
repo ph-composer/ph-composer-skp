@@ -188,7 +188,7 @@ module PhComposer
           "user_data" => record ? DeepCopy.call(record.fetch("user_data", {})) : {},
           "extension_data" => record ? DeepCopy.call(record.fetch("extension_data", {})) : {},
           "extension_status" => record ? Records::Metadata.status_map(record, request.registry.catalog) : {},
-          "adjacency_state" => Zones::Adjacency.state(index.scope, occurrence, record, :index => index)
+          "adjacency_state" => index.live_adjacency_state(occurrence, record)
         }
         { :row => row, :record => record, :suggestion => Geometry.suggestion_facts(occurrence, measurements),
           :pair_findings => AssemblyAssignment.pair_findings(request, record, index) }
@@ -483,7 +483,7 @@ module PhComposer
           "suggested" => Geometry.suggested_values(occurrence, :settings => load_settings.call,
                                                                :measurements => measurements),
           "attached_zone_state" => AttachedZone.reference_state(request.engine, record),
-          "adjacency_state" => Zones::Adjacency.state(index.scope, occurrence, record, :index => index),
+          "adjacency_state" => index.live_adjacency_state(occurrence, record),
           "assembly_state" => AssemblyAssignment.state(request, record, :load_catalog => load_catalog),
           "findings" => AssemblyAssignment.findings(request, occurrence, record, index,
                                                     :load_catalog => load_catalog) +

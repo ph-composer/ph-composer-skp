@@ -247,6 +247,12 @@ module PhComposer
         )
       end
 
+      # The matches in `matches` that survive contested-neighbour partitioning, without reporting
+      # findings: used by read-only unpaired-Zone preflight to match what Solve would pair now.
+      def accept_matches(matches)
+        resolve_contested(matches, []).first
+      end
+
       # Match components share original Faces. Accept a component only when every original Face
       # has a complete, disjoint partition; otherwise none of its pairs is written. A concave or holed
       # neighbour must not cost the others their pairs, so a refused component is tried again without it.
