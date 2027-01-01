@@ -474,6 +474,80 @@ class ExportPreflightTest < PhComposerTestCase
     assert_includes preflight_codes, "adjacency.unpaired"
   end
 
+  def test_exploded_restorable_zone_gets_warning_and_unchecked_restore_repair_that_clears_it
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Intact", :origin => [0.0, 0.0, 0.0])
+    exploded_id = "zon_#{'B' * 12}"
+    stamp = PhComposer::Zones::Schema.stamp(
+      managed_zone_record(:model => @model, :id => exploded_id, :name => "Exploded", :building_segment => "Main")
+    )
+    orphan_faces = box_faces(201, [10.0, 0.0, 0.0], [4.0, 4.0, 3.0])
+    orphan_faces.each do |face|
+      @model.entities << face
+      PhComposer::Zones::STAMP_STORE.write(face, stamp)
+    end
+
+    outcome = API.export_preflight(:context => @context)
+    assert_equal "completed", outcome.fetch("status")
+    finding = outcome.dig("value", "findings").find { |row| row["code"] == "zone.exploded" }
+    refute_nil finding
+    assert_equal PhComposer::Zones::ExportProjection::SECTION, finding.fetch("section")
+    assert_equal exploded_id, finding.fetch("object_id")
+    refute finding.fetch("blocks_export")
+    assert_includes finding.fetch("message"), "6 Faces"
+    assert_includes finding.fetch("message"), "Main"
+    assert_includes finding.fetch("message"), "Restore Zone"
+    repair = outcome.dig("value", "repairs").find { |row| row["action"] == "ph_composer.zones.restore" }
+    refute_nil repair
+    assert_equal false, repair.fetch("checked")
+    assert_equal({ "parent_path" => [], "zone_id" => exploded_id }, repair.fetch("params"))
+    assert_empty @model.operations
+
+    writer = API.connect(:session_id => @session.id, :capabilities => %w[read model_write])
+    restored = API.invoke(:context => writer, :name => repair.fetch("action"), :params => repair.fetch("params"),
+                          :request => { "sequence" => 1, "expected_revision" => @session.revision })
+    assert_equal "completed", restored.fetch("status"), restored.inspect
+    refute_includes preflight_codes, "zone.exploded"
+    refute(API.export_preflight(:context => @context).dig("value", "repairs")
+              .any? { |row| row["action"] == "ph_composer.zones.restore" })
+  end
+
+  def test_non_restorable_exploded_zone_warns_without_offering_restore_repair
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Intact", :origin => [0.0, 0.0, 0.0])
+    exploded_id = "zon_#{'B' * 12}"
+    stamp = PhComposer::Zones::Schema.stamp(
+      managed_zone_record(:model => @model, :id => exploded_id, :name => "Exploded", :building_segment => "Main")
+    )
+    shared = Sketchup::Edge.new(300, Geom::Point3d.new(0, 0, 0), Geom::Point3d.new(10, 0, 0))
+    stamped_face = Sketchup::Face.new(301, :edges => [shared])
+    unstamped_face = Sketchup::Face.new(302, :edges => [shared])
+    @model.entities << stamped_face << unstamped_face
+    PhComposer::Zones::STAMP_STORE.write(stamped_face, stamp)
+
+    outcome = API.export_preflight(:context => @context)
+    finding = outcome.dig("value", "findings").find { |row| row["code"] == "zone.exploded" }
+    refute_nil finding
+    assert_equal exploded_id, finding.fetch("object_id")
+    refute finding.fetch("blocks_export")
+    assert_includes finding.fetch("message"), "share an Edge with unstamped geometry"
+    refute(outcome.dig("value", "repairs").any? { |row| row["action"] == "ph_composer.zones.restore" })
+  end
+
+  def test_clean_closed_paired_model_gets_no_new_zone_checks
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Living", :origin => [0.0, 0.0, 0.0])
+    seed_closed_zone(:id => "zon_#{'B' * 12}", :group_id => 200, :name => "Kitchen", :origin => [4.0, 0.0, 0.0])
+    writer = API.connect(:session_id => @session.id, :capabilities => %w[read model_write])
+    refs = [{ "zone_id" => "zon_#{'A' * 12}", "zone_path" => [100] },
+            { "zone_id" => "zon_#{'B' * 12}", "zone_path" => [200] }]
+    solved = API.invoke(:context => writer, :name => "ph_composer.zones.solve_adjacency",
+                        :params => { "zones" => refs },
+                        :request => { "sequence" => 1, "expected_revision" => @session.revision })
+    assert_equal "completed", solved.fetch("status"), solved.inspect
+
+    codes = API.query(:context => @context, :name => "ph_composer.zones.export_preflight")
+               .dig("value", "findings").map { |row| row.fetch("code") }
+    assert_empty codes
+  end
+
   private
 
   def points_m(coords)

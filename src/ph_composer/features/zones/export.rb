@@ -66,21 +66,27 @@ module PhComposer
                           "message" => error.message, "blocks_export" => true }
           end
         end
-        Occurrences.component_findings(scope, :index => index).each do |finding|
-          findings << { "code" => finding.fetch("code"), "section" => SECTION,
-                        "object_id" => finding.dig("reference", "zone_id"), "message" => finding.fetch("message"),
-                        "blocks_export" => true }
-        end
-        Occurrences.ownership_findings(scope, :index => index).each do |finding|
-          findings << { "code" => finding.fetch("code"), "section" => SECTION,
-                        "object_id" => finding.dig("reference", "zone_id"), "message" => finding.fetch("message"),
-                        "blocks_export" => false }
-        end
+        findings.concat(structural_findings(scope, index))
         findings.concat(open_zone_findings(valid_exported, index))
         findings.concat(unpaired_zone_findings(zones, valid_exported, index))
+        exploded_findings, restore_repairs = exploded_zone_results(request, scope, index)
+        findings.concat(exploded_findings)
         findings.concat(metadata_findings(request, zones.select { |zone| Schema.exported?(zone.record) }))
         findings.concat(left_out_findings(request, zones, index))
-        { "findings" => findings, "repairs" => zones.empty? ? [] : [solve_repair(zones)] }
+        repairs = zones.empty? ? [] : [solve_repair(zones)]
+        { "findings" => findings, "repairs" => repairs + restore_repairs }
+      end
+
+      def structural_findings(scope, index)
+        Occurrences.component_findings(scope, :index => index).map do |finding|
+          { "code" => finding.fetch("code"), "section" => SECTION,
+            "object_id" => finding.dig("reference", "zone_id"), "message" => finding.fetch("message"),
+            "blocks_export" => true }
+        end + Occurrences.ownership_findings(scope, :index => index).map do |finding|
+          { "code" => finding.fetch("code"), "section" => SECTION,
+            "object_id" => finding.dig("reference", "zone_id"), "message" => finding.fetch("message"),
+            "blocks_export" => false }
+        end
       end
 
       # An exported Zone whose written Faces do not close as one solid within 1 cm (EnclosedVolume):
@@ -131,6 +137,91 @@ module PhComposer
         return lowercase ? "a Zone" : "A Zone" if Diagnostics.absolute_path?(name.to_s.strip)
 
         Records::Names.titled("Zone", name)
+      end
+
+      EXPLODED_REFUSALS = {
+        "mixed_context" => "its Faces sit in different edit contexts",
+        "stamps_conflict" => "its Faces carry conflicting stamps",
+        "shared_edge" => "its Faces share an Edge with unstamped geometry"
+      }.freeze
+
+      # An exploded Zone whose stamped Faces remain outside any live Zone (Repair.orphans): non-blocking
+      # warning per orphaned Zone id, plus an unchecked Restore Zone repair when restore can run cleanly.
+      def exploded_zone_results(request, scope, index)
+        offers = Repair.orphans(scope, :index => index).sort_by { |offer| offer.fetch("zone_id") }
+        findings = []
+        repairs = []
+        offers.each do |offer|
+          zone_id = offer.fetch("zone_id")
+          reason = exploded_refusal_reason(request, offer)
+          findings << { "code" => "zone.exploded", "section" => SECTION, "object_id" => zone_id,
+                        "message" => exploded_zone_message(offer, reason), "blocks_export" => false }
+          next if reason
+
+          repairs << { "id" => "#{FEATURE_ID}.restore.#{zone_id}", "label" => restore_repair_label(offer),
+                       "checked" => false, "action" => "#{FEATURE_ID}.restore",
+                       "params" => { "parent_path" => offer.fetch("parent_path"), "zone_id" => zone_id } }
+        end
+        [findings, repairs]
+      end
+
+      def exploded_refusal_reason(request, offer)
+        refusal = offer.fetch("refusal")
+        return EXPLODED_REFUSALS.fetch(refusal, refusal) if refusal
+        if Options::Adoption.needs_adoption?(request.engine, offer.fetch("choice_record"))
+          return "its copied Building-Segment or Level choices must be adopted first"
+        end
+
+        parent_path = offer.fetch("parent_path")
+        parent_entities = Repair.path_entities(request.model, parent_path)
+        if parent_entities.any? { |entity| entity.respond_to?(:locked?) && entity.locked? }
+          return "its parent Group is locked"
+        end
+        if parent_entities.any? { |entity| Occurrences.shared_storage?(entity) }
+          return "its parent Group shares its contents with a copy"
+        end
+
+        members = Occurrences.entities_at(request.model, parent_path)
+        entities = offer.fetch("entity_ids").map { |id| Occurrences.unique_entity(members, id) }
+        if Records::EntityStore.claimed?(entities + parent_entities) || Records::EntityStore.claimed_within?(entities)
+          return "some of its Faces belong to another PH-Composer feature"
+        end
+
+        nil
+      rescue CodedError => error
+        error.message
+      end
+
+      def exploded_zone_summary(offer)
+        count = offer.fetch("member_count")
+        parts = ["#{count} #{count == 1 ? 'Face' : 'Faces'}"]
+        segment = safe_option_name(offer["building_segment"])
+        level = safe_option_name(offer["level"])
+        parts << "Building Segment #{segment}" if segment
+        parts << "Level #{level}" if level
+        parts.join(", ")
+      end
+
+      def safe_option_name(name)
+        text = name.to_s.strip
+        return nil if text.empty? || Diagnostics.absolute_path?(text)
+
+        text
+      end
+
+      def exploded_zone_message(offer, reason)
+        summary = exploded_zone_summary(offer)
+        if reason
+          "An exploded Zone (#{summary}) has stamped Faces left outside any Zone. Restore Zone cannot regroup " \
+            "it automatically because #{reason}; use Undo or regroup the Faces manually."
+        else
+          "An exploded Zone (#{summary}) has stamped Faces left outside any Zone. Use Undo, or run Restore Zone " \
+            "before export to regroup it (recovers the Zone id, Building-Segment and Level only)."
+        end
+      end
+
+      def restore_repair_label(offer)
+        "Restore exploded Zone (#{exploded_zone_summary(offer)}; recovers id, Building-Segment and Level only)"
       end
 
       # Re-solving every Zone before export. Solve pairs coincident Faces whatever their boundary, so while a Zone

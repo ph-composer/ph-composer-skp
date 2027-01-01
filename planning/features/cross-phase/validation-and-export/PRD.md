@@ -84,23 +84,29 @@ account. Unknown exceptions fail the pipeline; they do not become an `other` ite
 
 ### Zone rows carried from zones-and-adjacency
 
-States checked against `main` at `829173a8` on 2026-12-27. Moved here on 2026-09-30 when the [zones-and-adjacency packet](../../../archive/phase-01-zones-and-adjacency/PRD.md) was archived. The table is
-that PRD's validation contract with the state of each row in the merged code. Rows marked
-"Not implemented" are later work for this packet.
+States updated 2027-01-01 after `#1006` (originally checked against `main` at `829173a8` on 2026-12-27; moved here
+on 2026-09-30 when the [zones-and-adjacency packet](../../../archive/phase-01-zones-and-adjacency/PRD.md) was archived).
+The table is that PRD's validation contract with the state of each row in the merged code.
 
 | Finding | Severity | Repair | State |
 | --- | --- | --- | --- |
 | No Zone in the model | blocking for export | Make Zone | Implemented: preflight `zone.none` |
-| Face outside any Zone | warning | Move into a Zone or ignore | V3 in the issue. Not implemented as a row; the Classify tool refuses such a Face |
-| Zone not closed (`manifold?` on the deferred pass; disclosed in the Zones table and the report) | info; blocking for EnergyPlus | Fix geometry | V1 in the issue. Not implemented. `core/enclosed_volume.rb` now tells whether Faces close; only a Program that sets air changes reports it |
-| Candidate interior face unsolved (multi-Zone model only) | warning; blocking for EnergyPlus | Solve adjacencies or mark To neighbour | V2 in the issue. Not implemented |
+| Face outside any Zone | warning | Move into a Zone or ignore | V3 in `#1006` — **Dropped (Q3).** Real SketchUp models hold architectural shell, site/grade surfaces, CAD underlays, neighbors and furniture outside Zones with no attribute distinguishing building-envelope Faces; geometric heuristics produce frequent false alarms and walking record-free containers violates the `RecordFree` / `#751` performance boundary. Authoring refusal (`Classify`) and V4 (`zone.exploded`) cover the deterministic cases without false alarms |
+| Zone not closed (`EnclosedVolume`, 1 cm tolerance) | warning; blocking for EnergyPlus | Fix geometry | V1 in `#1006` — Implemented (API 1.207, PR #1117): preflight `zone.not_closed`, non-blocking, names the Zone, states volume is unknown, and locates its Faces via `ph_composer.zones.faces.locate` |
+| Candidate interior face unsolved (multi-Zone model only) | warning; blocking for EnergyPlus | Solve adjacencies or mark To neighbour (Adiabatic) | V2 in `#1006` — Implemented (API 1.208, PR #1118): preflight `adjacency.unpaired`, non-blocking, one row per touching exported Zone pair that Solve would pair now (excluding already-paired Faces and Faces classified as `Adiabatic` or `AttachedZone`), names both Zones, locates both, and offers `solve_all` |
 | Adjacency stale | warning; blocking for EnergyPlus | Solve adjacencies | Implemented: preflight `adjacency.stale` on the Face |
 | Adjacency endpoint unresolved or ambiguous | warning; blocking for EnergyPlus | Resolve identity ambiguity, then Solve adjacencies | Implemented: preflight `adjacency.unresolved` on the Face |
 | Retired adjacency needs boundary classification | warning; blocking for EnergyPlus | Classify or Solve adjacencies | Implemented: preflight `face.boundary_unassigned` |
 | Sliver skipped; overlapping Zones; Face overlaps more than one neighbour | warning | Named with both Zones or neighbours | Implemented as Solve findings, not export validation rows |
-| Orphaned stamped contents | warning | Native Undo, or limited Restore Zone when eligible | V4 in the issue. Not implemented as a row; `ph_composer.zones.restore` exists and no screen offers it |
+| Orphaned stamped contents | warning | Native Undo, or limited Restore Zone when eligible | V4 in `#1006` — Implemented (API 1.209): preflight `zone.exploded`, non-blocking, plus an unchecked `ph_composer.zones.restore` repair when restore can run without refusal, adoption, lock, shared storage or feature-ownership conflict |
 | Zone inside a Zone, or a component marked as a Zone | warning | Regroup | Implemented as blocking: `zone.component`, and `target.wrong_hierarchy` for a nested Zone |
 | Interior window | blocking for export | Move the window to an Outdoors face | Owned by window-types |
+
+Settled `#1006` open questions:
+
+- **Q1 (V1 tolerance):** Use `EnclosedVolume::TOLERANCE_M` (1 cm) over each exported Zone's written Faces so `zone.not_closed` and `Programs` room volume (`RoomGeometry` / `Faces::ExportProjection.volume_m3`) agree.
+- **Q2 (V2 touching Faces):** Warn on touching exported Zone pairs whose shared Faces Solve would pair now (matching Solve's traversal order and contested-neighbour competitors), excluding already-paired Faces and Faces classified on purpose as `Adiabatic` or `AttachedZone`.
+- **Q3 (V3 outside Faces):** Dropped for the reasons recorded in the table above.
 
 Consumer policy from the same PRD (zones Q10): closure and unsolved interior faces block only a
 later EnergyPlus exporter; the HBJSON artifact and METr accept an open Zone and disclose it.

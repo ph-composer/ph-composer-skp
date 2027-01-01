@@ -8,8 +8,30 @@ ISSUE: [#1006](https://github.com/ph-composer/ph-composer-skp/issues/1006)
 
 ## What is left
 
-Four checks, V1 to V4, in [#1006](https://github.com/ph-composer/ph-composer-skp/issues/1006) and in the PRD's [table of Zone rows](PRD.md#zone-rows-carried-from-zones-and-adjacency).
+None of the Zone preflight checks from [#1006](https://github.com/ph-composer/ph-composer-skp/issues/1006) remain:
+V1 (`zone.not_closed`), V2 (`adjacency.unpaired`) and V4 (`zone.exploded` with optional Restore repair) are
+implemented, and V3 (Face outside every Zone) is dropped with rationale in [PRD.md](PRD.md#zone-rows-carried-from-zones-and-adjacency).
 Everything else here has shipped, METr export included. The text below is the record.
+
+### Preflight performance at 200 Zones (#1006)
+
+Measured offline on Ruby 3.2.2 against a synthetic 200-Zone grid (10x10x2 closed boxes, 1,200 Faces, 460 shared
+interior walls/floors; median of 5 runs per call, GC before each run). Baseline on `main` at `24bb36cf7` vs
+after V1 + V2 + V4 (sharing Face measurements, detached `FaceGeometry`, `EnclosedVolume`, and `live_adjacency_state`
+on `Zones::Index` across a read pass, plus Zone/Face AABB sweep-and-prune and lazy contested-competitor expansion):
+
+| Scenario | Call | Before (`24bb36cf7`) | After (V1 + V2 + V4) | Delta |
+| --- | --- | --- | --- | --- |
+| 200 Zones, paired clean | `zones.export_preflight` | 28.8 ms | 343.7 ms | +314.9 ms |
+| 200 Zones, paired clean | `API.export_preflight` | 832.1 ms | 823.5 ms | -8.6 ms (-1.0%) |
+| 200 Zones, paired clean | `Export.preflight_findings` | 797.5 ms | 805.5 ms | +8.0 ms (+1.0%) |
+| 200 Zones, unpaired (460 pairs) | `zones.export_preflight` | 26.2 ms | 280.0 ms | +253.8 ms |
+| 200 Zones, unpaired (460 pairs) | `API.export_preflight` | 416.4 ms | 620.7 ms | +204.3 ms |
+| 200 Zones, unpaired (460 pairs) | `Export.preflight_findings` | 365.9 ms | 565.6 ms | +199.7 ms |
+
+Clean 200-Zone paired model emits zero new Zone findings (`zone.not_closed`, `adjacency.unpaired`, `zone.exploded`).
+Prior live SketchUp 26.1.188 reference (`large-v1.skp`, 200 Zones, 1,200 Spaces after `#957`): `API.export_preflight`
+2,397.8 ms; live host re-measurement of `large-v1.skp` was not run in this offline PR loop.
 
 ## State
 
@@ -100,3 +122,4 @@ loss, two Models, nested edit paths, Undo/Redo and reopen. See the evidence for 
 | 2026-10-02 | Phase 2 review: R05's four export-run follow-ups recorded as owed, one a live defect (an empty Room fails to reload). None authorized. |
 | 2026-10-03 | Phase 3 planning: R05 items 1 and 2 allocated to P3a-01 and item 3 to P3a-10, with the Spaces export section. Item 4 stays owed pending D3a-9. None authorized. |
 | 2026-10-26 | Phase 3b P3b-08 on branch: R05 item 4 delivered (optional attaching sections) with the first optional section, thermal bridges (`ph_composer.thermal_bridges.export.thermal_bridges`, attaching at `ROOM`). |
+| 2027-01-01 | `#1006` delivered: V1 (`zone.not_closed`, API 1.207, PR #1117), V2 (`adjacency.unpaired`, API 1.208, PR #1118), V4 (`zone.exploded` + unchecked Restore repair, API 1.209), Q1-Q3 settled and V3 dropped in PRD.md, and 200-Zone before/after offline preflight benchmark recorded above. |

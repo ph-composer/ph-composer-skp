@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 208
+    MINOR = 209
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1229,7 +1229,11 @@ module PhComposer
       { "minor" => 208, "date" => "2027-01-01",
         "change" => "ph_composer.zones.export_preflight warns adjacency.unpaired (non-blocking, naming both Zones " \
                     "and carrying locate over both) when two exported Zones have touching Faces that Solve " \
-                    "adjacencies would pair now, excluding Faces classified as Adiabatic or AttachedZone." }
+                    "adjacencies would pair now, excluding Faces classified as Adiabatic or AttachedZone." },
+      { "minor" => 209, "date" => "2027-01-01",
+        "change" => "ph_composer.zones.export_preflight warns zone.exploded (non-blocking) for exploded Zones " \
+                    "whose stamped Faces remain outside any live Zone, and offers an unchecked " \
+                    "ph_composer.zones.restore preflight repair when eligible." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

@@ -152798,6 +152798,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `grade.wall_hole` | The grade crosses a hole in a wall, so the wall is left whole. |
 | `grade.wall_leans` | A wall leans and the grade is a drawn surface, so the wall is left whole. |
 | `zone.component` | A Zone record sits on a component, as Make Component leaves it, so it is not read as a Zone; Undo, or explode the component and restore the Zone. |
+| `zone.exploded` | An exploded Zone's stamped Faces remain in the Model outside any Zone; use Undo, or Restore Zone when eligible to regroup them. |
 | `zone.identity_in_use` | The Zone being restored is already in the Model. |
 | `zone.identity_unique` | The Zone's identity is already unique; there is nothing to repair. |
 | `zone.left_out` | A Zone is in no Building Segment, so export leaves it out with its Faces and everything inside it. |
@@ -153026,3 +153027,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.206 | 2027-01-01 | Face records gain optional opaque_shading_factor (0..1) for Outdoors opaque Faces (Wall, RoofCeiling, Floor). ph_composer.zones.faces.classify accepts intent.opaque_shading_factor (keep, set, clear), refusing an entire batch with face.opaque_shading_ineligible before writing if any target is ineligible. Reclassifying an Outdoors Face to an ineligible boundary preserves the stored value with a non-blocking face.opaque_shading_ignored finding and omits it from export; Solve adjacencies strips it on paired Surface Faces and Split walls at grade strips it on below-grade pieces. ph_composer.zones.faces.export.faces emits section version 3. |
 | 1.207 | 2027-01-01 | ph_composer.zones.export_preflight warns zone.not_closed (non-blocking, with locate over the Zone's Faces) when an exported Zone's written Faces do not close as one solid within 1 cm (EnclosedVolume), and declares geometry.invalid among its refusals. |
 | 1.208 | 2027-01-01 | ph_composer.zones.export_preflight warns adjacency.unpaired (non-blocking, naming both Zones and carrying locate over both) when two exported Zones have touching Faces that Solve adjacencies would pair now, excluding Faces classified as Adiabatic or AttachedZone. |
+| 1.209 | 2027-01-01 | ph_composer.zones.export_preflight warns zone.exploded (non-blocking) for exploded Zones whose stamped Faces remain outside any live Zone, and offers an unchecked ph_composer.zones.restore preflight repair when eligible. |
