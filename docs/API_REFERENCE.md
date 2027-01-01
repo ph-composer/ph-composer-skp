@@ -8958,6 +8958,12 @@ Values:
           ]
         }
       }
+    },
+    "opaque_shading_factor": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Optional dimensionless solar shading reduction factor for an exterior opaque Face (0 = fully shaded, 1 = no reduction). Absent uses the export default (1.0)."
     }
   }
 }
@@ -69768,6 +69774,12 @@ Result:
                     ]
                   }
                 }
+              },
+              "opaque_shading_factor": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Optional dimensionless solar shading reduction factor for an exterior opaque Face (0 = fully shaded, 1 = no reduction). Absent uses the export default (1.0)."
               }
             },
             "description": "Empty for a Face with no record."
@@ -71386,6 +71398,12 @@ Result:
                     ]
                   }
                 }
+              },
+              "opaque_shading_factor": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Optional dimensionless solar shading reduction factor for an exterior opaque Face (0 = fully shaded, 1 = no reduction). Absent uses the export default (1.0)."
               }
             },
             "description": "Empty for a Face with no record."
@@ -71684,6 +71702,12 @@ Result:
                     ]
                   }
                 }
+              },
+              "opaque_shading_factor": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Optional dimensionless solar shading reduction factor for an exterior opaque Face (0 = fully shaded, 1 = no reduction). Absent uses the export default (1.0)."
               }
             },
             "description": "Empty for a Face with no record."
@@ -71781,7 +71805,8 @@ Params:
           "assembly_id",
           "assembly_reversed",
           "adjacency",
-          "grade"
+          "grade",
+          "opaque_shading_factor"
         ]
       },
       "description": "Project each row to these values; the whole row when absent."
@@ -71929,6 +71954,12 @@ Result:
                     ]
                   }
                 }
+              },
+              "opaque_shading_factor": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Optional dimensionless solar shading reduction factor for an exterior opaque Face (0 = fully shaded, 1 = no reduction). Absent uses the export default (1.0)."
               }
             },
             "description": "Empty for a Face with no record."
@@ -72274,6 +72305,12 @@ Result:
                     ]
                   }
                 }
+              },
+              "opaque_shading_factor": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Optional dimensionless solar shading reduction factor for an exterior opaque Face (0 = fully shaded, 1 = no reduction). Absent uses the export default (1.0)."
               }
             }
           }
@@ -138029,6 +138066,12 @@ Params:
                     ]
                   }
                 }
+              },
+              "opaque_shading_factor": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Optional dimensionless solar shading reduction factor for an exterior opaque Face (0 = fully shaded, 1 = no reduction). Absent uses the export default (1.0)."
               }
             }
           }
@@ -138304,6 +138347,15 @@ Params:
               ]
             }
           }
+        },
+        "opaque_shading_factor": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Optional dimensionless solar shading reduction factor for an exterior opaque Face (0 = fully shaded, 1 = no reduction). Absent uses the export default (1.0)."
         }
       },
       "description": "The values last read for every target; a change refuses."
@@ -138808,7 +138860,7 @@ Apply explicit keep, set or clear intent to Faces. Owner: `ph_composer.zones`.
 
 Undo step: Classify Faces. Writes face assignments and Zone stamps.
 
-Refuses: `adjacency.not_surface`, `adjacency.unresolved`, `face.outside_envelope`, `gesture.retirement_conflict`, `gesture.too_large`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `target.wrong_zone`, `validation.failed`, and the `action` common set.
+Refuses: `adjacency.not_surface`, `adjacency.unresolved`, `face.opaque_shading_ineligible`, `face.outside_envelope`, `gesture.retirement_conflict`, `gesture.too_large`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `target.wrong_zone`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -138959,6 +139011,32 @@ Params:
               "description": "The value `set` writes."
             }
           }
+        },
+        "opaque_shading_factor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ],
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "keep",
+                "set",
+                "clear"
+              ]
+            },
+            "value": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Dimensionless opaque shading reduction factor (0 = fully shaded, 1 = no reduction) that `set` writes."
+            }
+          }
         }
       },
       "description": "Per field: keep each Face's value, set one value on every Face, or clear it. An absent field is kept."
@@ -139031,6 +139109,15 @@ Params:
               ]
             }
           }
+        },
+        "opaque_shading_factor": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Optional dimensionless solar shading reduction factor for an exterior opaque Face (0 = fully shaded, 1 = no reduction). Absent uses the export default (1.0)."
         }
       },
       "description": "The values last read for every target; a change refuses."
@@ -139110,6 +139197,31 @@ Example params:
     "assembly_id": {
       "mode": "set",
       "value": "asm_Ab12Cd34Ef56"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "faces": [
+    {
+      "zone_id": "zon_Ab12Cd34Ef56",
+      "zone_path": [
+        1201
+      ],
+      "entity_path": [
+        1202
+      ],
+      "entity_id": "fac_Ab12Cd34Ef56"
+    }
+  ],
+  "intent": {
+    "opaque_shading_factor": {
+      "mode": "set",
+      "value": 0.4
     }
   }
 }
@@ -152665,6 +152777,8 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `face.boundary_unassigned` | A Face has no boundary condition and is omitted from the export. |
 | `face.identity_unique` | The Face has no split copies sharing its identity to repair. |
 | `face.invalid` | A Face's assignment record cannot be read. |
+| `face.opaque_shading_ignored` | A Face carries an opaque shading reduction factor on an ineligible boundary or Face type; export omits it until cleared or reclassified. |
+| `face.opaque_shading_ineligible` | Opaque shading reduction factor applies only to exterior (Outdoors) opaque Faces (Wall, RoofCeiling, Floor). |
 | `face.outside_envelope` | The Face is inside a Zone but not part of its envelope, so no Zone read or write takes it. |
 | `face.partner_left_out` | A Surface Face is paired with a Face of a Zone in no Building Segment, which export leaves out. |
 | `face.surface_paired` | The Face is one side of a Surface pair, so its classification cannot be cleared until the pair is retired. |
@@ -152907,3 +153021,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.203 | 2026-12-28 | ph_composer.underlays.list answers a bounded page and takes limit and cursor, with total and next_cursor beside the rows; it returned every underlay in one answer before. ph_composer.underlays.all is new: every row in one unbounded read. |
 | 1.204 | 2026-12-29 | ph_composer.zones.update_field takes a Level or a Building Segment by its id as well as by its name. A value that is not one existing option still refuses reference.invalid, and the message now says that an id or a name is expected; a number refuses the same way instead of failing with operation.failed. |
 | 1.205 | 2027-01-01 | Exports ship honeybee-ph 2.0.27 and PHX 2.1.117. FaceSection accepts section version 3 with optional opaque_shading_factor (0..1) on Outdoors opaque Faces, reporting opaque_shading_factors for reload conformance and writing METr shadeC without silently dropping zero or merging distinct factors. METr attached zones now receive their temperature reduction factor (TRedUD). |
+| 1.206 | 2027-01-01 | Face records gain optional opaque_shading_factor (0..1) for Outdoors opaque Faces (Wall, RoofCeiling, Floor). ph_composer.zones.faces.classify accepts intent.opaque_shading_factor (keep, set, clear), refusing an entire batch with face.opaque_shading_ineligible before writing if any target is ineligible. Reclassifying an Outdoors Face to an ineligible boundary preserves the stored value with a non-blocking face.opaque_shading_ignored finding and omits it from export; Solve adjacencies strips it on paired Surface Faces and Split walls at grade strips it on below-grade pieces. ph_composer.zones.faces.export.faces emits section version 3. |

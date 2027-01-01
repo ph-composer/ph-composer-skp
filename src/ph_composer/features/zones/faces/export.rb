@@ -40,9 +40,17 @@ module PhComposer
         # it is not read through the metadata boundary, and nothing about it can block the export.
         def context_record(reader, stored, left_out)
           return nil unless stored && Schema.problems(stored).empty?
-          return { "id" => stored.fetch("id") }.merge(stored.slice(*EXPORTED_FIELDS)) if left_out
 
-          reader.entity_record(stored, :fields => EXPORTED_FIELDS, :target_kind => REFERENCE_KIND, :user_data => true)
+          projected = if left_out
+                        { "id" => stored.fetch("id") }.merge(stored.slice(*EXPORTED_FIELDS))
+                      else
+                        reader.entity_record(stored, :fields => EXPORTED_FIELDS, :target_kind => REFERENCE_KIND,
+                                                     :user_data => true)
+                      end
+          if Schema.opaque_shading_eligible?(stored) && stored.key?("opaque_shading_factor")
+            projected["opaque_shading_factor"] = stored.fetch("opaque_shading_factor")
+          end
+          projected
         end
 
         def install(feature)
@@ -51,7 +59,7 @@ module PhComposer
                                                       :params => Shapes::NONE, :result => Export::PREFLIGHT_RESULT,
                                                       :examples => [{}]) { |request| preflight(request) }
           feature.export_contributor(SECTION,
-                                     :section_version => 2,
+                                     :section_version => 3,
                                      :preflight => "#{PREFIX}.export_preflight", :projection => method(:contexts),
                                      :result => {
                                        "surface_omissions" => [
@@ -146,6 +154,9 @@ module PhComposer
           end
           issues.concat(attached_zone_issues(request, record)) if record["boundary_condition"] == "AttachedZone"
           issues.concat(partner_issues(request, record, index)) if state == "current"
+          if Schema.opaque_shading_ignored?(record)
+            issues << issue("face.opaque_shading_ignored", Schema.opaque_shading_ignored_message(record), false)
+          end
           return issues unless record["boundary_condition"] && (!state || state == "current")
 
           issues.concat(construction_issues(request, occurrence, record, index))
@@ -273,6 +284,9 @@ module PhComposer
             )
             exported["attached_zone"] =
               attached_zone(attached, record) if record["boundary_condition"] == "AttachedZone"
+            if Schema.opaque_shading_eligible?(record) && record.key?("opaque_shading_factor")
+              exported["opaque_shading_factor"] = record.fetch("opaque_shading_factor")
+            end
             omission = omission_reason(reader, entry, record)
             if omission
               exported["omission"] = { "code" => omission.fetch(0), "reason" => omission.fetch(1),

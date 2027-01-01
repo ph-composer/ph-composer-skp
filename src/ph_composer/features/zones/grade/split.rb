@@ -66,6 +66,7 @@ module PhComposer
         def whole_record(outcome)
           record = DeepCopy.call(outcome.wall.record)
           record["boundary_condition"] = Plan::RESULT_BOUNDARY.fetch(outcome.result)
+          record.delete("opaque_shading_factor") if record["boundary_condition"] == "Ground"
           if outcome.result == "exempt"
             record["grade"] = { "exempt" => true }
           elsif record.dig("grade", "exempt")

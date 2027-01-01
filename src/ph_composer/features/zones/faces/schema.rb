@@ -15,6 +15,8 @@ module PhComposer
       FACE_TYPES = %w[Wall RoofCeiling Floor AirBoundary].freeze
       # AirBoundary round trips through HBJSON but the Classify tool does not offer it.
       ASSIGNABLE_FACE_TYPES = %w[Wall RoofCeiling Floor].freeze
+      # Opaque envelope Face types eligible for an opaque shading reduction factor when facing Outdoors.
+      OPAQUE_FACE_TYPES = ASSIGNABLE_FACE_TYPES
       BOUNDARY_CONDITIONS = %w[Outdoors Ground Adiabatic Surface AttachedZone].freeze
       # Surface belongs to Solve adjacencies; every other condition is the Classify tool's.
       ASSIGNABLE_BOUNDARIES = %w[Outdoors Ground Adiabatic AttachedZone].freeze
@@ -85,7 +87,12 @@ module PhComposer
                                                     "with Surface and an assembly_id." },
           "adjacency" => { "type" => "object",
                            "description" => "The Surface pair envelope Solve adjacencies writes; only with Surface." },
-          "grade" => GRADE_VALUE
+          "grade" => GRADE_VALUE,
+          "opaque_shading_factor" => {
+            "type" => "number", "minimum" => 0, "maximum" => 1,
+            "description" => "Optional dimensionless solar shading reduction factor for an exterior opaque " \
+                             "Face (0 = fully shaded, 1 = no reduction). Absent uses the export default (1.0)."
+          }
         }
       }.freeze
 
@@ -140,6 +147,39 @@ module PhComposer
           record.delete("adjacency")
           record.delete("assembly_reversed")
           record
+        end
+
+        def opaque_shading_eligible?(record)
+          record.is_a?(Hash) && record["boundary_condition"] == "Outdoors" &&
+            OPAQUE_FACE_TYPES.include?(record["face_type"])
+        end
+
+        def opaque_shading_ignored?(record)
+          record.is_a?(Hash) && record.key?("opaque_shading_factor") && !opaque_shading_eligible?(record)
+        end
+
+        def opaque_shading_ignored_message(record)
+          factor = format("%g", record.fetch("opaque_shading_factor"))
+          if record["face_type"] == "AirBoundary"
+            "This Face's opaque shading reduction factor (#{factor}) is ignored because Air boundary is not " \
+              "an opaque Face type. Clear it or change the Face type."
+          elsif record["boundary_condition"] && record["boundary_condition"] != "Outdoors"
+            boundary = ColourModes::BOUNDARY_LABELS.fetch(record["boundary_condition"], record["boundary_condition"])
+            "This Face's opaque shading reduction factor (#{factor}) is ignored because its boundary is " \
+              "#{boundary}, not Outdoors. Clear it or change the boundary to Outdoors."
+          else
+            "This Face's opaque shading reduction factor (#{factor}) is ignored until it has an opaque Face " \
+              "type and Outdoors boundary. Clear it or complete classification."
+          end
+        end
+
+        EMPTY_FINDINGS = [].freeze
+
+        def opaque_shading_findings(record)
+          return EMPTY_FINDINGS unless opaque_shading_ignored?(record)
+
+          [{ "code" => "face.opaque_shading_ignored", "message" => opaque_shading_ignored_message(record),
+             "assembly_id" => nil }]
         end
 
         def values(record)

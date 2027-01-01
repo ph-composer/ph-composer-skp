@@ -3583,9 +3583,9 @@ section with none has no key. After the export reloads the canonical HBJSON, eac
 
 The Zones section (`ph_composer.zones.export.zones`) accepts extraction section version 2 only, with managed
 Building Segment identity (`building_segment_id` and `building_segment_export_identifier`)
-required on every Zone record and no legacy fallback. The Faces section
-(`ph_composer.zones.faces.export.faces`) accepts versions 2 and 3, where version 3 carries optional
-`opaque_shading_factor` (`0.0` to `1.0`) on `Outdoors` opaque Faces (`Wall`, `RoofCeiling`, `Floor`).
+required on every Zone record and no legacy fallback. The Faces section (`ph_composer.zones.faces.export.faces`) emits version 3 and Python's `FaceSection` accepts versions 2 and 3, where version 3 carries optional `opaque_shading_factor` (`0.0` to `1.0`) on `Outdoors` opaque Faces (`Wall`, `RoofCeiling`, `Floor`).
+
+**Opaque shading reduction factor.** An optional finite number from `0.0` to `1.0` (`opaque_shading_factor`) on an exterior (`Outdoors`) opaque Face (`Wall`, `RoofCeiling`, `Floor`) sets the retained solar fraction (`0` = fully shaded, `1` = no reduction); absent uses the export default (`1.0`), distinct from an explicit `1.0`. `ph_composer.zones.faces.classify` accepts `intent.opaque_shading_factor` (`keep`, `set`, `clear`), validates all targets before mutating any Face, and refuses with `face.opaque_shading_ineligible` (listing the invalid Faces) when setting on an ineligible Face. Manually reclassifying an `Outdoors` Face to an ineligible boundary or type keeps the stored value on the Face record, surfaces a non-blocking `face.opaque_shading_ignored` finding in `faces.all`, `faces.list` and `faces.export_preflight`, and omits it from HBJSON export until cleared or reclassified back to `Outdoors`. `Solve adjacencies` removes `opaque_shading_factor` from paired `Surface` Faces (keeping it on exterior remainders); `Split walls at grade` keeps it on above-grade (`Outdoors`) pieces and removes it on below-grade (`Ground`) pieces; native split identity repair and Zone independence copies preserve it per eligible Face. Overrides stay local to the Face and never transfer to hosted Windows, Shading objects, paired interior Faces or the shared Assembly.
 
 Spaces is the first section to attach to `ROOM`: `ph_composer.spaces.export.spaces` (Ruby
 `features/spaces/export.rb`, Python `space_sections.py`) keys each honeybee-ph `Space` on its Zone

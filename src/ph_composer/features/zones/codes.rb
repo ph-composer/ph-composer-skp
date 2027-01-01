@@ -41,6 +41,10 @@ module PhComposer
         "face.boundary_unassigned" => "A Face has no boundary condition and is omitted from the export.",
         "face.identity_unique" => "The Face has no split copies sharing its identity to repair.",
         "face.invalid" => "A Face's assignment record cannot be read.",
+        "face.opaque_shading_ignored" => "A Face carries an opaque shading reduction factor on an ineligible " \
+                                         "boundary or Face type; export omits it until cleared or reclassified.",
+        "face.opaque_shading_ineligible" => "Opaque shading reduction factor applies only to exterior (Outdoors) " \
+                                            "opaque Faces (Wall, RoofCeiling, Floor).",
         "face.outside_envelope" => "The Face is inside a Zone but not part of its envelope, so no Zone read or " \
                                    "write takes it.",
         "face.partner_left_out" => "A Surface Face is paired with a Face of a Zone in no Building Segment, which " \

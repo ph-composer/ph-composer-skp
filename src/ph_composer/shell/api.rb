@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 205
+    MINOR = 206
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1212,7 +1212,16 @@ module PhComposer
                     "optional opaque_shading_factor (0..1) on Outdoors opaque Faces, reporting " \
                     "opaque_shading_factors for reload conformance and writing METr shadeC without silently " \
                     "dropping zero or merging distinct factors. METr attached zones now receive their " \
-                    "temperature reduction factor (TRedUD)." }
+                    "temperature reduction factor (TRedUD)." },
+      { "minor" => 206, "date" => "2027-01-01",
+        "change" => "Face records gain optional opaque_shading_factor (0..1) for Outdoors opaque Faces (Wall, " \
+                    "RoofCeiling, Floor). ph_composer.zones.faces.classify accepts intent.opaque_shading_factor " \
+                    "(keep, set, clear), refusing an entire batch with face.opaque_shading_ineligible before " \
+                    "writing if any target is ineligible. Reclassifying an Outdoors Face to an ineligible " \
+                    "boundary preserves the stored value with a non-blocking face.opaque_shading_ignored finding " \
+                    "and omits it from export; Solve adjacencies strips it on paired Surface Faces and Split " \
+                    "walls at grade strips it on below-grade pieces. ph_composer.zones.faces.export.faces " \
+                    "emits section version 3." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

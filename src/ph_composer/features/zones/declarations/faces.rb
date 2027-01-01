@@ -32,18 +32,32 @@ module PhComposer
           "mode" => { "type" => "string", "enum" => %w[keep set clear] },
           "value" => { "type" => %w[string null], "description" => "The value `set` writes." }
         }, :optional => ["value"])
+        SHADING_FACTOR_INTENT = Shapes.object({
+          "mode" => { "type" => "string", "enum" => %w[keep set clear] },
+          "value" => { "type" => %w[number null], "minimum" => 0, "maximum" => 1,
+                       "description" => "Dimensionless opaque shading reduction factor (0 = fully shaded, " \
+                                        "1 = no reduction) that `set` writes." }
+        }, :optional => ["value"]).freeze
         FACES = { "type" => "array", "items" => FACE_REFERENCE, "minItems" => 1 }.freeze
         USER_DATA = { "type" => "object",
                       "description" => "Local JSON metadata kept with the record in the Model. Export needs an " \
                                        "explicit mapping; arbitrary metadata is left out with a finding." }.freeze
-        EXPECTED = FACE_VALUES.merge("description" => "The values last read for every target; a change refuses.")
+        EXPECTED = FACE_VALUES.merge(
+          "properties" => FACE_VALUES.fetch("properties").merge(
+            "opaque_shading_factor" => FACE_VALUES.fetch("properties").fetch("opaque_shading_factor")
+                                                  .merge("type" => %w[number null])
+          ),
+          "description" => "The values last read for every target; a change refuses."
+        ).freeze
         CLASSIFY_PARAMS = Shapes.object({
           # The ceiling is a feature bound, not a schema bound, so one Face over it refuses with
           # gesture.too_large rather than a generic schema error the palette cannot explain.
           "faces" => FACES.merge("description" => "One gesture's deduplicated Face occurrences."),
           "intent" => Shapes.object({ "face_type" => INTENT, "boundary_condition" => INTENT,
-                                      "attached_zone_id" => INTENT, "assembly_id" => INTENT },
-                                    :optional => %w[face_type boundary_condition attached_zone_id assembly_id],
+                                      "attached_zone_id" => INTENT, "assembly_id" => INTENT,
+                                      "opaque_shading_factor" => SHADING_FACTOR_INTENT },
+                                    :optional => %w[face_type boundary_condition attached_zone_id assembly_id
+                                                    opaque_shading_factor],
                                     :description => "Per field: keep each Face's value, set one value on every " \
                                                     "Face, or clear it. An absent field is kept."),
           "expected_values" => EXPECTED
@@ -323,12 +337,15 @@ module PhComposer
                                      "boundary_condition" => { "mode" => "set", "value" => "Outdoors" } } }
           feature.action("#{PREFIX}.classify",
                          :description => "Apply explicit keep, set or clear intent to Faces.",
-                         :refuses => Refuses::CLASSIFY + %w[reference.invalid],
+                         :refuses => Refuses::CLASSIFY + %w[reference.invalid face.opaque_shading_ineligible],
                          :params => CLASSIFY_PARAMS, :result => FACE_IDS_RESULT, :undo_name => "Classify Faces",
                          :examples => [classify,
                                        { "faces" => [EXAMPLE_FACE],
                                          "intent" => { "assembly_id" => { "mode" => "set",
-                                                                          "value" => "asm_Ab12Cd34Ef56" } } }],
+                                                                          "value" => "asm_Ab12Cd34Ef56" } } },
+                                       { "faces" => [EXAMPLE_FACE.merge("entity_id" => "fac_Ab12Cd34Ef56")],
+                                         "intent" => { "opaque_shading_factor" => { "mode" => "set",
+                                                                                    "value" => 0.4 } } }],
                          :side_effects => "Writes face assignments and Zone stamps.") do |request, proposal|
             params = request.params
             Faces.classify(request, proposal, :faces => params.fetch("faces"), :intent => params.fetch("intent"),

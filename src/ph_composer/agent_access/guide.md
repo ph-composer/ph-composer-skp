@@ -315,7 +315,13 @@ To turn existing SketchUp geometry into a Zone:
    and change them with `ph_composer.zones.faces.classify`. For whole-model Face geometry,
    classification, Zone volumes and Assembly usage without reading Assembly or Material catalogs,
    `ph_composer.zones.faces.geometry` provides the lightweight projection (scripts still prefer
-   `ph_composer.zones.faces.list` for bounded reads). A classified Face cannot become a Space's
+   `ph_composer.zones.faces.list` for bounded reads). To set or clear an exterior opaque Face's
+   `opaque_shading_factor` (finite number from `0` = fully shaded to `1` = no reduction; absent uses the
+   default `1.0`), pass `"opaque_shading_factor" => { "mode" => "set", "value" => 0.4 }` or
+   `{ "mode" => "clear" }` in `ph_composer.zones.faces.classify`'s `intent`. Setting on a non-`Outdoors` or
+   non-opaque Face refuses the whole batch with `face.opaque_shading_ineligible` before changing any Face.
+   Reclassifying a Face off `Outdoors` keeps the stored value with a non-blocking `face.opaque_shading_ignored`
+   finding and omits it from export until cleared. A classified Face cannot become a Space's
    floor; see "Spaces from loose Faces".
 4. Make Zone assigns the default Building-Segment and leaves Level unset. Read choices with
    `ph_composer.zones.options.list` and `collection` set to `building_segment` or `level`.

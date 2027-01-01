@@ -62,11 +62,15 @@ classified = PhComposer::API.invoke(
   context: context, name: "ph_composer.zones.faces.classify",
   params: { "faces" => [face["reference"]], "expected_values" => face["values"],
             "intent" => { "face_type" => { "mode" => "set", "value" => "Wall" },
-                          "boundary_condition" => { "mode" => "set", "value" => "Outdoors" } } },
+                          "boundary_condition" => { "mode" => "set", "value" => "Outdoors" },
+                          "opaque_shading_factor" => { "mode" => "set", "value" => 0.4 } } },
   request: { "sequence" => 2, "expected_revision" => faces["revision"] }
 )
 classified["affected"].first["reference"]  # the Face occurrence, now with its record id
 ```
+
+`opaque_shading_factor` is optional on exterior (`Outdoors`) opaque Faces (`Wall`, `RoofCeiling`, `Floor`):
+`0` means fully shaded, `1` means no reduction, and `{ "mode" => "clear" }` restores the export default (`1.0`).
 
 ## 4. Preview and edit the Zone
 
