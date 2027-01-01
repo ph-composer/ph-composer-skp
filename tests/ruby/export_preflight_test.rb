@@ -298,7 +298,202 @@ class ExportPreflightTest < PhComposerTestCase
     refute_empty outcome.dig("value", "repairs")
   end
 
+  def test_touching_unpaired_zones_get_warning_with_solve_and_clear_after_solve
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Living", :origin => [0.0, 0.0, 0.0])
+    seed_closed_zone(:id => "zon_#{'B' * 12}", :group_id => 200, :name => "Kitchen", :origin => [4.0, 0.0, 0.0])
+
+    outcome = API.export_preflight(:context => @context)
+    assert_equal "completed", outcome.fetch("status")
+    unpaired = outcome.dig("value", "findings").select { |row| row["code"] == "adjacency.unpaired" }
+    assert_equal 1, unpaired.length
+    finding = unpaired.first
+    assert_equal PhComposer::Zones::ExportProjection::SECTION, finding.fetch("section")
+    assert_equal "zon_#{'B' * 12}-zon_#{'A' * 12}", finding.fetch("object_id")
+    refute finding.fetch("blocks_export")
+    assert_includes finding.fetch("message"), "Kitchen"
+    assert_includes finding.fetch("message"), "Living"
+    assert_includes finding.fetch("message"), "Solve adjacencies"
+    assert_equal "ph_composer.zones.faces.locate", finding.dig("locate", "name")
+    located = API.view(:context => API.connect(:session_id => @session.id, :capabilities => %w[read view]),
+                       :name => finding.dig("locate", "name"), :params => finding.dig("locate", "params"))
+    assert_equal({ "found" => 2, "missing" => 0 }, located.fetch("value"))
+    repair = outcome.dig("value", "repairs").find { |row| row["action"] == "ph_composer.zones.solve_adjacency" }
+    refute_nil repair
+    assert_empty @model.operations
+
+    writer = API.connect(:session_id => @session.id, :capabilities => %w[read model_write])
+    solved = API.invoke(:context => writer, :name => repair.fetch("action"), :params => repair.fetch("params"),
+                        :request => { "sequence" => 1, "expected_revision" => @session.revision })
+    assert_equal "completed", solved.fetch("status"), solved.inspect
+    refute_includes preflight_codes, "adjacency.unpaired"
+  end
+
+  def test_unpaired_warning_covers_partial_overlap_and_clears_after_solve
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Living", :origin => [0.0, 0.0, 0.0],
+                     :size => [4.0, 4.0, 3.0])
+    seed_closed_zone(:id => "zon_#{'B' * 12}", :group_id => 200, :name => "Hall", :origin => [4.0, 1.0, 0.0],
+                     :size => [4.0, 2.0, 3.0])
+
+    outcome = API.export_preflight(:context => @context)
+    assert_includes outcome.dig("value", "findings").map { |row| row["code"] }, "adjacency.unpaired"
+    repair = outcome.dig("value", "repairs").find { |row| row["action"] == "ph_composer.zones.solve_adjacency" }
+    writer = API.connect(:session_id => @session.id, :capabilities => %w[read model_write])
+    solved = API.invoke(:context => writer, :name => repair.fetch("action"), :params => repair.fetch("params"),
+                        :request => { "sequence" => 1, "expected_revision" => @session.revision })
+    assert_equal "completed", solved.fetch("status"), solved.inspect
+    refute_includes preflight_codes, "adjacency.unpaired"
+  end
+
+  def test_unpaired_warning_excludes_adiabatic_attached_zone_left_out_and_separated_zones
+    left = seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Living", :origin => [0.0, 0.0, 0.0])
+    seed_closed_zone(:id => "zon_#{'B' * 12}", :group_id => 200, :name => "Kitchen", :origin => [4.0, 0.0, 0.0])
+    seed_closed_zone(:id => "zon_#{'C' * 12}", :group_id => 300, :name => "Detached", :origin => [20.0, 0.0, 0.0])
+    east = left.entities.to_a[5]
+    record = PhComposer::Zones::Faces::FACE_STORE.read(east)
+    PhComposer::Zones::Faces::FACE_STORE.write(east, record.merge("boundary_condition" => "Adiabatic"))
+    refute_includes preflight_codes, "adjacency.unpaired"
+
+    PhComposer::Zones::Faces::FACE_STORE.write(east, record.merge("boundary_condition" => "AttachedZone"))
+    refute_includes preflight_codes, "adjacency.unpaired"
+
+    PhComposer::Zones::Faces::FACE_STORE.write(east, record.merge("boundary_condition" => "Outdoors"))
+    left_out = seed_closed_zone(:id => "zon_#{'D' * 12}", :group_id => 400, :name => "Garage",
+                                :origin => [0.0, 4.0, 0.0], :building_segment => nil)
+    refute_nil left_out
+    pairs = API.export_preflight(:context => @context).dig("value", "findings")
+               .select { |row| row["code"] == "adjacency.unpaired" }
+    assert_equal ["zon_#{'B' * 12}-zon_#{'A' * 12}"], pairs.map { |row| row.fetch("object_id") }
+  end
+
+  def test_unpaired_warning_checks_locked_zones_and_ignores_same_normal_overlap
+    first = seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "West", :origin => [0.0, 0.0, 0.0])
+    second = seed_closed_zone(:id => "zon_#{'B' * 12}", :group_id => 200, :name => "East", :origin => [4.0, 0.0, 0.0])
+    first.locked = true
+    second.locked = true
+    assert_includes preflight_codes, "adjacency.unpaired"
+
+    Sketchup.reset
+    PhComposer.reset_for_test
+    @model = Sketchup.active_model
+    @session = PhComposer::Sessions.for(@model)
+    @context = API.connect(:session_id => @session.id, :capabilities => ["read"])
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "One", :origin => [0.0, 0.0, 0.0])
+    seed_closed_zone(:id => "zon_#{'B' * 12}", :group_id => 200, :name => "Two", :origin => [0.0, 0.0, 0.0])
+    refute_includes preflight_codes, "adjacency.unpaired"
+  end
+
+  def test_unpaired_warning_gives_each_touching_zone_pair_its_own_object_id
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Alpha", :origin => [0.0, 0.0, 0.0])
+    seed_closed_zone(:id => "zon_#{'B' * 12}", :group_id => 200, :name => "Beta", :origin => [4.0, 0.0, 0.0])
+    seed_closed_zone(:id => "zon_#{'C' * 12}", :group_id => 300, :name => "Gamma", :origin => [8.0, 0.0, 0.0])
+
+    rows = API.export_preflight(:context => @context).dig("value", "findings")
+              .select { |row| row["code"] == "adjacency.unpaired" }
+    assert_equal ["zon_#{'A' * 12}-zon_#{'B' * 12}", "zon_#{'B' * 12}-zon_#{'C' * 12}"],
+                 rows.map { |row| row.fetch("object_id") }
+    assert_includes rows.first.fetch("message"), "To neighbour"
+    assert_includes rows.first.fetch("message"), "Re-solve adjacencies before export"
+  end
+
+  def test_unpaired_warning_deduplicates_multiple_matching_faces_between_two_zones
+    left_faces = [
+      Sketchup::Face.new(101, :points => points_m([[4, 0, 0], [4, 2, 0], [4, 2, 3], [4, 0, 3]]),
+                              :normal => Geom::Vector3d.new(1, 0, 0)),
+      Sketchup::Face.new(102, :points => points_m([[4, 2, 0], [4, 4, 0], [4, 4, 3], [4, 2, 3]]),
+                              :normal => Geom::Vector3d.new(1, 0, 0))
+    ]
+    right_faces = [
+      Sketchup::Face.new(201, :points => points_m([[4, 0, 0], [4, 0, 3], [4, 2, 3], [4, 2, 0]]),
+                              :normal => Geom::Vector3d.new(-1, 0, 0)),
+      Sketchup::Face.new(202, :points => points_m([[4, 2, 0], [4, 2, 3], [4, 4, 3], [4, 4, 0]]),
+                              :normal => Geom::Vector3d.new(-1, 0, 0))
+    ]
+    seed_face_zone("zon_#{'A' * 12}", 100, "Alpha", left_faces)
+    seed_face_zone("zon_#{'B' * 12}", 200, "Beta", right_faces)
+
+    rows = API.export_preflight(:context => @context).dig("value", "findings")
+              .select { |row| row["code"] == "adjacency.unpaired" }
+    assert_equal 1, rows.length
+    assert_equal "zon_#{'A' * 12}-zon_#{'B' * 12}", rows.first.fetch("object_id")
+  end
+
+  def test_unpaired_warning_keeps_adiabatic_and_left_out_competitors_during_partitioning
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Host", :origin => [0.0, 0.0, 0.0],
+                     :size => [4.0, 4.0, 3.0])
+    seed_closed_zone(:id => "zon_#{'B' * 12}", :group_id => 200, :name => "Neighbour", :origin => [4.0, 0.0, 0.0],
+                     :size => [4.0, 2.0, 3.0])
+    competitor = seed_closed_zone(:id => "zon_#{'C' * 12}", :group_id => 300, :name => "Overlap",
+                                  :origin => [4.0, 0.0, 0.0], :size => [4.0, 2.0, 3.0])
+    west = competitor.entities.to_a[4]
+    record = PhComposer::Zones::Faces::FACE_STORE.read(west)
+    PhComposer::Zones::Faces::FACE_STORE.write(west, record.merge("boundary_condition" => "Adiabatic"))
+
+    refute_includes preflight_codes, "adjacency.unpaired"
+
+    PhComposer::Zones::Faces::FACE_STORE.write(west, record.merge("boundary_condition" => "Outdoors"))
+    write_managed_zone(competitor, :id => "zon_#{'C' * 12}", :name => "Overlap", :building_segment => nil,
+                                   :faces => competitor.entities.to_a)
+    refute_includes preflight_codes, "adjacency.unpaired"
+  end
+
+  def test_unpaired_warning_keeps_existing_surface_pair_competitor_during_partitioning
+    seed_closed_zone(:id => "zon_#{'A' * 12}", :group_id => 100, :name => "Host", :origin => [0.0, 0.0, 0.0])
+    seed_closed_zone(:id => "zon_#{'B' * 12}", :group_id => 200, :name => "Paired", :origin => [4.0, 0.0, 0.0])
+    writer = API.connect(:session_id => @session.id, :capabilities => %w[read model_write])
+    refs = [{ "zone_id" => "zon_#{'A' * 12}", "zone_path" => [100] },
+            { "zone_id" => "zon_#{'B' * 12}", "zone_path" => [200] }]
+    solved = API.invoke(:context => writer, :name => "ph_composer.zones.solve_adjacency",
+                        :params => { "zones" => refs },
+                        :request => { "sequence" => 1, "expected_revision" => @session.revision })
+    assert_equal "completed", solved.fetch("status"), solved.inspect
+
+    seed_closed_zone(:id => "zon_#{'C' * 12}", :group_id => 300, :name => "Third", :origin => [4.0, 0.0, 0.0])
+    all_refs = refs + [{ "zone_id" => "zon_#{'C' * 12}", "zone_path" => [300] }]
+    assert_empty PhComposer::Zones::Adjacency.plan(@model, all_refs).matches
+    refute_includes preflight_codes, "adjacency.unpaired"
+  end
+
+  def test_unpaired_warning_preserves_traversal_order_for_slightly_skewed_faces
+    # Narrow vertical Face on x = 0 added first (traversal order 0), wider Face on x = 0.001*y added second
+    # with min_x < 0 (sweep order 0): Solve checks narrow against tilted plane and accepts one match.
+    narrow = Sketchup::Face.new(
+      101, :points => points_m([[0.0, 0.0, 0.0], [0.0, 0.02, 0.0], [0.0, 0.02, 1.0], [0.0, 0.0, 1.0]]),
+           :normal => Geom::Vector3d.new(1, 0, 0)
+    )
+    tilted = Sketchup::Face.new(
+      201, :points => points_m([[-0.001, -1.0, 0.0], [-0.001, -1.0, 1.0], [0.001, 1.0, 1.0], [0.001, 1.0, 0.0]]),
+           :normal => Geom::Vector3d.new(-1.0, 0.001, 0.0)
+    )
+    seed_face_zone("zon_#{'A' * 12}", 100, "Narrow", [narrow])
+    seed_face_zone("zon_#{'B' * 12}", 200, "Tilted", [tilted])
+
+    refs = [{ "zone_id" => "zon_#{'A' * 12}", "zone_path" => [100] },
+            { "zone_id" => "zon_#{'B' * 12}", "zone_path" => [200] }]
+    plan = PhComposer::Zones::Adjacency.plan(@model, refs)
+    assert_equal 1, plan.matches.length
+    assert_includes preflight_codes, "adjacency.unpaired"
+  end
+
   private
+
+  def points_m(coords)
+    scale = 1.0 / 0.0254
+    coords.map { |point| Geom::Point3d.new(*(point.map { |value| value * scale })) }
+  end
+
+  def seed_face_zone(id, group_id, name, faces)
+    group = Sketchup::Group.new(group_id, Sketchup::Entities.new(faces))
+    @model.entities << group
+    write_managed_zone(group, :id => id, :name => name, :building_segment => "Main", :faces => faces)
+    faces.each_with_index do |face, index|
+      PhComposer::Zones::Faces::FACE_STORE.write(face, {
+        "id" => format("fac_%08d%04d", group_id, index), "schema_version" => 1,
+        "face_type" => "Wall", "boundary_condition" => "Outdoors",
+        "user_data" => {}, "extension_data" => {}
+      })
+    end
+    group
+  end
 
   def contributors
     PhComposer::Registry.current.export_contributors.values.filter_map(&:preflight)
@@ -316,12 +511,12 @@ class ExportPreflightTest < PhComposerTestCase
   end
 
   def seed_closed_zone(id: "zon_#{'A' * 12}", group_id: 100, name: "Fixture", origin: [0.0, 0.0, 0.0],
-                       size: [4.0, 4.0, 3.0], drop_face: nil)
+                       size: [4.0, 4.0, 3.0], drop_face: nil, building_segment: "Main")
     faces = box_faces(group_id + 1, origin, size)
     faces.delete_at(drop_face) if drop_face
     group = Sketchup::Group.new(group_id, Sketchup::Entities.new(faces))
     @model.entities << group
-    write_managed_zone(group, :id => id, :name => name, :building_segment => "Main", :faces => faces)
+    write_managed_zone(group, :id => id, :name => name, :building_segment => building_segment, :faces => faces)
     types = %w[Floor RoofCeiling Wall Wall Wall Wall]
     types.delete_at(drop_face) if drop_face
     faces.each_with_index do |face, index|

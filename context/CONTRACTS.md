@@ -3382,6 +3382,10 @@ WUFI-Passive and METr as written: converted by PHX 1.59.4, each Variant and its 
 - Each exported Zone whose written Faces do not close as one solid within 1 cm (`EnclosedVolume`) gets a
   non-blocking `zone.not_closed` warning from `ph_composer.zones.export_preflight`, naming the Zone, stating its
   volume is unknown, and carrying `ph_composer.zones.faces.locate` over `zones` (API 1.207).
+- Each pair of exported Zones with touching Faces that `Solve adjacencies` would pair now — excluding Faces
+  already paired and Faces classified on purpose as `Adiabatic` or `AttachedZone` — gets one non-blocking
+  `adjacency.unpaired` warning from `ph_composer.zones.export_preflight`, naming both Zones and carrying
+  `ph_composer.zones.faces.locate` over both Zones alongside the `solve_all` repair (API 1.208).
 - A Zone in no Building Segment is left out with everything that hangs on it. The Zones section leaves its
   record out and notes `zone.left_out` with its Face count; the Faces section leaves its Faces out; Spaces,
   Thermal bridges and Windows leave out the Spaces, assigned Edges and Window Units in it or on its Faces,

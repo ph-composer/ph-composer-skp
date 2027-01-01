@@ -105,6 +105,17 @@ module PhComposer
         end
       end
 
+      # The live Surface adjacency state of `face` with its stored `record`, computed once per read pass.
+      def live_adjacency_state(face, record)
+        return nil unless record && record["boundary_condition"] == "Surface"
+
+        @live_adjacency_states ||= {}
+        key = [face.zone.path, face.path]
+        @live_adjacency_states.fetch(key) do
+          @live_adjacency_states[key] = Adjacency.state(@scope, face, record, :index => self)
+        end
+      end
+
       # The volume enclosed by `zone`'s written Faces (EnclosedVolume), computed once per read pass.
       # When `written` is omitted, reads each Face's stored record and keeps those export writes (skipping
       # invalid or unreadable Face records so a Zone closure check never hides a Face finding).
@@ -125,7 +136,7 @@ module PhComposer
 
           boundary = record["boundary_condition"]
           next if boundary.nil?
-          next if boundary == "Surface" && Adjacency.state(@scope, face, record, :index => self) != "current"
+          next if boundary == "Surface" && live_adjacency_state(face, record) != "current"
 
           face_measurements(face).loops_m
         end

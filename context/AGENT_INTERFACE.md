@@ -766,7 +766,10 @@ Zone is in a Segment and `face.partner_left_out` on a Surface pair across that b
 `ph_composer.zones.faces.attached_zone.offer` reads the Faces to make AttachedZone instead, through the
 existing Attached zone actions. Since API 1.207 `ph_composer.zones.export_preflight` warns `zone.not_closed`
 (non-blocking, with `ph_composer.zones.faces.locate` over `zones`) when an exported Zone's written Faces do not
-close as one solid within 1 cm (`EnclosedVolume`), and declares `geometry.invalid` among its refusals.
+close as one solid within 1 cm (`EnclosedVolume`), and declares `geometry.invalid` among its refusals. Since
+API 1.208 it also warns `adjacency.unpaired` (non-blocking, with `locate` over both Zones) when two exported
+Zones share touching Faces that `Solve adjacencies` would pair now, excluding `Adiabatic` and `AttachedZone`
+Faces.
 `API.start_export`, `export_status`, `cancel_export` and `latest_export` require the separate `export`
 grant. A scripted start names an approved save destination as `location` and, to replace a pair,
 the state `export_preflight(location:)` reported (see "Locations only the user can choose").

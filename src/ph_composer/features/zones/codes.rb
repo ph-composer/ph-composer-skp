@@ -15,6 +15,8 @@ module PhComposer
         "adjacency.overlapping_zones" => "Two Zones overlap, facing the same way, so no Surface pair was made.",
         "adjacency.sliver_skipped" => "A shared region below the geometry tolerance was not cut.",
         "adjacency.stale" => "A Surface pair's geometry changed since it was matched; the Face is omitted.",
+        "adjacency.unpaired" => "Two exported Zones share touching Faces that Solve adjacencies would pair, " \
+                                "and are not paired.",
         "adjacency.unresolved" => "A Surface pair's counterpart cannot be found or does not point back.",
         "adjacency.unsupported_shape" => "A shared region's shape cannot be cut exactly.",
         "assignment.pending" => "An Attached zone assignment is still open; finish it first.",
