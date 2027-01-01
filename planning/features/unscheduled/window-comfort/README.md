@@ -29,5 +29,5 @@ Phius tool remains the document that is submitted.
 - [Window performance overlays](../../phase-08-post-mvp/window-performance-overlays/README.md), a post-MVP draft that
   colours Windows by solar radiation. This packet sits beside it: neither replaces or needs the other. Both register
   modes with the same Colour-by service (WC-D1).
-- [#786](https://github.com/ph-composer/ph-composer-skp/issues/786), [opaque wall elements](../opaque-wall-elements/README.md).
+- [#786](https://github.com/ph-composer/ph-composer-skp/issues/786), [opaque wall elements](../../../archive/opaque-wall-elements/README.md).
   Its doors are not checked here. A follow-up adds them once both have landed.
