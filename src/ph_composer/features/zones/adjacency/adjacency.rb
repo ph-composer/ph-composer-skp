@@ -528,6 +528,7 @@ module PhComposer
         result.delete("attached_zone_id")
         # One side of a Surface pair stands against no grade (context/CONTRACTS.md, "Grade").
         result.delete("grade")
+        result.delete("opaque_shading_factor")
         result["adjacency"] = {
           "schema_version" => 1, "pair_id" => pair_id,
           "self" => side.fetch(:occurrence).reference(side.fetch(:record).fetch("id")),

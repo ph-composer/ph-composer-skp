@@ -201,6 +201,7 @@ module PhComposer
           record["extension_data"] = DeepCopy.call(plan.fetch("extension_copies").fetch(id)) if id != before.fetch("id")
           record.delete("extension_data") if record["extension_data"] == {}
           record["boundary_condition"] = side == "below" ? "Ground" : "Outdoors"
+          record.delete("opaque_shading_factor") if side == "below"
           if grade
             record["grade"] = grade
           else

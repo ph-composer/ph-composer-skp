@@ -784,7 +784,10 @@ def test_an_attached_zone_face_becomes_ph_additional_zone_and_refuses_without_it
 def test_face_section_accepts_v2_and_v3_and_validates_opaque_shading_factor() -> None:
     document = load_full_fixture()
     faces_section = document["sections"]["ph_composer.zones.faces.export.faces"]
-    assert faces_section["version"] == 2
+    assert faces_section["version"] == 3
+    v2_doc = copy.deepcopy(document)
+    v2_doc["sections"]["ph_composer.zones.faces.export.faces"]["version"] = 2
+    assert translate(v2_doc, SECTIONS).publishable is True
     outdoors_wall = next(
         row
         for row in faces_section["records"]

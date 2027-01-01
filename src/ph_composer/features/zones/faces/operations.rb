@@ -95,7 +95,8 @@ module PhComposer
           merged = row.merge("suggested" => Geometry.suggestion(entry.fetch(:suggestion), load_settings.call),
                              "assembly_state" => assembly_state,
                              "attached_zone_state" => AttachedZone.reference_state(request.engine, record),
-                             "findings" => hint_found + entry.fetch(:pair_findings))
+                             "findings" => hint_found + entry.fetch(:pair_findings) +
+                                           Schema.opaque_shading_findings(record))
           merged.merge("state" => row_state(merged))
         end
         { "faces" => rows, "units" => { "area_m2" => "m2" }, "zone_volumes" => base.fetch(:zone_volumes),
@@ -484,7 +485,9 @@ module PhComposer
           "attached_zone_state" => AttachedZone.reference_state(request.engine, record),
           "adjacency_state" => Zones::Adjacency.state(index.scope, occurrence, record, :index => index),
           "assembly_state" => AssemblyAssignment.state(request, record, :load_catalog => load_catalog),
-          "findings" => AssemblyAssignment.findings(request, occurrence, record, index, :load_catalog => load_catalog)
+          "findings" => AssemblyAssignment.findings(request, occurrence, record, index,
+                                                    :load_catalog => load_catalog) +
+                        Schema.opaque_shading_findings(record)
         }
         view.merge("state" => row_state(view))
       end
@@ -533,11 +536,15 @@ module PhComposer
       end
 
       def classify_updates(request, targets, retirements, intent)
-        targets.filter_map do |occurrence, record|
+        planned = targets.map do |occurrence, record|
           key = Zones::Occurrences.key(occurrence.reference)
           # A Face the gesture also retires is patched from its retired record, so it is written once.
           base = retirements.key?(key) ? retirements.fetch(key).after : record
           after = patched_record(request, occurrence, base, intent)
+          [occurrence, record, after]
+        end
+        check_opaque_shading_eligibility!(planned, intent)
+        planned.filter_map do |occurrence, record, after|
           next unless after
 
           stamp = Zones::Schema.stamp(occurrence.zone.record)
@@ -546,6 +553,43 @@ module PhComposer
           { "reference" => occurrence.reference(record&.fetch("id", nil)), "before" => record, "after" => after,
             "stamp" => stamp, "change" => record ? "updated" : "created" }
         end
+      end
+
+      # Setting `opaque_shading_factor` validates every target in the batch before any step is proposed,
+      # reporting every ineligible Face together.
+      def check_opaque_shading_eligibility!(planned, intent)
+        return unless intent.dig("opaque_shading_factor", "mode") == "set"
+
+        ineligible = planned.filter_map do |occurrence, record, after|
+          next if after && Schema.opaque_shading_eligible?(after)
+
+          ref = occurrence.reference(record&.fetch("id", nil))
+          { :reference => ref, :label => ineligible_shading_label(ref, after) }
+        end
+        return if ineligible.empty?
+
+        listed = ineligible.first(5).map { |entry| entry.fetch(:label) }.join(", ")
+        extra = ineligible.length > 5 ? ", and #{ineligible.length - 5} more" : ""
+        raise CodedError.new(
+          "face.opaque_shading_ineligible",
+          "Opaque shading reduction factor applies only to exterior (Outdoors) opaque Faces " \
+          "(Wall, RoofCeiling, Floor). Invalid Face(s): #{listed}#{extra}.",
+          "faces" => ineligible.map { |entry| entry.fetch(:reference) }
+        )
+      end
+
+      def ineligible_shading_label(reference, record)
+        id = reference["entity_id"] || "path #{reference.fetch('entity_path').inspect}"
+        return "#{id} (unclassified)" unless record
+
+        reasons = []
+        type = record["face_type"]
+        boundary = record["boundary_condition"]
+        reasons << (type ? ColourModes::FACE_TYPE_LABELS.fetch(type, type) : "no Face type") unless
+          OPAQUE_FACE_TYPES.include?(type)
+        reasons << (boundary ? ColourModes::BOUNDARY_LABELS.fetch(boundary, boundary) : "no boundary") unless
+          boundary == "Outdoors"
+        "#{id} (#{reasons.join(', ')})"
       end
 
       # A counterpart dragged in by retirement that the gesture does not itself classify. It loses its
@@ -575,7 +619,9 @@ module PhComposer
           case operation.fetch("mode")
           when "keep" then next
           when "clear" then record.delete(field)
-          when "set" then record[field] = operation.fetch("value")
+          when "set"
+            value = operation.fetch("value")
+            record[field] = field == "opaque_shading_factor" ? value.to_f : value
           end
         end
         # A Face whose Assembly the gesture sets or clears is the authored side of its Surface pair.
@@ -612,6 +658,12 @@ module PhComposer
             raise CodedError.new("params.invalid",
                                  "Classify sets #{ASSIGNABLE_BOUNDARIES.join(', ')}; Surface is the solver's.")
           end
+
+          next unless field == "opaque_shading_factor" && mode == "set"
+          next if value.is_a?(Numeric) && value.finite? && value >= 0 && value <= 1
+
+          raise CodedError.new("params.invalid",
+                               "opaque_shading_factor must be a finite number from 0 to 1.")
         end
       end
 
@@ -624,8 +676,8 @@ module PhComposer
       end
       private_class_method :projected_view
       private_class_method :settings_reader, :face_view, :patched_record, :validate_intent!, :deduplicate,
-                           :retiring?, :plan_retirements, :classify_updates,
-                           :retirement_only_updates, :plan_classification, :check_clearable!
+                           :retiring?, :plan_retirements, :classify_updates, :check_opaque_shading_eligibility!,
+                           :ineligible_shading_label, :retirement_only_updates, :plan_classification, :check_clearable!
     end
   end
 end

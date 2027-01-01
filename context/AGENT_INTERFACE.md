@@ -405,7 +405,9 @@ Since API 1.183 `ph_composer.zones.export.zones` adds `segment_shading` (`export
 `shade_component_name`, `face_count`, `gross_area_m2`; empty when fewer than two Building Segments export),
 reporting the per-Segment inter-Segment shading components that PHX derives from other Segments' exterior Faces.
 Since API 1.184 exports use honeybee-ph 2.0.x and PHX 2.1.x (since API 1.205, honeybee-ph 2.0.27 and PHX 2.1.117,
-adding `opaque_shading_factor` support on `Outdoors` opaque Faces and METr `TRedUD` for Attached zones). A Building Segment with `certified` false has no METr or
+adding `opaque_shading_factor` support on `Outdoors` opaque Faces and METr `TRedUD` for Attached zones; since API 1.206,
+Face records and `ph_composer.zones.faces.classify` author `opaque_shading_factor` with `face.opaque_shading_ineligible`
+refusals, `face.opaque_shading_ignored` findings, and Faces export section version 3). A Building Segment with `certified` false has no METr or
 WUFI-Passive Variant and still shades the others; `certification.none_certified` blocks METr and WUFI-Passive when no exported Segment is
 certified. The checks about METr's floor area and hood or dryer quantity cover certified Segments alone, and a run
 refused as a whole lists why as a blocking `payload.contract` finding. `thermal_bridge.quantity_not_in_metr` is gone, since METr gets length times quantity, and

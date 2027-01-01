@@ -18,8 +18,8 @@ module PhComposer
       METADATA = %w[extension.invalid extension.migration_required extension.schema_unsupported extension.unavailable
                     reference.invalid].freeze
       # Classifying Faces may retire or need a Surface pair, and is bounded in size.
-      CLASSIFY = (FACE_TARGET + %w[adjacency.not_surface adjacency.unresolved gesture.retirement_conflict
-                                   gesture.too_large]).freeze
+      CLASSIFY = (FACE_TARGET + %w[adjacency.not_surface adjacency.unresolved face.opaque_shading_ineligible
+                                   gesture.retirement_conflict gesture.too_large]).freeze
       # Clearing a classification removes the Face record, which a Surface pair, a glued Window or an incoming
       # reference still needs.
       CLEAR_CLASSIFICATION = (FACE_TARGET + %w[copy.rule_missing face.aperture_host face.surface_paired

@@ -219,6 +219,7 @@ module PhComposer
           record["boundary_condition"] = "Surface"
           record.delete("attached_zone_id")
           record.delete("grade")
+          record.delete("opaque_shading_factor")
           record["adjacency"] = {
             "schema_version" => 1, "pair_id" => @pair_id,
             "self" => endpoint(side), "counterpart" => endpoint(counterpart),
@@ -364,6 +365,7 @@ module PhComposer
           record["boundary_condition"] = "Surface"
           record.delete("attached_zone_id")
           record.delete("grade")
+          record.delete("opaque_shading_factor")
           record["adjacency"] = {
             "schema_version" => 1, "pair_id" => pair_id,
             "self" => region_endpoint(side, piece), "counterpart" => region_endpoint(other, other_piece),
