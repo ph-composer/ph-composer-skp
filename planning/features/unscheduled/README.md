@@ -19,7 +19,6 @@ The issue holds the state. This table only points to it.
 | [legend-hover-highlight](legend-hover-highlight/README.md) | feature | [#1011](https://github.com/ph-composer/ph-composer-skp/issues/1011) |
 | [multifamily-loads](multifamily-loads/README.md) | feature | [#785](https://github.com/ph-composer/ph-composer-skp/issues/785) |
 | [opaque-wall-elements](opaque-wall-elements/README.md) | feature | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) |
-| [panel-keyboard-focus](panel-keyboard-focus/README.md) | feature | [#1008](https://github.com/ph-composer/ph-composer-skp/issues/1008) |
 | [ph-navigator-reimport](ph-navigator-reimport/README.md) | feature | [#791](https://github.com/ph-composer/ph-composer-skp/issues/791) |
 | [photovoltaics](photovoltaics/README.md) | feature | [#776](https://github.com/ph-composer/ph-composer-skp/issues/776) |
 | [window-comfort](window-comfort/README.md) | feature | [#796](https://github.com/ph-composer/ph-composer-skp/issues/796) |

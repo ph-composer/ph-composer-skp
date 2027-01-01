@@ -37,5 +37,5 @@ Out of scope: new Spaces, Thermal Bridges or Systems features, designPH integrat
 provider privilege, stored-data migrations, exporter changes, release and platform claims.
 If investigation reveals a contract or model change is necessary, identify it explicitly and
 resolve the scope before implementation. Existing keyboard-focus work remains separately owned
-by [panel-keyboard-focus](../../features/unscheduled/panel-keyboard-focus/README.md); coordinate overlapping
+by [panel-keyboard-focus](../panel-keyboard-focus/README.md); coordinate overlapping
 fixes rather than duplicate or silently close that packet.
