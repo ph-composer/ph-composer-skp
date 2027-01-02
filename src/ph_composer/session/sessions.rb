@@ -141,6 +141,10 @@ module PhComposer
         session && ContainerWatch.for(session).record_free
       end
 
+      def session_for(model)
+        model ? sessions[model.object_id] : nil
+      end
+
       def excluded_tags_cache(model)
         session = sessions[model.object_id]
         session&.excluded_tags_cache

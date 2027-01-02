@@ -14,6 +14,24 @@ class ExcludedTagsTest < PhComposerTestCase
   API = PhComposer::API
   ET = PhComposer::ExcludedTags
 
+  class CountedEntities < Sketchup::Entities
+    attr_reader :reads
+
+    def self.allocate_persistent_id
+      Sketchup::Entities.allocate_persistent_id
+    end
+
+    def each(&block)
+      @reads = @reads.to_i + 1
+      super
+    end
+
+    def to_a
+      @reads = @reads.to_i + 1
+      super
+    end
+  end
+
   def setup
     super
     @model = Sketchup.active_model
@@ -250,7 +268,9 @@ class ExcludedTagsTest < PhComposerTestCase
     preflight = API.export_preflight(:context => @context).fetch("value").fetch("findings")
     et_findings = preflight.select { |row| row.fetch("code") == "excluded_tags.holder_kept" }
     assert_equal 2, et_findings.length
-    assert(et_findings.all? { |row| row["blocks_export"] == false && row["section"] == "ph_composer.excluded_tags" })
+    assert(et_findings.all? { |row|
+      row["blocks_export"] == false && row["section"] == "ph_composer.excluded_tags.preflight"
+    })
     assert_equal [
       "Zone Living is inside the Group First floor plan, on PLANS. The tag is excluded, but this is still exported.",
       "Shading Neighbor house is on SECTIONS. The tag is excluded, but this is still exported."
@@ -320,37 +340,47 @@ class ExcludedTagsTest < PhComposerTestCase
     plans = @model.layers.add("PLANS")
     box = add_box(@model.entities, :x => 0.0, :name => "Room")
     make_zone(box, :name => "Room")
-    cad = add_cad_group(@model.entities, :tag => plans, :edges => 30, :name => "Huge plan")
+    cad_entities = CountedEntities.new
+    10.times { |i| cad_entities.add_line(Geom::Point3d.new(i * 10, 0, 0), Geom::Point3d.new(i * 10, 5, 0)) }
+    cad = Sketchup::Group.new(995_001, cad_entities, {}, :name => "Huge plan")
+    cad.layer = plans
+    @model.entities << cad
+
+    building = PhComposer::BuildingVersions.index(@model).first.entity
+    bv_cad_entities = CountedEntities.new
+    10.times { |i| bv_cad_entities.add_line(Geom::Point3d.new(i * 10, 10, 0), Geom::Point3d.new(i * 10, 15, 0)) }
+    cad_in_bv = Sketchup::Group.new(995_002, bv_cad_entities, {}, :name => "BV plan")
+    cad_in_bv.layer = plans
+    building.entities << cad_in_bv
 
     invoke!("ph_composer.excluded_tags.set",
             { "entries" => [{ "kind" => "tag", "persistent_id" => plans.persistent_id }] })
 
-    # Simulate SketchUp's real DefinitionList containing every Group definition, and instrument
-    # `cad.entities` with a positive control counter.
-    cad_reads = 0
-    cad.entities.define_singleton_method(:each) do |&blk|
-      cad_reads += 1
-      super(&blk)
-    end
-    group_defs = [@model.entities.grep(Sketchup::Group).map(&:definition)].flatten
-    # Include nested Zones inside the Building Group too.
-    @model.entities.grep(Sketchup::Group).each do |g|
-      next if g.equal?(cad)
-
-      g.entities.grep(Sketchup::Group).each { |sub| group_defs << sub.definition }
+    before_cad = cad_entities.reads.to_i
+    before_bv = bv_cad_entities.reads.to_i
+    # Simulate SketchUp's real DefinitionList containing every Group definition, without mutating
+    # `@model.definitions` (which would block Marshal.dump inside stub `start_operation`).
+    defs_yield = lambda do |_model, &blk|
+      [@model.entities.grep(Sketchup::Group), building.entities.grep(Sketchup::Group)].flatten.each do |grp|
+        blk.call(grp.definition, grp)
+      end
     end
 
-    @model.definitions.stub(:to_a, group_defs) do
+    ET::Safety.stub(:each_definition_instance, defs_yield) do
       ET.invalidate(@model)
       PhComposer::ContainerWatch.for(@session).discover
       assert ET.skip?(@model, cad)
+      assert ET.skip?(@model, cad_in_bv)
       PhComposer::Zones::Occurrences.zones(@model)
       PhComposer::Export::Collection.build(@model, :run_id => "zero-read")
-      assert_equal 0, cad_reads, "excluded Group entities must never be enumerated"
+      invoke!("ph_composer.building_versions.duplicate", { "name" => "Copy B" })
+      assert_equal before_cad, cad_entities.reads.to_i, "root excluded Group must never be enumerated"
+      assert_equal before_bv, bv_cad_entities.reads.to_i, "BV excluded Group must never be enumerated"
 
-      # Positive control: direct enumeration increments cad_reads.
-      cad.entities.each { |_| break }
-      assert_equal 1, cad_reads
+      # Positive control: direct enumeration increments reads.
+      cad_entities.each { |_| break }
+      cad_entities.to_a
+      assert_equal before_cad + 2, cad_entities.reads.to_i
     end
   end
 
@@ -420,9 +450,213 @@ class ExcludedTagsTest < PhComposerTestCase
     assert_equal "record.unreadable", outcome.fetch("code")
 
     findings = API.export_preflight(:context => @context).fetch("value").fetch("findings")
-    bad = findings.find { |row| row.fetch("section") == "ph_composer.excluded_tags" }
+    bad = findings.find { |row| row.fetch("section") == "ph_composer.excluded_tags.preflight" }
     assert bad
     assert_equal "record.unreadable", bad.fetch("code")
     assert_equal true, bad.fetch("blocks_export")
+
+    # Both write actions also refuse record.unreadable and preserve the corrupted value.
+    assert_equal "record.unreadable", invoke("ph_composer.excluded_tags.set", { "entries" => [] }).fetch("code")
+    assert_equal "record.unreadable",
+                 invoke("ph_composer.excluded_tags.dismiss_suggestion", { "dismissed" => true }).fetch("code")
+    assert_equal "null", @model.get_attribute(ET::DICTIONARY, "record")
+  end
+
+  # ------------------------------------------------------------------ review regression coverage
+
+  def test_face_only_shading_mark_stays_kept_exported_and_clears_when_removed
+    sections = @model.layers.add("SECTIONS")
+    shade_group = @model.entities.add_group
+    shade_group.name = "Porch roof"
+    shade_group.layer = sections
+    pts = [[0, 0, 0], [40, 0, 0], [40, 40, 0], [0, 40, 0]].map { |p| Geom::Point3d.new(*p) }
+    face = shade_group.entities.add_face(pts)
+    face.set_attribute("ph_composer.shading", "record", '{"schema_version":1}')
+
+    summary = invoke!("ph_composer.excluded_tags.set",
+                      { "entries" => [{ "kind" => "tag", "persistent_id" => sections.persistent_id }] })
+    refute ET.skip?(@model, shade_group), "Group holding a Face Shading mark must stay read"
+    assert_equal 1, summary.fetch("totals").fetch("kept_groups")
+    assert_equal ["Shading Porch roof is on SECTIONS."], summary.fetch("kept").map { |r| r.fetch("message") }
+    assert_equal 1, query("ph_composer.shading.list").fetch("components").length
+
+    # Clearing the Face mark stops keeping the Group.
+    PhComposer::Shading::Mark::STORE.delete(face)
+    ET.invalidate(@model)
+    assert ET.skip?(@model, shade_group)
+    assert_empty query("ph_composer.excluded_tags.get").fetch("kept")
+
+    # Marking a Face after exclusion keeps the Group immediately.
+    PhComposer::Shading::Mark::STORE.write(face, { "schema_version" => 1 })
+    refute ET.skip?(@model, shade_group)
+    assert_equal 1, query("ph_composer.shading.list").fetch("components").length
+  end
+
+  def test_deeply_nested_holder_beyond_64_levels_is_still_kept
+    plans = @model.layers.add("PLANS")
+    outer = @model.entities.add_group
+    outer.name = "Deep root"
+    outer.layer = plans
+    current = outer
+    70.times do |i|
+      child = current.entities.add_group
+      child.name = "Level #{i}"
+      current = child
+    end
+    PhComposer::Shading::Mark::STORE.write(current, { "schema_version" => 1 })
+
+    invoke!("ph_composer.excluded_tags.set",
+            { "entries" => [{ "kind" => "tag", "persistent_id" => plans.persistent_id }] })
+    refute ET.skip?(@model, outer), "holder 70 levels deep must still keep its excluded ancestor"
+  end
+
+  def test_zone_ancestry_preserved_in_duplicate_entity_scope_and_context_children
+    plans = @model.layers.add("PLANS")
+    box = add_box(@model.entities, :x => 0.0, :name => "Room")
+    inner = add_box(box.entities, :x => 10.0, :name => "Alcove")
+    inner.solid_volume = 1000.0
+    edge = inner.entities.add_line(Geom::Point3d.new(0, 0, 0), Geom::Point3d.new(10, 0, 0))
+    inner.layer = plans
+    make_zone(box, :name => "Room")
+    invoke!("ph_composer.excluded_tags.set",
+            { "entries" => [{ "kind" => "tag", "persistent_id" => plans.persistent_id }] })
+
+    # ContextChildren reports solid: true inside a Zone even on an excluded tag.
+    zone_path = PhComposer::Zones::Occurrences.zones(@model).first.path
+    children = query("ph_composer.context.children", { "path" => zone_path }).fetch("children")
+    alcove_row = children.find { |row| row.fetch("name") == "Alcove" }
+    assert_equal true, alcove_row.fetch("solid")
+
+    # EntityScope detects same-count geometry edits inside the plain Group inside the Zone.
+    scope = PhComposer::Operations::EntityScope.new(zone_path)
+    before = scope.capture(@model)
+    edge.start.instance_variable_set(:@position, Geom::Point3d.new(5.0, 0, 0))
+    refute scope.unchanged?(@model, before), "same-count geometry move inside Zone must invalidate EntityScope"
+
+    # BuildingVersions.make_unique_deep separates a shared nested Group inside a Zone on an excluded tag.
+    shared_copy = Sketchup::Group.new(999_001, inner.entities, {}, :name => "Shared")
+    shared_copy.layer = plans
+    assert_equal 2, inner.definition.instances.length
+    PhComposer::BuildingVersions.make_unique_deep(PhComposer::BuildingVersions.index(@model).first.entity)
+    assert_equal 1, inner.definition.instances.length
+  end
+
+  def test_shading_inventory_and_export_agree_for_unmarked_child_under_marked_group
+    plans = @model.layers.add("PLANS")
+    outer = @model.entities.add_group
+    outer.name = "Canopy"
+    PhComposer::Shading::Mark::STORE.write(outer, { "schema_version" => 1 })
+    inner = outer.entities.add_group
+    inner.name = "Blade"
+    inner.layer = plans
+    pts = [[0, 0, 0], [30, 0, 0], [30, 30, 0], [0, 30, 0]].map { |p| Geom::Point3d.new(*p) }
+    inner.entities.add_face(pts)
+
+    invoke!("ph_composer.excluded_tags.set",
+            { "entries" => [{ "kind" => "tag", "persistent_id" => plans.persistent_id }] })
+    assert_equal 1, query("ph_composer.shading.list").fetch("components").length
+    doc = PhComposer::Export::Collection.build(@model, :run_id => "shade-parity").document
+    assert_equal 1, doc.fetch("sections").fetch("ph_composer.shading.export.shades").fetch("records").length
+  end
+
+  def test_container_watch_observes_shared_child_when_second_placement_is_inside_zone
+    plans = @model.layers.add("PLANS")
+    box = add_box(@model.entities, :x => 0.0, :name => "Room")
+    make_zone(box, :name => "Room")
+    zone_entity = PhComposer::Zones::Occurrences.zones(@model).first.entity
+
+    child = Sketchup::Group.new(998_002, Sketchup::Entities.new, {}, :name => "ExcludedChild")
+    child.layer = plans
+    shared_def = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([child]), :name => "SharedBlock")
+    outside = Sketchup::ComponentInstance.new(998_003, shared_def)
+    inside = Sketchup::ComponentInstance.new(998_004, shared_def)
+    @model.entities << outside
+    zone_entity.entities << inside
+
+    invoke!("ph_composer.excluded_tags.set",
+            { "entries" => [{ "kind" => "tag", "persistent_id" => plans.persistent_id }] })
+    PhComposer::ContainerWatch.for(@session).discover
+    refute_empty child.entities.instance_variable_get(:@observers)
+  end
+
+  def test_preflight_attributes_kept_holder_findings_to_excluded_tags_owner
+    _, _, _, _shade, _underlay = seed_kept_holders_fixture
+    folder = @model.layers.folders.first
+    invoke!("ph_composer.excluded_tags.set",
+            { "entries" => [{ "kind" => "folder", "persistent_id" => folder.persistent_id }] })
+
+    compact = API.export_preflight(:context => @context, :compact => true).fetch("value")
+    et_owner = compact.fetch("by_owner").find { |row| row.fetch("owner") == "ph_composer.excluded_tags" }
+    assert et_owner
+    assert_equal [2, 0], [et_owner.fetch("findings"), et_owner.fetch("blocking")]
+
+    filtered = API.export_preflight(:context => @context, :part => "findings",
+                                    :owner => "ph_composer.excluded_tags").fetch("value")
+    assert_equal 2, filtered.fetch("findings").length
+  end
+
+  def test_suggestion_skips_excluded_children_and_allows_children_under_kept_parents
+    excluded = @model.layers.add("EXCLUDED")
+    parent_tag = @model.layers.add("PARENT_TAG")
+    child_tag = @model.layers.add("CHILD_TAG")
+
+    # Unexcluded parent whose only Edges live inside an already-excluded child.
+    parent = @model.entities.add_group
+    parent.layer = parent_tag
+    add_cad_group(parent.entities, :tag => excluded, :edges => 80, :name => "SkippedChild")
+
+    # Excluded parent kept for a Shading mark, containing an unexcluded heavy child.
+    kept_parent = @model.entities.add_group
+    kept_parent.layer = excluded
+    PhComposer::Shading::Mark::STORE.write(kept_parent, { "schema_version" => 1 })
+    add_cad_group(kept_parent.entities, :tag => child_tag, :edges => 80, :name => "HeavyChild")
+
+    invoke!("ph_composer.excluded_tags.set",
+            { "entries" => [{ "kind" => "tag", "persistent_id" => excluded.persistent_id }] })
+    names = ET.suggest(@model, :threshold => 50).fetch("tags").map { |row| row.fetch("name") }
+    assert_equal ["CHILD_TAG"], names
+  end
+
+  def test_empty_exclusions_skip_definition_scans_nested_kept_and_preserve_chosen_name
+    # Empty exclusions never call Safety.analyze during summary.
+    ET::Safety.stub(:analyze, ->(*_) { flunk("Safety.analyze should not run when nothing is excluded") }) do
+      assert_equal({ "excluded_groups" => 0, "kept_groups" => 0 },
+                   query("ph_composer.excluded_tags.get").fetch("totals"))
+    end
+
+    # Nested marked Shading Groups on excluded tags are both reported and counted.
+    t1 = @model.layers.add("CAD_1")
+    t2 = @model.layers.add("CAD_2")
+    outer = @model.entities.add_group
+    outer.name = "OuterShade"
+    outer.layer = t1
+    PhComposer::Shading::Mark::STORE.write(outer, { "schema_version" => 1 })
+    inner = outer.entities.add_group
+    inner.name = "InnerShade"
+    inner.layer = t2
+    PhComposer::Shading::Mark::STORE.write(inner, { "schema_version" => 1 })
+
+    res = invoke!("ph_composer.excluded_tags.set",
+                  { "entries" => [{ "kind" => "tag", "persistent_id" => t1.persistent_id },
+                                  { "kind" => "tag", "persistent_id" => t2.persistent_id }] })
+    assert_equal 2, res.fetch("totals").fetch("kept_groups")
+    assert_equal ["Shading OuterShade is on CAD_1.", "Shading InnerShade is on CAD_2."],
+                 res.fetch("kept").map { |row| row.fetch("message") }
+
+    # Retained entry preserves its chosen name across rename and does not create a no-op Undo step.
+    t1.name = "CAD_RENAMED"
+    same = invoke!("ph_composer.excluded_tags.set",
+                   { "entries" => [{ "kind" => "tag", "persistent_id" => t1.persistent_id },
+                                   { "kind" => "tag", "persistent_id" => t2.persistent_id }] })
+    assert_equal "CAD_1", same.fetch("entries").first.fetch("stored_name")
+    assert_equal "CAD_RENAMED", same.fetch("entries").first.fetch("name")
+
+    # Deleting a live excluded tag inside a SketchUp operation and Undoing restores it cleanly.
+    @model.start_operation("Delete tag", true)
+    @model.layers.remove(t1)
+    @model.commit_operation
+    assert_equal true, query("ph_composer.excluded_tags.get").fetch("entries").first.fetch("missing")
+    assert @model.undo
+    assert_equal false, query("ph_composer.excluded_tags.get").fetch("entries").first.fetch("missing")
   end
 end

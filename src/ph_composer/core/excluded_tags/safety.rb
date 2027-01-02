@@ -12,7 +12,6 @@ module PhComposer
     # an excluded drawing's `entities` (context/SKETCHUP_HOST_BEHAVIOR.md).
     module Safety
       SUGGESTION_EDGE_THRESHOLD = 50_000
-      MAX_DEPTH = 64
 
       # Dictionary prefixes mapped to user-facing holder kinds and nouns. Foundation code reads
       # dictionary names as plain strings and references no feature constants.
@@ -53,7 +52,7 @@ module PhComposer
       # carries a non-underlay PH-Composer record itself or encloses one on a root-reaching path.
       def kept_object_ids(model)
         kept = {}
-        each_recorded_instance(model) do |instance|
+        each_recorded_instance(model) do |instance, _loose_dict|
           each_root_chain(model, instance) do |chain|
             chain.each { |entity| kept[entity.object_id] = true }
           end
@@ -61,21 +60,37 @@ module PhComposer
         kept
       end
 
+      # One-time scan run only on `ph_composer.excluded_tags.set` for newly excluded tags so
+      # pre-existing Groups holding loose Face/Edge records (such as a directly marked Shading
+      # Face) are persisted in `LOOSE_KEY` and never lost when opening or exporting later.
+      def find_loose_record_definitions(model, live, target_tag_ids, existing_ids: {})
+        found = existing_ids.dup
+        seen_defs = {}
+        each_definition_instance(model) do |_defn, instance|
+          next if Records::EntityStore.skips_walk?(instance)
+
+          tag_id = live_tag_id(instance, live)
+          next unless tag_id && target_tag_ids.key?(tag_id)
+
+          scan_subtree_for_loose_records(instance, found, seen_defs)
+        end
+        found.keys
+      end
+
       # Full read-only analysis for Setup, tag picker counts, and Export preflight. Never reads
-      # Edges inside any Group or ComponentDefinition.
+      # Edges inside any clean excluded Group or ComponentDefinition.
       def analyze(model, live, excluded_tag_ids, scope: Scope.active(model))
         kept_ids = {}
         holders_by_key = {}
-        each_recorded_instance(model) do |instance|
+        each_recorded_instance(model) do |instance, loose_dict|
           each_root_chain(model, instance) do |chain|
             chain.each { |entity| kept_ids[entity.object_id] = true }
             next if excluded_tag_ids.empty? || !in_scope_chain?(chain, scope)
 
-            holder = kept_holder_for_chain(chain, live, excluded_tag_ids)
-            next unless holder
-
-            key = [holder.container_path, holder.holder_path]
-            holders_by_key[key] ||= holder
+            kept_holders_for_chain(chain, live, excluded_tag_ids, loose_dict).each do |holder|
+              key = [holder.container_path, holder.holder_path]
+              holders_by_key[key] ||= holder
+            end
           end
         end
 
@@ -101,14 +116,14 @@ module PhComposer
 
           tag_id = live_tag_id(instance, live)
           next unless tag_id && !excluded_tag_ids.key?(tag_id)
-          next if ancestor_excluded_or_same_tag?(chain[0...-1], live, excluded_tag_ids, tag_id)
+          next if ancestor_skipped_or_same_tag?(chain[0...-1], live, excluded_tag_ids, kept_ids, tag_id)
 
           containers_by_tag[tag_id] << instance
         end
 
         qualifying = []
         containers_by_tag.each do |tag_id, containers|
-          edges = count_unique_edges(containers)
+          edges = count_unique_edges(containers, live, excluded_tag_ids, kept_ids)
           next if edges < threshold
 
           tag = live.tags_by_id.fetch(tag_id)
@@ -118,14 +133,16 @@ module PhComposer
         qualifying.sort_by { |row| [-row.fetch("edge_count"), row.fetch("name").downcase, row.fetch("persistent_id")] }
       end
 
-      # Counts unique Edges across `containers`, reading each ComponentDefinition once.
-      def count_unique_edges(containers)
+      # Counts unique Edges across `containers`, reading each ComponentDefinition once and
+      # skipping nested containers that are already excluded.
+      def count_unique_edges(containers, live, excluded_tag_ids, kept_ids)
         seen_defs = {}
         total = 0
         pending = containers.dup
         until pending.empty?
           container = pending.pop
           next unless Records::RecordFree.container?(container) && !Records::EntityStore.skips_walk?(container)
+          next if excluded_and_skipped?(container, live, excluded_tag_ids, kept_ids)
 
           definition = container.definition
           def_id = definition.persistent_id
@@ -136,7 +153,7 @@ module PhComposer
             if entity.is_a?(Sketchup::Edge)
               total += 1
             elsif Records::RecordFree.container?(entity)
-              pending << entity
+              pending << entity unless excluded_and_skipped?(entity, live, excluded_tag_ids, kept_ids)
             end
           end
         end
@@ -171,22 +188,68 @@ module PhComposer
         !tag_id.nil? && excluded_tag_ids.key?(tag_id) && !kept_ids.key?(entity.object_id)
       end
 
-      def ancestor_excluded_or_same_tag?(ancestors, live, excluded_tag_ids, tag_id)
+      def ancestor_skipped_or_same_tag?(ancestors, live, excluded_tag_ids, kept_ids, tag_id)
         ancestors.any? do |ancestor|
-          anc_tag = live_tag_id(ancestor, live)
-          !anc_tag.nil? && (anc_tag == tag_id || excluded_tag_ids.key?(anc_tag))
+          live_tag_id(ancestor, live) == tag_id ||
+            excluded_and_skipped?(ancestor, live, excluded_tag_ids, kept_ids)
         end
       end
 
-      # Yields every container instance carrying a non-underlay PH-Composer record (on itself or
-      # on its definition), using `model.definitions` without entering any container's `entities`.
+      # Yields `[instance, loose_dict]` for every container instance carrying a non-underlay
+      # PH-Composer record on itself, its definition, or on a loose Face/Edge inside a known
+      # loose-record definition (`ExcludedTags.loose_definition_ids`), without ever opening any
+      # clean excluded CAD Group.
       def each_recorded_instance(model, &block)
+        known_loose = ExcludedTags.loose_definition_ids(model)
+        loose_checked = {}
         each_definition_instance(model) do |definition, instance|
           next if Records::EntityStore.skips_walk?(instance)
-          next unless Records::RecordFree.recorded?(instance) || definition_recorded?(definition)
 
-          block.call(instance)
+          if Records::RecordFree.recorded?(instance) || definition_recorded?(definition)
+            block.call(instance, nil)
+            next
+          end
+          def_id = definition.respond_to?(:persistent_id) ? definition.persistent_id : nil
+          next unless def_id && known_loose.key?(def_id)
+
+          loose_dict = loose_checked.fetch(def_id) { loose_checked[def_id] = loose_record_dictionary(definition) }
+          block.call(instance, loose_dict) if loose_dict
         end
+      end
+
+      def scan_subtree_for_loose_records(root, found, seen_defs)
+        pending = [root]
+        until pending.empty?
+          container = pending.pop
+          next unless Records::RecordFree.container?(container) && !Records::EntityStore.skips_walk?(container)
+
+          definition = container.definition
+          def_id = definition.respond_to?(:persistent_id) ? definition.persistent_id : nil
+          next if def_id && seen_defs[def_id]
+
+          seen_defs[def_id] = true if def_id
+          definition.entities.each do |entity|
+            if Records::RecordFree.container?(entity)
+              pending << entity
+            elsif def_id && !found[def_id] && Records::RecordFree.recorded?(entity)
+              found[def_id] = true
+            end
+          end
+        end
+      end
+
+      def loose_record_dictionary(definition)
+        return nil unless definition.respond_to?(:entities)
+
+        definition.entities.each do |entity|
+          next if Records::RecordFree.container?(entity)
+          next unless Records::RecordFree.recorded?(entity)
+
+          dicts = entity.attribute_dictionaries
+          match = dicts && dicts.find { |d| Dictionaries.valid_name?(d.name) }
+          return match ? match.name : "ph_composer.other"
+        end
+        nil
       end
 
       # Yields `[instance, chain]` for every placed container with a root-reaching path.
@@ -251,7 +314,7 @@ module PhComposer
       # Climbs `entity.parent` upward to `model` and yields each root-to-`entity` chain.
       # Containers inside unused definitions never reach `model` and yield nothing.
       def each_root_chain(model, entity, suffix = [], seen = {}, &block)
-        return if suffix.length >= MAX_DEPTH || seen[entity.object_id]
+        return if seen[entity.object_id]
 
         chain = [entity] + suffix
         parent = entity.respond_to?(:parent) ? entity.parent : nil
@@ -266,26 +329,35 @@ module PhComposer
         end
       end
 
-      def kept_holder_for_chain(chain, live, excluded_tag_ids)
-        outer_idx = chain.index { |entity| excluded_tag_ids.key?(live_tag_id(entity, live)) }
-        return nil unless outer_idx
-        return nil if chain[0...outer_idx].any? { |entity|
-          zone_record?(entity) || Records::EntityStore.skips_walk?(entity)
-        }
-        return nil if chain[outer_idx...-1].any? { |entity| Records::RecordFree.recorded?(entity) }
-
-        outer = chain[outer_idx]
+      def kept_holders_for_chain(chain, live, excluded_tag_ids, loose_dict = nil)
+        rows = []
         holder = chain.last
-        tag = live.tags_by_id.fetch(live_tag_id(outer, live))
-        tag_name = tag.name.to_s
-        kind, label, object_id = describe_holder(holder)
-        direct = outer_idx == chain.length - 1
-        group_name = direct ? nil : container_name(outer)
-        message = kept_message(label, outer, group_name, tag_name, direct)
-        KeptHolder.new(:container_path => chain[0..outer_idx].map(&:persistent_id),
-                       :holder_path => chain.map(&:persistent_id), :kind => kind, :label => label,
-                       :group_name => group_name, :tag_id => tag.persistent_id, :tag_name => tag_name,
-                       :message => message, :object_id => object_id)
+        holder_path = chain.map(&:persistent_id)
+        kind, label, object_id = describe_holder(holder, loose_dict)
+        chain.each_with_index do |outer, idx|
+          break if idx.positive? && (zone_record?(chain[idx - 1]) || Records::EntityStore.skips_walk?(chain[idx - 1]))
+
+          tag_id = live_tag_id(outer, live)
+          next unless tag_id && excluded_tag_ids.key?(tag_id)
+
+          direct = idx == chain.length - 1
+          # A container carrying its own non-version record is reported by its own chain.
+          next if !direct && non_version_record?(outer)
+          next if !direct && chain[(idx + 1)...-1].any? { |mid| non_version_record?(mid) }
+
+          tag_name = live.tags_by_id.fetch(tag_id).name.to_s
+          group_name = direct ? nil : container_name(outer)
+          message = kept_message(label, outer, group_name, tag_name, direct)
+          rows << KeptHolder.new(:container_path => chain[0..idx].map(&:persistent_id),
+                                 :holder_path => holder_path, :kind => kind, :label => label,
+                                 :group_name => group_name, :tag_id => tag_id, :tag_name => tag_name,
+                                 :message => message, :object_id => object_id)
+        end
+        rows
+      end
+
+      def non_version_record?(entity)
+        Records::RecordFree.recorded?(entity) && !BuildingVersions.version_entity?(entity)
       end
 
       def kept_message(label, outer, group_name, tag_name, direct)
@@ -295,12 +367,12 @@ module PhComposer
         "#{label} is inside the #{noun} #{group_name}, on #{tag_name}."
       end
 
-      def describe_holder(entity)
+      def describe_holder(entity, loose_dict = nil)
         HOLDER_KINDS.each do |dictionary, kind, noun|
           raw = entity.get_attribute(dictionary, "record")
-          next if raw.nil?
+          next if raw.nil? && loose_dict != dictionary
 
-          record = parse_json_object(raw)
+          record = raw ? parse_json_object(raw) : nil
           name = (record && record["name"].to_s.strip)
           name = container_name(entity, :fallback => "") if name.nil? || name.empty?
           label = name.empty? ? noun : "#{noun} #{name}"
@@ -359,9 +431,11 @@ module PhComposer
         Records::RecordFree.container?(entity) && (!entity.respond_to?(:valid?) || entity.valid?)
       end
 
-      private_class_method :count_groups, :excluded_and_skipped?, :ancestor_excluded_or_same_tag?,
-                           :each_recorded_instance, :each_placed_container, :each_definition_instance,
-                           :collect_stub_groups, :each_root_chain, :kept_holder_for_chain, :kept_message,
+      private_class_method :count_groups, :excluded_and_skipped?, :ancestor_skipped_or_same_tag?,
+                           :each_recorded_instance, :scan_subtree_for_loose_records, :loose_record_dictionary,
+                           :each_placed_container, :each_definition_instance,
+                           :collect_stub_groups, :each_root_chain, :kept_holders_for_chain,
+                           :non_version_record?, :kept_message,
                            :describe_holder, :container_name, :parse_json_object, :in_scope_chain?,
                            :inside_zone_or_underlay?, :zone_record?,
                            :definition_recorded?, :live_tag_id, :valid_container?

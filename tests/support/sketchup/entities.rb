@@ -1754,6 +1754,7 @@ module Sketchup
                return entity
              end
       copy.instance_variable_set(:@hidden, entity.hidden?)
+      copy.layer = entity.layer if entity.respond_to?(:layer) && copy.respond_to?(:layer=)
       copy
     end
   end

@@ -2040,24 +2040,26 @@ Model (`ph_composer.excluded_tags`, key `"record"` via `ModelSettings`) and is s
 it never copies onto Building Groups or geometry.
 
 - **Stored shape**: `schema_version` (1), `entries` (array of `{ "kind": "tag" | "folder", "persistent_id": Integer,
-  "name": String }`, storing the SketchUp `persistent_id` and last known `name`), and `suggestion_dismissed`
+  "name": String }`, storing the SketchUp `persistent_id` and the `name` when chosen), and `suggestion_dismissed`
   (boolean, default `false`). Untagged (`model.layers[0]`), duplicate entries and unknown ids are refused on write;
   choosing a live folder normalizes out any live tag or subfolder already covered by that folder while keeping any
-  retained missing entries and their stored names. A corrupted stored record (including JSON `null`) skips nothing,
+  retained entries and their originally chosen names. A corrupted stored record (including JSON `null`) skips nothing,
   refuses `record.unreadable` on reads and writes, and emits a blocking `record.unreadable` finding in export preflight.
 - **Identity across SketchUp edits**: Because entries key on SketchUp `persistent_id`, renaming a tag or folder
   keeps the exclusion active and shows the live name without rewriting the Model; adding tags or nested folders
   under an excluded folder covers them automatically; deleting a tag or folder stops excluding its former Groups
   and marks the row `missing: true` with its stored name until removed or restored by SketchUp Undo.
-- **Safety and Zone scope**: Nothing inside a Zone is ever excluded, regardless of its SketchUp tag. Outside
-  Zones, a Group or component on an excluded tag (or inside an excluded folder) is passed by (`ExcludedTags.skip?`)
-  only when neither it nor any descendant carries a PH-Composer record (excluding Building Version containers and
-  marked Underlays, which remain independent). To decide this without enumerating Edges inside excluded Groups,
-  `ExcludedTags::Safety` walks upward from recorded entities discovered through `model.definitions` -> `instances`
-  -> `parent` (and root entities). Any container on an excluded tag that holds or wraps PH-Composer data stays
-  read and exported, is reported in `kept` on `ph_composer.excluded_tags.get`, and raises a non-blocking
-  `excluded_tags.holder_kept` finding with a `ph_composer.excluded_tags.locate` target in
-  `ph_composer.model.export_preflight` under section `ph_composer.excluded_tags`.
+- **Safety and Zone scope**: Nothing inside a Zone or marked Shading container is ever excluded, regardless of its
+  SketchUp tag. Outside Zones, a Group or component on an excluded tag (or inside an excluded folder) is passed by
+  (`ExcludedTags.skip?`) only when neither it nor any descendant carries a PH-Composer record (excluding Building
+  Version containers and marked Underlays, which remain independent). To decide this without enumerating Edges inside
+  clean excluded Groups, `ExcludedTags::Safety` walks upward from recorded containers discovered through
+  `model.definitions` -> `instances` -> `parent`, plus any definitions recorded as holding loose Face/Edge records
+  (`loose_definitions` persisted on `set` and updated on non-container `EntityStore#write`). Any container on an
+  excluded tag that holds or wraps PH-Composer data stays read and exported, is reported in `kept` on
+  `ph_composer.excluded_tags.get`, and raises a non-blocking `excluded_tags.holder_kept` finding with a
+  `ph_composer.excluded_tags.locate` target in its own preflight contributor `ph_composer.excluded_tags.export_preflight`
+  under owner `ph_composer.excluded_tags` (section `ph_composer.excluded_tags.preflight`).
 - **Walks, observers and cache**: `ExcludedTags.passed_by?` returns true for both `Records::EntityStore.skips_walk?`
   and `ExcludedTags.skip?`. `RecordFree`, `EntityStore.claimed_within?`, `ContainerWatch` (which re-discovers on
   `:tags_changed` and skips observing excluded containers outside Zones), `Scope`, `Operations::EntityScope`,

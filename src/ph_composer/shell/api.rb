@@ -1238,8 +1238,8 @@ module PhComposer
         "change" => "Model-scoped SketchUp tag and tag-folder exclusion (ph_composer.excluded_tags): " \
                     "excluded_tags.get (and snapshot section ph_composer.excluded_tags.summary), excluded_tags.tags, " \
                     "excluded_tags.suggest, excluded_tags.set, excluded_tags.dismiss_suggestion, " \
-                    "excluded_tags.locate and code excluded_tags.holder_kept; ph_composer.model.export_preflight " \
-                    "adds non-blocking advisories for PH-Composer objects on excluded tags." }
+                    "excluded_tags.locate, preflight contributor excluded_tags.export_preflight and code " \
+                    "excluded_tags.holder_kept." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

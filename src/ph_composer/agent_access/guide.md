@@ -1279,10 +1279,10 @@ Replace the list in one Undo step with `ph_composer.excluded_tags.set`, passing 
 `"tag"` or `"folder"`, and `persistent_id`) and optional `expected_entries` for concurrency. Untagged,
 unknown ids and duplicates are refused. Choosing a live folder covers all tags and nested folders
 inside it, including tags added later, and normalizes out tags already covered by that folder.
-Renaming a tag or folder keeps the exclusion active. Nothing inside a Zone is ever excluded, and any
-Group on an excluded tag that holds or wraps PH-Composer data stays read and exported, with a
-non-blocking `excluded_tags.holder_kept` finding in `export_preflight`. Frame a kept holder with the
-view command `ph_composer.excluded_tags.locate` and its `path`.
+Renaming a tag or folder keeps the exclusion active. Nothing inside a Zone or marked Shading Group is ever
+excluded, and any Group on an excluded tag that holds or wraps PH-Composer data stays read and exported, with a
+non-blocking `excluded_tags.holder_kept` finding in `ph_composer.excluded_tags.export_preflight`. Frame a kept
+holder with the view command `ph_composer.excluded_tags.locate` and its `path`.
 
 `ph_composer.excluded_tags.suggest` scans unexcluded record-free Groups outside Zones and lists tags
 holding at least 50,000 unique Edges (empty once dismissed). Store or clear the dismissal in its own

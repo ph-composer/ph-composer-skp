@@ -396,22 +396,25 @@ module PhComposer
     end
 
     # Top-down recursive Make Unique over nested Groups inside `group`. ComponentInstances stay untouched.
+    # Plain Groups inside a Zone or marked Shading container stay unique even on an excluded tag.
     def make_unique_deep(group)
       made = 0
       if shared?(group)
         group.make_unique
         made += 1
       end
-      queue = group.entities.to_a.grep(Sketchup::Group)
+      root_inside = ExcludedTags.protected_container?(group)
+      queue = group.entities.to_a.grep(Sketchup::Group).map { |child| [child, root_inside] }
       until queue.empty?
-        child = queue.shift
-        next if ExcludedTags.passed_by?(child.respond_to?(:model) ? child.model : nil, child)
+        child, inside_record = queue.shift
+        next if passed_by?(child, :inside_record => inside_record)
 
         if shared?(child)
           child.make_unique
           made += 1
         end
-        queue.concat(child.entities.to_a.grep(Sketchup::Group))
+        child_inside = inside_record || ExcludedTags.protected_container?(child)
+        child.entities.to_a.grep(Sketchup::Group).each { |sub| queue << [sub, child_inside] }
       end
       made
     end
@@ -678,7 +681,7 @@ module PhComposer
       queue = root.entities.to_a.map { |child| [child, Records::EntityStore.stops_version_walk?(root)] }
       until queue.empty?
         child, inside_claimed = queue.shift
-        next if VERSION_STORE.marks?(child) || passed_by?(child)
+        next if VERSION_STORE.marks?(child) || passed_by?(child, :inside_record => inside_claimed)
         next if child.is_a?(Sketchup::ComponentInstance) && child.definition.behavior.cuts_opening?
 
         claimed = child.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(child)
@@ -715,8 +718,8 @@ module PhComposer
     end
     private_class_method :count_outside_zones
 
-    def passed_by?(child)
-      ExcludedTags.passed_by?(child.respond_to?(:model) ? child.model : nil, child)
+    def passed_by?(child, inside_record: false)
+      ExcludedTags.passed_by?(child.respond_to?(:model) ? child.model : nil, child, :inside_record => inside_record)
     end
     private_class_method :passed_by?
 

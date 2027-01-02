@@ -12,6 +12,8 @@ module PhComposer
     SET = "#{FEATURE_ID}.set"
     DISMISS_SUGGESTION = "#{FEATURE_ID}.dismiss_suggestion"
     LOCATE = "#{FEATURE_ID}.locate"
+    PREFLIGHT = "#{FEATURE_ID}.export_preflight"
+    SECTION = "#{FEATURE_ID}.preflight"
     HOLDER_KEPT_CODE = "excluded_tags.holder_kept"
 
     extend SchemaShapes
@@ -111,6 +113,7 @@ module PhComposer
       install_queries(feature)
       install_actions(feature)
       install_view_commands(feature)
+      feature.export_contributor(SECTION, :section_version => 1, :preflight => PREFLIGHT)
       feature.snapshot_section("#{FEATURE_ID}.summary", :query => GET, :dependencies => [:model])
     end
 
@@ -135,6 +138,12 @@ module PhComposer
                     :params => object({}), :result => SUGGEST_RESULT, :refuses => %w[record.unreadable],
                     :examples => [{}]) do |request|
         ExcludedTags.suggest(request.model, :scope => request.scope)
+      end
+      feature.query(PREFLIGHT,
+                    :description => "Export preflight advisories for PH-Composer holders on excluded SketchUp tags.",
+                    :params => object({}), :result => Export::PREFLIGHT_RESULT,
+                    :refuses => %w[record.unreadable], :examples => [{}]) do |request|
+        { "findings" => ExcludedTags.preflight_findings(request.model, :scope => request.scope), "repairs" => [] }
       end
     end
 
@@ -175,6 +184,30 @@ module PhComposer
       end
     end
 
+    # Stages the Model's persisted loose-record definition index inside the same Undo step as `set`.
+    class LooseIndexStep
+      def initialize(ids)
+        @ids = ids
+      end
+
+      def panel_tag
+        nil
+      end
+
+      def descriptor
+        { "name" => "update_excluded_tags_loose_index", "ids" => @ids }
+      end
+
+      def apply(model, _slots = nil)
+        ExcludedTags.write_loose_definition_ids(model, @ids)
+        []
+      end
+
+      def affected
+        []
+      end
+    end
+
     def set_entries(request, proposal)
       model = request.model
       before = ExcludedTags.read(model)
@@ -185,8 +218,9 @@ module PhComposer
       normalized = ExcludedTags::Tree.normalize_entries(live, built)
       after = before.merge("entries" => normalized)
       ExcludedTags::SETTINGS.propose(model, proposal, :values => after, :expected_values => before)
+      loose_ids = stage_loose_index(model, proposal, live, before, after)
       # Preview and post-apply readback: compute resolved view against `after` so preview matches apply.
-      resolved_view(model, live, after, request.scope)
+      resolved_view(model, live, after, request.scope, :extra_loose_ids => loose_ids)
     end
 
     def dismiss_suggestion(request, proposal)
@@ -253,19 +287,56 @@ module PhComposer
                              "Untagged cannot be excluded. Nothing was written.")
       end
 
-      live_item = kind == "folder" ? live.folders_by_id[pid] : live.tags_by_id[pid]
-      return { "kind" => kind, "persistent_id" => pid, "name" => live_item.name.to_s } if live_item
-
       existing = stored_by_key[[kind, pid]]
       return DeepCopy.call(existing) if existing
+
+      live_item = kind == "folder" ? live.folders_by_id[pid] : live.tags_by_id[pid]
+      return { "kind" => kind, "persistent_id" => pid, "name" => live_item.name.to_s } if live_item
 
       raise CodedError.new("target.not_found",
                            "No SketchUp #{kind} with persistent id #{pid} exists in this Model. Nothing was written.")
     end
 
-    def resolved_view(model, live, settings, scope)
+    def stage_loose_index(model, proposal, live, before, after)
+      return [] if before == after
+
+      after_ids = ExcludedTags::Tree.excluded_tag_ids(live, after.fetch("entries"))
+      if after_ids.empty?
+        proposal.add_step(LooseIndexStep.new([]), :scopes => [ExcludedTags::SETTINGS.scope])
+        return []
+      end
+
+      before_ids = ExcludedTags::Tree.excluded_tag_ids(live, before.fetch("entries"))
+      newly_excluded = after_ids.reject { |id, _| before_ids.key?(id) }
+      existing = ExcludedTags.loose_definition_ids(model)
+      loose_ids = if newly_excluded.empty?
+                    existing.keys
+                  else
+                    ExcludedTags::Safety.find_loose_record_definitions(
+                      model, live, newly_excluded, :existing_ids => existing
+                    )
+                  end
+      proposal.add_step(LooseIndexStep.new(loose_ids), :scopes => [ExcludedTags::SETTINGS.scope])
+      loose_ids
+    end
+
+    def resolved_view(model, live, settings, scope, extra_loose_ids: [])
       entries = settings.fetch("entries")
       excluded_ids = ExcludedTags::Tree.excluded_tag_ids(live, entries)
+      if excluded_ids.empty?
+        return {
+          "entries" => ExcludedTags::Tree.resolve_entries(live, entries),
+          "totals" => { "excluded_groups" => 0, "kept_groups" => 0 },
+          "kept" => [],
+          "suggestion_dismissed" => settings.fetch("suggestion_dismissed")
+        }
+      end
+
+      session = Sessions.session_for(model)
+      if session && !extra_loose_ids.empty?
+        store = session.feature_state(:excluded_tags_loose_defs) { {} }
+        extra_loose_ids.each { |id| store[id] = true }
+      end
       analysis = ExcludedTags::Safety.analyze(model, live, excluded_ids, :scope => scope)
       {
         "entries" => ExcludedTags::Tree.resolve_entries(live, entries),
@@ -296,6 +367,7 @@ module PhComposer
 
     private_class_method :install_queries, :install_actions, :install_view_commands, :set_entries,
                          :dismiss_suggestion, :locate, :check_expected_entries!, :build_entries,
-                         :resolve_requested_entry, :resolved_view, :world_bounds_points, :select_in_active_context
+                         :resolve_requested_entry, :stage_loose_index, :resolved_view,
+                         :world_bounds_points, :select_in_active_context
   end
 end

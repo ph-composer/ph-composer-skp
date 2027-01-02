@@ -21725,6 +21725,147 @@ Example params:
 {}
 ```
 
+### `ph_composer.excluded_tags.export_preflight`
+
+Export preflight advisories for PH-Composer holders on excluded SketchUp tags. Owner: `ph_composer.excluded_tags`.
+
+Refuses: `record.unreadable`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "findings",
+    "repairs"
+  ],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "section",
+          "object_id",
+          "message",
+          "blocks_export"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          },
+          "object_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The record the finding is about."
+          },
+          "message": {
+            "type": "string"
+          },
+          "blocks_export": {
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
+          },
+          "locate": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "params"
+            ],
+            "description": "A view command that shows what the finding is about.",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "repairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "checked",
+          "action",
+          "params"
+        ],
+        "description": "An action the export workflow offers to run before exporting.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "action": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.excluded_tags.get`
 
 The Model's excluded SketchUp tags and folders, resolved against live tags, with outside-Zone Group counts and kept PH-Composer holders. Never reads Edges. Owner: `ph_composer.excluded_tags`.
@@ -153712,4 +153853,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.207 | 2027-01-01 | ph_composer.zones.export_preflight warns zone.not_closed (non-blocking, with locate over the Zone's Faces) when an exported Zone's written Faces do not close as one solid within 1 cm (EnclosedVolume), and declares geometry.invalid among its refusals. |
 | 1.208 | 2027-01-01 | ph_composer.zones.export_preflight warns adjacency.unpaired (non-blocking, naming both Zones and carrying locate over both) when two exported Zones have touching Faces that Solve adjacencies would pair now, excluding Faces classified as Adiabatic or AttachedZone. |
 | 1.209 | 2027-01-01 | ph_composer.zones.export_preflight warns zone.exploded (non-blocking) for exploded Zones whose stamped Faces remain outside any live Zone, and offers an unchecked ph_composer.zones.restore preflight repair when eligible. |
-| 1.210 | 2027-01-01 | Model-scoped SketchUp tag and tag-folder exclusion (ph_composer.excluded_tags): excluded_tags.get (and snapshot section ph_composer.excluded_tags.summary), excluded_tags.tags, excluded_tags.suggest, excluded_tags.set, excluded_tags.dismiss_suggestion, excluded_tags.locate and code excluded_tags.holder_kept; ph_composer.model.export_preflight adds non-blocking advisories for PH-Composer objects on excluded tags. |
+| 1.210 | 2027-01-01 | Model-scoped SketchUp tag and tag-folder exclusion (ph_composer.excluded_tags): excluded_tags.get (and snapshot section ph_composer.excluded_tags.summary), excluded_tags.tags, excluded_tags.suggest, excluded_tags.set, excluded_tags.dismiss_suggestion, excluded_tags.locate, preflight contributor excluded_tags.export_preflight and code excluded_tags.holder_kept. |

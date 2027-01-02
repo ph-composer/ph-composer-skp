@@ -72,8 +72,9 @@ module PhComposer
       # transform from its collection to world and whether a cutting component holds it, once per placement.
       # `zones` maps Zone paths to names.
       def walk(entities, path, containers, transform, zones, cut = false, scope: nil, &block)
+        inside_record = containers.any? { |container| container.marked || !container.zone_name.nil? }
         entities.each do |entity|
-          next if scope && !scope.enter_site_container?(entity)
+          next if scope && !scope.enter_site_container?(entity, :inside_record => inside_record)
           next unless Mark.kind(entity)
 
           current = path + [entity.persistent_id]
@@ -96,16 +97,17 @@ module PhComposer
         source = BuildingVersions.index(model).find { |entry| entry.id == source_id }
         return unless source&.group?
 
-        queue = [source.entity]
+        queue = [[source.entity, ExcludedTags.protected_container?(source.entity)]]
         until queue.empty?
-          current = queue.shift
-          next if ExcludedTags.passed_by?(model, current)
+          current, inside_record = queue.shift
+          next if ExcludedTags.passed_by?(model, current, :inside_record => inside_record)
 
           check_shading_mark_copy_references!(current, catalog, source_id) if Mark::STORE.marks?(current)
           contents = OccurrencePath.contents(current)
           next unless contents
 
-          contents.each { |child| queue << child unless BuildingVersions.version_entity?(child) }
+          child_inside = inside_record || Mark::STORE.marks?(current) || ExcludedTags.protected_container?(current)
+          contents.each { |child| queue << [child, child_inside] unless BuildingVersions.version_entity?(child) }
         end
       end
 

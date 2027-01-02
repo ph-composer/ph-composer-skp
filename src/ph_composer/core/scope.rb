@@ -309,9 +309,10 @@ module PhComposer
     end
 
     # Whether a site-wide walk starting at the Model root should descend into `entity`. None enters a container
-    # every walk passes by (Records::EntityStore.skips_walk?) or one on an excluded SketchUp tag holding no record.
-    def enter_site_container?(entity)
-      return false if ExcludedTags.passed_by?(@model, entity)
+    # every walk passes by (Records::EntityStore.skips_walk?) or, outside Zones and marked Shading containers
+    # (`inside_record`), one on an excluded SketchUp tag holding no record.
+    def enter_site_container?(entity, inside_record: false)
+      return false if ExcludedTags.passed_by?(@model, entity, :inside_record => inside_record)
       return true if !@versioned || file?
       return !@entry.nil? && entity.equal?(@entry.entity) if BuildingVersions.version_entity?(entity)
 

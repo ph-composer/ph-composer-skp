@@ -20,6 +20,7 @@ module PhComposer
   # reads and export. Stored per Model (shared by every Building Version, never copied with geometry).
   module ExcludedTags
     DICTIONARY = "ph_composer.excluded_tags"
+    LOOSE_KEY = "loose_definitions"
     SCHEMA_VERSION = 1
     DEFAULTS = {
       "schema_version" => SCHEMA_VERSION,
@@ -77,9 +78,10 @@ module PhComposer
 
       # Fast O(1) check used by RecordFree, ContainerWatch, Scope, EntityScope and copy watches:
       # whether `entity` is a Group or ComponentInstance on an excluded tag that holds no
-      # PH-Composer record itself or deeper inside. Returns false on unreadable settings so
-      # corrupted settings never hide building geometry.
-      def skip?(model, entity)
+      # PH-Composer record itself or deeper inside, and is not inside a Zone or marked Shading
+      # container. Returns false on unreadable settings so corrupted settings never hide geometry.
+      def skip?(model, entity, inside_record: false)
+        return false if inside_record
         return false unless model && Records::RecordFree.container?(entity)
         return false if Records::EntityStore.skips_walk?(entity)
 
@@ -89,19 +91,59 @@ module PhComposer
         tag = entity.respond_to?(:layer) ? entity.layer : nil
         return false unless tag && tag.respond_to?(:persistent_id)
         return false unless state.excluded_tag_ids.key?(tag.persistent_id)
+        return false if state.kept_object_ids.key?(entity.object_id)
 
-        !state.kept_object_ids.key?(entity.object_id)
+        !inside_protected_ancestor?(model, entity)
       end
 
-      # Whether a walk outside Zones passes `entity` by: either marked as an underlay (`skips_walk?`)
-      # or excluded by SketchUp tag (`skip?`).
-      def passed_by?(model, entity)
-        Records::EntityStore.skips_walk?(entity) || skip?(model, entity)
+      # Whether a walk passes `entity` by: either marked as an underlay (`skips_walk?`) or
+      # excluded by SketchUp tag (`skip?`). Inside a Zone or marked Shading container (`inside_record`),
+      # only `skips_walk?` applies.
+      def passed_by?(model, entity, inside_record: false)
+        Records::EntityStore.skips_walk?(entity) || skip?(model, entity, :inside_record => inside_record)
       end
 
       # Drops any cached exclusion lookup for `model`, or for every open session when nil.
       def invalidate(model = nil)
         @registry&.invalidate_excluded_tags(model)
+      end
+
+      # Records that a non-container entity (Face or Edge) inside a definition received a
+      # PH-Composer dictionary so upward safety keeps its container without scanning clean CAD.
+      def note_loose_record(entity)
+        return unless entity.respond_to?(:parent)
+
+        parent = entity.parent
+        return unless parent.respond_to?(:instances) && parent.respond_to?(:persistent_id)
+
+        def_id = parent.persistent_id
+        return unless def_id.is_a?(Integer)
+
+        model = entity.respond_to?(:model) ? entity.model : nil
+        return unless model
+
+        note_loose_definition_id(model, def_id)
+      end
+
+      # Definition persistent ids known (persisted, in-session, or already cached by RecordFree)
+      # to hold loose Face/Edge PH-Composer records. Never enumerates any clean CAD Group.
+      def loose_definition_ids(model)
+        ids = stored_loose_definition_ids(model)
+        session = @registry&.session_for(model)
+        session_ids = session&.feature_state(:excluded_tags_loose_defs) { {} }
+        session_ids&.each_key { |id| ids[id] = true }
+        Records::RecordFree.for(model).loose_record_definition_ids.each { |id| ids[id] = true }
+        ids
+      end
+
+      # Writes the persisted loose-record definition ids on `model` beside the settings record.
+      def write_loose_definition_ids(model, ids)
+        sorted = ids.select { |id| id.is_a?(Integer) && id.positive? }.uniq.sort
+        if sorted.empty?
+          model.attribute_dictionary(DICTIONARY, false)&.delete_key(LOOSE_KEY)
+        else
+          model.set_attribute(DICTIONARY, LOOSE_KEY, CanonicalJson.generate(sorted))
+        end
       end
 
       # Read-only view for `ph_composer.excluded_tags.get` (Setup section & agents). Never counts Edges.
@@ -110,6 +152,15 @@ module PhComposer
         live = Tree.index(model)
         entries = settings.fetch("entries")
         excluded_ids = Tree.excluded_tag_ids(live, entries)
+        if excluded_ids.empty?
+          return {
+            "entries" => Tree.resolve_entries(live, entries),
+            "totals" => { "excluded_groups" => 0, "kept_groups" => 0 },
+            "kept" => [],
+            "suggestion_dismissed" => settings.fetch("suggestion_dismissed")
+          }
+        end
+
         analysis = Safety.analyze(model, live, excluded_ids, :scope => scope)
         {
           "entries" => Tree.resolve_entries(live, entries),
@@ -141,7 +192,7 @@ module PhComposer
         { "dismissed" => false, "threshold_edges" => threshold, "tags" => tags }
       end
 
-      # Kept-holder rows for `ph_composer.model.export_preflight`.
+      # Kept-holder rows for `ph_composer.excluded_tags.export_preflight`.
       def preflight_findings(model, scope: Scope.active(model))
         settings = read(model)
         entries = settings.fetch("entries")
@@ -154,7 +205,7 @@ module PhComposer
         Safety.analyze(model, live, excluded_ids, :scope => scope).kept_holders.map do |holder|
           {
             "code" => "excluded_tags.holder_kept",
-            "section" => "ph_composer.excluded_tags",
+            "section" => "ph_composer.excluded_tags.preflight",
             "object_id" => holder.object_id,
             "message" => "#{holder.message} The tag is excluded, but this is still exported.",
             "blocks_export" => false,
@@ -163,7 +214,63 @@ module PhComposer
         end
       end
 
+      # True when `entity` is a Zone, claiming container, or marked Shading container whose
+      # interior geometry must never be skipped by tag exclusion.
+      def protected_container?(entity)
+        Records::EntityStore.stops_version_walk?(entity) || Records::EntityStore.envelope_excluded?([entity])
+      end
+
       private
+
+      def inside_protected_ancestor?(model, entity)
+        pending = [entity]
+        seen = { entity.object_id => true }
+        until pending.empty?
+          current = pending.pop
+          next unless current.respond_to?(:parent)
+
+          parent = current.parent
+          next if parent.nil? || parent.equal?(model) || !parent.respond_to?(:instances)
+
+          parent.instances.each do |inst|
+            next unless Records::RecordFree.container?(inst)
+            return true if protected_container?(inst)
+            next if seen[inst.object_id]
+
+            seen[inst.object_id] = true
+            pending << inst
+          end
+        end
+        false
+      end
+
+      def note_loose_definition_id(model, def_id)
+        session = @registry&.session_for(model)
+        if session
+          store = session.feature_state(:excluded_tags_loose_defs) { {} }
+          store[def_id] = true
+        end
+        if SETTINGS.store.marks?(model)
+          stored = stored_loose_definition_ids(model)
+          unless stored.key?(def_id)
+            stored[def_id] = true
+            write_loose_definition_ids(model, stored.keys)
+          end
+        end
+        invalidate(model)
+      end
+
+      def stored_loose_definition_ids(model)
+        raw = model.get_attribute(DICTIONARY, LOOSE_KEY)
+        return {} unless raw.is_a?(String)
+
+        parsed = JSON.parse(raw)
+        return {} unless parsed.is_a?(Array)
+
+        parsed.each_with_object({}) { |id, hash| hash[id] = true if id.is_a?(Integer) && id.positive? }
+      rescue JSON::ParserError
+        {}
+      end
 
       def state_for(model)
         cache = @registry&.excluded_tags_cache(model)

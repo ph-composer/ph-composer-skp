@@ -119,7 +119,7 @@ module PhComposer
 
       observe_within(key(entity), contents(entity), {},
                      :inside_record => inside_recorded_ancestor?(entity) ||
-                                       Records::EntityStore.stops_version_walk?(entity))
+                                       ExcludedTags.protected_container?(entity))
       @session.host_event(:container_added, entity)
     rescue *CONTRIBUTED_ERRORS => error
       # An observer callback must not raise into SketchUp; a subscriber's failure is its own.
@@ -179,36 +179,39 @@ module PhComposer
     end
 
     # Observed before it is read: a reading is kept only for a collection whose additions are heard.
-    # Plain Groups inside a Zone or claiming container are always observed (nothing inside a Zone is excluded).
+    # Plain Groups inside a Zone or marked Shading container are always observed. A shared definition
+    # first visited outside a Zone is revisited if another placement sits inside a Zone.
     def observe_within(container_key, entities, found, inside_record: false)
-      return if found.key?(container_key)
+      return if found.key?(container_key) && (!inside_record || found[container_key])
 
-      found[container_key] = true
+      found[container_key] = inside_record || found[container_key] == true
       observe(container_key, entities)
       @record_free.containers(container_key, entities).each do |container|
         next if Records::EntityStore.skips_walk?(container)
         next if !inside_record && ExcludedTags.skip?(@session.model, container)
 
-        child_inside = inside_record || Records::EntityStore.stops_version_walk?(container)
+        child_inside = inside_record || ExcludedTags.protected_container?(container)
         observe_within(key(container), contents(container), found, :inside_record => child_inside)
       end
     end
 
     def inside_recorded_ancestor?(entity)
-      current = entity
-      seen = {}
-      while current.respond_to?(:parent)
+      pending = [entity]
+      seen = { entity.object_id => true }
+      until pending.empty?
+        current = pending.pop
+        next unless current.respond_to?(:parent)
+
         parent = current.parent
-        break if parent.is_a?(Sketchup::Model) || !parent.respond_to?(:instances)
+        next if parent.nil? || parent.is_a?(Sketchup::Model) || !parent.respond_to?(:instances)
 
-        placements = parent.instances
-        return true if placements.any? { |inst| Records::EntityStore.stops_version_walk?(inst) }
+        parent.instances.each do |inst|
+          return true if ExcludedTags.protected_container?(inst)
+          next if seen[inst.object_id]
 
-        next_parent = placements.find { |inst| !seen[inst.object_id] }
-        break unless next_parent
-
-        seen[next_parent.object_id] = true
-        current = next_parent
+          seen[inst.object_id] = true
+          pending << inst
+        end
       end
       false
     end

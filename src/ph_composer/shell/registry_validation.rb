@@ -577,7 +577,8 @@ module PhComposer
 
       def check_contract(contributor)
         version = contributor.section_version
-        return if contributor.contract && version.is_a?(Integer) && version.positive?
+        valid_version = version.is_a?(Integer) && version.positive?
+        return if valid_version && (contributor.contract || !contributor.preflight.nil?)
 
         add("registration.schema_invalid", contributor.owner, contributor.name,
             "#{contributor.name} needs a contract block and a positive section version.")

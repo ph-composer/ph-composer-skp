@@ -62,15 +62,18 @@ module PhComposer
       # @rbs (Sketchup::Model model) ?{ (Sketchup::Group | Sketchup::ComponentInstance) -> bool } -> String
       def digest: (Sketchup::Model model) ?{ (Sketchup::Group | Sketchup::ComponentInstance) -> bool } -> String
 
+      # @rbs (Sketchup::Model model) -> [Sketchup::Entities, bool]
+      def resolve_with_ancestry: (Sketchup::Model model) -> [ Sketchup::Entities, bool ]
+
       # `counted` is nil where everything is read whole, as it is inside `whole`, the members by id.
       #
       # @rbs (Sketchup::Entities entities, Proc? counted, ?Hash[Integer, bool] whole,
-      #       ?model: Sketchup::Model?) -> Array[Hash[String, untyped]]
-      def fingerprint: (Sketchup::Entities entities, Proc? counted, ?Hash[Integer, bool] whole, ?model: Sketchup::Model?) -> Array[Hash[String, untyped]]
+      #       ?model: Sketchup::Model?, ?inside_record: bool) -> Array[Hash[String, untyped]]
+      def fingerprint: (Sketchup::Entities entities, Proc? counted, ?Hash[Integer, bool] whole, ?model: Sketchup::Model?, ?inside_record: bool) -> Array[Hash[String, untyped]]
 
       # @rbs (Sketchup::Drawingelement entity, Proc? counted, ?member: bool,
-      #       ?model: Sketchup::Model?) -> Hash[String, untyped]
-      def fingerprint_entity: (Sketchup::Drawingelement entity, Proc? counted, ?member: bool, ?model: Sketchup::Model?) -> Hash[String, untyped]
+      #       ?model: Sketchup::Model?, ?inside_record: bool) -> Hash[String, untyped]
+      def fingerprint_entity: (Sketchup::Drawingelement entity, Proc? counted, ?member: bool, ?model: Sketchup::Model?, ?inside_record: bool) -> Hash[String, untyped]
 
       # @rbs (Sketchup::Entity entity) -> Hash[String, Hash[String, untyped]]
       def dictionaries: (Sketchup::Entity entity) -> Hash[String, Hash[String, untyped]]

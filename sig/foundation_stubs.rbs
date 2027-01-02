@@ -51,8 +51,10 @@ module PhComposer
   end
 
   module ExcludedTags
-    def self.skip?: (Sketchup::Model? model, untyped entity) -> bool
-    def self.passed_by?: (Sketchup::Model? model, untyped entity) -> bool
+    def self.skip?: (Sketchup::Model? model, untyped entity, ?inside_record: bool) -> bool
+    def self.passed_by?: (Sketchup::Model? model, untyped entity, ?inside_record: bool) -> bool
+    def self.protected_container?: (untyped entity) -> bool
+    def self.note_loose_record: (Sketchup::Entity entity) -> void
   end
 
   class Scope
