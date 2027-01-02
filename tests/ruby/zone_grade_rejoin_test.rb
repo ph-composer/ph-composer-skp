@@ -362,6 +362,7 @@ class ZoneGradeRejoinTest < PhComposerTestCase
     # South and east walls meet corner (4, 0, 1); both stay in their pieces so healing does not drop the record.
     assert_equal %w[grade.line_assigned grade.line_assigned],
                  result.dig("value", "left").map { |row| row.dig("reason", "code") }
+    assert(result.dig("value", "left").all? { |row| row.dig("reason", "message").include?("perimeter Edge") })
     assert_equal [1, 2.0], tagged(group)
   end
 

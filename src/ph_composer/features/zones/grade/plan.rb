@@ -75,9 +75,10 @@ module PhComposer
           end
         end
 
-        # What every wall's checks share, read once per query: the other Zones' Faces, the Groups' children, and
-        # the extension catalog and record engine a copy of extension data is checked against.
-        Lookups = Struct.new(:neighbours, :children, :catalog, :engine, keyword_init: true)
+        # What every wall's checks share, read once per query: the other Zones' Faces, the Groups' children,
+        # the extension catalog and record engine a copy of extension data is checked against, and the seam
+        # Edges scheduled for erasure across changing joined walls in this run.
+        Lookups = Struct.new(:neighbours, :children, :catalog, :engine, :erased_edges, keyword_init: true)
 
         # A glued component beside a wall, with its box's eight corners in the wall's [u, w] metres.
         Component = Struct.new(:instance, :corners_uw, keyword_init: true)
@@ -126,9 +127,14 @@ module PhComposer
           exempt = face_keys(scope, params.fetch("exempt", []), index)
           included = face_keys(scope, params.fetch("include", []), index)
           check_references!(walls, exempt, included)
+          initial = walls.map { |wall| [wall, initial_outcomes(wall, surface, exempt, included)] }
+          erased_edges = initial.flat_map do |wall, planned_list|
+            wall.joined? && planned_list.any?(&:changes) ? wall.line_edges : []
+          end
           lookups = Lookups.new(:neighbours => Neighbours.new(index), :children => ChildLookup.new,
-                                :catalog => request.registry.catalog, :engine => request.engine)
-          outcomes = walls.flat_map { |wall| outcomes(wall, surface, exempt, included, lookups) }
+                                :catalog => request.registry.catalog, :engine => request.engine,
+                                :erased_edges => erased_edges)
+          outcomes = initial.flat_map { |wall, planned_list| apply_blockers(wall, planned_list, lookups) }
           Reading.new(:outcomes => outcomes, :floors_below => floors_below(floors, surface),
                       :unclassified => unclassified)
         end
@@ -192,26 +198,20 @@ module PhComposer
           raise CodedError.new("validation.failed", "A wall cannot be both left out and taken back.")
         end
 
-        # The wall's Outcome, or for a joined wall whose pieces stand as the grade cuts them, each piece's.
-        def outcomes(wall, surface, exempt, included, lookups)
-          return joined_outcomes(wall, surface, exempt, lookups) if wall.joined?
+        # The wall's unblocked Outcome(s), or for a joined wall whose pieces stand as the grade cuts them, each
+        # piece's.
+        def initial_outcomes(wall, surface, exempt, included)
+          return initial_joined_outcomes(wall, surface, exempt) if wall.joined?
 
           planned = if exempt.include?(wall.key) || (wall.record.dig("grade", "exempt") && !included.include?(wall.key))
                       exempt_outcome(wall)
                     else
                       cut_outcome(wall, surface)
                     end
-          return [planned] unless planned.changes
-
-          reason = blocker(wall, planned, lookups)
-          [reason ? planned.left(*reason) : planned]
+          [planned]
         end
 
-        # The pieces of an earlier cut. When the joined wall's cut at the new line gives exactly these pieces, each
-        # with its side's boundary, they are reported as they stand and nothing changes, so a run at the same grade
-        # changes nothing. Otherwise they are joined: one wall cut at the new line, made wholly Ground or Outdoors,
-        # or left out when any piece is.
-        def joined_outcomes(wall, surface, exempt, lookups)
+        def initial_joined_outcomes(wall, surface, exempt)
           if wall.faces.any? { |piece| exempt.include?(piece.key) }
             planned = exempt_outcome(wall)
           else
@@ -219,9 +219,16 @@ module PhComposer
             return wall.faces.map { |piece| standing_outcome(piece) } if stands?(wall, planned)
             return [planned] unless planned.changes
           end
-          planned = with_sources(wall, planned)
-          reason = blocker(wall, planned, lookups)
-          [reason ? planned.left(*reason) : planned]
+          [with_sources(wall, planned)]
+        end
+
+        def apply_blockers(wall, planned_list, lookups)
+          planned_list.map do |planned|
+            next planned unless planned.changes
+
+            reason = blocker(wall, planned, lookups)
+            reason ? planned.left(*reason) : planned
+          end
         end
 
         # The Face's loops in the wall's [u, w].
@@ -320,8 +327,12 @@ module PhComposer
             return ["grade.component_below", REASONS.fetch("grade.component_below")]
           end
           return ["grade.touches_zone", REASONS.fetch("grade.touches_zone")] if lookups.neighbours.touch?(wall)
-          return ["grade.line_assigned", REASONS.fetch("grade.line_assigned")] if wall.joined? &&
-                                                                                  JoinedWalls.line_assigned?(wall)
+
+          if wall.joined?
+            line_message = JoinedWalls.line_blocker_message(wall, REASONS.fetch("grade.line_assigned"),
+                                                            :erased_edges => lookups.erased_edges)
+            return ["grade.line_assigned", line_message] if line_message
+          end
 
           if planned.result == "cut"
             refusal = wall.faces.lazy.filter_map { |piece| copy_refusal(piece, lookups) }.first

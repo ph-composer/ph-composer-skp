@@ -12,6 +12,8 @@ module PhComposer
       module JoinedWalls
         DICTIONARY_PREFIX = "ph_composer."
         POINT_TOLERANCE_IN = Adjacency::POINT_TOLERANCE_M / FaceGeometry::INCH_TO_M
+        HEALED_CONFLICT_MESSAGE = "Joining would heal a perimeter Edge whose two halves carry different records. " \
+                                  "Match or clear those perimeter Edge records first."
 
         module_function
 
@@ -32,24 +34,48 @@ module PhComposer
           end
         end
 
-        # Whether an Edge of the old line carries a record of any PH-Composer feature, or erasing the old line
-        # would heal two collinear perimeter Edge halves that carry differing `ph_composer.*` records
-        # (context/SKETCHUP_HOST_BEHAVIOR.md, "Components, glue and edge attributes"). Either would erase or drop
-        # a record, so the wall is left in its pieces. Zones reads the dictionary names and values without naming
-        # any other feature.
-        def line_assigned?(wall)
-          wall.line_edges.any? { |edge| !edge_records(edge).empty? } || healed_edge_conflict?(wall)
+        # Whether an Edge of the old line carries a non-empty record of any PH-Composer feature, or erasing the
+        # seams in `erased_edges` would heal two collinear perimeter Edge halves carrying differing `ph_composer.*`
+        # records (context/SKETCHUP_HOST_BEHAVIOR.md, "Components, glue and edge attributes").
+        def line_assigned?(wall, erased_edges: wall.line_edges)
+          seam_assigned?(wall) || healed_edge_conflict?(wall, :erased_edges => erased_edges)
         end
 
-        def healed_edge_conflict?(wall)
-          line_edges = wall.line_edges
-          other_edges = wall.occurrence.entities.to_a.grep(Sketchup::Edge) - line_edges
-          endpoints = line_edges.flat_map { |edge| [edge.start.position, edge.end.position] }
-          endpoints.any? do |point|
-            meeting = other_edges.select { |edge| meets_point?(edge, point) }
-            meeting.combination(2).any? do |first, second|
-              collinear_through?(first, second, point) && edge_records(first) != edge_records(second)
-            end
+        # The user-facing refusal message for an assigned seam Edge or a conflicting healed perimeter Edge, or nil.
+        def line_blocker_message(wall, seam_message, erased_edges: wall.line_edges)
+          return seam_message if seam_assigned?(wall)
+          return HEALED_CONFLICT_MESSAGE if healed_edge_conflict?(wall, :erased_edges => erased_edges)
+
+          nil
+        end
+
+        def seam_assigned?(wall)
+          wall.line_edges.any? { |edge| !edge_records(edge).empty? }
+        end
+
+        # SketchUp heals two collinear perimeter halves only when erasing `erased_edges` leaves exactly those two
+        # Edges meeting the seam endpoint. Skip immediately when no surviving Edge in the container carries a
+        # `ph_composer.*` record, and deduplicate seam endpoints before checking.
+        def healed_edge_conflict?(wall, erased_edges: wall.line_edges)
+          erased_set = (erased_edges || wall.line_edges).each_with_object({}) { |edge, set| set[edge] = true }
+                                                        .compare_by_identity
+          surviving = wall.occurrence.entities.to_a.grep(Sketchup::Edge).reject { |edge| erased_set.key?(edge) }
+          tagged = surviving.select { |edge| !edge_records(edge).empty? }
+          return false if tagged.empty?
+
+          unique_endpoints(wall.line_edges).any? do |point|
+            next false unless tagged.any? { |edge| meets_point?(edge, point) }
+
+            meeting = surviving.select { |edge| meets_point?(edge, point) }
+            meeting.length == 2 &&
+              collinear_through?(meeting[0], meeting[1], point) &&
+              edge_records(meeting[0]) != edge_records(meeting[1])
+          end
+        end
+
+        def unique_endpoints(edges)
+          edges.flat_map { |edge| [edge.start.position, edge.end.position] }.each_with_object([]) do |point, kept|
+            kept << point unless kept.any? { |known| same_point?(known, point) }
           end
         end
 

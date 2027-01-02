@@ -41,11 +41,14 @@ module PhComposer
           scope = request.scope
           index = Zones::Index.new(scope)
           walls = resolve_walls(scope, params.fetch("faces"), index)
+          initial = walls.map { |wall| [wall, plan_cut(wall, heights_m)] }
+          erased_edges = initial.flat_map { |wall, planned| wall.joined? && planned.changes ? wall.line_edges : [] }
           lookups = Grade::Plan::Lookups.new(:neighbours => Grade::Plan::Neighbours.new(index),
                                              :children => ChildLookup.new,
                                              :catalog => request.registry.catalog,
-                                             :engine => request.engine)
-          walls.map { |wall| plan_wall(wall, heights_m, lookups) }
+                                             :engine => request.engine,
+                                             :erased_edges => erased_edges)
+          initial.map { |wall, planned| apply_blockers(wall, planned, lookups) }
         end
 
         # Validates `height_m` vs `heights_m` and returns a sorted array of distinct cut heights in metres.
@@ -173,7 +176,7 @@ module PhComposer
                                 :members => pieces, :line_edges => edges)
         end
 
-        def plan_wall(wall, heights_m, lookups)
+        def plan_cut(wall, heights_m)
           cut = GeometryPure.cut(:loops_m => wall.geometry.loops_m, :normal => wall.geometry.normal,
                                  :heights_m => heights_m)
           if cut.status == :wall_level
@@ -187,7 +190,10 @@ module PhComposer
                                :reason => reason("face.cut_wall_hole"))
           end
 
-          planned = initial_outcome(wall, cut)
+          initial_outcome(wall, cut)
+        end
+
+        def apply_blockers(wall, planned, lookups)
           return planned unless planned.changes
 
           refusal = blocker(wall, planned, lookups)
@@ -250,8 +256,11 @@ module PhComposer
             return ["face.cut_component_crossed", REASONS.fetch("face.cut_component_crossed")]
           end
           return ["face.cut_touches_zone", REASONS.fetch("face.cut_touches_zone")] if lookups.neighbours.touch?(wall)
-          if wall.joined? && Grade::JoinedWalls.line_assigned?(wall)
-            return ["face.cut_line_assigned", REASONS.fetch("face.cut_line_assigned")]
+
+          if wall.joined?
+            line_message = Grade::JoinedWalls.line_blocker_message(wall, REASONS.fetch("face.cut_line_assigned"),
+                                                                   :erased_edges => lookups.erased_edges)
+            return ["face.cut_line_assigned", line_message] if line_message
           end
 
           if planned.result == "cut"
