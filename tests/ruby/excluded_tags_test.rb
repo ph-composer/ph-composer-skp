@@ -801,4 +801,119 @@ class ExcludedTagsTest < PhComposerTestCase
     2.times { PhComposer::Export::Collection.build(@model, :run_id => "post-delete") }
     assert_equal after_retire, counted.reads.to_i, "now-clean Group must not be rescanned"
   end
+
+  def test_missing_child_id_in_clean_signature_rechecks_and_keeps_nested_face_shade
+    plans = @model.layers.add("PLANS")
+    outer = @model.entities.add_group
+    outer.name = "Outer"
+    outer.layer = plans
+    inner = outer.entities.add_group
+    inner.name = "InnerShade"
+    pts = [[0, 0, 0], [20, 0, 0], [20, 20, 0], [0, 20, 0]].map { |p| Geom::Point3d.new(*p) }
+    face = inner.entities.add_face(pts)
+    face.set_attribute("ph_composer.shading", "record", '{"schema_version":1}')
+
+    invoke!("ph_composer.excluded_tags.set",
+            { "entries" => [{ "kind" => "tag", "persistent_id" => plans.persistent_id }] })
+    # Corrupt the persisted signature with an unresolved child definition id while keeping count/guid valid.
+    bad_sig = { outer.definition.persistent_id.to_s => [outer.entities.length, outer.definition.guid, [999_888_777]] }
+    @model.set_attribute(ET::DICTIONARY, ET::CLEAN_KEY, JSON.generate(bad_sig))
+    ET.clear_session_clean(@model)
+
+    doc = PhComposer::Export::Collection.build(@model, :run_id => "stale-child-id").document
+    assert_equal 1, doc.fetch("sections").fetch("ph_composer.shading.export.shades").fetch("records").length
+  end
+
+  def test_duplicate_separates_only_excluded_wrapper_child_when_element_added_is_deferred
+    plans = @model.layers.add("PLANS")
+    box = add_box(@model.entities, :x => 0.0, :name => "Room")
+    make_zone(box, :name => "Room")
+    building = PhComposer::BuildingVersions.index(@model).first.entity
+    zone_group = building.entities.grep(Sketchup::Group).first
+
+    wrapper = building.entities.add_group
+    wrapper.name = "OnlyWrapper"
+    wrapper.layer = plans
+    building.entities.delete(zone_group)
+    wrapper.entities << zone_group
+    invoke!("ph_composer.excluded_tags.set",
+            { "entries" => [{ "kind" => "tag", "persistent_id" => plans.persistent_id }] })
+    # Warm the excluded-tags cache before Duplicate.
+    refute ET.skip?(@model, wrapper)
+
+    # Simulate delayed native onElementAdded during Group#copy.
+    watch = PhComposer::ContainerWatch.for(@session)
+    watch.stub(:element_added, ->(_entity) {}) do
+      invoke!("ph_composer.building_versions.duplicate", { "name" => "Deferred Copy" })
+    end
+    assert_equal 1, wrapper.definition.instances.length, "copied excluded wrapper must be unique"
+  end
+
+  def test_interleaved_previews_keep_stable_proposal_digest_and_verify_shared_def_once
+    tag_a = @model.layers.add("TAG_A")
+    tag_b = @model.layers.add("TAG_B")
+    add_cad_group(@model.entities, :tag => tag_a, :edges => 5, :name => "A")
+    add_cad_group(@model.entities, :tag => tag_b, :edges => 5, :name => "B")
+
+    params_a = { "entries" => [{ "kind" => "tag", "persistent_id" => tag_a.persistent_id }] }
+    params_b = { "entries" => [{ "kind" => "tag", "persistent_id" => tag_b.persistent_id }] }
+    d1 = API.preview(:context => @context, :name => "ph_composer.excluded_tags.set",
+                     :params => params_a).fetch("proposal_digest")
+    API.preview(:context => @context, :name => "ph_composer.excluded_tags.set", :params => params_b)
+    d2 = API.preview(:context => @context, :name => "ph_composer.excluded_tags.set",
+                     :params => params_a).fetch("proposal_digest")
+    assert_equal d1, d2
+
+    @seq += 1
+    applied = API.invoke(:context => @context, :name => "ph_composer.excluded_tags.set", :params => params_a,
+                         :request => { "sequence" => @seq, "expected_revision" => @session.revision,
+                                       "proposal_digest" => d1 })
+    assert_equal "completed", applied.fetch("status")
+
+    # Shared component with a marked Face placed 6 times is verified once in verify_clean_definitions.
+    tag_c = @model.layers.add("TAG_C")
+    counted = CountedEntities.new
+    pts = [[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0]].map { |p| Geom::Point3d.new(*p) }
+    face = counted.add_face(pts)
+    face.set_attribute("ph_composer.shading", "record", '{"schema_version":1}')
+    defn = Sketchup::ComponentDefinition.new(counted, :name => "SharedShade")
+    @model.definitions.instance_variable_get(:@values) << defn
+    6.times do |i|
+      inst = Sketchup::ComponentInstance.new(997_000 + i, defn, {}, :name => "S#{i}")
+      inst.layer = tag_c
+      @model.entities << inst
+    end
+    before = counted.reads.to_i
+    ET::Safety.verify_clean_definitions(@model, ET::Tree.index(@model), { tag_c.persistent_id => true })
+    assert_equal before + 1, counted.reads.to_i
+  end
+
+  def test_suggestion_excludes_loose_face_shading_group_and_duplicate_skips_kept_rebuild_for_untagged
+    heavy = @model.layers.add("HEAVY_SHADE")
+    grp = add_cad_group(@model.entities, :tag => heavy, :edges => 80, :name => "ShadedCad")
+    pts = [[0, 0, 0], [20, 0, 0], [20, 20, 0], [0, 20, 0]].map { |p| Geom::Point3d.new(*p) }
+    face = grp.entities.add_face(pts)
+    PhComposer::Shading::Mark::STORE.write(face, { "schema_version" => 1 })
+    assert_empty ET.suggest(@model, :threshold => 50).fetch("tags")
+
+    # Untagged siblings inside make_unique_deep never rebuild kept_object_ids when an unrelated tag is excluded.
+    plans = @model.layers.add("PLANS")
+    box = add_box(@model.entities, :x => 0.0, :name => "Room")
+    make_zone(box, :name => "Room")
+    building = PhComposer::BuildingVersions.index(@model).first.entity
+    5.times { |i| add_box(building.entities, :x => (i + 1) * 200.0, :name => "Plain #{i}") }
+    invoke!("ph_composer.excluded_tags.set",
+            { "entries" => [{ "kind" => "tag", "persistent_id" => plans.persistent_id }] })
+
+    kept_calls = 0
+    orig = ET::Safety.method(:kept_object_ids)
+    spy = lambda do |*args, **kwargs|
+      kept_calls += 1
+      orig.call(*args, **kwargs)
+    end
+    ET::Safety.stub(:kept_object_ids, spy) do
+      PhComposer::BuildingVersions.make_unique_deep(building)
+    end
+    assert_equal 0, kept_calls
+  end
 end

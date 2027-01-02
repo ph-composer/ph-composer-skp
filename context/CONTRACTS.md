@@ -2056,7 +2056,11 @@ it never copies onto Building Groups or geometry.
   clean excluded Groups, `ExcludedTags::Safety` walks upward from recorded containers discovered through
   `model.definitions` -> `instances` -> `parent`, and conservatively verifies excluded containers for loose Face/Edge
   records against a persisted `verified_clean_definitions` signature (`[entity_count, guid, child_def_ids]`, written
-  on `set`, unverified on non-container `EntityStore#write`, and treated as empty if malformed). Any container on an
+  on `set`, unverified on non-container `EntityStore#write`, re-verified when any listed child id is missing, and
+  treated as empty if malformed). To keep export zero-read on excluded CAD, a script that writes a `ph_composer.*`
+  dictionary straight onto an existing Face or Edge inside a verified-clean excluded Group without going through
+  `Records::EntityStore` or changing its entity count or definition GUID is not heard until the signature changes or
+  the tag is re-applied. Any container on an
   excluded tag that holds or wraps PH-Composer data stays read and exported, is reported in `kept` on
   `ph_composer.excluded_tags.get`, and raises a non-blocking `excluded_tags.holder_kept` finding with a
   `ph_composer.excluded_tags.locate` target in its own preflight contributor `ph_composer.excluded_tags.export_preflight`

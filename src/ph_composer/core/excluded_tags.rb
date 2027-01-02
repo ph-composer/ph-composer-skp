@@ -65,8 +65,9 @@ module PhComposer
       keys.uniq.length == keys.length ? [] : ["entries contain duplicate tag or folder ids"]
     end
 
-    # Cached skip lookup for one open Model: excluded tag persistent ids and kept container object_ids.
-    State = Struct.new(:excluded_tag_ids, :kept_object_ids, :keyword_init => true)
+    # Cached skip lookup for one open Model: excluded tag persistent ids, live tag index, and
+    # lazily computed kept container object_ids (built only when an entity sits on an excluded tag).
+    State = Struct.new(:excluded_tag_ids, :live, :kept_object_ids, :keyword_init => true)
 
     class << self
       # Answers `excluded_tags_cache(model)` for open sessions; set by Sessions.
@@ -93,7 +94,9 @@ module PhComposer
         tag = entity.respond_to?(:layer) ? entity.layer : nil
         return false unless tag && tag.respond_to?(:persistent_id)
         return false unless state.excluded_tag_ids.key?(tag.persistent_id)
-        return false if state.kept_object_ids.key?(entity.object_id)
+
+        kept = kept_object_ids_for(model, state)
+        return false if kept.key?(entity.object_id)
 
         !inside_protected_ancestor?(model, entity)
       end
@@ -299,6 +302,12 @@ module PhComposer
           sig[2].is_a?(Array) && sig[2].all? { |cid| cid.is_a?(Integer) && cid.positive? }
       end
 
+      def kept_object_ids_for(model, state)
+        state.kept_object_ids ||= Safety.kept_object_ids(
+          model, :live => state.live, :excluded_tag_ids => state.excluded_tag_ids
+        ).freeze
+      end
+
       def state_for(model)
         cache = @registry&.excluded_tags_cache(model)
         return build_state(model) unless cache
@@ -310,18 +319,19 @@ module PhComposer
         settings = begin
           read(model)
         rescue CodedError
-          return State.new(:excluded_tag_ids => {}.freeze, :kept_object_ids => {}.freeze)
+          return State.new(:excluded_tag_ids => {}.freeze, :live => nil, :kept_object_ids => {}.freeze)
         end
         entries = settings.fetch("entries")
-        return State.new(:excluded_tag_ids => {}.freeze, :kept_object_ids => {}.freeze) if entries.empty?
+        return State.new(:excluded_tag_ids => {}.freeze, :live => nil, :kept_object_ids => {}.freeze) if entries.empty?
 
         live = Tree.index(model)
         excluded_ids = Tree.excluded_tag_ids(live, entries)
-        return State.new(:excluded_tag_ids => {}.freeze, :kept_object_ids => {}.freeze) if excluded_ids.empty?
+        if excluded_ids.empty?
+          return State.new(:excluded_tag_ids => {}.freeze, :live => live, :kept_object_ids => {}.freeze)
+        end
 
-        State.new(:excluded_tag_ids => excluded_ids.freeze,
-                  :kept_object_ids => Safety.kept_object_ids(model, :live => live,
-                                                                    :excluded_tag_ids => excluded_ids).freeze)
+        # Defer kept_object_ids until an entity actually sits on an excluded tag.
+        State.new(:excluded_tag_ids => excluded_ids.freeze, :live => live, :kept_object_ids => nil)
       end
     end
   end

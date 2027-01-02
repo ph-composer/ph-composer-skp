@@ -77,10 +77,12 @@ module PhComposer
       end
 
       # Verifies containers on `target_tag_ids` once during `ph_composer.excluded_tags.set`,
-      # reusing any already verified-clean signatures and returning the full clean map to persist.
+      # reusing any already verified-clean signatures and returning a deterministic clean map
+      # containing only definitions reachable under `target_tag_ids`.
       def verify_clean_definitions(model, live, target_tag_ids)
         clean_map = ExcludedTags.verified_clean_map(model)
         defs_by_id, pairs = definition_snapshot(model)
+        checked = {}
         pairs.each do |definition, instance|
           next if Records::EntityStore.skips_walk?(instance)
           next if Records::RecordFree.recorded?(instance) || definition_recorded?(definition)
@@ -88,9 +90,11 @@ module PhComposer
           tag_id = live_tag_id(instance, live)
           next unless tag_id && target_tag_ids.key?(tag_id)
 
-          verify_subtree(model, definition, defs_by_id, clean_map, {})
+          verify_subtree(model, definition, defs_by_id, clean_map, checked)
         end
-        clean_map.select { |id, _| defs_by_id.key?(id) }
+        checked.keys.sort.each_with_object({}) do |id, result|
+          result[id] = clean_map[id] if clean_map.key?(id)
+        end
       end
 
       # Full read-only analysis for Setup, tag picker counts, and Export preflight. Never reads
@@ -138,42 +142,71 @@ module PhComposer
         end
 
         qualifying = []
+        scan_cache = {}
         containers_by_tag.each do |tag_id, containers|
-          edges = count_unique_edges(containers, live, excluded_tag_ids, kept_ids)
-          next if edges < threshold
+          eligible_groups, edges = count_record_free_edges(containers, live, excluded_tag_ids, kept_ids, scan_cache)
+          next if eligible_groups.zero? || edges < threshold
 
           tag = live.tags_by_id.fetch(tag_id)
           qualifying << { "persistent_id" => tag_id, "name" => tag.name.to_s,
-                          "group_count" => containers.length, "edge_count" => edges }
+                          "group_count" => eligible_groups, "edge_count" => edges }
         end
         qualifying.sort_by { |row| [-row.fetch("edge_count"), row.fetch("name").downcase, row.fetch("persistent_id")] }
       end
 
-      # Counts unique Edges across `containers`, reading each ComponentDefinition once and
-      # skipping nested containers that are already excluded.
-      def count_unique_edges(containers, live, excluded_tag_ids, kept_ids)
-        seen_defs = {}
-        total = 0
-        pending = containers.dup
-        until pending.empty?
-          container = pending.pop
+      # Counts eligible record-free containers and their unique Edges, omitting any container whose
+      # unskipped subtree holds a loose Face/Edge PH-Composer record and skipping excluded children.
+      def count_record_free_edges(containers, live, excluded_tag_ids, kept_ids, scan_cache)
+        eligible_defs = {}
+        eligible_groups = 0
+        containers.each do |container|
+          tree_defs = {}
+          next unless collect_record_free_subtree(container, live, excluded_tag_ids, kept_ids, scan_cache, tree_defs)
+
+          eligible_groups += 1
+          eligible_defs.merge!(tree_defs)
+        end
+        total_edges = eligible_defs.values.sum
+        [eligible_groups, total_edges]
+      end
+
+      def collect_record_free_subtree(root, live, excluded_tag_ids, kept_ids, scan_cache, tree_defs)
+        pending = [root]
+        while (container = pending.pop)
           next unless Records::RecordFree.container?(container) && !Records::EntityStore.skips_walk?(container)
           next if excluded_and_skipped?(container, live, excluded_tag_ids, kept_ids)
+          return false if Records::RecordFree.recorded?(container) || definition_recorded?(container.definition)
 
           definition = container.definition
           def_id = definition.persistent_id
-          next if seen_defs[def_id]
+          next if tree_defs.key?(def_id)
 
-          seen_defs[def_id] = true
-          definition.entities.each do |entity|
-            if entity.is_a?(Sketchup::Edge)
-              total += 1
-            elsif Records::RecordFree.container?(entity)
-              pending << entity unless excluded_and_skipped?(entity, live, excluded_tag_ids, kept_ids)
-            end
+          info = scan_cache[def_id] ||= scan_definition_edges(definition)
+          return false if info[:loose_record]
+
+          tree_defs[def_id] = info[:edges]
+          info[:children].each do |child|
+            pending << child unless excluded_and_skipped?(child, live, excluded_tag_ids, kept_ids)
           end
         end
-        total
+        true
+      end
+
+      def scan_definition_edges(definition)
+        edges = 0
+        loose_record = false
+        children = []
+        definition.entities.each do |entity|
+          if entity.is_a?(Sketchup::Edge)
+            edges += 1
+            loose_record ||= Records::RecordFree.recorded?(entity)
+          elsif Records::RecordFree.container?(entity)
+            children << entity
+          else
+            loose_record ||= Records::RecordFree.recorded?(entity)
+          end
+        end
+        { :edges => edges, :loose_record => loose_record, :children => children }
       end
 
       # Counts Groups and ComponentInstances on each non-Untagged tag outside Zones (and not
@@ -268,10 +301,10 @@ module PhComposer
 
         checked[def_id] = true
         sig = clean_map[def_id]
-        if sig && sig[0] == definition.entities.length && sig[1] == definition_guid(definition)
+        if sig && sig[0] == definition.entities.length && sig[1] == definition_guid(definition) &&
+           sig[2].all? { |child_id| defs_by_id.key?(child_id) }
           sig[2].each do |child_id|
-            child_def = defs_by_id[child_id]
-            verify_subtree(model, child_def, defs_by_id, clean_map, checked, loose_defs) if child_def
+            verify_subtree(model, defs_by_id.fetch(child_id), defs_by_id, clean_map, checked, loose_defs)
           end
           return
         end
@@ -498,7 +531,8 @@ module PhComposer
         Records::RecordFree.container?(entity) && (!entity.respond_to?(:valid?) || entity.valid?)
       end
 
-      private_class_method :count_groups, :excluded_and_skipped?, :ancestor_skipped_or_same_tag?,
+      private_class_method :count_record_free_edges, :collect_record_free_subtree, :scan_definition_edges,
+                           :count_groups, :excluded_and_skipped?, :ancestor_skipped_or_same_tag?,
                            :each_recorded_instance, :definition_snapshot, :verify_subtree,
                            :inspect_definition_loose_records, :definition_guid,
                            :each_placed_container, :each_definition_instance,
