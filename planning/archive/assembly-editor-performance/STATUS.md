@@ -12,6 +12,13 @@ ISSUE: [#1016](https://github.com/ph-composer/ph-composer-skp/issues/1016) for t
 | `AE-04` | Complete | — | Final JS + Ruby benchmarks and Playwright checks verified on merged `main` (`ebc3c4c76`); `#891` closed. |
 | `AE-05` | Merged to main | [PR #896](https://github.com/ph-composer/ph-composer-skp/pull/896) | Split `ph_composer.zones.faces.geometry` (API 1.176) to stop assigned-Face edits from invalidating geometry-only consumers (`24 -> 20` dirty sections); added generation-gated caches in `Zones::Faces` and `Assemblies::Snapshot` (embedded record ID); structural `sameValue` + adapter `sameRow` in `library/rows.js` (`41cb72586a85`, SketchUp 2026 build `2eb712213757`). |
 
+## AE-06 native scope
+
+Case `AE06` extends the Assembly Builder coverage in `E04` for [#1016](https://github.com/ph-composer/ph-composer-skp/issues/1016).
+Compare drawing, values and thermal results after selection, insertion, assignment, resizing, mirroring
+and deletion. Check native history, an external edit, three dependent panes and click timing at 40 Zones.
+Record defects independently. See the [observations](../../native-acceptance/evidence/assembly-builder-2027-01-01.md).
+
 ## Benchmarks
 
 ### Baseline (`main` @ `c0361c4d2`, 2026-12-18) vs Final (`main` @ `ebc3c4c76`, 2026-12-18)
