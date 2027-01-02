@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 210
+    MINOR = 211
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1239,7 +1239,13 @@ module PhComposer
                     "excluded_tags.get (and snapshot section ph_composer.excluded_tags.summary), excluded_tags.tags, " \
                     "excluded_tags.suggest, excluded_tags.set, excluded_tags.dismiss_suggestion, " \
                     "excluded_tags.locate, preflight contributor excluded_tags.export_preflight and code " \
-                    "excluded_tags.holder_kept." }
+                    "excluded_tags.holder_kept." },
+      { "minor" => 211, "date" => "2027-01-02",
+        "change" => "ph_composer.zones.faces.split_at_height cuts chosen Wall Faces at one or more heights while " \
+                    "keeping each piece's boundary condition, Assembly and data, moves or removes earlier height " \
+                    "cuts in one Undo step, adds the optional Face value height_cut ({ cut_id, band }) and " \
+                    "declares face.cut_component_crossed, face.cut_line_assigned, face.cut_touches_zone, " \
+                    "face.cut_wall_hole and face.cut_wall_level." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

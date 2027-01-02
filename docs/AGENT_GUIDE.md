@@ -366,6 +366,26 @@ Outdoors and Ground wall the grade crosses, in one Undo step.
    Zones alone; `not_selected` counts resolved walls outside the Group open for editing, and `unresolved` counts
    walls whose Face reference did not resolve (for example, a duplicate Face or Zone id).
 
+### Cut walls at a height
+
+Use `ph_composer.zones.faces.split_at_height` when a wall's construction changes with height while its boundary
+condition stays the same (for example, a concrete stem wall under a framed wall, a masonry base or a floor band).
+
+1. Pass `faces` (the chosen Wall Face references; `Outdoors`, `Ground`, `Adiabatic` or `AttachedZone`) and either
+   `height_m` (one height on the SketchUp blue axis, or `null` to remove an earlier height cut) or `heights_m`
+   (multiple heights at least 10 mm apart, such as `[2.8, 3.2]` for a floor band, or `[]` to remove a cut).
+2. Preview first with `preview`, then invoke `ph_composer.zones.faces.split_at_height`. Each piece keeps its
+   boundary condition, Assembly, Attached zone, opaque shading factor, grade exemption, `user_data` and copied
+   `extension_data`, and receives its own Face id in one Undo step ("Split Walls at Height").
+3. Windows wholly above, wholly below or between the cut heights (including sills or heads touching a cut height
+   within 1 mm) stay glued to their piece. A Window crossing a cut height leaves that wall whole in `left` with
+   `face.cut_component_crossed`. Walls touching another Zone (`face.cut_touches_zone`), crossed holes
+   (`face.cut_wall_hole`) and level walls (`face.cut_wall_level`) are also left whole and listed.
+4. To move or remove a cut later, call `ph_composer.zones.faces.split_at_height` again naming any piece of that
+   cut, with the new `height_m` / `heights_m`, or `height_m: null` (or `heights_m: []`) to join it back into one
+   Face. Each band keeps its Face id, Assembly and data. An Edge on the old cut line carrying a record keeps the
+   wall in its pieces (`face.cut_line_assigned`).
+
 ### Building Segment membership
 
 A Zone belongs to at most one Building Segment. A Zone in none reads `building_segment_id` null, shown

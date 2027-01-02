@@ -533,6 +533,17 @@ select, and since API 1.174 `not_selected` covers resolved walls only while `unr
 Face reference did not resolve (for example, a duplicate Face or Zone id). A Floor counts as below grade only when
 the middle of each triangle of its mesh
 is below too ([CONTRACTS.md](CONTRACTS.md), "Grade").
+Since API 1.211 `ph_composer.zones.faces.split_at_height` cuts chosen classified Wall Faces (`Outdoors`, `Ground`,
+`Adiabatic` or `AttachedZone`, up to 500 `faces`) at one height (`height_m`) or multiple heights at least 10 mm apart
+(`heights_m`) while keeping each piece's boundary condition, Assembly, Attached zone, opaque shading factor, grade
+exemption, `user_data` and copied `extension_data`, in one Undo step ("Split Walls at Height"). Passing any piece of
+an earlier height cut with new height(s) moves the cut, and passing `height_m: null`, `heights_m: []` or a height
+outside the wall joins its pieces back into one Face, keeping each band's Face id and data by overlap. Glued
+components wholly above, wholly below or between cut heights stay glued in place; a component crossing a cut height
+leaves the wall whole (`face.cut_component_crossed`), alongside `face.cut_touches_zone`, `face.cut_wall_hole`,
+`face.cut_wall_level` and `face.cut_line_assigned`. Each piece carries the non-exported Face value `height_cut`
+(`{ cut_id, band }`); a `grade.split` cut or join or a `solve_adjacency` Surface pair clears it
+([CONTRACTS.md](CONTRACTS.md), "Cutting walls at a height").
 Since API 1.168 `ph_composer.library.compare` pages every row of the kinds `generations` names, and those they depend
 on, with its `state` against the local records (`new`, `same`, `link`, `library_changed`, `local_changed`,
 `both_changed`, `same_name`, `ambiguous`, `gone`, `blocked`), `differences`, `choices`, `default_choice`, `use_count`,

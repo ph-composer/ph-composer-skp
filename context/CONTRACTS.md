@@ -1981,7 +1981,7 @@ access and never fall back to selection, display name, proximity or the active M
 | --- | --- | --- | --- |
 | Zone | `ph_composer.zone` | Zone Group | `zon_` id |
 | Zone membership stamp | `ph_composer.zone_stamp` | Classified Face | Zone id plus Building-Segment and Level, as recovery data. Only Zones writes it; it is never read as Space membership |
-| Face assignment | `ph_composer.face_assignment` | Face | `fac_` id; optional `grade` (see "Grade") |
+| Face assignment | `ph_composer.face_assignment` | Face | `fac_` id; optional `grade` (see "Grade") and `height_cut` (see "Cutting walls at a height") |
 | Attached zone | `ph_composer.records.ph_composer.face_assignment.attached_zone` (a legacy name, kept so saved Models still read) | Model | `atz_` id through the record engine |
 | Thermal bridge assignment | `ph_composer.thermal_bridge` | The `Sketchup::Edge`, inside a Zone | `tbe_` id; values `thermal_bridge_type_id` (a required core reference to `ph_composer.thermal_bridges.type`) and `quantity` (above 0, default 1). A split or copy carries the id, which reads mark `copied` and nothing re-issues |
 | Window unit | `ph_composer.window_unit` | The Unit's ComponentInstance | `wun_` id; values `window_type_id` (a core reference to `ph_composer.windows.window_type`) and `anchor` |
@@ -2971,12 +2971,50 @@ their reason, and `left_total`.
   else is `geometry.split_failed`. Which piece's Face the host keeps is not relied on: each piece's record, stamp
   and glue are written from the plan. A cut joined wall's pieces take a new `cut_id`; a whole one has no `grade`,
   or `{ "exempt": true }` when left out.
-- **Pairs.** A Face that becomes one side of a Surface pair, by a full match, a cut or a partition, loses `grade`.
+- **Pairs.** A Face that becomes one side of a Surface pair, by a full match, a cut or a partition, loses `grade`
+  and `height_cut`.
 
 **Records.** The Face value `grade` is `{ "exempt": true }` for a wall the user left out, or
 `{ "cut_id": "grc_...", "side": "above" | "below" }` for one piece of a cut wall. It is not exported. The grade last
 used is the Model setting `ph_composer.zones_grade` (`ModelSettings`): `kind` (null, `height` or `surface`),
 `height_m` and `surface_paths`, root-to-entity persistent-id paths. One setting serves every Building Version.
+
+### Cutting walls at a height
+
+`ph_composer.zones.faces.split_at_height` cuts chosen Wall Faces at one or more heights on the SketchUp blue axis
+while keeping each piece's boundary condition, Assembly, Attached zone, opaque shading factor, `user_data` and
+copied `extension_data`, in one step and one Undo entry named "Split Walls at Height". It handles construction
+changes that stay above grade or keep their boundary condition (such as a concrete stem wall under a framed wall, a
+masonry base or a floor band).
+
+- **Targets and heights.** `faces` lists 1 to 500 `FACE_REFERENCE` values (deduplicated). Every chosen Face must be
+  a classified Wall whose boundary condition is `Outdoors`, `Ground`, `Adiabatic` or `AttachedZone`; unclassified
+  Faces, other Face types and `Surface` Faces refuse with `validation.failed`. Give exactly one of `height_m`
+  (a number, or `null` to remove an earlier height cut) or `heights_m` (an array of numbers at least 10 mm apart,
+  or `[]` to remove an earlier height cut). A locked active Building Version refuses with `target.locked`; a locked
+  Zone leaves its walls whole.
+- **Geometry and Windows.** Pure geometry (`zones/height_cut/geometry_pure.rb`) reuses `Grade::WallLine`,
+  `Grade::Pieces` and `Grade::Rejoin`, applying the same 0.01 m² and 10 mm sliver rules and leaning-wall flat cuts
+  (a wall too near level is left whole with `face.cut_wall_level`; a crossed hole leaves it whole with
+  `face.cut_wall_hole`). Glued components (such as Windows) wholly above, wholly below or between cut heights,
+  including sills or heads touching a cut height within 1 mm, are re-glued in place to their holding piece; a
+  component crossing a cut height or whose box middle lies on no piece leaves the wall whole with
+  `face.cut_component_crossed`. Touching another Zone leaves the wall whole with `face.cut_touches_zone`, and
+  uncopyable extension data leaves it whole with its copy refusal code.
+- **Moving and removing cuts.** Naming any piece (or all pieces) of an earlier height cut collects every eligible
+  joinable sibling sharing the same `height_cut.cut_id` in the same Zone and parent, checks `FaceSplit.edges_between`
+  and `Grade::Rejoin.outline`, and joins them before cutting at the new height(s) or leaving one whole Face. Each
+  new piece takes the old piece on its band with the largest overlap (falling back across all old pieces when the
+  band count changes or when removing a cut, tie-breaking by the highest band). Repeating the same height(s) changes
+  nothing and adds no Undo step. An Edge on the old cut line carrying a `ph_composer.*` dictionary leaves the wall
+  in its pieces (`face.cut_line_assigned`), and a dropped Face id named by another record leaves it in its pieces
+  (`reference.in_use` or `copy.rule_missing`).
+- **Records and interactions.** Each piece of a height cut stores optional
+  `height_cut: { "cut_id": "hct_...", "band": 0.. }` (zero-based from bottom to top, not exported). Cutting a Face
+  with `grade: { "exempt": true }` preserves the exemption on every piece; cutting a piece carrying a grade
+  `cut_id` clears `grade` on the new pieces so a later `grade.split` at the same grade does not rejoin and erase
+  the height cut. A `grade.split` cut or join clears `height_cut` on rewritten pieces, and `solve_adjacency` clears
+  `height_cut` when pairing a Face as `Surface`.
 
 ## Handler-side dependency reads
 

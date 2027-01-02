@@ -258,11 +258,15 @@ module PhComposerStub
 
   def unproject(points, face)
     axes = live_axes(face)
+    fixed = fixed_axis(face)
+    normal = [face.normal.x, face.normal.y, face.normal.z]
+    origin = coordinates(face.outer_loop.vertices.first.position)
+    offset = (normal[0] * origin[0]) + (normal[1] * origin[1]) + (normal[2] * origin[2])
     points.map do |pair|
       values = [0.0, 0.0, 0.0]
       values[axes[0]] = pair[0]
       values[axes[1]] = pair[1]
-      values[fixed_axis(face)] = coordinates(face.outer_loop.vertices.first.position)[fixed_axis(face)]
+      values[fixed] = (offset - (normal[axes[0]] * pair[0]) - (normal[axes[1]] * pair[1])) / normal[fixed]
       Geom::Point3d.new(*values)
     end
   end

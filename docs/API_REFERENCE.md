@@ -8959,6 +8959,25 @@ Values:
         }
       }
     },
+    "height_cut": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cut_id",
+        "band"
+      ],
+      "description": "Cut walls at a height: the cut_id of the cut and this piece's zero-based band from bottom to top.",
+      "properties": {
+        "cut_id": {
+          "type": "string",
+          "pattern": "^hct_[A-Za-z0-9]{12}$"
+        },
+        "band": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
     "opaque_shading_factor": {
       "type": "number",
       "minimum": 0,
@@ -70223,6 +70242,25 @@ Result:
                   }
                 }
               },
+              "height_cut": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "cut_id",
+                  "band"
+                ],
+                "description": "Cut walls at a height: the cut_id of the cut and this piece's zero-based band from bottom to top.",
+                "properties": {
+                  "cut_id": {
+                    "type": "string",
+                    "pattern": "^hct_[A-Za-z0-9]{12}$"
+                  },
+                  "band": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
               "opaque_shading_factor": {
                 "type": "number",
                 "minimum": 0,
@@ -71847,6 +71885,25 @@ Result:
                   }
                 }
               },
+              "height_cut": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "cut_id",
+                  "band"
+                ],
+                "description": "Cut walls at a height: the cut_id of the cut and this piece's zero-based band from bottom to top.",
+                "properties": {
+                  "cut_id": {
+                    "type": "string",
+                    "pattern": "^hct_[A-Za-z0-9]{12}$"
+                  },
+                  "band": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
               "opaque_shading_factor": {
                 "type": "number",
                 "minimum": 0,
@@ -72151,6 +72208,25 @@ Result:
                   }
                 }
               },
+              "height_cut": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "cut_id",
+                  "band"
+                ],
+                "description": "Cut walls at a height: the cut_id of the cut and this piece's zero-based band from bottom to top.",
+                "properties": {
+                  "cut_id": {
+                    "type": "string",
+                    "pattern": "^hct_[A-Za-z0-9]{12}$"
+                  },
+                  "band": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
               "opaque_shading_factor": {
                 "type": "number",
                 "minimum": 0,
@@ -72254,6 +72330,7 @@ Params:
           "assembly_reversed",
           "adjacency",
           "grade",
+          "height_cut",
           "opaque_shading_factor"
         ]
       },
@@ -72400,6 +72477,25 @@ Result:
                       "above",
                       "below"
                     ]
+                  }
+                }
+              },
+              "height_cut": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "cut_id",
+                  "band"
+                ],
+                "description": "Cut walls at a height: the cut_id of the cut and this piece's zero-based band from bottom to top.",
+                "properties": {
+                  "cut_id": {
+                    "type": "string",
+                    "pattern": "^hct_[A-Za-z0-9]{12}$"
+                  },
+                  "band": {
+                    "type": "integer",
+                    "minimum": 0
                   }
                 }
               },
@@ -72751,6 +72847,25 @@ Result:
                       "above",
                       "below"
                     ]
+                  }
+                }
+              },
+              "height_cut": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "cut_id",
+                  "band"
+                ],
+                "description": "Cut walls at a height: the cut_id of the cut and this piece's zero-based band from bottom to top.",
+                "properties": {
+                  "cut_id": {
+                    "type": "string",
+                    "pattern": "^hct_[A-Za-z0-9]{12}$"
+                  },
+                  "band": {
+                    "type": "integer",
+                    "minimum": 0
                   }
                 }
               },
@@ -138817,6 +138932,25 @@ Params:
                   }
                 }
               },
+              "height_cut": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "cut_id",
+                  "band"
+                ],
+                "description": "Cut walls at a height: the cut_id of the cut and this piece's zero-based band from bottom to top.",
+                "properties": {
+                  "cut_id": {
+                    "type": "string",
+                    "pattern": "^hct_[A-Za-z0-9]{12}$"
+                  },
+                  "band": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
               "opaque_shading_factor": {
                 "type": "number",
                 "minimum": 0,
@@ -139095,6 +139229,25 @@ Params:
                 "above",
                 "below"
               ]
+            }
+          }
+        },
+        "height_cut": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cut_id",
+            "band"
+          ],
+          "description": "Cut walls at a height: the cut_id of the cut and this piece's zero-based band from bottom to top.",
+          "properties": {
+            "cut_id": {
+              "type": "string",
+              "pattern": "^hct_[A-Za-z0-9]{12}$"
+            },
+            "band": {
+              "type": "integer",
+              "minimum": 0
             }
           }
         },
@@ -139860,6 +140013,25 @@ Params:
             }
           }
         },
+        "height_cut": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cut_id",
+            "band"
+          ],
+          "description": "Cut walls at a height: the cut_id of the cut and this piece's zero-based band from bottom to top.",
+          "properties": {
+            "cut_id": {
+              "type": "string",
+              "pattern": "^hct_[A-Za-z0-9]{12}$"
+            },
+            "band": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
         "opaque_shading_factor": {
           "type": [
             "number",
@@ -140155,6 +140327,493 @@ Example params:
     ],
     "entity_id": null
   }
+}
+```
+
+### `ph_composer.zones.faces.split_at_height`
+
+Cut chosen Wall Faces at one or more heights, keeping each piece's boundary condition, Assembly and data, in one Undo step. Running again on any piece moves or removes the cut. Walls that cannot be cut are left as they stand and listed with the reason. Owner: `ph_composer.zones`.
+
+Undo step: Split Walls at Height. Cuts chosen walls at the given height or heights, joins earlier height cuts when moved or removed, writes their Face records and Zone stamps, and glues each Window to its piece.
+
+Refuses: `copy.rule_missing`, `extension.invalid`, `extension.migration_required`, `extension.schema_unsupported`, `extension.unavailable`, `face.outside_envelope`, `geometry.invalid`, `geometry.split_failed`, `record.unreadable`, `reference.in_use`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `target.wrong_zone`, `validation.failed`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "faces"
+  ],
+  "properties": {
+    "faces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_id",
+          "zone_path",
+          "entity_path",
+          "entity_id"
+        ],
+        "properties": {
+          "zone_id": {
+            "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 500,
+      "description": "Chosen Wall Faces to cut, move or rejoin. Naming any piece of an earlier height cut addresses all joinable pieces of that cut."
+    },
+    "height_m": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "m",
+      "description": "One cut height on the SketchUp blue axis, or null to remove an earlier height cut. Give either height_m or heights_m."
+    },
+    "heights_m": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "x-unit": "m"
+      },
+      "description": "One or more cut heights on the SketchUp blue axis (at least 10 mm apart), or an empty array to remove an earlier height cut. Give either height_m or heights_m."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "summary",
+    "walls",
+    "walls_total",
+    "left",
+    "left_total"
+  ],
+  "properties": {
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cut",
+        "joined",
+        "unchanged",
+        "left",
+        "changes"
+      ],
+      "properties": {
+        "cut": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "joined": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unchanged": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "left": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "changes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Walls written; zero means nothing changed and no Undo step was added."
+        }
+      },
+      "description": "Counts over every chosen wall (joined cuts counted once)."
+    },
+    "walls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "zone_name",
+          "result",
+          "changes",
+          "reason",
+          "piece_count",
+          "line_m",
+          "joins"
+        ],
+        "properties": {
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "zone_id",
+              "zone_path",
+              "entity_path",
+              "entity_id"
+            ],
+            "properties": {
+              "zone_id": {
+                "type": "string"
+              },
+              "zone_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "zone_name": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "cut",
+              "joined",
+              "unchanged",
+              "left"
+            ],
+            "description": "cut: split into pieces keeping boundary condition and data. joined: earlier cut pieces joined back into one Face. unchanged: already matches. left: left as it stands, with the reason."
+          },
+          "changes": {
+            "type": "boolean",
+            "description": "Whether this wall changed."
+          },
+          "reason": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "description": "Why the wall was left whole or in its pieces; null otherwise."
+          },
+          "piece_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Pieces after this run (1 when whole or joined)."
+          },
+          "line_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m",
+            "description": "Total length of the cut lines; null when no cut was planned."
+          },
+          "joins": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "zone_id",
+                "zone_path",
+                "entity_path",
+                "entity_id"
+              ],
+              "properties": {
+                "zone_id": {
+                  "type": "string"
+                },
+                "zone_path": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "entity_path": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "entity_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "The pieces of an earlier height cut this wall is joined from, the first being `reference`; null for a wall that is one Face."
+          }
+        }
+      },
+      "description": "Chosen walls in path order; the first 50."
+    },
+    "walls_total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "left": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "zone_name",
+          "result",
+          "changes",
+          "reason",
+          "piece_count",
+          "line_m",
+          "joins"
+        ],
+        "properties": {
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "zone_id",
+              "zone_path",
+              "entity_path",
+              "entity_id"
+            ],
+            "properties": {
+              "zone_id": {
+                "type": "string"
+              },
+              "zone_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "zone_name": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "cut",
+              "joined",
+              "unchanged",
+              "left"
+            ],
+            "description": "cut: split into pieces keeping boundary condition and data. joined: earlier cut pieces joined back into one Face. unchanged: already matches. left: left as it stands, with the reason."
+          },
+          "changes": {
+            "type": "boolean",
+            "description": "Whether this wall changed."
+          },
+          "reason": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "description": "Why the wall was left whole or in its pieces; null otherwise."
+          },
+          "piece_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Pieces after this run (1 when whole or joined)."
+          },
+          "line_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m",
+            "description": "Total length of the cut lines; null when no cut was planned."
+          },
+          "joins": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "zone_id",
+                "zone_path",
+                "entity_path",
+                "entity_id"
+              ],
+              "properties": {
+                "zone_id": {
+                  "type": "string"
+                },
+                "zone_path": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "entity_path": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "entity_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "The pieces of an earlier height cut this wall is joined from, the first being `reference`; null for a wall that is one Face."
+          }
+        }
+      },
+      "description": "Walls left whole or in their pieces, with the reason; the first 50."
+    },
+    "left_total": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "faces": [
+    {
+      "zone_id": "zon_Ab12Cd34Ef56",
+      "zone_path": [
+        1201
+      ],
+      "entity_path": [
+        1202
+      ],
+      "entity_id": "fac_Mn34Op56Qr78"
+    }
+  ],
+  "height_m": 0.9
+}
+```
+
+Example params:
+
+```json
+{
+  "faces": [
+    {
+      "zone_id": "zon_Ab12Cd34Ef56",
+      "zone_path": [
+        1201
+      ],
+      "entity_path": [
+        1202
+      ],
+      "entity_id": "fac_Mn34Op56Qr78"
+    }
+  ],
+  "heights_m": [
+    2.8,
+    3.2
+  ]
+}
+```
+
+Example params:
+
+```json
+{
+  "faces": [
+    {
+      "zone_id": "zon_Ab12Cd34Ef56",
+      "zone_path": [
+        1201
+      ],
+      "entity_path": [
+        1202
+      ],
+      "entity_id": "fac_Mn34Op56Qr78"
+    }
+  ],
+  "height_m": null
 }
 ```
 
@@ -153601,6 +154260,11 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `face.assembly_pair_mismatch` | The two Faces of a Surface pair do not hold one Assembly, reversed on one side. |
 | `face.assembly_type_mismatch` | The Face's type differs from its Assembly's type. |
 | `face.boundary_unassigned` | A Face has no boundary condition and is omitted from the export. |
+| `face.cut_component_crossed` | A glued component, such as a Window, crosses the cut height, so the wall is left whole. |
+| `face.cut_line_assigned` | An Edge of the line an earlier height cut drew carries a record, so the wall is left in its pieces. |
+| `face.cut_touches_zone` | A wall touches another Zone, so it is left whole until Solve has run. |
+| `face.cut_wall_hole` | The cut height crosses a hole in a wall, so the wall is left whole. |
+| `face.cut_wall_level` | A wall is too near level to cut at a height, so it is left whole. |
 | `face.identity_unique` | The Face has no split copies sharing its identity to repair. |
 | `face.invalid` | A Face's assignment record cannot be read. |
 | `face.opaque_shading_ignored` | A Face carries an opaque shading reduction factor on an ineligible boundary or Face type; export omits it until cleared or reclassified. |
@@ -153854,3 +154518,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.208 | 2027-01-01 | ph_composer.zones.export_preflight warns adjacency.unpaired (non-blocking, naming both Zones and carrying locate over both) when two exported Zones have touching Faces that Solve adjacencies would pair now, excluding Faces classified as Adiabatic or AttachedZone. |
 | 1.209 | 2027-01-01 | ph_composer.zones.export_preflight warns zone.exploded (non-blocking) for exploded Zones whose stamped Faces remain outside any live Zone, and offers an unchecked ph_composer.zones.restore preflight repair when eligible. |
 | 1.210 | 2027-01-01 | Model-scoped SketchUp tag and tag-folder exclusion (ph_composer.excluded_tags): excluded_tags.get (and snapshot section ph_composer.excluded_tags.summary), excluded_tags.tags, excluded_tags.suggest, excluded_tags.set, excluded_tags.dismiss_suggestion, excluded_tags.locate, preflight contributor excluded_tags.export_preflight and code excluded_tags.holder_kept. |
+| 1.211 | 2027-01-02 | ph_composer.zones.faces.split_at_height cuts chosen Wall Faces at one or more heights while keeping each piece's boundary condition, Assembly and data, moves or removes earlier height cuts in one Undo step, adds the optional Face value height_cut ({ cut_id, band }) and declares face.cut_component_crossed, face.cut_line_assigned, face.cut_touches_zone, face.cut_wall_hole and face.cut_wall_level. |

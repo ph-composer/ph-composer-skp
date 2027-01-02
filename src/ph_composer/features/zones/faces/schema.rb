@@ -71,6 +71,18 @@ module PhComposer
         }
       }.freeze
 
+      # One piece of a wall cut at one or more heights (context/CONTRACTS.md, "Cutting walls at a height").
+      # Not exported.
+      HEIGHT_CUT_VALUE = {
+        "type" => "object", "additionalProperties" => false, "required" => %w[cut_id band],
+        "description" => "Cut walls at a height: the cut_id of the cut and this piece's zero-based band from " \
+                         "bottom to top.",
+        "properties" => {
+          "cut_id" => { "type" => "string", "pattern" => "^hct_[A-Za-z0-9]{12}$" },
+          "band" => { "type" => "integer", "minimum" => 0 }
+        }
+      }.freeze
+
       # One Face record's values. Every field is optional: a Face is classified a field at a time.
       # The rules between fields (a reference only with its boundary condition) are Schema's.
       FACE_VALUES = {
@@ -88,6 +100,7 @@ module PhComposer
           "adjacency" => { "type" => "object",
                            "description" => "The Surface pair envelope Solve adjacencies writes; only with Surface." },
           "grade" => GRADE_VALUE,
+          "height_cut" => HEIGHT_CUT_VALUE,
           "opaque_shading_factor" => {
             "type" => "number", "minimum" => 0, "maximum" => 1,
             "description" => "Optional dimensionless solar shading reduction factor for an exterior opaque " \

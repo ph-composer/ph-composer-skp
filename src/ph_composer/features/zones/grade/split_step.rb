@@ -202,6 +202,7 @@ module PhComposer
           record.delete("extension_data") if record["extension_data"] == {}
           record["boundary_condition"] = side == "below" ? "Ground" : "Outdoors"
           record.delete("opaque_shading_factor") if side == "below"
+          record.delete("height_cut")
           if grade
             record["grade"] = grade
           else
