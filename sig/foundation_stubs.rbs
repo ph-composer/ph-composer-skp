@@ -50,6 +50,13 @@ module PhComposer
     def self.state: (Sketchup::Model model) -> untyped
   end
 
+  module ExcludedTags
+    def self.skip?: (Sketchup::Model? model, untyped entity, ?inside_record: bool) -> bool
+    def self.passed_by?: (Sketchup::Model? model, untyped entity, ?inside_record: bool) -> bool
+    def self.protected_container?: (untyped entity) -> bool
+    def self.unverify_definition: (Sketchup::Entity entity) -> void
+  end
+
   class Scope
     attr_reader model: Sketchup::Model
 

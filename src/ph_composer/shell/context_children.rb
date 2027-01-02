@@ -38,12 +38,15 @@ module PhComposer
     def read(request)
       params = request.params
       container = OccurrencePath.resolve(request.model, params.fetch("path", []))
+      ancestors = container.path.empty? ? [] : Array(OccurrencePath.along(request.model, container.path))
+      inside_record = ancestors.any? { |ancestor| ExcludedTags.protected_container?(ancestor) }
       kinds = params.fetch("kinds", KINDS)
       children = container.entities.to_a.select { |entity| kinds.include?(kind(entity)) }
                           .sort_by(&:persistent_id)
+      prepare = ->(rows) { rows.map { |entity| row(container.path, entity, request.model, inside_record) } }
       page, next_cursor = Pages.bounded(request, ContextCommands::CHILDREN, children,
                                         :key => ->(entity) { [entity.persistent_id] },
-                                        :prepare => ->(rows) { rows.map { |entity| row(container.path, entity) } })
+                                        :prepare => prepare)
       { "container" => { "path" => container.path, "locked" => container.locked, "hidden" => container.hidden,
                          "shared" => container.shared },
         "children" => page, "next_cursor" => next_cursor, "total" => children.length }
@@ -60,7 +63,7 @@ module PhComposer
 
     # One child as the read names it. A Group's or component's own lock, storage, solidity, definition name
     # and child count; null for what holds nothing. Nothing inside a child is read but its count.
-    def row(parent_path, entity)
+    def row(parent_path, entity, model = nil, inside_record = false)
       contents = OccurrencePath.contents(entity)
       container = !contents.nil?
       name = entity.respond_to?(:name) ? entity.name.to_s : ""
@@ -70,16 +73,16 @@ module PhComposer
               "hidden" => OccurrencePath.hidden?(entity),
               "locked" => container ? entity.locked? : nil,
               "shared" => container ? OccurrencePath.shared?(entity) : nil,
-              "solid" => container ? solid?(entity) : nil,
+              "solid" => container ? solid?(entity, model, :inside_record => inside_record) : nil,
               "child_count" => container ? contents.length : nil,
               "records" => Records::EntityStore.records_on(entity) }
       row.merge(OccurrencePath.bounded_names(row.slice("name", "definition_name")))
     end
 
-    # A container every walk passes by (Records::EntityStore.skips_walk?) reads as not solid without SketchUp
-    # measuring what it holds.
-    def solid?(entity)
-      !Records::EntityStore.skips_walk?(entity) && entity.volume.to_f.positive?
+    # A container every walk passes by (Records::EntityStore.skips_walk? or ExcludedTags.skip?) reads as not solid
+    # without SketchUp measuring what it holds.
+    def solid?(entity, model = nil, inside_record: false)
+      !ExcludedTags.passed_by?(model, entity, :inside_record => inside_record) && entity.volume.to_f.positive?
     end
 
     def definition_name(entity)

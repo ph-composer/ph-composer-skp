@@ -566,3 +566,13 @@ The options were `preserve_origin: true` and `merge_coplanar_faces`, `orient_fac
   0.748 and 0.743 s. This excludes import and panel paint. A 24 mm shift gave a 24 mm
   offset. Moving a Group manually or editing its contents changed `drawing_state` even
   when the stored fit did not change. The Rename action preserved `drawing_state`.
+
+## Tag folders and upward record-holder lookup
+
+Measured on macOS, SketchUp 27.0.300, 2027-01-01, in disposable Models through the development bridge.
+
+| Fact | Consequence |
+| --- | --- |
+| `Sketchup::LayerFolder < Sketchup::Entity` exposes a durable `persistent_id` that survives renaming (`folder.name =`), Undo of `remove_folder`, and Save/Reopen. `model.layers.folders` returns top-level folders, `folder.folders` nested folders, `folder.layers` direct child tags, `model.layers.layers` top-level tags, and `model.layers[0]` Untagged (`Layer0`). | Excluded tags and tag folders (`ph_composer.excluded_tags`) key on `persistent_id` for both tags and folders; renaming needs no write and Undo restores deleted tags and folders seamlessly. |
+| Removing a nested folder must be called on its parent (`parent_folder.remove_folder(child)`), not `model.layers.remove_folder` (which raises `ArgumentError: folder is not a child`). Removing a folder moves its child tags up to its parent and fires `onTransactionCommit`. Assigning `group.layer = tag` fires `onTransactionCommit` and `onElementModified`. | Tests and stub `LayerFolder#remove_folder` match parent-owned removal; session invalidation on `tags_changed` and transaction commits covers folder moves and tag reassignments. |
+| Walking `model.definitions` -> `definition.instances` -> `entity.parent` upward on a 1,000,000-Edge synthetic Model found both a Zone nested inside an excluded CAD Group and a marked Shading Group on an excluded tag in 0.081 ms while reading 0 Edges. | `ExcludedTags::Safety` discovers recorded containers and their ancestor chains upward from `model.definitions` and root entities, never enumerating `.entities` of excluded CAD Groups. |

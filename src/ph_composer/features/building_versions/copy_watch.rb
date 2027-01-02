@@ -346,7 +346,8 @@ module PhComposer
         end
 
         def version_pairs(entity, found = [])
-          return found if Records::EntityStore.skips_walk?(entity)
+          model = entity.respond_to?(:model) ? entity.model : nil
+          return found if ExcludedTags.passed_by?(model, entity)
 
           if entity.is_a?(Sketchup::Group) && BuildingVersions.version_entity?(entity)
             record = begin

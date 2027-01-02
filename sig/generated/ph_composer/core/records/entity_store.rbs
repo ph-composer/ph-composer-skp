@@ -22,8 +22,8 @@ module PhComposer
       # object is as taken as the object itself. A record that cannot be parsed still claims, since `marks?`
       # reads presence, so damaged data reads as occupied and is never repaired here.
       #
-      # @rbs (Sketchup::Entities | Array[Sketchup::Entity] entities) -> bool
-      def self.claimed_within?: (Sketchup::Entities | Array[Sketchup::Entity] entities) -> bool
+      # @rbs (Sketchup::Entities | Array[Sketchup::Entity] entities, ?model: Sketchup::Model?) -> bool
+      def self.claimed_within?: (Sketchup::Entities | Array[Sketchup::Entity] entities, ?model: Sketchup::Model?) -> bool
 
       # Whether a Face whose `inside` list this is has left its Zone's envelope: some entity in `inside` carries
       # an excluding store's record and none is claimed. `inside` runs from the first entity inside the Zone

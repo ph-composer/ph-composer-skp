@@ -60,7 +60,7 @@ module PhComposer
       #
       # @rbs (Sketchup::Model model, String before) -> bool
       def unchanged?(model, before)
-        free = Records::RecordFree.new { true }
+        free = Records::RecordFree.new(:model => model) { true }
         digest(model) { |container| @counted.key?(container.persistent_id) && free.skip?(container) } == before
       rescue StandardError
         false
@@ -111,21 +111,41 @@ module PhComposer
       def digest(model, &counted)
         whole = {} #: Hash[Integer, bool]
         targets.each { |id| whole[id] = true }
-        CanonicalJson.digest(fingerprint(resolve(model), @members && counted, whole))
+        entities, inside_record = resolve_with_ancestry(model)
+        CanonicalJson.digest(fingerprint(entities, @members && counted, whole,
+                                         :model => model, :inside_record => inside_record))
+      end
+
+      # @rbs (Sketchup::Model model) -> [Sketchup::Entities, bool]
+      def resolve_with_ancestry(model)
+        inside_record = false
+        entities = path.reduce(model.entities) do |collection, persistent_id|
+          entity = find(collection, persistent_id)
+          unless entity.is_a?(Sketchup::Group)
+            raise CodedError.new("target.shared_definition", "That edit path is not a unique Group occurrence.")
+          end
+
+          inside_record ||= ExcludedTags.protected_container?(entity)
+          entity.entities
+        end
+        [entities, inside_record]
       end
 
       # `counted` is nil where everything is read whole, as it is inside `whole`, the members by id.
       #
-      # @rbs (Sketchup::Entities entities, Proc? counted, ?Hash[Integer, bool] whole) -> Array[Hash[String, untyped]]
-      def fingerprint(entities, counted, whole = {})
+      # @rbs (Sketchup::Entities entities, Proc? counted, ?Hash[Integer, bool] whole,
+      #       ?model: Sketchup::Model?, ?inside_record: bool) -> Array[Hash[String, untyped]]
+      def fingerprint(entities, counted, whole = {}, model: nil, inside_record: false)
         entities.to_a.map do |entity|
           member = whole.key?(entity.persistent_id)
-          fingerprint_entity(entity, member ? nil : counted, :member => member)
+          fingerprint_entity(entity, member ? nil : counted,
+                             :member => member, :model => model, :inside_record => inside_record)
         end.sort_by { |row| row.fetch("persistent_id") }
       end
 
-      # @rbs (Sketchup::Drawingelement entity, Proc? counted, ?member: bool) -> Hash[String, untyped]
-      def fingerprint_entity(entity, counted, member: false)
+      # @rbs (Sketchup::Drawingelement entity, Proc? counted, ?member: bool,
+      #       ?model: Sketchup::Model?, ?inside_record: bool) -> Hash[String, untyped]
+      def fingerprint_entity(entity, counted, member: false, model: nil, inside_record: false)
         value = {
           "kind" => entity.class.name,
           "persistent_id" => entity.persistent_id,
@@ -133,8 +153,8 @@ module PhComposer
         } #: Hash[String, untyped]
         value["name"] = entity.name.to_s if entity.respond_to?(:name) # steep:ignore NoMethod
         value["transformation"] = entity.transformation.to_a if entity.respond_to?(:transformation)
-        if Records::RecordFree.container?(entity) &&
-           ((!member && Records::EntityStore.skips_walk?(entity)) || counted&.call(entity))
+        passed_by = !member && ExcludedTags.passed_by?(model, entity, :inside_record => inside_record)
+        if Records::RecordFree.container?(entity) && (passed_by || counted&.call(entity))
           container = entity #: Sketchup::Group | Sketchup::ComponentInstance
           value["definition"] = container.definition.persistent_id
           value["entity_count"] = container.definition.entities.length
@@ -145,11 +165,16 @@ module PhComposer
         elsif entity.is_a?(Sketchup::Edge)
           value["vertices"] = [point(entity.start.position), point(entity.end.position)]
         elsif entity.respond_to?(:entities)
-          value["entities"] = fingerprint(entity.entities, counted) # steep:ignore NoMethod
+          child_inside = inside_record || ExcludedTags.protected_container?(entity)
+          child_entities = entity.entities # steep:ignore NoMethod
+          value["entities"] = fingerprint(child_entities, counted, {},
+                                          :model => model, :inside_record => child_inside)
         elsif entity.respond_to?(:definition)
           definition = entity.definition # steep:ignore NoMethod
           value["definition_guid"] = definition.guid.to_s
-          value["entities"] = fingerprint(definition.entities, counted)
+          child_inside = inside_record || ExcludedTags.protected_container?(entity)
+          value["entities"] = fingerprint(definition.entities, counted, {},
+                                          :model => model, :inside_record => child_inside)
         end
         value
       end

@@ -26,7 +26,7 @@ module PhComposer
           @run_id = run_id
           @registry = registry
           @cursor = GeometrySnapshot::Cursor.new(@scope)
-          @contributors = Collection.ordered(registry.export_contributors.values)
+          @contributors = Collection.ordered(registry.export_contributors.values.select(&:contract))
           @sections = {}
           @count = 0
         end
@@ -121,7 +121,7 @@ module PhComposer
                                                                                        :reserved => reserved(registry))
         reader = SnapshotReader.new(record_reader, GeometrySnapshot.capture(scope, :revision => revision),
                                     :registry => registry)
-        declared = registry.export_contributors.values
+        declared = registry.export_contributors.values.select(&:contract)
         declared = declared.select { |contributor| Array(contributors).include?(contributor.name) } if contributors
         sections = ordered(declared).to_h do |contributor|
           records = reader.within(contributor.name) { contributor.contract.call(reader) }

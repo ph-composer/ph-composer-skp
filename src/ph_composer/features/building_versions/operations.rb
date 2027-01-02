@@ -52,19 +52,12 @@ module PhComposer
       end
 
       # A site-only object moved into a Building Group would otherwise acquire a duplicate record id.
-      def check_copy_contents!(root)
-        pending = [root]
-        seen = {}
-        until pending.empty?
-          entity = pending.pop
-          if Records::EntityStore.skips_walk?(entity)
-            raise CodedError.new("validation.failed", "Move site-only drawings out of the Building Group first.")
-          end
-          next if seen[entity.definition]
+      # Checked upward from `skips_walk?` definitions so clean excluded CAD Groups are never enumerated
+      # while an Underlay nested inside an excluded wrapper is still refused.
+      def check_copy_contents!(root, model)
+        return unless ExcludedTags::Safety.contains_underlay?(model, root)
 
-          seen[entity.definition] = true
-          entity.definition.entities.each { |child| pending << child if Records::RecordFree.container?(child) }
-        end
+        raise CodedError.new("validation.failed", "Move site-only drawings out of the Building Group first.")
       end
 
       def duplicate(request, proposal, name:, source_id: nil)
@@ -74,7 +67,7 @@ module PhComposer
         source = find_editable_entry!(entries, target_id)
         EditContext.shown!(model) if Steps.will_close_for_duplicate?(model)
         trimmed = checked_unique_name!(entries, name)
-        check_copy_contents!(source.entity)
+        check_copy_contents!(source.entity, model)
 
         source_engine = Records::Engine.new(Scope.for_entry(model, source), request.registry.catalog)
         existing_ids = entries.filter_map(&:id)

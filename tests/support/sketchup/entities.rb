@@ -191,16 +191,32 @@ module Sketchup
       @values.length
     end
 
-    # The host returns the tag already holding that name rather than adding a second one.
-    def add(name)
-      self[name] || Tag.new(name, true).tap { |tag| @values << tag }
+    # Top-level tags (not inside any folder), matching SketchUp 2021+ `Layers#layers`.
+    def layers
+      @values.select { |tag| tag.folder.nil? }
     end
 
-    # Untagged cannot be removed. The host moves what used the tag to Untagged; nothing here uses one removed.
+    # The host returns the tag already holding that name rather than adding a second one.
+    def add(name)
+      existing = self[name]
+      return existing if existing
+
+      Tag.new(name, true).tap do |tag|
+        @values << tag
+        notify_observers(:onLayerAdded, tag)
+      end
+    end
+
+    # Untagged cannot be removed. The host moves what used the tag to Untagged.
     def remove(tag, _remove_geometry = false)
       return false if tag.equal?(@values.first)
+      return false unless @values.delete(tag)
 
-      !@values.delete(tag).nil?
+      tag.folder&.detach_layer(tag)
+      tag.folder = nil
+      tag.invalidate!
+      notify_observers(:onLayerRemoved, tag)
+      true
     end
 
     def folders
@@ -208,7 +224,32 @@ module Sketchup
     end
 
     def add_folder(name)
-      LayerFolder.new(name, true).tap { |folder| @folders << folder }
+      LayerFolder.new(name, true).tap do |folder|
+        @folders << folder
+        notify_observers(:onLayerFolderAdded, folder)
+      end
+    end
+
+    # Removes a direct top-level folder, moving its child tags and subfolders to the top level.
+    def remove_folder(folder)
+      raise ArgumentError, "folder is not a child" unless @folders.delete(folder)
+
+      folder.layers.each do |tag|
+        tag.folder = nil
+      end
+      folder.folders.each do |sub|
+        sub.folder = nil
+        @folders << sub
+      end
+      folder.invalidate!
+      notify_observers(:onLayerFolderRemoved, folder)
+      true
+    end
+
+    def notify_observers(event, *args)
+      (@observers || []).dup.each do |observer|
+        observer.public_send(event, self, *args) if observer.respond_to?(event)
+      end
     end
 
     # The tags and folders as one value, so a transaction snapshot keeps them in the same graph as the
@@ -479,6 +520,20 @@ module Sketchup
       visible != false
     end
 
+    def valid?
+      @invalid != true
+    end
+
+    def invalidate!
+      @invalid = true
+    end
+
+    def name=(value)
+      self[:name] = value
+      Sketchup.active_model&.layers&.notify_observers(:onLayerChanged, self)
+      value
+    end
+
     def persistent_id
       @persistent_id ||= (Tag.next_persistent_id += 1)
     end
@@ -492,9 +547,91 @@ module Sketchup
   end
 
   # A tag folder: hidden, it hides every tag inside it and inside the folders it holds.
+  # Inherits from Entity on SketchUp 2021+ with a durable persistent_id (measured on 27.0.300).
   LayerFolder = Struct.new(:name, :visible, :folder) do
     def visible?
       visible != false
+    end
+
+    def valid?
+      @invalid != true
+    end
+
+    def invalidate!
+      @invalid = true
+    end
+
+    def persistent_id
+      @persistent_id ||= (LayerFolder.next_persistent_id += 1)
+    end
+
+    def name=(value)
+      self[:name] = value
+      Sketchup.active_model&.layers&.notify_observers(:onLayerFolderChanged, self)
+      value
+    end
+
+    def folders
+      @subfolders ||= []
+      @subfolders.dup
+    end
+
+    def layers
+      @child_layers ||= []
+      @child_layers.select { |tag| tag.folder.equal?(self) && tag.valid? }
+    end
+
+    def add_folder(child_name)
+      @subfolders ||= []
+      LayerFolder.new(child_name, true, self).tap do |sub|
+        @subfolders << sub
+        Sketchup.active_model&.layers&.notify_observers(:onLayerFolderAdded, sub)
+      end
+    end
+
+    def add_layer(tag)
+      tag.folder&.detach_layer(tag)
+      tag.folder = self
+      @child_layers ||= []
+      @child_layers << tag unless @child_layers.include?(tag)
+      Sketchup.active_model&.layers&.notify_observers(:onParentFolderChanged, tag)
+      tag
+    end
+
+    def detach_layer(tag)
+      @child_layers&.delete(tag)
+    end
+
+    def remove_layer(tag)
+      return false unless detach_layer(tag)
+
+      tag.folder = nil
+      Sketchup.active_model&.layers&.notify_observers(:onParentFolderChanged, tag)
+      true
+    end
+
+    def remove_folder(sub)
+      @subfolders ||= []
+      raise ArgumentError, "folder is not a child" unless @subfolders.delete(sub)
+
+      sub.layers.each do |tag|
+        tag.folder = self
+        @child_layers ||= []
+        @child_layers << tag unless @child_layers.include?(tag)
+      end
+      sub.folders.each do |grandchild|
+        grandchild.folder = self
+        @subfolders << grandchild
+      end
+      sub.invalidate!
+      true
+    end
+  end
+  class << LayerFolder
+    attr_writer :next_persistent_id
+
+    def next_persistent_id
+      @next_persistent_id ||= 800_000_000
     end
   end
 
@@ -584,11 +721,20 @@ module Sketchup
     attr_accessor :layer, :parent_entities
     attr_writer :hidden
 
+    def model
+      Sketchup.active_model
+    end
+
     # The host answers the Model or ComponentDefinition; what a caller reads from either is `entities`, and from a
     # definition its `persistent_id`. Only the active Model is known here as a parent.
     def parent
       model = Sketchup.active_model
       return model if model && !parent_entities.nil? && model.entities.equal?(parent_entities)
+
+      if model && !parent_entities.nil?
+        defn = model.definitions.find { |candidate| candidate.entities.equal?(parent_entities) }
+        return defn if defn
+      end
 
       Parent.new(parent_entities)
     end
@@ -1314,6 +1460,10 @@ module Sketchup
       false
     end
 
+    def image?
+      false
+    end
+
     def attribute_dictionary(name, create = false)
       return @dictionaries[name] unless create
 
@@ -1334,7 +1484,8 @@ module Sketchup
         next if visited[entities.object_id]
 
         visited[entities.object_id] = true
-        entities.each do |entity|
+        items = entities.instance_variable_get(:@values) || []
+        items.each do |entity|
           if entity.is_a?(ComponentInstance)
             result << entity if entity.definition.equal?(self)
             pending << entity.definition.entities
@@ -1445,8 +1596,24 @@ module Sketchup
       true
     end
 
+    def image?
+      false
+    end
+
+    def name
+      ""
+    end
+
+    def attribute_dictionaries
+      nil
+    end
+
     def persistent_id
       @entities.group_definition_id
+    end
+
+    def guid
+      "group-#{persistent_id}"
     end
   end
 
@@ -1592,6 +1759,7 @@ module Sketchup
                return entity
              end
       copy.instance_variable_set(:@hidden, entity.hidden?)
+      copy.layer = entity.layer if entity.respond_to?(:layer) && copy.respond_to?(:layer=)
       copy
     end
   end

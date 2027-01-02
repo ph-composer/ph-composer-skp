@@ -6,12 +6,22 @@ module Sketchup
   class DefinitionList
     include Enumerable
 
+    attr_accessor :group_definitions
+
     def initialize
       @values = []
+      @group_definitions = nil
+    end
+
+    def stub_omits_groups?
+      @group_definitions.nil?
     end
 
     def each(&block)
+      return to_enum(:each) unless block
+
       @values.each(&block)
+      @group_definitions&.each(&block)
     end
 
     def [](name)

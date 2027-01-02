@@ -61,17 +61,20 @@ module PhComposer
       # @rbs (Sketchup::Entity entity) -> bool
       def self.recorded?: (Sketchup::Entity entity) -> bool
 
+      @model: Sketchup::Model?
+
       @observed: Proc
 
       @readings: Hash[Symbol | Integer, Reading]
 
       # `observed` answers whether the session observes the collection of a definition's persistent id.
       #
-      # @rbs () { (Symbol | Integer) -> bool } -> void
-      def initialize: () { (Symbol | Integer) -> bool } -> void
+      # @rbs (?model: Sketchup::Model?) { (Symbol | Integer) -> bool } -> void
+      def initialize: (?model: Sketchup::Model?) { (Symbol | Integer) -> bool } -> void
 
-      # Whether `container` carries no record and holds none at any depth, or carries a record that every walk
-      # passes by unread (EntityStore.skips_walk?), which holds with or without a session.
+      # Whether `container` carries no record and holds none at any depth, carries a record that every walk
+      # passes by unread (EntityStore.skips_walk?), or sits on an excluded SketchUp tag without holding a record
+      # (ExcludedTags.skip?).
       #
       # @rbs (Sketchup::Group | Sketchup::ComponentInstance container) -> bool
       def skip?: (Sketchup::Group | Sketchup::ComponentInstance container) -> bool

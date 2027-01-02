@@ -16,7 +16,7 @@ module PhComposer
   class ModelSession
     attr_reader :model, :id, :revision, :view_generation, :export_generation, :refresh, :refresh_generation,
                 :observers, :callers,
-                :outcomes, :panel_generations, :actions_committed
+                :outcomes, :panel_generations, :actions_committed, :excluded_tags_cache
 
     # Host events that change what the host shows and not the Model.
     VIEW_EVENTS = %i[selection_changed camera_changed].freeze
@@ -55,6 +55,11 @@ module PhComposer
       @callers = CallerRegistry.new
       @outcomes = OutcomeStore.new
       @tool_state = nil
+      @excluded_tags_cache = {}
+    end
+
+    def invalidate_excluded_tags
+      @excluded_tags_cache.clear
     end
 
     # Built by the block on first use and kept for the life of the session.
@@ -137,6 +142,7 @@ module PhComposer
     ensure
       @committing = false
       if committed || @commits_seen.positive?
+        invalidate_excluded_tags
         @revision += 1
         @export_generation += 1
         if committed && record_kinds && !record_kinds.empty?
@@ -205,6 +211,7 @@ module PhComposer
     # Makes the next walk read every container again rather than pass one by on an earlier reading: an export and
     # its preflight start from the Model as it is, and a commit no callback places may have touched this Model.
     def reread_containers
+      invalidate_excluded_tags
       ContainerWatch.for(self).record_free.clear unless @detached
     end
 
@@ -234,6 +241,12 @@ module PhComposer
         @export_generation += 1
       end
       @export_path = path if kind == :transaction_committed || kind == :active_path_changed
+      if %i[transaction_undone transaction_redone].include?(kind)
+        ExcludedTags.clear_session_clean(@model)
+      elsif %i[model_opened model_activated transaction_committed tags_changed
+               container_added record_added model_exploded].include?(kind)
+        invalidate_excluded_tags
+      end
       ContainerWatch.for(self).host_event(kind) unless @detached
       Sessions.notify_host_event(self, kind, *arguments)
     end

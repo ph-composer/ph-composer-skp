@@ -396,22 +396,31 @@ module PhComposer
     end
 
     # Top-down recursive Make Unique over nested Groups inside `group`. ComponentInstances stay untouched.
+    # Plain Groups inside a Zone or marked Shading container stay unique even on an excluded tag.
+    # Invalidates cached holder identities on entry (a freshly copied root already has new child instances)
+    # and after each `make_unique`; unexcluded children still return in O(1) without rebuilding holder sets.
     def make_unique_deep(group)
+      model = group.respond_to?(:model) ? group.model : nil
+      ExcludedTags.invalidate_holders(model)
       made = 0
       if shared?(group)
         group.make_unique
+        ExcludedTags.invalidate_holders(model)
         made += 1
       end
-      queue = group.entities.to_a.grep(Sketchup::Group)
+      root_inside = ExcludedTags.protected_container?(group)
+      queue = group.entities.to_a.grep(Sketchup::Group).map { |child| [child, root_inside] }
       until queue.empty?
-        child = queue.shift
-        next if Records::EntityStore.skips_walk?(child)
+        child, inside_record = queue.shift
+        next if passed_by?(child, :inside_record => inside_record)
 
         if shared?(child)
           child.make_unique
+          ExcludedTags.invalidate_holders(model)
           made += 1
         end
-        queue.concat(child.entities.to_a.grep(Sketchup::Group))
+        child_inside = inside_record || ExcludedTags.protected_container?(child)
+        child.entities.to_a.grep(Sketchup::Group).each { |sub| queue << [sub, child_inside] }
       end
       made
     end
@@ -457,7 +466,7 @@ module PhComposer
       until queue.empty?
         entity = queue.shift
         return true if version_entity?(entity)
-        next if Records::EntityStore.skips_walk?(entity)
+        next if ExcludedTags.passed_by?(entity.respond_to?(:model) ? entity.model : nil, entity)
 
         contents = OccurrencePath.contents(entity)
         queue.concat(contents.to_a) if contents
@@ -662,7 +671,7 @@ module PhComposer
       until queue.empty?
         child = queue.shift
         next unless child.is_a?(Sketchup::Group) || child.is_a?(Sketchup::ComponentInstance)
-        next if VERSION_STORE.marks?(child) || Records::EntityStore.skips_walk?(child)
+        next if VERSION_STORE.marks?(child) || passed_by?(child)
         next if child.is_a?(Sketchup::ComponentInstance) && child.definition.behavior.cuts_opening?
         return true if child.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(child)
 
@@ -678,7 +687,7 @@ module PhComposer
       queue = root.entities.to_a.map { |child| [child, Records::EntityStore.stops_version_walk?(root)] }
       until queue.empty?
         child, inside_claimed = queue.shift
-        next if VERSION_STORE.marks?(child) || Records::EntityStore.skips_walk?(child)
+        next if VERSION_STORE.marks?(child) || passed_by?(child, :inside_record => inside_claimed)
         next if child.is_a?(Sketchup::ComponentInstance) && child.definition.behavior.cuts_opening?
 
         claimed = child.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(child)
@@ -715,6 +724,11 @@ module PhComposer
     end
     private_class_method :count_outside_zones
 
+    def passed_by?(child, inside_record: false)
+      ExcludedTags.passed_by?(child.respond_to?(:model) ? child.model : nil, child, :inside_record => inside_record)
+    end
+    private_class_method :passed_by?
+
     def adoptable_wrapper?(group)
       return false if Records::EntityStore.envelope_excluded?([group])
 
@@ -723,7 +737,7 @@ module PhComposer
       until queue.empty?
         child = queue.shift
         # A wrapper holding an underlay is entered instead, so adoption moves its Zones and leaves the drawing.
-        return false if VERSION_STORE.marks?(child) || Records::EntityStore.skips_walk?(child)
+        return false if VERSION_STORE.marks?(child) || passed_by?(child)
         next if child.is_a?(Sketchup::ComponentInstance) && child.definition.behavior.cuts_opening?
 
         if child.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(child)

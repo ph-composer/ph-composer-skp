@@ -1261,6 +1261,33 @@ stored grid that is not a grid, `null` included, refuses `record.unreadable` for
 with its `line_m` and `run_m`. `.grid.clear_locate`, a selection change or any Model change clears
 it.
 
+### Excluded SketchUp tags
+
+A Model can exclude SketchUp tags and tag folders so PH-Composer skips CAD drawings and reference
+Groups on those tags during edits, Make Zone, observers and export, without marking each Group as an
+underlay. The setting is stored on the Model and shared across Building Versions.
+
+Read the current list with `ph_composer.excluded_tags.get` (also included in the Model snapshot). It
+returns `entries` (resolved against live SketchUp tags and
+folders by `persistent_id`, with `missing: true` and the stored name if a tag or folder was deleted),
+`totals` (`excluded_groups` and `kept_groups`), `kept` (any PH-Composer holders that stayed read on an
+excluded tag, each with `locate`), and `suggestion_dismissed`. Read the live tag folder and tag tree
+(excluding Untagged, with outside-Zone Group counts) with `ph_composer.excluded_tags.tags`. Neither
+query reads Edges.
+
+Replace the list in one Undo step with `ph_composer.excluded_tags.set`, passing `entries` (`kind`
+`"tag"` or `"folder"`, and `persistent_id`) and optional `expected_entries` for concurrency. Untagged,
+unknown ids and duplicates are refused. Choosing a live folder covers all tags and nested folders
+inside it, including tags added later, and normalizes out tags already covered by that folder.
+Renaming a tag or folder keeps the exclusion active. Nothing inside a Zone or marked Shading Group is ever
+excluded, and any Group on an excluded tag that holds or wraps PH-Composer data stays read and exported, with a
+non-blocking `excluded_tags.holder_kept` finding in `ph_composer.excluded_tags.export_preflight`. Frame a kept
+holder with the view command `ph_composer.excluded_tags.locate` and its `path`.
+
+`ph_composer.excluded_tags.suggest` scans unexcluded record-free Groups outside Zones and lists tags
+holding at least 50,000 unique Edges (empty once dismissed). Store or clear the dismissal in its own
+Undo step with `ph_composer.excluded_tags.dismiss_suggestion`.
+
 ### Site and design temperatures
 
 Read the site with `ph_composer.climate.site.get`. A new Model reads `state: "not_set"` and

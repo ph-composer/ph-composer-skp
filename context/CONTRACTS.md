@@ -2031,6 +2031,52 @@ without measuring it. A Group wrapping one is not an adoptable wrapper: adoption
 leaves the drawing. By presence, so a damaged record still skips. A resolver following an explicit path still
 reaches it; its owner reads it through its record.
 
+### Excluded SketchUp tags
+
+`ph_composer.excluded_tags` (`core/excluded_tags.rb`, `shell/excluded_tags.rb`, API 1.210) lets a user exclude
+named SketchUp tags and tag folders in one Model so CAD drawings and other reference Groups on those tags are
+never entered or observed by PH-Composer, without marking each Group as an underlay. The setting lives on the
+Model (`ph_composer.excluded_tags`, key `"record"` via `ModelSettings`) and is shared across Building Versions;
+it never copies onto Building Groups or geometry.
+
+- **Stored shape**: `schema_version` (1), `entries` (array of `{ "kind": "tag" | "folder", "persistent_id": Integer,
+  "name": String }`, storing the SketchUp `persistent_id` and the `name` when chosen), and `suggestion_dismissed`
+  (boolean, default `false`). Untagged (`model.layers[0]`), duplicate entries and unknown ids are refused on write;
+  choosing a live folder normalizes out any live tag or subfolder already covered by that folder while keeping any
+  retained entries and their originally chosen names. A corrupted stored record (including JSON `null`) skips nothing,
+  refuses `record.unreadable` on reads and writes, and emits a blocking `record.unreadable` finding in export preflight.
+- **Identity across SketchUp edits**: Because entries key on SketchUp `persistent_id`, renaming a tag or folder
+  keeps the exclusion active and shows the live name without rewriting the Model; adding tags or nested folders
+  under an excluded folder covers them automatically; deleting a tag or folder stops excluding its former Groups
+  and marks the row `missing: true` with its stored name until removed or restored by SketchUp Undo.
+- **Safety and Zone scope**: Nothing inside a Zone or marked Shading container is ever excluded, regardless of its
+  SketchUp tag. Outside Zones, a Group or component on an excluded tag (or inside an excluded folder) is passed by
+  (`ExcludedTags.skip?`) only when neither it nor any descendant carries a PH-Composer record (excluding Building
+  Version containers and marked Underlays, which remain independent). To decide this without enumerating Edges inside
+  clean excluded Groups, `ExcludedTags::Safety` walks upward from recorded containers discovered through
+  `model.definitions` -> `instances` -> `parent`, and conservatively verifies excluded containers for loose Face/Edge
+  records against a persisted `verified_clean_definitions` signature (`[entity_count, guid, child_def_ids]`, written
+  on `set`, unverified on non-container `EntityStore#write`, re-verified when any listed child id is missing, and
+  treated as empty if malformed). To keep export zero-read on excluded CAD, a script that writes a `ph_composer.*`
+  dictionary straight onto an existing Face or Edge inside a verified-clean excluded Group without going through
+  `Records::EntityStore` or changing its entity count or definition GUID is not heard until the signature changes or
+  the tag is re-applied. Any container on an
+  excluded tag that holds or wraps PH-Composer data stays read and exported, is reported in `kept` on
+  `ph_composer.excluded_tags.get`, and raises a non-blocking `excluded_tags.holder_kept` finding with a
+  `ph_composer.excluded_tags.locate` target in its own preflight contributor `ph_composer.excluded_tags.export_preflight`
+  under owner `ph_composer.excluded_tags` (section `ph_composer.excluded_tags.preflight`).
+- **Walks, observers and cache**: `ExcludedTags.passed_by?` returns true for both `Records::EntityStore.skips_walk?`
+  and `ExcludedTags.skip?`. `RecordFree`, `EntityStore.claimed_within?`, `ContainerWatch` (which re-discovers on
+  `:tags_changed` and skips observing excluded containers outside Zones), `Scope`, `Operations::EntityScope`,
+  `BuildingVersions`, `ContextChildren`, `Shading`, `Zones::CopyWatch`, `Spaces::CopyWatch` and `Spaces::Occurrences`
+  all honor it. The resolved exclusion state is cached per `ModelSession` and invalidated on mutations, container
+  rereads, host events and record writes.
+- **Public interface**: `ph_composer.excluded_tags.get` (snapshot section `ph_composer.excluded_tags.summary`),
+  `.tags` (live tag/folder tree excluding Untagged, with outside-Zone Group counts), `.suggest` (unexcluded tags
+  whose record-free outside-Zone Groups hold at least 50,000 unique Edges, empty when dismissed), `.set` (one Undo
+  step, optional `expected_entries` concurrency guard), `.dismiss_suggestion` (its own Undo step), and view command
+  `.locate` (`path`, framing the kept holder and selecting it only when in active edit context).
+
 The Face values include an optional `assembly_id` reference to
 `ph_composer.assemblies.assembly`. An absent assignment and a dangling reference are distinct read
 states. Assembly-only assignment preserves Face type, boundary condition and reciprocal Surface
