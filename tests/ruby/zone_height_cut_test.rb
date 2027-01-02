@@ -256,6 +256,103 @@ class ZoneHeightCutTest < PhComposerTestCase
                  after.map { |f| STORE.read(f).fetch("assembly_id") }
   end
 
+  def test_moving_a_floor_band_without_overlap_keeps_its_id_and_assembly
+    group = box("A", 100, [0, 0, 4, 3], :bottom => 0.0, :top => 6.0)
+    south = faces(group)[2]
+    invoke("faces" => [face_reference(group, south)], "heights_m" => [1.0, 1.5])
+    before = cut_faces(group).sort_by { |f| STORE.read(f).dig("height_cut", "band") }
+    %w[asm_low000000001 asm_band00000002 asm_top000000003].each_with_index do |asm, index|
+      rewrite(before[index], "assembly_id" => asm, "user_data" => { "band" => index })
+    end
+    ids = before.map { |f| STORE.read(f).fetch("id") }
+
+    # Move the floor band from 1.0..1.5 m to 3.0..3.5 m (zero overlap with old band 1).
+    result = invoke("faces" => [face_reference(group, before[1])], "heights_m" => [3.0, 3.5])
+
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    after = cut_faces(group).sort_by { |f| STORE.read(f).dig("height_cut", "band") }
+    assert_equal ids, after.map { |f| STORE.read(f).fetch("id") }
+    assert_equal %w[asm_low000000001 asm_band00000002 asm_top000000003],
+                 after.map { |f| STORE.read(f).fetch("assembly_id") }
+    assert_equal [{ "band" => 0 }, { "band" => 1 }, { "band" => 2 }],
+                 after.map { |f| STORE.read(f).fetch("user_data") }
+  end
+
+  def test_changing_band_count_assigns_records_by_maximum_overlap
+    group = box("A", 100, [0, 0, 4, 3], :bottom => 0.0, :top => 6.0)
+    south = faces(group)[2]
+    invoke("faces" => [face_reference(group, south)], "heights_m" => [1.0, 3.0])
+    before = cut_faces(group).sort_by { |f| STORE.read(f).dig("height_cut", "band") }
+    %w[asm_low000000001 asm_mid000000002 asm_top000000003].each_with_index do |asm, index|
+      rewrite(before[index], "assembly_id" => asm)
+    end
+    top_id = STORE.read(before[2]).fetch("id")
+
+    # Replace 2 cuts (3 bands: 0..1, 1..3, 3..6) with 1 cut at 2.5 m (2 bands: 0..2.5, 2.5..6).
+    # Upper piece (2.5..6) overlaps old top band (3..6, 3 m) far more than old middle band (2.5..3, 0.5 m).
+    result = invoke("faces" => [face_reference(group, before[0])], "height_m" => 2.5)
+
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    after = cut_faces(group).sort_by { |f| STORE.read(f).dig("height_cut", "band") }
+    assert_equal 2, after.length
+    assert_equal [top_id, "asm_top000000003"], STORE.read(after[1]).values_at("id", "assembly_id")
+  end
+
+  def test_rejoining_preserves_seam_when_grade_classified_lower_piece_as_ground
+    group = box("A", 100, [0, 0, 4, 3])
+    south = faces(group)[2]
+    invoke("faces" => [face_reference(group, south)], "height_m" => 1.0)
+    grade_res = api_invoke("ph_composer.zones.grade.split", "grade" => { "height_m" => 1.0 })
+    assert_equal "committed", grade_res.fetch("effect"), grade_res.inspect
+
+    pieces = cut_faces(group).sort_by { |f| STORE.read(f).dig("height_cut", "band") }
+    assert_equal %w[Ground Outdoors], pieces.map { |f| STORE.read(f).fetch("boundary_condition") }
+
+    # Removing the height cut must NOT erase the seam that now separates Ground from Outdoors.
+    result = invoke("faces" => pieces.map { |f| face_reference(group, f) }, "height_m" => nil)
+
+    assert_equal "none", result.fetch("effect"), result.inspect
+    assert_equal %w[Ground Outdoors], cut_faces(group).sort_by { |f| STORE.read(f).dig("height_cut", "band") }
+                                                      .map { |f| STORE.read(f).fetch("boundary_condition") }
+  end
+
+  def test_rejoining_does_not_erase_a_later_native_cut_after_repair_split_face
+    group = box("A", 100, [0, 0, 4, 3])
+    south = faces(group)[2]
+    invoke("faces" => [face_reference(group, south)], "height_m" => 1.0)
+    low = cut_faces(group).find { |f| STORE.read(f).dig("height_cut", "band") == 0 }
+    low_id = STORE.read(low).fetch("id")
+
+    # Draw a native cut at 0.5 m across the lower band and repair its copied Face id.
+    group.entities.add_line(metres([0, 0, 0.5]), metres([4, 0, 0.5]))
+    repaired = api_invoke("ph_composer.zones.repair_split_face",
+                          "zone" => zone_reference(group), "face_id" => low_id,
+                          "zones" => [zone_reference(group)], "retaining_entity_path" => [low.persistent_id])
+    assert_equal "committed", repaired.fetch("effect"), repaired.inspect
+    assert_equal 3, cut_faces(group).length
+    native_piece = cut_faces(group).find { |f| STORE.read(f).dig("height_cut", "band") == 0 && f != low }
+    rewrite(native_piece, "assembly_id" => "asm_hand00000001")
+
+    # Removing the height cut must NOT erase the native 0.5 m seam or its Assembly.
+    result = invoke("faces" => cut_faces(group).map { |f| face_reference(group, f) }, "height_m" => nil)
+
+    assert_equal "none", result.fetch("effect"), result.inspect
+    assert_equal 3, cut_faces(group).length
+    assert_includes cut_faces(group).map { |f| STORE.read(f)["assembly_id"] }, "asm_hand00000001"
+  end
+
+  def test_heights_m_is_bounded_and_out_of_range_heights_are_skipped
+    group = box("A", 100, [0, 0, 4, 3])
+    south = faces(group)[2]
+    too_many = invoke("faces" => [face_reference(group, south)], "heights_m" => (1..101).map(&:to_f))
+    assert_equal %w[refused params.invalid], too_many.values_at("status", "code")
+
+    out_of_range = invoke("faces" => [face_reference(group, south)],
+                          "heights_m" => (1..50).map { |n| -n.to_f } + (4..53).map(&:to_f))
+    assert_equal "none", out_of_range.fetch("effect")
+    assert_equal 1, out_of_range.dig("value", "summary", "unchanged")
+  end
+
   def test_removing_a_cut_joins_into_one_face_for_every_host_merge_survivor
     [:first, :last, :new].each do |survivor|
       Sketchup::Entities.merge_survivor = survivor

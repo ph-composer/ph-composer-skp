@@ -15,6 +15,7 @@ module PhComposer
           "description" => "Chosen Wall Faces to cut, move or rejoin. Naming any piece of an earlier height " \
                            "cut addresses all joinable pieces of that cut."
         }.freeze
+        MAX_HEIGHTS = 100
         PARAMS = Shapes.object({
           "faces" => FACES,
           "height_m" => {
@@ -23,9 +24,9 @@ module PhComposer
                              "Give either height_m or heights_m."
           },
           "heights_m" => {
-            "type" => "array", "items" => { "type" => "number", "x-unit" => "m" },
-            "description" => "One or more cut heights on the SketchUp blue axis (at least 10 mm apart), or an " \
-                             "empty array to remove an earlier height cut. Give either height_m or heights_m."
+            "type" => "array", "items" => { "type" => "number", "x-unit" => "m" }, "maxItems" => MAX_HEIGHTS,
+            "description" => "Up to #{MAX_HEIGHTS} cut heights on the SketchUp blue axis (at least 10 mm apart), " \
+                             "or an empty array to remove an earlier height cut. Give either height_m or heights_m."
           }
         }, :optional => %w[height_m heights_m]).freeze
         REASON = {

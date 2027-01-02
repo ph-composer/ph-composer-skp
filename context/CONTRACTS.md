@@ -2990,7 +2990,7 @@ masonry base or a floor band).
 - **Targets and heights.** `faces` lists 1 to 500 `FACE_REFERENCE` values (deduplicated). Every chosen Face must be
   a classified Wall whose boundary condition is `Outdoors`, `Ground`, `Adiabatic` or `AttachedZone`; unclassified
   Faces, other Face types and `Surface` Faces refuse with `validation.failed`. Give exactly one of `height_m`
-  (a number, or `null` to remove an earlier height cut) or `heights_m` (an array of numbers at least 10 mm apart,
+  (a number, or `null` to remove an earlier height cut) or `heights_m` (up to 100 numbers at least 10 mm apart,
   or `[]` to remove an earlier height cut). A locked active Building Version refuses with `target.locked`; a locked
   Zone leaves its walls whole.
 - **Geometry and Windows.** Pure geometry (`zones/height_cut/geometry_pure.rb`) reuses `Grade::WallLine`,
@@ -3002,13 +3002,16 @@ masonry base or a floor band).
   `face.cut_component_crossed`. Touching another Zone leaves the wall whole with `face.cut_touches_zone`, and
   uncopyable extension data leaves it whole with its copy refusal code.
 - **Moving and removing cuts.** Naming any piece (or all pieces) of an earlier height cut collects every eligible
-  joinable sibling sharing the same `height_cut.cut_id` in the same Zone and parent, checks `FaceSplit.edges_between`
-  and `Grade::Rejoin.outline`, and joins them before cutting at the new height(s) or leaving one whole Face. Each
-  new piece takes the old piece on its band with the largest overlap (falling back across all old pieces when the
-  band count changes or when removing a cut, tie-breaking by the highest band). Repeating the same height(s) changes
-  nothing and adds no Undo step. An Edge on the old cut line carrying a `ph_composer.*` dictionary leaves the wall
-  in its pieces (`face.cut_line_assigned`), and a dropped Face id named by another record leaves it in its pieces
-  (`reference.in_use` or `copy.rule_missing`).
+  joinable sibling sharing the same `height_cut.cut_id`, `boundary_condition` and `attached_zone_id` in the same
+  Zone and parent (preserving any seam that now separates different boundary assignments), verifies
+  `FaceSplit.edges_between` bounds only faces from different bands (preserving any later native cut inside one band)
+  and `Grade::Rejoin.outline`, and joins them before cutting at the new height(s) or leaving one whole Face. When
+  the band count is unchanged, each new piece stays on its matching band (preferring overlap within that band) so
+  moving a floor band preserves its Face id and Assembly even without overlap; when the band count changes or a cut
+  is removed, each piece takes the old piece with the largest overlap across all bands, tie-breaking by the highest
+  band. Repeating the same height(s) changes nothing and adds no Undo step. An Edge on the old cut line carrying a
+  `ph_composer.*` dictionary leaves the wall in its pieces (`face.cut_line_assigned`), and a dropped Face id named
+  by another record leaves it in its pieces (`reference.in_use` or `copy.rule_missing`).
 - **Records and interactions.** Each piece of a height cut stores optional
   `height_cut: { "cut_id": "hct_...", "band": 0.. }` (zero-based from bottom to top, not exported). Cutting a Face
   with `grade: { "exempt": true }` preserves the exemption on every piece; cutting a piece carrying a grade

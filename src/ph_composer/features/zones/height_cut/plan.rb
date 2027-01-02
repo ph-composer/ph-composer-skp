@@ -131,29 +131,39 @@ module PhComposer
 
         def cut_key_for(wall)
           cut_id = wall.record.dig("height_cut", "cut_id")
-          cut_id && [wall.occurrence.zone.path, wall.occurrence.path[0...-1], cut_id]
+          return nil unless cut_id
+
+          [wall.occurrence.zone.path, wall.occurrence.path[0...-1], cut_id,
+           wall.boundary, wall.record["attached_zone_id"]]
         end
 
         def sibling_walls(wall, cut_key, index)
           zone = wall.occurrence.zone
-          parent_path = cut_key[1]
-          cut_id = cut_key[2]
+          parent_path, cut_id, boundary, attached_zone_id = cut_key[1..4]
           Occurrences.faces(zone, :index => index).filter_map do |occurrence|
             next unless occurrence.path[0...-1] == parent_path
 
             record = Occurrences.face_record(occurrence.entity)
             next unless record && record["face_type"] == "Wall" &&
-                        WALL_BOUNDARIES.include?(record["boundary_condition"]) &&
+                        record["boundary_condition"] == boundary &&
+                        record["attached_zone_id"] == attached_zone_id &&
                         record.dig("height_cut", "cut_id") == cut_id
 
             build_wall(occurrence, record)
           end.sort_by(&:key)
         end
 
+        # Joins siblings only when every shared edge bounds exactly two of them from different bands: a seam
+        # shared by two pieces in the same band came from a later native cut and must not be erased.
         def join_pieces(pieces)
           first = pieces.first
+          band_by_entity = pieces.each_with_object({}) do |piece, map|
+            map[piece.occurrence.entity] = piece.record.dig("height_cut", "band")
+          end.compare_by_identity
           edges = FaceSplit.edges_between(pieces.map { |piece| piece.occurrence.entity })
-          return nil if edges.empty? || edges.any? { |edge| edge.faces.length != 2 }
+          return nil if edges.empty? || edges.any? do |edge|
+            edge.faces.length != 2 || edge.faces.map { |face| band_by_entity[face] }.uniq.length != 2
+          end
 
           loops_m = Grade::Rejoin.outline(pieces.map(&:geometry), Adjacency::POINT_TOLERANCE_M)
           return nil unless loops_m

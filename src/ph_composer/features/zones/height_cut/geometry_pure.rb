@@ -55,15 +55,20 @@ module PhComposer
                      :cut_lines_w => cut_lines_w)
         end
 
-        # Splits `remaining` from bottom to top at each sorted height, collecting shapes below each cut as one
-        # band and carrying the shapes above to the next height.
+        # Splits `remaining` from bottom to top at each sorted height within the wall's vertical extent,
+        # collecting shapes below each cut as one band and carrying the shapes above to the next height.
         def slice_bands(wall_uw, basis, u_min, u_max, sorted_heights)
+          w_min, w_max = wall_uw.fetch(0).map(&:last).minmax
           remaining = [wall_uw]
           bands = []
           total_line_m = 0.0
           cut_lines_w = []
           sorted_heights.each do |height_m|
+            break if remaining.empty?
+
             w_m = (height_m - basis.origin[2]) / basis.w[2]
+            next if w_m <= w_min + Grade::ROUNDOFF_M || w_m >= w_max - Grade::ROUNDOFF_M
+
             line = [[u_min, w_m], [u_max, w_m]]
             below = []
             above = []
@@ -96,12 +101,17 @@ module PhComposer
         end
 
         # For each new shape, chooses the old member whose record it takes and whether it keeps that member's
-        # Face id. Same-band overlap wins first so a large cut move preserves each band's Assembly; removing a
-        # cut (`shape.band` nil) picks the largest overlapping old piece, tie-breaking by the highest band.
+        # Face id. When the band count is unchanged, each new shape stays on its matching band (using overlap to
+        # choose among pieces within that band) so moving a floor band keeps its Face id and Assembly even when
+        # old and new bands do not overlap. When the band count changes or a cut is removed (`shape.band` nil),
+        # overlap across all old members chooses the record, tie-breaking by area and the highest band.
         def sources(shapes, members)
+          new_bands = shapes.map(&:band).compact.uniq.length
+          old_bands = members.map(&:band).compact.uniq.length
+          same_band_count = new_bands.positive? && new_bands == old_bands
           claims = shapes.each_with_index.map do |shape, shape_index|
             overlaps = members.map { |member| Grade::Rejoin.shared_area(shape.loops_uw, member.loops_uw) }
-            member = source_member(members, overlaps, shape.band)
+            member = source_member(members, overlaps, shape.band, :same_band_count => same_band_count)
             [Source.new(:shape_index => shape_index, :member => member, :keeps_id => false),
              overlaps[member], shape.area_m2, shape.band || -1]
           end
@@ -111,11 +121,15 @@ module PhComposer
           claims.map(&:first)
         end
 
-        def source_member(members, overlaps, band)
-          on_band = band.nil? ? [] : members.each_index.select { |index| members[index].band == band }
-          pool = on_band.select { |index| overlaps[index].positive? }
-          pool = members.each_index.select { |index| overlaps[index].positive? } if pool.empty?
-          pool = on_band if pool.empty?
+        def source_member(members, overlaps, band, same_band_count:)
+          pool = if same_band_count && !band.nil?
+                   on_band = members.each_index.select { |index| members[index].band == band }
+                   matched = on_band.select { |index| overlaps[index].positive? }
+                   matched.empty? ? on_band : matched
+                 else
+                   matched = members.each_index.select { |index| overlaps[index].positive? }
+                   matched.empty? ? members.each_index.to_a : matched
+                 end
           pool = members.each_index.to_a if pool.empty?
           pool.max_by do |index|
             [overlaps[index], Grade::Rejoin.area(members[index].loops_uw), members[index].band || -1]

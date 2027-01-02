@@ -140401,7 +140401,8 @@ Params:
         "type": "number",
         "x-unit": "m"
       },
-      "description": "One or more cut heights on the SketchUp blue axis (at least 10 mm apart), or an empty array to remove an earlier height cut. Give either height_m or heights_m."
+      "maxItems": 100,
+      "description": "Up to 100 cut heights on the SketchUp blue axis (at least 10 mm apart), or an empty array to remove an earlier height cut. Give either height_m or heights_m."
     }
   }
 }
