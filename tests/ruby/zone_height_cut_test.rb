@@ -370,6 +370,54 @@ class ZoneHeightCutTest < PhComposerTestCase
                  after_band1.map { |f| STORE.read(f).values_at("id", "assembly_id") }
   end
 
+  def test_splitting_one_piece_while_another_leg_ends_does_not_steal_disappearing_record
+    stepped = [[0, 0, 0], [7, 0, 0], [7, 0, 3], [6, 0, 3], [6, 0, 1.5], [5, 0, 1.5],
+               [5, 0, 6], [3, 0, 6], [3, 0, 2], [2, 0, 2], [2, 0, 6], [0, 0, 6]]
+    wall = face(611, stepped, "P", 1, "Wall", "Outdoors")
+    group = Sketchup::Group.new(610, Sketchup::Entities.new([wall]), :name => "Zone P")
+    write_managed_zone(group, :id => "zon_PPPPPPPPPPPP", :name => "Zone P", :faces => [wall])
+    @model.entities << group
+
+    invoke("faces" => [face_reference(group, wall)], "heights_m" => [1.75, 4.0])
+    min_x = ->(f) { PhComposer::FaceCapture.call(f, Geom::Transformation.new).outer_loop.map(&:first).min }
+    band1 = cut_faces(group).select { |f| STORE.read(f).dig("height_cut", "band") == 1 }.sort_by(&min_x)
+    assert_equal 2, band1.length
+    rewrite(band1[0], "assembly_id" => "asm_main00000001")
+    rewrite(band1[1], "assembly_id" => "asm_stub00000002")
+
+    # Moving to [3.5, 4.5] splits the main U-shaped piece into two while the short right leg (z<=3) ends below.
+    # Both new band-1 pieces overlap the main piece and must copy asm_main, never asm_stub.
+    result = invoke("faces" => [face_reference(group, band1[0])], "heights_m" => [3.5, 4.5])
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    after_band1 = cut_faces(group).select { |f| STORE.read(f).dig("height_cut", "band") == 1 }
+    assert_equal 2, after_band1.length
+    assert_equal ["asm_main00000001"], after_band1.map { |f| STORE.read(f).fetch("assembly_id") }.uniq
+  end
+
+  def test_moving_diagonal_notched_legs_without_overlap_preserves_left_and_right_records
+    # Parallel diagonal legs (x shifted by +z) so moving [1, 1.5] -> [3, 3.5] puts new left where old right was.
+    diagonal = [[0, 0, 0], [1, 0, 0], [6, 0, 5], [7, 0, 5], [2, 0, 0], [3, 0, 0], [9, 0, 6], [6, 0, 6]]
+    wall = face(621, diagonal, "D", 1, "Wall", "Outdoors")
+    group = Sketchup::Group.new(620, Sketchup::Entities.new([wall]), :name => "Zone D")
+    write_managed_zone(group, :id => "zon_DDDDDDDDDDDD", :name => "Zone D", :faces => [wall])
+    @model.entities << group
+
+    invoke("faces" => [face_reference(group, wall)], "heights_m" => [1.0, 1.5])
+    min_x = ->(f) { PhComposer::FaceCapture.call(f, Geom::Transformation.new).outer_loop.map(&:first).min }
+    band1 = cut_faces(group).select { |f| STORE.read(f).dig("height_cut", "band") == 1 }.sort_by(&min_x)
+    assert_equal 2, band1.length
+    left_id = STORE.read(band1[0]).fetch("id")
+    right_id = STORE.read(band1[1]).fetch("id")
+    rewrite(band1[0], "assembly_id" => "asm_left00000001")
+    rewrite(band1[1], "assembly_id" => "asm_rght00000002")
+
+    result = invoke("faces" => [face_reference(group, band1[0])], "heights_m" => [3.0, 3.5])
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    after_band1 = cut_faces(group).select { |f| STORE.read(f).dig("height_cut", "band") == 1 }.sort_by(&min_x)
+    assert_equal [[left_id, "asm_left00000001"], [right_id, "asm_rght00000002"]],
+                 after_band1.map { |f| STORE.read(f).values_at("id", "assembly_id") }
+  end
+
   def test_changed_band_count_tie_breaks_equal_overlap_by_highest_band
     group = box("A", 100, [0, 0, 4, 3], :bottom => 0.0, :top => 6.0)
     south = faces(group)[2]

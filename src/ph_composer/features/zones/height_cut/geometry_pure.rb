@@ -133,24 +133,41 @@ module PhComposer
             band_members = members.each_index.select { |index| members[index].band == band }
             next if band_members.empty?
 
-            pairs = band_shapes.flat_map do |shape, shape_index|
-              band_members.map do |member_index|
-                score = same_band_score(shape, members[member_index], overlaps_by_shape[shape_index][member_index])
-                [score, shape_index, member_index]
-              end
-            end.sort_by(&:first).reverse
             used_members = {}
-            pairs.each do |_score, shape_index, member_index|
-              next if assigned.key?(shape_index) || used_members.key?(member_index)
-
-              assigned[shape_index] = member_index
-              used_members[member_index] = true
-            end
+            remaining_shapes = []
+            # Phase 1: every shape with positive area overlap in its band claims its highest-overlap member
+            # directly, never overridden by a zero-overlap member.
             band_shapes.each do |shape, shape_index|
-              next if assigned.key?(shape_index)
+              overlaps = overlaps_by_shape[shape_index]
+              overlapping = band_members.select { |member_index| overlaps[member_index].positive? }
+              if overlapping.empty?
+                remaining_shapes << [shape, shape_index]
+              else
+                chosen = overlapping.max_by do |member_index|
+                  same_band_score(shape, members[member_index], overlaps[member_index])
+                end
+                assigned[shape_index] = chosen
+                used_members[chosen] = true
+              end
+            end
+            next if remaining_shapes.empty?
 
-              assigned[shape_index] = band_members.max_by do |member_index|
-                same_band_score(shape, members[member_index], overlaps_by_shape[shape_index][member_index])
+            # Phase 2: disjoint moves (zero area overlap). When the remaining counts match, pair left-to-right
+            # by horizontal center so parallel diagonal legs preserve their correspondence; otherwise score by
+            # horizontal span overlap and center proximity.
+            unused_members = band_members.reject { |member_index| used_members.key?(member_index) }
+            if remaining_shapes.length == unused_members.length
+              ordered_shapes = remaining_shapes.sort_by { |shape, _index| u_center(shape.loops_uw) }
+              ordered_members = unused_members.sort_by { |member_index| u_center(members[member_index].loops_uw) }
+              ordered_shapes.zip(ordered_members).each do |(_shape, shape_index), member_index|
+                assigned[shape_index] = member_index
+              end
+            else
+              pool = unused_members.empty? ? band_members : unused_members
+              remaining_shapes.each do |shape, shape_index|
+                assigned[shape_index] = pool.max_by do |member_index|
+                  same_band_score(shape, members[member_index], 0.0)
+                end
               end
             end
           end
@@ -164,6 +181,11 @@ module PhComposer
           u_dist = (((s_min + s_max) / 2.0) - ((m_min + m_max) / 2.0)).abs
           [overlap_key(area_overlap), overlap_key(u_overlap), -overlap_key(u_dist),
            Grade::Rejoin.area(member.loops_uw)]
+        end
+
+        def u_center(loops_uw)
+          s_min, s_max = u_span(loops_uw)
+          (s_min + s_max) / 2.0
         end
 
         def u_span(loops_uw)
