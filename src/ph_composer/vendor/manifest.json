@@ -251,19 +251,19 @@
       "sha256": "78266f9aa33db5e63178e186261f2af7b7ed26e9320ce905b1e9d9399360dc6d"
     },
     "html/features/excluded_tags/picker.dialog.js": {
-      "bytes": 14136,
+      "bytes": 15004,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "dd195ea29f0301ee2c3eb2a76ae84a23ac481c3f8c3cfc4c5db95d863fb95d4a"
+      "sha256": "24f165dac96772e642bb07f79ef7f8fb2006f2298691f408c939aa98362c60af"
     },
     "html/features/excluded_tags/section.js": {
-      "bytes": 14495,
+      "bytes": 18108,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "576a4a49715fb23d6ec596dbe38e6401dba332c785febab3fce66d378ceb7653"
+      "sha256": "b94455e895a2373b078784dd09ba7b40313e807333294ff6ca42499af8dd6c6a"
     },
     "html/features/excluded_tags/words.pure.js": {
-      "bytes": 7993,
+      "bytes": 8439,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "db5b93b43c98e147f61a2596b44f2a4ceeee43fc4af747a0254acc10e6a94522"
+      "sha256": "846e05e790786955ed67b7a429a9608f926e12cde76383b9feaa5d510f981f8d"
     },
     "html/features/foundation_interface/foundation_interface.css": {
       "bytes": 836,
@@ -1021,9 +1021,9 @@
       "sha256": "d13884a436faec8c0e461b0598043b09d5af4a47147a0a48a867a99874085f39"
     },
     "html/panel.js": {
-      "bytes": 62402,
+      "bytes": 62763,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "c904a251a69acaa9ccacf3e6b76d8e8de4f01165b4f7cfff71d008723ba1f7a5"
+      "sha256": "9c6c41de3cfef54baa4f4b9654b1335859d4869dd9ca42ff091918957d894a31"
     },
     "html/pill_row.js": {
       "bytes": 2839,
@@ -1061,14 +1061,14 @@
       "sha256": "82aa1df5ded191fbca2876be93dd6660438e63a7a56d40c9f23a6135e4f1c296"
     },
     "html/sections/export.js": {
-      "bytes": 36644,
+      "bytes": 37548,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "2b12a384a63e87241b82104bd68e23d809721bdcba03a082d5471b5e894a6167"
+      "sha256": "8aa57e11cf88971f6e9578552251e52f705633f78e0daf13514e26df8b633510"
     },
     "html/sections/setup.js": {
-      "bytes": 4974,
+      "bytes": 5611,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "4e4204e3fbb7f7b7caf323a28c6538cb6cfee02190e35707d6e8604f52ad9f3a"
+      "sha256": "1636cf2f756ee6c3d95a1ba8effc5f257115d7d7027a231010f997ecde04c5da"
     },
     "html/sections/shell.js": {
       "bytes": 3118,

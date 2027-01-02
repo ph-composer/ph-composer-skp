@@ -28,9 +28,11 @@ PhComposerUI.define("features/excluded_tags/picker.dialog",
       this.treeIndex = words.indexTree([]);
       this.baselineEntries = [];
       this.baselineLiveKeys = [];
+      this.preservedMissingEntries = [];
       this.preselectTagIds = [];
       this.ticks = [];
       this.closed = Object.create(null);
+      this.filterClosed = Object.create(null);
       this.filterText = "";
       this.fromExport = false;
       this.onApplied = null;
@@ -54,6 +56,7 @@ PhComposerUI.define("features/excluded_tags/picker.dialog",
       filter.setAttribute("aria-label", "Filter tags");
       filter.addEventListener("input", function () {
         self.filterText = filter.value;
+        self.filterClosed = Object.create(null);
         self.paintTreeAndFooter();
       });
       dialog.appendChild(filter);
@@ -99,11 +102,14 @@ PhComposerUI.define("features/excluded_tags/picker.dialog",
       this.baselineEntries = (options.currentEntries || []).slice();
       this.baselineLiveKeys = this.baselineEntries.filter(function (entry) { return !entry.missing; })
         .map(words.entryKey);
+      this.preservedMissingEntries = this.baselineEntries.filter(function (entry) { return Boolean(entry.missing); })
+        .map(function (entry) { return { kind: entry.kind, persistent_id: entry.persistent_id }; });
       this.preselectTagIds = (options.preselectTagIds || []).slice();
       this.fromExport = Boolean(options.fromExport);
       this.onApplied = options.onApplied || null;
       this.ticks = this.baselineLiveKeys.slice();
       this.closed = Object.create(null);
+      this.filterClosed = Object.create(null);
       this.filterText = "";
       this.filterInput.value = "";
       this.tree = [];
@@ -156,10 +162,23 @@ PhComposerUI.define("features/excluded_tags/picker.dialog",
       this.loadError = null;
       this.tree = outcome.value.tree || [];
       this.treeIndex = words.indexTree(this.tree);
-      // Keep only baseline entries that still exist in the live tree.
+      // Classify stored baseline entries against the freshly read live tree so a tag deleted between
+      // the last summary and this read stays preserved as a Missing entry, and a tag restored in
+      // SketchUp re-enters the live ticked set instead of being duplicated or dropped.
       var index = this.treeIndex;
-      this.baselineLiveKeys = this.baselineLiveKeys.filter(function (key) { return Boolean(index.byKey[key]); });
-      var nextTicks = this.baselineLiveKeys.slice();
+      var liveKeys = [];
+      var preservedMissing = [];
+      this.baselineEntries.forEach(function (entry) {
+        var key = words.entryKey(entry);
+        if (index.byKey[key]) {
+          if (liveKeys.indexOf(key) < 0) liveKeys.push(key);
+        } else {
+          preservedMissing.push({ kind: entry.kind, persistent_id: entry.persistent_id });
+        }
+      });
+      this.baselineLiveKeys = liveKeys;
+      this.preservedMissingEntries = preservedMissing;
+      var nextTicks = liveKeys.slice();
       this.preselectTagIds.forEach(function (pid) {
         var key = "tag:" + String(pid);
         if (!index.byKey[key]) return;
@@ -192,9 +211,7 @@ PhComposerUI.define("features/excluded_tags/picker.dialog",
       if (!this.setChannel || this.setChannel.busy() || this.loading || this.loadError) return;
       var changed = !words.sameKeySet(this.baselineLiveKeys, this.ticks);
       if (!changed) return;
-      var missing = this.baselineEntries.filter(function (entry) { return entry.missing; }).map(function (entry) {
-        return { kind: entry.kind, persistent_id: entry.persistent_id };
-      });
+      var missing = this.preservedMissingEntries.slice();
       var index = this.treeIndex;
       var chosenNodes = this.ticks.map(function (key) { return index.byKey[key]; }).filter(Boolean);
       var liveEntries = chosenNodes.map(function (item) {
@@ -215,14 +232,15 @@ PhComposerUI.define("features/excluded_tags/picker.dialog",
       var cover = words.coveringFolder(this.treeIndex, key, this.ticks);
       var checked = Boolean(cover) || this.ticks.indexOf(key) >= 0;
       var isFolder = item.kind === "folder";
-      var open = isFolder && (filterActive || !this.closed[key]);
+      var closedMap = filterActive ? this.filterClosed : this.closed;
+      var open = isFolder && !closedMap[key];
       var li = element("li");
       var row = element("div", "phc-excluded-tags-node" + (cover ? " is-covered" : ""));
       if (depth > 0) row.style.paddingLeft = String(6 + depth * 22) + "px";
       if (cover) ui.tooltip(row, "Covered by " + cover.name);
       if (isFolder) {
         var fold = ui.button("", function () {
-          self.closed[key] = !self.closed[key];
+          closedMap[key] = !closedMap[key];
           self.paintTreeAndFooter();
         });
         fold.className = "phc-icon-button phc-excluded-tags-fold";

@@ -297,6 +297,7 @@ interface PanelNoticeState {
 
 interface PanelUIState {
   activeTab: string;
+  tabVisit?: number;
   actionResult: PanelRequestResultPayload | null;
   viewResults: Record<string, PanelRequestResultPayload>;
   setupResults: Record<string, PanelRequestResultPayload>;
@@ -475,6 +476,7 @@ interface PanelSetupModelSectionEntry {
 interface PanelExportSuggestionContext {
   active: boolean;
   visible: boolean;
+  preflightPending: boolean;
 }
 
 interface PanelExportSuggestionOptions {
@@ -957,6 +959,7 @@ interface PhComposerUITypedModules {
       translate: (payload: PanelRequestResultPayload) => string | null | undefined,
       options?: { owner?: string }
     ): () => void;
+    reportRenderFailure(name: string, error: any): void;
     segmentSettingsSection(namespace: string, spec: PanelSegmentSettingsSpec): void;
     segmentSettingsSections(): Array<PanelSegmentSettingsSpec & { namespace: string }>;
     setupModelSection(

@@ -6,7 +6,7 @@
 PhComposerUI.define("sections/setup", ["panel", "icons", "page_header", "workspace"],
   function (panel, icons, header, ui) {
     "use strict";
-    var element = ui.element, shown = false, session = null, send = null;
+    var element = ui.element, shown = false, session = null, lastVisit = null, send = null;
     var modelSlots = Object.create(null);
     var gear = document.querySelector("[data-tab='setup']");
     if (gear) ui.setSvgIcon(gear, "settings", 18);
@@ -73,34 +73,56 @@ PhComposerUI.define("sections/setup", ["panel", "icons", "page_header", "workspa
       container.replaceChildren.apply(container, groups);
     }
 
+    function contributionWantsHidden(entry, state) {
+      if (!entry.renderWhenHidden) return false;
+      try { return Boolean(entry.renderWhenHidden(state)); } catch (error) {
+        panel.reportRenderFailure("setup:" + entry.id, error);
+        return false;
+      }
+    }
+
     function hiddenWork(state) {
       return panel.setupModelSections().some(function (entry) {
-        return Boolean(entry.renderWhenHidden && entry.renderWhenHidden(state));
+        return contributionWantsHidden(entry, state);
       });
     }
 
     function render(root, state, post) {
       send = post;
+      var visible = state.ui.activeTab === "setup";
       var modelSections = panel.setupModelSections();
-      var modelIds = modelSections.map(function (entry) { return entry.id; });
-      // Opened now, or shown again for another Model (or after none): either way, ask afresh.
-      var opened = state.ui.activeTab === "setup" && (!shown || state.session !== session);
-      shown = state.ui.activeTab === "setup"; session = state.session;
-      ui.memoPaint(root, "setup-shell", [modelIds], function () { buildStructure(root, modelSections); });
-      var parts = root._setupParts;
-      if (parts && parts.modelNote) {
-        var note = state.file_name ? "Saved in " + state.file_name : "Not saved yet";
-        if (parts.modelNote.textContent !== note) parts.modelNote.textContent = note;
+      var visit = state.ui.tabVisit || 0;
+      // Opened now, re-entered after visiting another tab, or shown for another Model: ask afresh.
+      var opened = visible && (!shown || visit !== lastVisit || state.session !== session);
+      shown = visible;
+      if (visible) lastVisit = visit;
+      session = state.session;
+
+      if (visible) {
+        var modelIds = modelSections.map(function (entry) { return entry.id; });
+        ui.memoPaint(root, "setup-shell", [modelIds], function () { buildStructure(root, modelSections); });
+        var parts = root._setupParts;
+        if (parts && parts.modelNote) {
+          var note = state.file_name ? "Saved in " + state.file_name : "Not saved yet";
+          if (parts.modelNote.textContent !== note) parts.modelNote.textContent = note;
+        }
+        var entries = state.ui.setupEntries || null;
+        if (parts && parts.computerBody) {
+          ui.memoPaint(parts.computerBody, "setup-entries", [entries], function () {
+            paintComputer(parts.computerBody, entries);
+          });
+        }
       }
+
       modelSections.forEach(function (entry) {
-        entry.render(slotFor(entry.id), state, post);
+        if (!visible && !contributionWantsHidden(entry, state)) return;
+        try {
+          entry.render(slotFor(entry.id), state, post);
+        } catch (error) {
+          panel.reportRenderFailure("setup:" + entry.id, error);
+        }
       });
-      var entries = state.ui.setupEntries || null;
-      if (parts && parts.computerBody) {
-        ui.memoPaint(parts.computerBody, "setup-entries", [entries], function () {
-          paintComputer(parts.computerBody, entries);
-        });
-      }
+
       // Last, and after `shown`: an answer can arrive while this call is still running.
       if (opened) ask();
     }

@@ -190,8 +190,16 @@ PhComposerUI.define("features/excluded_tags/words.pure", [], function () {
     return names(tagNames) + " excluded." + (fromExport ? " Change this in Setup." : "");
   }
 
-  function removedNotice(entry) {
-    return entry.missing ? entry.name + " removed from the list." : entry.name + " is no longer excluded.";
+  function removedNotice(entry, remainingEntries) {
+    if (entry.missing) return entry.name + " removed from the list.";
+    if (entry.kind === "tag" && Array.isArray(remainingEntries)) {
+      var covering = remainingEntries.filter(function (other) {
+        return !other.missing && other.kind === "folder" && Array.isArray(other.covered_tags) &&
+          other.covered_tags.indexOf(entry.name) >= 0;
+      })[0];
+      if (covering) return entry.name + " removed from the list. It is still covered by " + covering.name + ".";
+    }
+    return entry.name + " is no longer excluded.";
   }
 
   function dismissedNotice() {

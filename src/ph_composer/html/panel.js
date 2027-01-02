@@ -96,8 +96,8 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   /** @returns {PanelState} */
   function initialState() {
     return { session: null, revision: null, sections: {},
-      ui: { activeTab: "overview", actionResult: null, viewResults: {}, setupResults: {}, queryResults: {},
-        fileExportResults: {}, exportResult: null, notice: null } };
+      ui: { activeTab: "overview", tabVisit: 0, actionResult: null, viewResults: {}, setupResults: {},
+        queryResults: {}, fileExportResults: {}, exportResult: null, notice: null } };
   }
 
   /**
@@ -897,7 +897,9 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
         return;
       }
     }
-    state = withUI(state, { activeTab: name });
+    var changed = name !== state.ui.activeTab;
+    state = withUI(state, { activeTab: name,
+      tabVisit: changed ? (state.ui.tabVisit || 0) + 1 : (state.ui.tabVisit || 0) });
     render();
   }
 
@@ -1289,6 +1291,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     state: state, showTab: showTab, navigate: navigate, openFeedback: openFeedback,
     send: send,
     setPreference: setPreference, repaint: repaint, notify: notify, withdraw: withdraw, outcomeText: outcomeText,
+    reportRenderFailure: function (name, error) {
+      if (window.console) window.console.error("panel contribution \"" + name + "\" failed to render", error);
+      report("panel_render_failed", name, error);
+    },
     segmentSettingsSection: segmentSettingsSection,
     // The registered sections, in order.
     segmentSettingsSections: function () {
