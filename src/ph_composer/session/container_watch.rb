@@ -14,7 +14,7 @@ module PhComposer
   class ContainerWatch
     # The host events after which the set of containers may have changed.
     REDISCOVER = %i[session_created model_opened model_activated transaction_committed transaction_undone
-                    transaction_redone].freeze
+                    transaction_redone tags_changed].freeze
     # The host events after which a collection can hold anything with no addition reported for it, and can be one
     # SketchUp deleted and made again without the observer. No reading is kept until the next pass has observed every
     # collection again.
@@ -67,7 +67,9 @@ module PhComposer
       @uncertain = false
       @doubted = {}
       @arrival = CoalescedTimer.new(session)
-      @record_free = Records::RecordFree.new { |container_key| !@uncertain && @observed.key?(container_key) }
+      @record_free = Records::RecordFree.new(:model => session.model) do |container_key|
+        !@uncertain && @observed.key?(container_key)
+      end
       @timer = CoalescedTimer.new(session)
     end
 
@@ -97,7 +99,7 @@ module PhComposer
       parent = entity.parent
       if parent.respond_to?(:instances) && Records::RecordFree.container?(entity)
         placements = parent.instances
-        return if !placements.empty? && placements.all? { |instance| Records::EntityStore.skips_walk?(instance) }
+        return if !placements.empty? && placements.all? { |instance| ExcludedTags.passed_by?(@session.model, instance) }
       end
 
       @doubted[container_key] = true if kept && !kept.loose_record && container_key != Records::RecordFree::ROOT
@@ -113,8 +115,11 @@ module PhComposer
       return unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
 
       return if Records::EntityStore.skips_walk?(entity)
+      return if !inside_recorded_ancestor?(entity) && ExcludedTags.skip?(@session.model, entity)
 
-      observe_within(key(entity), contents(entity), {})
+      observe_within(key(entity), contents(entity), {},
+                     :inside_record => inside_recorded_ancestor?(entity) ||
+                                       Records::EntityStore.stops_version_walk?(entity))
       @session.host_event(:container_added, entity)
     rescue *CONTRIBUTED_ERRORS => error
       # An observer callback must not raise into SketchUp; a subscriber's failure is its own.
@@ -174,16 +179,38 @@ module PhComposer
     end
 
     # Observed before it is read: a reading is kept only for a collection whose additions are heard.
-    def observe_within(container_key, entities, found)
+    # Plain Groups inside a Zone or claiming container are always observed (nothing inside a Zone is excluded).
+    def observe_within(container_key, entities, found, inside_record: false)
       return if found.key?(container_key)
 
       found[container_key] = true
       observe(container_key, entities)
       @record_free.containers(container_key, entities).each do |container|
         next if Records::EntityStore.skips_walk?(container)
+        next if !inside_record && ExcludedTags.skip?(@session.model, container)
 
-        observe_within(key(container), contents(container), found)
+        child_inside = inside_record || Records::EntityStore.stops_version_walk?(container)
+        observe_within(key(container), contents(container), found, :inside_record => child_inside)
       end
+    end
+
+    def inside_recorded_ancestor?(entity)
+      current = entity
+      seen = {}
+      while current.respond_to?(:parent)
+        parent = current.parent
+        break if parent.is_a?(Sketchup::Model) || !parent.respond_to?(:instances)
+
+        placements = parent.instances
+        return true if placements.any? { |inst| Records::EntityStore.stops_version_walk?(inst) }
+
+        next_parent = placements.find { |inst| !seen[inst.object_id] }
+        break unless next_parent
+
+        seen[next_parent.object_id] = true
+        current = next_parent
+      end
+      false
     end
 
     def inventory(container_key, entities, found, definitions, scope)

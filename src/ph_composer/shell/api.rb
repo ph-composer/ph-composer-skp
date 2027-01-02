@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 209
+    MINOR = 210
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1233,7 +1233,13 @@ module PhComposer
       { "minor" => 209, "date" => "2027-01-01",
         "change" => "ph_composer.zones.export_preflight warns zone.exploded (non-blocking) for exploded Zones " \
                     "whose stamped Faces remain outside any live Zone, and offers an unchecked " \
-                    "ph_composer.zones.restore preflight repair when eligible." }
+                    "ph_composer.zones.restore preflight repair when eligible." },
+      { "minor" => 210, "date" => "2027-01-01",
+        "change" => "Model-scoped SketchUp tag and tag-folder exclusion (ph_composer.excluded_tags): " \
+                    "excluded_tags.get (and snapshot section ph_composer.excluded_tags.summary), excluded_tags.tags, " \
+                    "excluded_tags.suggest, excluded_tags.set, excluded_tags.dismiss_suggestion, " \
+                    "excluded_tags.locate and code excluded_tags.holder_kept; ph_composer.model.export_preflight " \
+                    "adds non-blocking advisories for PH-Composer objects on excluded tags." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

@@ -309,9 +309,9 @@ module PhComposer
     end
 
     # Whether a site-wide walk starting at the Model root should descend into `entity`. None enters a container
-    # every walk passes by (Records::EntityStore.skips_walk?).
+    # every walk passes by (Records::EntityStore.skips_walk?) or one on an excluded SketchUp tag holding no record.
     def enter_site_container?(entity)
-      return false if Records::EntityStore.skips_walk?(entity)
+      return false if ExcludedTags.passed_by?(@model, entity)
       return true if !@versioned || file?
       return !@entry.nil? && entity.equal?(@entry.entity) if BuildingVersions.version_entity?(entity)
 
@@ -327,7 +327,7 @@ module PhComposer
 
     # Whether an export walk still outside the scoped Building Group should skip `entity` and its subtree.
     def skip_outside_version?(entity)
-      return true if Records::EntityStore.skips_walk?(entity)
+      return true if ExcludedTags.passed_by?(@model, entity)
       return false if !@versioned || file?
       return false if @entry && entity.equal?(@entry.entity)
 

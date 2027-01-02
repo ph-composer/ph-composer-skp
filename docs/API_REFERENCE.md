@@ -21725,6 +21725,313 @@ Example params:
 {}
 ```
 
+### `ph_composer.excluded_tags.get`
+
+The Model's excluded SketchUp tags and folders, resolved against live tags, with outside-Zone Group counts and kept PH-Composer holders. Never reads Edges. Owner: `ph_composer.excluded_tags`.
+
+Refuses: `record.unreadable`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entries",
+    "totals",
+    "kept",
+    "suggestion_dismissed"
+  ],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "persistent_id",
+          "stored_name",
+          "name",
+          "missing",
+          "folder_name",
+          "covered_tags"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tag",
+              "folder"
+            ]
+          },
+          "persistent_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "stored_name": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "missing": {
+            "type": "boolean"
+          },
+          "folder_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "covered_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "totals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "excluded_groups",
+        "kept_groups"
+      ],
+      "properties": {
+        "excluded_groups": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kept_groups": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "kept": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "container_path",
+          "holder_path",
+          "kind",
+          "label",
+          "group_name",
+          "tag_id",
+          "tag_name",
+          "message",
+          "object_id",
+          "locate"
+        ],
+        "properties": {
+          "container_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "holder_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tag_id": {
+            "type": "integer"
+          },
+          "tag_name": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "object_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locate": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "params"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "suggestion_dismissed": {
+      "type": "boolean"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+### `ph_composer.excluded_tags.suggest`
+
+Unexcluded SketchUp tags whose record-free Groups outside Zones hold many Edges and can be excluded to keep edits and Make Zone fast. Owner: `ph_composer.excluded_tags`.
+
+Refuses: `record.unreadable`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "dismissed",
+    "threshold_edges",
+    "tags"
+  ],
+  "properties": {
+    "dismissed": {
+      "type": "boolean"
+    },
+    "threshold_edges": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "persistent_id",
+          "name",
+          "group_count",
+          "edge_count"
+        ],
+        "properties": {
+          "persistent_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "group_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "edge_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+### `ph_composer.excluded_tags.tags`
+
+The Model's live SketchUp tag folder and tag tree (excluding Untagged), with the count of Groups and components on each outside every Zone. Never reads Edges. Owner: `ph_composer.excluded_tags`.
+
+Refuses: `record.unreadable`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tree"
+  ],
+  "properties": {
+    "tree": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Live SketchUp tag folders and top-level tags, excluding Untagged, with outside-Zone Group counts."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.foundation_interface.export_preflight`
 
 Foundation interface export checks: a Building Segment with Ground Faces and no foundation interface, an interface with a value missing, which is left out of the export, and an interface on a Segment with no Ground Face. Never blocks. Owner: `ph_composer.foundation_interface`.
@@ -91659,6 +91966,308 @@ Example params:
 }
 ```
 
+### `ph_composer.excluded_tags.dismiss_suggestion`
+
+Store whether the Export tag-exclusion suggestion is dismissed in this Model, as its own Undo step. Owner: `ph_composer.excluded_tags`.
+
+Undo step: Dismiss Tag Exclusion Suggestion. Stores suggestion dismissal on the Model.
+
+Refuses: `record.unreadable`, `target.changed`, `validation.failed`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "dismissed": {
+      "type": "boolean",
+      "description": "Whether to dismiss the Export tag suggestion; defaults to true."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "suggestion_dismissed"
+  ],
+  "properties": {
+    "suggestion_dismissed": {
+      "type": "boolean"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "dismissed": true
+}
+```
+
+### `ph_composer.excluded_tags.set`
+
+Replace the Model's excluded SketchUp tags and tag folders in one Undo step. Refuses Untagged and unknown ids; keeps stored names for missing entries. Owner: `ph_composer.excluded_tags`.
+
+Undo step: Exclude SketchUp Tags. Stores the excluded SketchUp tags and folders on the Model.
+
+Refuses: `record.unreadable`, `target.changed`, `target.not_found`, `validation.failed`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entries"
+  ],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "persistent_id"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tag",
+              "folder"
+            ],
+            "description": "Whether persistent_id names a SketchUp tag or a SketchUp tag folder."
+          },
+          "persistent_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Persistent id of the SketchUp tag or tag folder."
+          }
+        }
+      },
+      "description": "SketchUp tags and tag folders to exclude in this Model."
+    },
+    "expected_entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "persistent_id"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tag",
+              "folder"
+            ],
+            "description": "Whether persistent_id names a SketchUp tag or a SketchUp tag folder."
+          },
+          "persistent_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Persistent id of the SketchUp tag or tag folder."
+          }
+        }
+      },
+      "description": "Optional previous entries list for optimistic concurrency."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entries",
+    "totals",
+    "kept",
+    "suggestion_dismissed"
+  ],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "persistent_id",
+          "stored_name",
+          "name",
+          "missing",
+          "folder_name",
+          "covered_tags"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tag",
+              "folder"
+            ]
+          },
+          "persistent_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "stored_name": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "missing": {
+            "type": "boolean"
+          },
+          "folder_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "covered_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "totals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "excluded_groups",
+        "kept_groups"
+      ],
+      "properties": {
+        "excluded_groups": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kept_groups": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "kept": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "container_path",
+          "holder_path",
+          "kind",
+          "label",
+          "group_name",
+          "tag_id",
+          "tag_name",
+          "message",
+          "object_id",
+          "locate"
+        ],
+        "properties": {
+          "container_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "holder_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tag_id": {
+            "type": "integer"
+          },
+          "tag_name": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "object_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locate": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "params"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "suggestion_dismissed": {
+      "type": "boolean"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "entries": [
+    {
+      "kind": "folder",
+      "persistent_id": 48880
+    }
+  ]
+}
+```
+
 ### `ph_composer.library.copy`
 
 Copy or reuse one library record with optional assignment. Owner: `ph_composer.library`.
@@ -143227,6 +143836,75 @@ Example params:
 }
 ```
 
+### `ph_composer.excluded_tags.locate`
+
+Frame a kept PH-Composer object on an excluded SketchUp tag in the viewport and select it when it is in the active edit context. Owner: `ph_composer.excluded_tags`.
+
+Side effects: Moves the camera and updates selection if in the active edit context. Writes no Model data and leaves no Undo entry.
+
+Refuses: `target.not_found`, and the `view_command` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "path"
+  ],
+  "properties": {
+    "path": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer"
+      },
+      "description": "Root-to-entity persistent-id path of the kept object to frame."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "located",
+    "path",
+    "selected"
+  ],
+  "properties": {
+    "located": {
+      "type": "boolean"
+    },
+    "path": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "selected": {
+      "type": "boolean"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "path": [
+    1201,
+    1205
+  ]
+}
+```
+
 ### `ph_composer.foundation_interface.locate`
 
 Open the Zones tab and a Building Segment's settings dialog, where its foundation interfaces are set. Owner: `ph_composer.foundation_interface`.
@@ -152490,6 +153168,12 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `ducting.type_missing` | A duct has no Duct Type, or names one that no longer exists, so it cannot export. |
 | `ducting.ventilator_unexported` | A Ventilator whose Ducting groups hold ducts serves no exported Zone, so its ducts are not exported. |
 
+### `ph_composer.excluded_tags`
+
+| Code | Meaning |
+| --- | --- |
+| `excluded_tags.holder_kept` | A Group or component on an excluded SketchUp tag carries or contains PH-Composer data, so it is still read and exported. |
+
 ### `ph_composer.foundation_interface`
 
 | Code | Meaning |
@@ -153028,3 +153712,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.207 | 2027-01-01 | ph_composer.zones.export_preflight warns zone.not_closed (non-blocking, with locate over the Zone's Faces) when an exported Zone's written Faces do not close as one solid within 1 cm (EnclosedVolume), and declares geometry.invalid among its refusals. |
 | 1.208 | 2027-01-01 | ph_composer.zones.export_preflight warns adjacency.unpaired (non-blocking, naming both Zones and carrying locate over both) when two exported Zones have touching Faces that Solve adjacencies would pair now, excluding Faces classified as Adiabatic or AttachedZone. |
 | 1.209 | 2027-01-01 | ph_composer.zones.export_preflight warns zone.exploded (non-blocking) for exploded Zones whose stamped Faces remain outside any live Zone, and offers an unchecked ph_composer.zones.restore preflight repair when eligible. |
+| 1.210 | 2027-01-01 | Model-scoped SketchUp tag and tag-folder exclusion (ph_composer.excluded_tags): excluded_tags.get (and snapshot section ph_composer.excluded_tags.summary), excluded_tags.tags, excluded_tags.suggest, excluded_tags.set, excluded_tags.dismiss_suggestion, excluded_tags.locate and code excluded_tags.holder_kept; ph_composer.model.export_preflight adds non-blocking advisories for PH-Composer objects on excluded tags. |

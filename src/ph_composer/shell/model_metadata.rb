@@ -137,14 +137,16 @@ module PhComposer
                                                      "Nothing was written.")
     end
 
-    # What `export_records` would refuse, as blocking rows.
+    # What `export_records` would refuse, as blocking rows, plus any kept-holder advisories on excluded SketchUp tags.
     def export_preflight(request)
-      maps = SETTINGS.read(request.model).merge("id" => TARGET_ID)
-      { "findings" => Export::MetadataCheck.findings(request, [maps], :section => SECTION, :user_data => true),
-        "repairs" => [] }
-    rescue CodedError => error
-      { "findings" => [{ "code" => error.code, "section" => SECTION, "object_id" => TARGET_ID,
-                         "message" => error.message, "blocks_export" => true }], "repairs" => [] }
+      findings = begin
+        maps = SETTINGS.read(request.model).merge("id" => TARGET_ID)
+        Export::MetadataCheck.findings(request, [maps], :section => SECTION, :user_data => true)
+      rescue CodedError => error
+        [{ "code" => error.code, "section" => SECTION, "object_id" => TARGET_ID,
+           "message" => error.message, "blocks_export" => true }]
+      end
+      { "findings" => findings + ExcludedTagsFeature.preflight_findings(request), "repairs" => [] }
     end
 
     def detail(model, catalog)

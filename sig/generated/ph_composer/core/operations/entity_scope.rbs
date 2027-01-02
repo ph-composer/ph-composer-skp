@@ -64,11 +64,13 @@ module PhComposer
 
       # `counted` is nil where everything is read whole, as it is inside `whole`, the members by id.
       #
-      # @rbs (Sketchup::Entities entities, Proc? counted, ?Hash[Integer, bool] whole) -> Array[Hash[String, untyped]]
-      def fingerprint: (Sketchup::Entities entities, Proc? counted, ?Hash[Integer, bool] whole) -> Array[Hash[String, untyped]]
+      # @rbs (Sketchup::Entities entities, Proc? counted, ?Hash[Integer, bool] whole,
+      #       ?model: Sketchup::Model?) -> Array[Hash[String, untyped]]
+      def fingerprint: (Sketchup::Entities entities, Proc? counted, ?Hash[Integer, bool] whole, ?model: Sketchup::Model?) -> Array[Hash[String, untyped]]
 
-      # @rbs (Sketchup::Drawingelement entity, Proc? counted, ?member: bool) -> Hash[String, untyped]
-      def fingerprint_entity: (Sketchup::Drawingelement entity, Proc? counted, ?member: bool) -> Hash[String, untyped]
+      # @rbs (Sketchup::Drawingelement entity, Proc? counted, ?member: bool,
+      #       ?model: Sketchup::Model?) -> Hash[String, untyped]
+      def fingerprint_entity: (Sketchup::Drawingelement entity, Proc? counted, ?member: bool, ?model: Sketchup::Model?) -> Hash[String, untyped]
 
       # @rbs (Sketchup::Entity entity) -> Hash[String, Hash[String, untyped]]
       def dictionaries: (Sketchup::Entity entity) -> Hash[String, Hash[String, untyped]]

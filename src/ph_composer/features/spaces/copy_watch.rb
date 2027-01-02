@@ -47,7 +47,7 @@ module PhComposer
         # Only an added container holding a Space whose id another occurrence already holds can be a copy,
         # so nothing else makes the session wait. The check is a read inside the callback.
         def added(entity)
-          return if @session.mutating? || Records::EntityStore.skips_walk?(entity)
+          return if @session.mutating? || ExcludedTags.passed_by?(@session.model, entity)
           return if BuildingVersions.contains_version_entity?([entity])
 
           ids = if entity.is_a?(Sketchup::Group) then ids_inside([entity])
@@ -115,7 +115,7 @@ module PhComposer
 
         def ids_inside(entities, found = [])
           entities.each do |entity|
-            next if Records::EntityStore.skips_walk?(entity)
+            next if ExcludedTags.passed_by?(@session.model, entity)
 
             if entity.is_a?(Sketchup::Group)
               id = stored_id(entity)

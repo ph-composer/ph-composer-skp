@@ -28,8 +28,8 @@ module PhComposer
       # object is as taken as the object itself. A record that cannot be parsed still claims, since `marks?`
       # reads presence, so damaged data reads as occupied and is never repaired here.
       #
-      # @rbs (Sketchup::Entities | Array[Sketchup::Entity] entities) -> bool
-      def self.claimed_within?(entities)
+      # @rbs (Sketchup::Entities | Array[Sketchup::Entity] entities, ?model: Sketchup::Model?) -> bool
+      def self.claimed_within?(entities, model: nil)
         pending = entities.to_a.dup
         seen = {} #: Hash[Integer, bool]
         until pending.empty?
@@ -37,6 +37,9 @@ module PhComposer
           next unless entity
           return true if claimed?([entity])
           next if skips_walk?(entity)
+
+          entity_model = model || (entity.respond_to?(:model) ? entity.model : nil)
+          next if entity_model && ExcludedTags.skip?(entity_model, entity)
 
           contents = container_contents(entity)
           next if contents.nil? || seen[contents.object_id]

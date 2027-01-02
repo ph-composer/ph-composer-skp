@@ -125,7 +125,7 @@ module PhComposer
         end
 
         def zone_ids(entity, found = [])
-          return found if Records::EntityStore.skips_walk?(entity)
+          return found if ExcludedTags.passed_by?(@session.model, entity)
 
           record = stored_record(entity) if entity.is_a?(Sketchup::Group)
           found << record["id"] if record.is_a?(Hash) && record["id"]

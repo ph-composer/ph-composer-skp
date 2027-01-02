@@ -47,7 +47,7 @@ module PhComposer
 
         # @rbs (Sketchup::Model model) -> RecordFree
         def for(model)
-          (@registry && @registry.record_free(model)) || NONE
+          (@registry && @registry.record_free(model)) || new(:model => model) { false }
         end
 
         # The extension wrote or deleted a record on `entity`, so the collection it sits in is read again. For a
@@ -82,23 +82,27 @@ module PhComposer
       end
 
       # @rbs!
+      #   @model: Sketchup::Model?
       #   @observed: Proc
       #   @readings: Hash[Symbol | Integer, Reading]
 
       # `observed` answers whether the session observes the collection of a definition's persistent id.
       #
-      # @rbs () { (Symbol | Integer) -> bool } -> void
-      def initialize(&observed)
+      # @rbs (?model: Sketchup::Model?) { (Symbol | Integer) -> bool } -> void
+      def initialize(model: nil, &observed)
+        @model = model
         @observed = observed
         @readings = {}
       end
 
-      # Whether `container` carries no record and holds none at any depth, or carries a record that every walk
-      # passes by unread (EntityStore.skips_walk?), which holds with or without a session.
+      # Whether `container` carries no record and holds none at any depth, carries a record that every walk
+      # passes by unread (EntityStore.skips_walk?), or sits on an excluded SketchUp tag without holding a record
+      # (ExcludedTags.skip?).
       #
       # @rbs (Sketchup::Group | Sketchup::ComponentInstance container) -> bool
       def skip?(container)
         return true if EntityStore.skips_walk?(container)
+        return true if ExcludedTags.skip?(@model, container)
 
         known = {} #: Hash[Integer, bool]
         free?(container, known)
@@ -134,6 +138,7 @@ module PhComposer
       # @rbs (Sketchup::Group | Sketchup::ComponentInstance container, Hash[Integer, bool] known) -> bool
       def free?(container, known)
         return true if EntityStore.skips_walk?(container)
+        return true if ExcludedTags.skip?(@model, container)
         return false if RecordFree.recorded?(container)
 
         definition = container.definition

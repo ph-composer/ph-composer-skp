@@ -141,9 +141,23 @@ module PhComposer
         session && ContainerWatch.for(session).record_free
       end
 
+      def excluded_tags_cache(model)
+        session = sessions[model.object_id]
+        session&.excluded_tags_cache
+      end
+
+      def invalidate_excluded_tags(model = nil)
+        if model
+          sessions[model.object_id]&.invalidate_excluded_tags
+        else
+          sessions.each_value(&:invalidate_excluded_tags)
+        end
+      end
+
       # A record changed in the collection with this key, or in one that could not be named (nil). Keys repeat
       # between Models, and a collection read again needlessly is still read right.
       def record_changed(collection_key)
+        invalidate_excluded_tags
         sessions.each_value { |session| ContainerWatch.for(session).record_free.changed(collection_key) }
       end
 
@@ -317,4 +331,5 @@ module PhComposer
   end
 
   Records::RecordFree.registry = Sessions
+  ExcludedTags.registry = Sessions
 end

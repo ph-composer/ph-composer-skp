@@ -742,7 +742,10 @@ A contributor that refuses with a code its query declares, as on a Zone record t
 blocking finding in its section and the others still answer (API 1.185); a `session.*` refusal still ends the
 preflight, and a contributor's query asked alone may refuse.
 The foundation adds one contributor of its own (API 1.58): `ph_composer.model.export_preflight` blocks on a
-reserved key in the Model's `user_data` or an envelope export cannot leave out, as extraction would.
+reserved key in the Model's `user_data` or an envelope export cannot leave out, as extraction would. Since
+API 1.210 it also appends non-blocking `excluded_tags.holder_kept` findings (section `ph_composer.excluded_tags`,
+with `ph_composer.excluded_tags.locate`) when a Group or component on an excluded SketchUp tag carries or contains
+PH-Composer data, and blocks with `record.unreadable` if the `ph_composer.excluded_tags` setting is unreadable.
 A caller invokes selected repairs through the ordinary `model_write` contract, then revalidates.
 Its bounded forms (`Export::DiagnosticPages`) leave every contributor's own preflight query as it is:
 `compact` counts by owner and code over the whole preflight, `part` pages findings or repairs with each
