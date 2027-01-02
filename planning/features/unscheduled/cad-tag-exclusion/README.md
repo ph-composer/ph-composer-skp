@@ -1,8 +1,8 @@
 # Excluded SketchUp tags
 
-DATE: 2026-12-24
-STATUS: Mockup and brief approved 2026-12-24. No panel or Ruby code yet
-AUTHOR: Ed May, BLDGTYP, with Claude
+DATE: 2027-01-01
+STATUS: Complete. CT-1 (#970), CT-3 (#1125), CT-4 (#1126, plus ph-composer-design-system#12) merged to main, and SketchUp 27.0.300 CT01 and CT-3/CT-4 native checks pass (see planning/native-acceptance/evidence/cad-tag-exclusion-2027-01-01.md).
+AUTHOR: Ed May, BLDGTYP, with Claude and Antigravity
 ISSUE: [#949](https://github.com/ph-composer/ph-composer-skp/issues/949)
 
 The user names the SketchUp tags or tag folders that hold CAD, and PH-Composer does not read the Groups and
