@@ -208,6 +208,42 @@ test("canvas.render swaps a segment tag at the cursor position without detaching
   assert.strictEqual(svg.children[2], secondRect, "trailing segment node reused in place");
 });
 
+test("a reused thickness editor follows the Layer position through a move, Undo and Redo", function () {
+  var o = setup();
+  var editor = o.editor;
+  var state = fixtureState();
+  var layers = state.sections["ph_composer.assemblies.assemblies"].value.records[0].values.layers;
+  layers.push({ id: "lyr_2", thickness_mm: 50, segments: [
+    { id: "seg_3", width_mm: 600, material_id: null, is_continuous_insulation: false, steel_stud_spacing_mm: null }
+  ] });
+  editor.refresh(state, "asm_1");
+  var entry = editor.dimensions["thickness:lyr_2"];
+  var input = entry.field.input;
+  assert.strictEqual(input.getAttribute("aria-label"), "Layer 2 thickness");
+  entry.inlineControl.trigger.listeners.click({});
+  input.value = "0";
+  input.listeners.input({});
+  assert.strictEqual(editor.commitDimension("thickness:lyr_2"), false);
+  var bubble = entry.errorBubble;
+  [1, 2, 1].forEach(function (position) {
+    state = JSON.parse(JSON.stringify(state));
+    state.revision += 1;
+    state.sections["ph_composer.assemblies.assemblies"].value.records[0].values.layers.reverse();
+    editor.refresh(state, "asm_1");
+    var label = "Layer " + position + " thickness";
+    assert.strictEqual(editor.dimensions["thickness:lyr_2"].field.input, input);
+    assert.strictEqual(input.getAttribute("aria-label"), label);
+    assert.strictEqual(input.value, "0");
+    assert.strictEqual(entry.requiresCancel, true);
+    assert.ok(entry.field.parse().message.includes(label));
+    assert.strictEqual(bubble.panel.getAttribute("aria-label"), label);
+    assert.strictEqual(bubble.heading.querySelector("strong").textContent, label);
+    assert.strictEqual(bubble.closeButton.getAttribute("aria-label"), "Close " + label);
+  });
+  assert.strictEqual(o.sent.length, 0);
+  editor.dispose();
+});
+
 test("dimension onCancel with unavailableReason bypasses the refresh fast-path", function () {
   var o = setup();
   var editor = o.editor;
