@@ -531,6 +531,44 @@ class ZoneHeightCutTest < PhComposerTestCase
     assert_equal 7, faces(group).length
   end
 
+  def test_record_on_only_one_half_of_healed_perimeter_edge_keeps_wall_in_its_pieces
+    group = box("A", 100, [0, 0, 4, 3])
+    south = faces(group)[2]
+    group.entities << Sketchup::Edge.new(190, metres([4, 0, 0]), metres([4, 0, 3]))
+    invoke("faces" => [face_reference(group, south)], "height_m" => 1.0)
+    new_half = group.entities.to_a.grep(Sketchup::Edge).find do |edge|
+      edge.persistent_id != 190 &&
+        (edge.start.position.x * 0.0254 - 4.0).abs < 1.0e-6 &&
+        (edge.end.position.x * 0.0254 - 4.0).abs < 1.0e-6
+    end
+    refute_nil new_half
+    new_half.set_attribute("ph_composer.thermal_bridge", "record", "{}")
+
+    result = invoke("faces" => [face_reference(group, cut_faces(group).first)], "height_m" => nil)
+
+    assert_equal "none", result.fetch("effect"), result.inspect
+    assert_equal ["face.cut_line_assigned"], result.dig("value", "left").map { |row| row.dig("reason", "code") }
+    assert_equal 7, faces(group).length
+    assert new_half.attribute_dictionary("ph_composer.thermal_bridge")
+  end
+
+  def test_identical_record_on_both_halves_of_perimeter_edge_heals_cleanly
+    group = box("A", 100, [0, 0, 4, 3])
+    south = faces(group)[2]
+    group.entities << Sketchup::Edge.new(190, metres([4, 0, 0]), metres([4, 0, 3]),
+                                         "ph_composer.thermal_bridge" => { "record" => "{}" })
+    invoke("faces" => [face_reference(group, south)], "height_m" => 1.0)
+
+    result = invoke("faces" => [face_reference(group, cut_faces(group).first)], "height_m" => nil)
+
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    assert_equal 1, result.dig("value", "summary", "joined")
+    tagged = group.entities.to_a.grep(Sketchup::Edge).select do |edge|
+      edge.attribute_dictionary("ph_composer.thermal_bridge")
+    end
+    assert_equal 1, tagged.length
+  end
+
   def test_face_id_removal_blocked_by_opaque_extension_leaves_wall_in_its_pieces
     group = box("A", 100, [0, 0, 4, 3])
     south = faces(group)[2]
