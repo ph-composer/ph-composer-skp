@@ -2967,7 +2967,7 @@ their reason, and `left_total`.
   It is left in its pieces when an Edge of the old line carries any non-empty `ph_composer.*` dictionary, such as a
   Thermal Bridge, or when erasing the old lines in the run would heal two collinear perimeter Edge halves with
   differing `ph_composer.*` records (`grade.line_assigned`), or when an old Face id it would remove is named, or may
-  record (that check's code, as `reference.in_use`). The step checks every piece as it was at preview, erases the
+  be named, by another record (that check's code, as `reference.in_use`). The step checks every piece as it was at preview, erases the
   old line (`FaceSplit.join`), and requires the one Face the host leaves to trace the joined outline; anything
   else is `geometry.split_failed`. Which piece's Face the host keeps is not relied on: each piece's record, stamp
   and glue are written from the plan. A cut joined wall's pieces take a new `cut_id`; a whole one has no `grade`,

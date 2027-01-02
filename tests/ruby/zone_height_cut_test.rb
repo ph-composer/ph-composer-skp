@@ -606,6 +606,38 @@ class ZoneHeightCutTest < PhComposerTestCase
     assert new_half.attribute_dictionary("ph_composer.thermal_bridge")
   end
 
+  def test_mixed_batch_joins_south_when_assigned_east_seam_prevents_corner_heal
+    group = box("A", 100, [0, 0, 4, 3])
+    south, east = faces(group)[2, 2]
+    group.entities << Sketchup::Edge.new(190, metres([4, 0, 0]), metres([4, 0, 3]))
+    invoke("faces" => [south, east].map { |f| face_reference(group, f) }, "height_m" => 1.0)
+    new_half = group.entities.to_a.grep(Sketchup::Edge).find do |edge|
+      edge.persistent_id != 190 &&
+        (edge.start.position.x * 0.0254 - 4.0).abs < 1.0e-6 &&
+        (edge.end.position.x * 0.0254 - 4.0).abs < 1.0e-6
+    end
+    refute_nil new_half
+    new_half.set_attribute("ph_composer.thermal_bridge", "record", "{}")
+    east_cut_id = STORE.read(cut_faces(group).find { |f| STORE.read(f).fetch("id") == "fac_A00000000004" })
+                       .dig("height_cut", "cut_id")
+    east_pieces = cut_faces(group).select { |f| STORE.read(f).dig("height_cut", "cut_id") == east_cut_id }
+    east_seam = group.entities.to_a.grep(Sketchup::Edge).find { |edge| (edge.faces & east_pieces).length == 2 }
+    east_seam.set_attribute("ph_composer.thermal_bridge", "record", "{}")
+    south_piece = cut_faces(group).find { |f| STORE.read(f).fetch("id") == "fac_A00000000003" }
+
+    # Both walls requested, but east is refused for its own seam record; that retained seam keeps the corner
+    # from healing so south joins cleanly while preserving the tagged corner half.
+    result = invoke("faces" => [face_reference(group, south_piece), face_reference(group, east_pieces.first)],
+                    "height_m" => nil)
+
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    assert_equal 1, result.dig("value", "summary", "joined")
+    assert_equal 1, result.dig("value", "summary", "left")
+    assert_equal ["face.cut_line_assigned"], result.dig("value", "left").map { |row| row.dig("reason", "code") }
+    assert_includes group.entities.to_a, new_half
+    assert new_half.attribute_dictionary("ph_composer.thermal_bridge")
+  end
+
   def test_identical_record_on_both_halves_of_perimeter_edge_heals_cleanly
     group = box("A", 100, [0, 0, 4, 3])
     south = faces(group)[2]
