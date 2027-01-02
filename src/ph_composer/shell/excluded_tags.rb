@@ -184,10 +184,10 @@ module PhComposer
       end
     end
 
-    # Stages the Model's persisted loose-record definition index inside the same Undo step as `set`.
-    class LooseIndexStep
-      def initialize(ids)
-        @ids = ids
+    # Stages the Model's persisted verified-clean definition map inside the same Undo step as `set`.
+    class CleanIndexStep
+      def initialize(map)
+        @map = map
       end
 
       def panel_tag
@@ -195,11 +195,11 @@ module PhComposer
       end
 
       def descriptor
-        { "name" => "update_excluded_tags_loose_index", "ids" => @ids }
+        { "name" => "update_excluded_tags_clean_index", "definitions" => @map }
       end
 
       def apply(model, _slots = nil)
-        ExcludedTags.write_loose_definition_ids(model, @ids)
+        ExcludedTags.write_clean_definitions(model, @map)
         []
       end
 
@@ -218,9 +218,9 @@ module PhComposer
       normalized = ExcludedTags::Tree.normalize_entries(live, built)
       after = before.merge("entries" => normalized)
       ExcludedTags::SETTINGS.propose(model, proposal, :values => after, :expected_values => before)
-      loose_ids = stage_loose_index(model, proposal, live, before, after)
+      stage_clean_index(model, proposal, live, before, after)
       # Preview and post-apply readback: compute resolved view against `after` so preview matches apply.
-      resolved_view(model, live, after, request.scope, :extra_loose_ids => loose_ids)
+      resolved_view(model, live, after, request.scope)
     end
 
     def dismiss_suggestion(request, proposal)
@@ -297,30 +297,20 @@ module PhComposer
                            "No SketchUp #{kind} with persistent id #{pid} exists in this Model. Nothing was written.")
     end
 
-    def stage_loose_index(model, proposal, live, before, after)
-      return [] if before == after
+    def stage_clean_index(model, proposal, live, before, after)
+      return if before == after
 
       after_ids = ExcludedTags::Tree.excluded_tag_ids(live, after.fetch("entries"))
       if after_ids.empty?
-        proposal.add_step(LooseIndexStep.new([]), :scopes => [ExcludedTags::SETTINGS.scope])
-        return []
+        proposal.add_step(CleanIndexStep.new({}), :scopes => [ExcludedTags::SETTINGS.scope])
+        return
       end
 
-      before_ids = ExcludedTags::Tree.excluded_tag_ids(live, before.fetch("entries"))
-      newly_excluded = after_ids.reject { |id, _| before_ids.key?(id) }
-      existing = ExcludedTags.loose_definition_ids(model)
-      loose_ids = if newly_excluded.empty?
-                    existing.keys
-                  else
-                    ExcludedTags::Safety.find_loose_record_definitions(
-                      model, live, newly_excluded, :existing_ids => existing
-                    )
-                  end
-      proposal.add_step(LooseIndexStep.new(loose_ids), :scopes => [ExcludedTags::SETTINGS.scope])
-      loose_ids
+      clean_map = ExcludedTags::Safety.verify_clean_definitions(model, live, after_ids)
+      proposal.add_step(CleanIndexStep.new(clean_map), :scopes => [ExcludedTags::SETTINGS.scope])
     end
 
-    def resolved_view(model, live, settings, scope, extra_loose_ids: [])
+    def resolved_view(model, live, settings, scope)
       entries = settings.fetch("entries")
       excluded_ids = ExcludedTags::Tree.excluded_tag_ids(live, entries)
       if excluded_ids.empty?
@@ -332,11 +322,6 @@ module PhComposer
         }
       end
 
-      session = Sessions.session_for(model)
-      if session && !extra_loose_ids.empty?
-        store = session.feature_state(:excluded_tags_loose_defs) { {} }
-        extra_loose_ids.each { |id| store[id] = true }
-      end
       analysis = ExcludedTags::Safety.analyze(model, live, excluded_ids, :scope => scope)
       {
         "entries" => ExcludedTags::Tree.resolve_entries(live, entries),
@@ -367,7 +352,7 @@ module PhComposer
 
     private_class_method :install_queries, :install_actions, :install_view_commands, :set_entries,
                          :dismiss_suggestion, :locate, :check_expected_entries!, :build_entries,
-                         :resolve_requested_entry, :stage_loose_index, :resolved_view,
+                         :resolve_requested_entry, :stage_clean_index, :resolved_view,
                          :world_bounds_points, :select_in_active_context
   end
 end

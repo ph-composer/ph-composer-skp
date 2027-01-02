@@ -2054,8 +2054,9 @@ it never copies onto Building Groups or geometry.
   (`ExcludedTags.skip?`) only when neither it nor any descendant carries a PH-Composer record (excluding Building
   Version containers and marked Underlays, which remain independent). To decide this without enumerating Edges inside
   clean excluded Groups, `ExcludedTags::Safety` walks upward from recorded containers discovered through
-  `model.definitions` -> `instances` -> `parent`, plus any definitions recorded as holding loose Face/Edge records
-  (`loose_definitions` persisted on `set` and updated on non-container `EntityStore#write`). Any container on an
+  `model.definitions` -> `instances` -> `parent`, and conservatively verifies excluded containers for loose Face/Edge
+  records against a persisted `verified_clean_definitions` signature (`[entity_count, guid, child_def_ids]`, written
+  on `set`, unverified on non-container `EntityStore#write`, and treated as empty if malformed). Any container on an
   excluded tag that holds or wraps PH-Composer data stays read and exported, is reported in `kept` on
   `ph_composer.excluded_tags.get`, and raises a non-blocking `excluded_tags.holder_kept` finding with a
   `ph_composer.excluded_tags.locate` target in its own preflight contributor `ph_composer.excluded_tags.export_preflight`

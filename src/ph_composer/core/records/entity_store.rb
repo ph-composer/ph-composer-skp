@@ -311,7 +311,7 @@ module PhComposer
       def write(entity, record)
         entity.set_attribute(dictionary, key, CanonicalJson.generate(record))
         RecordFree.record_changed(entity)
-        ExcludedTags.note_loose_record(entity) if !RecordFree.container?(entity) && !entity.is_a?(Sketchup::Model)
+        ExcludedTags.unverify_definition(entity) if !RecordFree.container?(entity) && !entity.is_a?(Sketchup::Model)
       end
 
       # @rbs (Sketchup::Entity entity) -> bool

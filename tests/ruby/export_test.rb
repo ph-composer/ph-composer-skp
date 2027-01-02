@@ -48,6 +48,34 @@ class ExportTest < PhComposerTestCase
     refute PhComposer::Registry.current.export_contributors.key?("test.export.odd"), "nothing in the batch publishes"
   end
 
+  def test_preflight_only_contributor_requires_a_valid_registered_preflight_query
+    bad_false = feature_declaring do |scope|
+      scope.export_contributor("test.export.bad_false", :section_version => 1, :preflight => false)
+    end
+    assert_raises(PhComposer::RegistrationError) { PhComposer::Registry.install([bad_false]) }
+
+    bad_nil = feature_declaring do |scope|
+      scope.export_contributor("test.export.bad_nil", :section_version => 1, :preflight => nil)
+    end
+    assert_raises(PhComposer::RegistrationError) { PhComposer::Registry.install([bad_nil]) }
+
+    bad_unknown = feature_declaring do |scope|
+      scope.export_contributor("test.export.bad_unknown", :section_version => 1, :preflight => "test.export.missing")
+    end
+    assert_raises(PhComposer::RegistrationError) { PhComposer::Registry.install([bad_unknown]) }
+
+    good = feature_declaring do |scope|
+      scope.query("test.export.preflight_only",
+                  :description => "Preflight check.", :params => PhComposer::SchemaShapes.object({}),
+                  :result => Export::PREFLIGHT_RESULT, :refuses => [], :examples => [{}]) do |_request|
+        { "findings" => [], "repairs" => [] }
+      end
+      scope.export_contributor("test.export.only", :section_version => 1, :preflight => "test.export.preflight_only")
+    end
+    PhComposer::Registry.install([good])
+    assert PhComposer::Registry.current.export_contributors.key?("test.export.only")
+  end
+
   # The `request.query` rule: a contributor reads only sections of its own feature or one it requires.
   def test_a_section_read_from_a_feature_not_required_is_refused
     feature = feature_declaring do |scope|

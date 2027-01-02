@@ -20,7 +20,7 @@ module PhComposer
   # reads and export. Stored per Model (shared by every Building Version, never copied with geometry).
   module ExcludedTags
     DICTIONARY = "ph_composer.excluded_tags"
-    LOOSE_KEY = "loose_definitions"
+    CLEAN_KEY = "verified_clean_definitions"
     SCHEMA_VERSION = 1
     DEFAULTS = {
       "schema_version" => SCHEMA_VERSION,
@@ -84,6 +84,8 @@ module PhComposer
         return false if inside_record
         return false unless model && Records::RecordFree.container?(entity)
         return false if Records::EntityStore.skips_walk?(entity)
+        return false if Records::RecordFree.recorded?(entity)
+        return false if definition_recorded?(entity.definition)
 
         state = state_for(model)
         return false if state.excluded_tag_ids.empty?
@@ -108,9 +110,16 @@ module PhComposer
         @registry&.invalidate_excluded_tags(model)
       end
 
-      # Records that a non-container entity (Face or Edge) inside a definition received a
-      # PH-Composer dictionary so upward safety keeps its container without scanning clean CAD.
-      def note_loose_record(entity)
+      # Drops in-session verified-clean entries (for Undo/Redo) while keeping persisted `CLEAN_KEY`.
+      def clear_session_clean(model)
+        session = @registry&.session_for(model)
+        session&.feature_state(:excluded_tags_clean_defs) { {} }&.clear
+        invalidate(model)
+      end
+
+      # Removes a definition from both in-session and persisted verified-clean sets whenever a
+      # non-container entity (Face or Edge) receives a PH-Composer dictionary.
+      def unverify_definition(entity)
         return unless entity.respond_to?(:parent)
 
         parent = entity.parent
@@ -122,27 +131,46 @@ module PhComposer
         model = entity.respond_to?(:model) ? entity.model : nil
         return unless model
 
-        note_loose_definition_id(model, def_id)
-      end
-
-      # Definition persistent ids known (persisted, in-session, or already cached by RecordFree)
-      # to hold loose Face/Edge PH-Composer records. Never enumerates any clean CAD Group.
-      def loose_definition_ids(model)
-        ids = stored_loose_definition_ids(model)
         session = @registry&.session_for(model)
-        session_ids = session&.feature_state(:excluded_tags_loose_defs) { {} }
-        session_ids&.each_key { |id| ids[id] = true }
-        Records::RecordFree.for(model).loose_record_definition_ids.each { |id| ids[id] = true }
-        ids
+        session&.feature_state(:excluded_tags_clean_defs) { {} }&.delete(def_id)
+        stored = stored_clean_definitions(model)
+        if stored.delete(def_id)
+          write_clean_definitions(model, stored)
+        end
+        invalidate(model)
       end
 
-      # Writes the persisted loose-record definition ids on `model` beside the settings record.
-      def write_loose_definition_ids(model, ids)
-        sorted = ids.select { |id| id.is_a?(Integer) && id.positive? }.uniq.sort
-        if sorted.empty?
-          model.attribute_dictionary(DICTIONARY, false)&.delete_key(LOOSE_KEY)
+      # Combined conservative map of verified-clean definitions (`def_id => [length, guid, child_ids]`)
+      # from persisted `CLEAN_KEY` plus in-session verifications. Malformed persisted data returns `{}`.
+      def verified_clean_map(model)
+        map = stored_clean_definitions(model)
+        session = @registry&.session_for(model)
+        session_map = session&.feature_state(:excluded_tags_clean_defs) { {} }
+        session_map&.each { |id, sig| map[id] = sig }
+        map
+      end
+
+      # Caches one verified-clean definition signature in the current session so subsequent reads
+      # (including preview -> apply and post-delete summaries) do not rescan it.
+      def cache_clean_definition(model, def_id, sig)
+        session = @registry&.session_for(model)
+        return unless session
+
+        session.feature_state(:excluded_tags_clean_defs) { {} }[def_id] = sig
+      end
+
+      # Persists the verified-clean definition map on `model` beside the settings record.
+      def write_clean_definitions(model, map)
+        clean = {}
+        map.each do |id, sig|
+          next unless id.is_a?(Integer) && id.positive? && valid_clean_sig?(sig)
+
+          clean[id.to_s] = sig
+        end
+        if clean.empty?
+          model.attribute_dictionary(DICTIONARY, false)&.delete_key(CLEAN_KEY)
         else
-          model.set_attribute(DICTIONARY, LOOSE_KEY, CanonicalJson.generate(sorted))
+          model.set_attribute(DICTIONARY, CLEAN_KEY, CanonicalJson.generate(clean))
         end
       end
 
@@ -244,32 +272,31 @@ module PhComposer
         false
       end
 
-      def note_loose_definition_id(model, def_id)
-        session = @registry&.session_for(model)
-        if session
-          store = session.feature_state(:excluded_tags_loose_defs) { {} }
-          store[def_id] = true
-        end
-        if SETTINGS.store.marks?(model)
-          stored = stored_loose_definition_ids(model)
-          unless stored.key?(def_id)
-            stored[def_id] = true
-            write_loose_definition_ids(model, stored.keys)
-          end
-        end
-        invalidate(model)
+      def definition_recorded?(definition)
+        definition.respond_to?(:attribute_dictionaries) && Records::RecordFree.recorded?(definition)
       end
 
-      def stored_loose_definition_ids(model)
-        raw = model.get_attribute(DICTIONARY, LOOSE_KEY)
+      def stored_clean_definitions(model)
+        raw = model.get_attribute(DICTIONARY, CLEAN_KEY)
         return {} unless raw.is_a?(String)
 
         parsed = JSON.parse(raw)
-        return {} unless parsed.is_a?(Array)
+        return {} unless parsed.is_a?(Hash)
 
-        parsed.each_with_object({}) { |id, hash| hash[id] = true if id.is_a?(Integer) && id.positive? }
+        parsed.each_with_object({}) do |(key, sig), hash|
+          next unless key.is_a?(String) && /\A[1-9]\d*\z/.match?(key) && valid_clean_sig?(sig)
+
+          hash[key.to_i] = sig
+        end
       rescue JSON::ParserError
         {}
+      end
+
+      def valid_clean_sig?(sig)
+        sig.is_a?(Array) && sig.length == 3 &&
+          sig[0].is_a?(Integer) && sig[0] >= 0 &&
+          sig[1].is_a?(String) &&
+          sig[2].is_a?(Array) && sig[2].all? { |cid| cid.is_a?(Integer) && cid.positive? }
       end
 
       def state_for(model)
@@ -293,7 +320,8 @@ module PhComposer
         return State.new(:excluded_tag_ids => {}.freeze, :kept_object_ids => {}.freeze) if excluded_ids.empty?
 
         State.new(:excluded_tag_ids => excluded_ids.freeze,
-                  :kept_object_ids => Safety.kept_object_ids(model).freeze)
+                  :kept_object_ids => Safety.kept_object_ids(model, :live => live,
+                                                                    :excluded_tag_ids => excluded_ids).freeze)
       end
     end
   end

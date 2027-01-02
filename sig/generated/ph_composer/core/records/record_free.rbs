@@ -89,11 +89,6 @@ module PhComposer
       # @rbs ((Symbol | Integer)? key) -> Reading?
       def changed: ((Symbol | Integer)? key) -> Reading?
 
-      # Definition persistent ids whose cached reading is known to hold a loose record. Reads no Entities.
-      #
-      # @rbs () -> Array[Integer]
-      def loose_record_definition_ids: () -> Array[Integer]
-
       # @rbs () -> void
       def clear: () -> void
 

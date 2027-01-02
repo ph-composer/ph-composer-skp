@@ -565,7 +565,7 @@ module PhComposer
       end
 
       def check_preflight_owner(contributor)
-        return unless contributor.preflight
+        return if contributor.preflight.nil?
 
         query = @staging.declared_queries.find { |item| item.name == contributor.preflight } ||
                 @live.queries[contributor.preflight]
@@ -578,7 +578,8 @@ module PhComposer
       def check_contract(contributor)
         version = contributor.section_version
         valid_version = version.is_a?(Integer) && version.positive?
-        return if valid_version && (contributor.contract || !contributor.preflight.nil?)
+        preflight_only = contributor.preflight.is_a?(String) && !contributor.preflight.empty?
+        return if valid_version && (contributor.contract || preflight_only)
 
         add("registration.schema_invalid", contributor.owner, contributor.name,
             "#{contributor.name} needs a contract block and a positive section version.")

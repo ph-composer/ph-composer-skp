@@ -1484,7 +1484,8 @@ module Sketchup
         next if visited[entities.object_id]
 
         visited[entities.object_id] = true
-        entities.each do |entity|
+        items = entities.instance_variable_get(:@values) || []
+        items.each do |entity|
           if entity.is_a?(ComponentInstance)
             result << entity if entity.definition.equal?(self)
             pending << entity.definition.entities
@@ -1609,6 +1610,10 @@ module Sketchup
 
     def persistent_id
       @entities.group_definition_id
+    end
+
+    def guid
+      "group-#{persistent_id}"
     end
   end
 

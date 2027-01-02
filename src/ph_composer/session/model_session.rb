@@ -241,8 +241,10 @@ module PhComposer
         @export_generation += 1
       end
       @export_path = path if kind == :transaction_committed || kind == :active_path_changed
-      if %i[model_opened model_activated transaction_committed transaction_undone transaction_redone
-            tags_changed container_added record_added model_exploded].include?(kind)
+      if %i[transaction_undone transaction_redone].include?(kind)
+        ExcludedTags.clear_session_clean(@model)
+      elsif %i[model_opened model_activated transaction_committed tags_changed
+               container_added record_added model_exploded].include?(kind)
         invalidate_excluded_tags
       end
       ContainerWatch.for(self).host_event(kind) unless @detached

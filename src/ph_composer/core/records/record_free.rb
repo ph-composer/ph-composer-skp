@@ -125,15 +125,6 @@ module PhComposer
         nil
       end
 
-      # Definition persistent ids whose cached reading is known to hold a loose record. Reads no Entities.
-      #
-      # @rbs () -> Array[Integer]
-      def loose_record_definition_ids
-        @readings.each_with_object([]) do |(key, reading), ids|
-          ids << key if key.is_a?(Integer) && reading.loose_record
-        end
-      end
-
       # @rbs () -> void
       def clear
         @readings.clear

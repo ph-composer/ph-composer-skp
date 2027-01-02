@@ -50,9 +50,9 @@ module PhComposer
 
       # Fast kept-container set for `ExcludedTags.skip?`: object_ids of every container that
       # carries a non-underlay PH-Composer record itself or encloses one on a root-reaching path.
-      def kept_object_ids(model)
+      def kept_object_ids(model, live: nil, excluded_tag_ids: nil)
         kept = {}
-        each_recorded_instance(model) do |instance, _loose_dict|
+        each_recorded_instance(model, :live => live, :excluded_tag_ids => excluded_tag_ids) do |instance, _loose_dict|
           each_root_chain(model, instance) do |chain|
             chain.each { |entity| kept[entity.object_id] = true }
           end
@@ -60,29 +60,45 @@ module PhComposer
         kept
       end
 
-      # One-time scan run only on `ph_composer.excluded_tags.set` for newly excluded tags so
-      # pre-existing Groups holding loose Face/Edge records (such as a directly marked Shading
-      # Face) are persisted in `LOOSE_KEY` and never lost when opening or exporting later.
-      def find_loose_record_definitions(model, live, target_tag_ids, existing_ids: {})
-        found = existing_ids.dup
-        seen_defs = {}
+      # Returns true if `root` (such as a source Building Group being duplicated) contains any
+      # site-only `skips_walk?` container (Underlay) at any depth, checked upward from definitions
+      # so clean excluded CAD Groups are never enumerated.
+      def contains_underlay?(model, root)
+        found = false
         each_definition_instance(model) do |_defn, instance|
+          next unless Records::EntityStore.skips_walk?(instance)
+
+          each_root_chain(model, instance) do |chain|
+            found = true if chain.any? { |entity| entity.equal?(root) }
+          end
+          return true if found
+        end
+        false
+      end
+
+      # Verifies containers on `target_tag_ids` once during `ph_composer.excluded_tags.set`,
+      # reusing any already verified-clean signatures and returning the full clean map to persist.
+      def verify_clean_definitions(model, live, target_tag_ids)
+        clean_map = ExcludedTags.verified_clean_map(model)
+        defs_by_id, pairs = definition_snapshot(model)
+        pairs.each do |definition, instance|
           next if Records::EntityStore.skips_walk?(instance)
+          next if Records::RecordFree.recorded?(instance) || definition_recorded?(definition)
 
           tag_id = live_tag_id(instance, live)
           next unless tag_id && target_tag_ids.key?(tag_id)
 
-          scan_subtree_for_loose_records(instance, found, seen_defs)
+          verify_subtree(model, definition, defs_by_id, clean_map, {})
         end
-        found.keys
+        clean_map.select { |id, _| defs_by_id.key?(id) }
       end
 
       # Full read-only analysis for Setup, tag picker counts, and Export preflight. Never reads
-      # Edges inside any clean excluded Group or ComponentDefinition.
+      # Edges inside any verified-clean excluded Group or ComponentDefinition.
       def analyze(model, live, excluded_tag_ids, scope: Scope.active(model))
         kept_ids = {}
         holders_by_key = {}
-        each_recorded_instance(model) do |instance, loose_dict|
+        each_recorded_instance(model, :live => live, :excluded_tag_ids => excluded_tag_ids) do |instance, loose_dict|
           each_root_chain(model, instance) do |chain|
             chain.each { |entity| kept_ids[entity.object_id] = true }
             next if excluded_tag_ids.empty? || !in_scope_chain?(chain, scope)
@@ -104,15 +120,15 @@ module PhComposer
                      :kept_groups => kept_groups)
       end
 
-      # Scans unexcluded, record-free containers outside Zones on live non-Untagged tags and
-      # returns tags whose unique Edges reach `threshold` (sorted by edge_count desc, name asc).
+      # Scans unexcluded, record-free containers outside Zones and marked Shading containers on
+      # live non-Untagged tags and returns tags whose unique Edges reach `threshold`.
       def suggest_tags(model, live, excluded_tag_ids, threshold: SUGGESTION_EDGE_THRESHOLD,
                        scope: Scope.active(model))
-        kept_ids = kept_object_ids(model)
+        kept_ids = kept_object_ids(model, :live => live, :excluded_tag_ids => excluded_tag_ids)
         containers_by_tag = Hash.new { |hash, key| hash[key] = [] }
         each_placed_container(model) do |instance, chain|
           next unless in_scope_chain?(chain, scope)
-          next if inside_zone_or_underlay?(chain) || kept_ids.key?(instance.object_id)
+          next if inside_protected_or_underlay?(chain) || kept_ids.key?(instance.object_id)
 
           tag_id = live_tag_id(instance, live)
           next unless tag_id && !excluded_tag_ids.key?(tag_id)
@@ -168,7 +184,7 @@ module PhComposer
         excluded_count = 0
         each_placed_container(model) do |instance, chain|
           next unless in_scope_chain?(chain, scope)
-          next if inside_zone_or_underlay?(chain)
+          next if inside_protected_or_underlay?(chain)
 
           tag_id = live_tag_id(instance, live)
           next unless tag_id
@@ -196,60 +212,107 @@ module PhComposer
       end
 
       # Yields `[instance, loose_dict]` for every container instance carrying a non-underlay
-      # PH-Composer record on itself, its definition, or on a loose Face/Edge inside a known
-      # loose-record definition (`ExcludedTags.loose_definition_ids`), without ever opening any
-      # clean excluded CAD Group.
-      def each_recorded_instance(model, &block)
-        known_loose = ExcludedTags.loose_definition_ids(model)
-        loose_checked = {}
-        each_definition_instance(model) do |definition, instance|
+      # PH-Composer record on itself, its definition, or on a loose Face/Edge inside an excluded
+      # container whose subtree is not verified clean (`ExcludedTags.verified_clean_map`).
+      # Never enumerates any verified-clean excluded CAD Group.
+      def each_recorded_instance(model, live: nil, excluded_tag_ids: nil, &block)
+        defs_by_id, pairs = definition_snapshot(model)
+        clean_map = excluded_tag_ids && !excluded_tag_ids.empty? ? ExcludedTags.verified_clean_map(model) : nil
+        checked_subtrees = {}
+        loose_defs = {}
+
+        pairs.each do |definition, instance|
           next if Records::EntityStore.skips_walk?(instance)
 
           if Records::RecordFree.recorded?(instance) || definition_recorded?(definition)
             block.call(instance, nil)
             next
           end
-          def_id = definition.respond_to?(:persistent_id) ? definition.persistent_id : nil
-          next unless def_id && known_loose.key?(def_id)
+          next unless clean_map && live
 
-          loose_dict = loose_checked.fetch(def_id) { loose_checked[def_id] = loose_record_dictionary(definition) }
-          block.call(instance, loose_dict) if loose_dict
+          tag_id = live_tag_id(instance, live)
+          next unless tag_id && excluded_tag_ids.key?(tag_id)
+
+          verify_subtree(model, definition, defs_by_id, clean_map, checked_subtrees, loose_defs)
         end
-      end
 
-      def scan_subtree_for_loose_records(root, found, seen_defs)
-        pending = [root]
-        until pending.empty?
-          container = pending.pop
-          next unless Records::RecordFree.container?(container) && !Records::EntityStore.skips_walk?(container)
+        loose_defs.each do |def_id, loose_dict|
+          defn = defs_by_id[def_id]
+          next unless defn
 
-          definition = container.definition
-          def_id = definition.respond_to?(:persistent_id) ? definition.persistent_id : nil
-          next if def_id && seen_defs[def_id]
+          defn.instances.each do |inst|
+            next unless valid_container?(inst) && !Records::EntityStore.skips_walk?(inst)
 
-          seen_defs[def_id] = true if def_id
-          definition.entities.each do |entity|
-            if Records::RecordFree.container?(entity)
-              pending << entity
-            elsif def_id && !found[def_id] && Records::RecordFree.recorded?(entity)
-              found[def_id] = true
-            end
+            block.call(inst, loose_dict)
           end
         end
       end
 
-      def loose_record_dictionary(definition)
-        return nil unless definition.respond_to?(:entities)
-
-        definition.entities.each do |entity|
-          next if Records::RecordFree.container?(entity)
-          next unless Records::RecordFree.recorded?(entity)
-
-          dicts = entity.attribute_dictionaries
-          match = dicts && dicts.find { |d| Dictionaries.valid_name?(d.name) }
-          return match ? match.name : "ph_composer.other"
+      def definition_snapshot(model)
+        defs_by_id = {}
+        pairs = []
+        each_definition_instance(model) do |definition, instance|
+          def_id = definition.respond_to?(:persistent_id) ? definition.persistent_id : nil
+          defs_by_id[def_id] = definition if def_id && !defs_by_id.key?(def_id)
+          pairs << [definition, instance]
         end
-        nil
+        [defs_by_id, pairs]
+      end
+
+      # Conservatively verifies that `definition` and its plain descendants hold no loose
+      # Face/Edge PH-Composer records. Verified-clean entries (`[length, guid, child_ids]`) avoid
+      # opening `.entities`; any unverified or modified definition is inspected once and cached.
+      def verify_subtree(model, definition, defs_by_id, clean_map, checked, loose_defs = nil)
+        def_id = definition.respond_to?(:persistent_id) ? definition.persistent_id : nil
+        return if def_id.nil? || checked.key?(def_id)
+
+        checked[def_id] = true
+        sig = clean_map[def_id]
+        if sig && sig[0] == definition.entities.length && sig[1] == definition_guid(definition)
+          sig[2].each do |child_id|
+            child_def = defs_by_id[child_id]
+            verify_subtree(model, child_def, defs_by_id, clean_map, checked, loose_defs) if child_def
+          end
+          return
+        end
+
+        loose_dict, child_defs = inspect_definition_loose_records(definition)
+        if loose_dict
+          loose_defs[def_id] = loose_dict if loose_defs
+        else
+          child_ids = child_defs.filter_map { |cdef| cdef.respond_to?(:persistent_id) ? cdef.persistent_id : nil }.uniq
+          fresh_sig = [definition.entities.length, definition_guid(definition), child_ids]
+          clean_map[def_id] = fresh_sig
+          ExcludedTags.cache_clean_definition(model, def_id, fresh_sig)
+        end
+        child_defs.each { |cdef| verify_subtree(model, cdef, defs_by_id, clean_map, checked, loose_defs) }
+      end
+
+      def inspect_definition_loose_records(definition)
+        loose_dict = nil
+        child_defs = []
+        seen_children = {}
+        definition.entities.each do |entity|
+          if Records::RecordFree.container?(entity)
+            next if Records::EntityStore.skips_walk?(entity)
+
+            cdef = entity.definition
+            cid = cdef.respond_to?(:persistent_id) ? cdef.persistent_id : cdef.object_id
+            unless seen_children[cid]
+              seen_children[cid] = true
+              child_defs << cdef
+            end
+          elsif loose_dict.nil? && Records::RecordFree.recorded?(entity)
+            dicts = entity.attribute_dictionaries
+            match = dicts && dicts.find { |d| Dictionaries.valid_name?(d.name) }
+            loose_dict = match ? match.name : "ph_composer.other"
+          end
+        end
+        [loose_dict, child_defs]
+      end
+
+      def definition_guid(definition)
+        definition.respond_to?(:guid) ? definition.guid.to_s : ""
       end
 
       # Yields `[instance, chain]` for every placed container with a root-reaching path.
@@ -263,11 +326,12 @@ module PhComposer
 
       # Yields `[definition, instance]` for every live Group and ComponentInstance in `model`.
       # On SketchUp, `model.definitions` holds all Group and ComponentDefinitions so no `.entities`
-      # collection is ever read. Only when `model.definitions` carries no Group definitions while
-      # `model.entities` holds Groups (the offline test stub) does it collect Groups from the root.
+      # collection is ever read. Only the offline test stub's `DefinitionList` omits Group
+      # definitions (`stub_omits_groups?`), in which case Groups alone are collected from the root
+      # without ever entering ComponentInstances.
       def each_definition_instance(model, &block)
-        definitions = model.respond_to?(:definitions) ? model.definitions.to_a : []
-        has_group_defs = definitions.any? { |defn| defn.respond_to?(:group?) && defn.group? }
+        defs_list = model.respond_to?(:definitions) ? model.definitions : nil
+        definitions = defs_list ? defs_list.to_a : []
         seen_instances = {}
         definitions.each do |defn|
           next if defn.respond_to?(:image?) && defn.image?
@@ -279,12 +343,13 @@ module PhComposer
             block.call(defn, instance)
           end
         end
-        return if has_group_defs
+        return unless defs_list.respond_to?(:stub_omits_groups?) && defs_list.stub_omits_groups?
 
         collect_stub_groups(model, seen_instances, &block)
       end
 
-      # Offline stub fallback when `DefinitionList` omits Group definitions.
+      # Offline stub fallback when `DefinitionList` omits Group definitions. Never enters
+      # ComponentInstances because ComponentDefinitions are already yielded from `model.definitions`.
       def collect_stub_groups(model, seen_instances, &block)
         root = OccurrencePath.resolve(model, []).entities
         return unless root
@@ -294,9 +359,9 @@ module PhComposer
         until pending.empty?
           collection = pending.shift
           collection.to_a.each do |entity|
-            next unless Records::RecordFree.container?(entity)
+            next unless entity.is_a?(Sketchup::Group)
 
-            if entity.is_a?(Sketchup::Group) && !seen_instances[entity.object_id]
+            unless seen_instances[entity.object_id]
               seen_instances[entity.object_id] = true
               block.call(entity.definition, entity)
             end
@@ -407,8 +472,10 @@ module PhComposer
         chain.none? { |entity| BuildingVersions.version_entity?(entity) && !entity.equal?(active_entity) }
       end
 
-      def inside_zone_or_underlay?(chain)
-        chain[0...-1].any? { |entity| zone_record?(entity) || Records::EntityStore.skips_walk?(entity) }
+      def inside_protected_or_underlay?(chain)
+        chain[0...-1].any? do |entity|
+          ExcludedTags.protected_container?(entity) || Records::EntityStore.skips_walk?(entity)
+        end
       end
 
       def zone_record?(entity)
@@ -432,12 +499,13 @@ module PhComposer
       end
 
       private_class_method :count_groups, :excluded_and_skipped?, :ancestor_skipped_or_same_tag?,
-                           :each_recorded_instance, :scan_subtree_for_loose_records, :loose_record_dictionary,
+                           :each_recorded_instance, :definition_snapshot, :verify_subtree,
+                           :inspect_definition_loose_records, :definition_guid,
                            :each_placed_container, :each_definition_instance,
                            :collect_stub_groups, :each_root_chain, :kept_holders_for_chain,
                            :non_version_record?, :kept_message,
                            :describe_holder, :container_name, :parse_json_object, :in_scope_chain?,
-                           :inside_zone_or_underlay?, :zone_record?,
+                           :inside_protected_or_underlay?, :zone_record?,
                            :definition_recorded?, :live_tag_id, :valid_container?
     end
   end

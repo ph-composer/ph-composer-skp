@@ -397,10 +397,13 @@ module PhComposer
 
     # Top-down recursive Make Unique over nested Groups inside `group`. ComponentInstances stay untouched.
     # Plain Groups inside a Zone or marked Shading container stay unique even on an excluded tag.
+    # Invalidates cached holder identities after each `make_unique` because SketchUp replaces child instances.
     def make_unique_deep(group)
+      model = group.respond_to?(:model) ? group.model : nil
       made = 0
       if shared?(group)
         group.make_unique
+        ExcludedTags.invalidate(model)
         made += 1
       end
       root_inside = ExcludedTags.protected_container?(group)
@@ -411,6 +414,7 @@ module PhComposer
 
         if shared?(child)
           child.make_unique
+          ExcludedTags.invalidate(model)
           made += 1
         end
         child_inside = inside_record || ExcludedTags.protected_container?(child)
