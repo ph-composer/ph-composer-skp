@@ -101,38 +101,84 @@ module PhComposer
         end
 
         # For each new shape, chooses the old member whose record it takes and whether it keeps that member's
-        # Face id. When the band count is unchanged, each new shape stays on its matching band (using overlap to
-        # choose among pieces within that band) so moving a floor band keeps its Face id and Assembly even when
-        # old and new bands do not overlap. When the band count changes or a cut is removed (`shape.band` nil),
-        # overlap across all old members chooses the record, tie-breaking by area and the highest band.
+        # Face id. When the band count is unchanged, shapes in each band pair one-to-one with old members in
+        # the same band by area overlap, then horizontal span overlap and center proximity (so moving a floor
+        # band keeps every leg's Face id and Assembly even when old and new bands do not overlap vertically).
+        # When the band count changes or a cut is removed (`shape.band` nil), overlap across all old members
+        # chooses the record, tie-breaking by the highest band and then area.
         def sources(shapes, members)
           new_bands = shapes.map(&:band).compact.uniq.length
           old_bands = members.map(&:band).compact.uniq.length
           same_band_count = new_bands.positive? && new_bands == old_bands
+          overlaps_by_shape = shapes.map do |shape|
+            members.map { |member| Grade::Rejoin.shared_area(shape.loops_uw, member.loops_uw) }
+          end
+          assigned = same_band_count ? match_same_bands(shapes, members, overlaps_by_shape) : {}
           claims = shapes.each_with_index.map do |shape, shape_index|
-            overlaps = members.map { |member| Grade::Rejoin.shared_area(shape.loops_uw, member.loops_uw) }
-            member = source_member(members, overlaps, shape.band, :same_band_count => same_band_count)
+            overlaps = overlaps_by_shape[shape_index]
+            member = assigned.fetch(shape_index) { source_member_any(members, overlaps) }
             [Source.new(:shape_index => shape_index, :member => member, :keeps_id => false),
              overlaps[member], shape.area_m2, shape.band || -1]
           end
           claims.group_by { |source, *_rest| source.member }.each_value do |group|
-            group.max_by { |_source, overlap, area_m2, band| [overlap, area_m2, band] }.first.keeps_id = true
+            group.max_by { |_source, overlap, area_m2, band| [overlap_key(overlap), area_m2, band] }
+                 .first.keeps_id = true
           end
           claims.map(&:first)
         end
 
-        def source_member(members, overlaps, band, same_band_count:)
-          pool = if same_band_count && !band.nil?
-                   on_band = members.each_index.select { |index| members[index].band == band }
-                   matched = on_band.select { |index| overlaps[index].positive? }
-                   matched.empty? ? on_band : matched
-                 else
-                   matched = members.each_index.select { |index| overlaps[index].positive? }
-                   matched.empty? ? members.each_index.to_a : matched
-                 end
-          pool = members.each_index.to_a if pool.empty?
+        def match_same_bands(shapes, members, overlaps_by_shape)
+          assigned = {}
+          shapes.each_with_index.group_by { |shape, _index| shape.band }.each do |band, band_shapes|
+            band_members = members.each_index.select { |index| members[index].band == band }
+            next if band_members.empty?
+
+            pairs = band_shapes.flat_map do |shape, shape_index|
+              band_members.map do |member_index|
+                score = same_band_score(shape, members[member_index], overlaps_by_shape[shape_index][member_index])
+                [score, shape_index, member_index]
+              end
+            end.sort_by(&:first).reverse
+            used_members = {}
+            pairs.each do |_score, shape_index, member_index|
+              next if assigned.key?(shape_index) || used_members.key?(member_index)
+
+              assigned[shape_index] = member_index
+              used_members[member_index] = true
+            end
+            band_shapes.each do |shape, shape_index|
+              next if assigned.key?(shape_index)
+
+              assigned[shape_index] = band_members.max_by do |member_index|
+                same_band_score(shape, members[member_index], overlaps_by_shape[shape_index][member_index])
+              end
+            end
+          end
+          assigned
+        end
+
+        def same_band_score(shape, member, area_overlap)
+          s_min, s_max = u_span(shape.loops_uw)
+          m_min, m_max = u_span(member.loops_uw)
+          u_overlap = [[s_max, m_max].min - [s_min, m_min].max, 0.0].max
+          u_dist = (((s_min + s_max) / 2.0) - ((m_min + m_max) / 2.0)).abs
+          [overlap_key(area_overlap), overlap_key(u_overlap), -overlap_key(u_dist),
+           Grade::Rejoin.area(member.loops_uw)]
+        end
+
+        def u_span(loops_uw)
+          loops_uw.fetch(0).map(&:first).minmax
+        end
+
+        def overlap_key(value)
+          (value / 1.0e-9).round
+        end
+
+        def source_member_any(members, overlaps)
+          matched = members.each_index.select { |index| overlaps[index].positive? }
+          pool = matched.empty? ? members.each_index.to_a : matched
           pool.max_by do |index|
-            [overlaps[index], Grade::Rejoin.area(members[index].loops_uw), members[index].band || -1]
+            [overlap_key(overlaps[index]), members[index].band || -1, Grade::Rejoin.area(members[index].loops_uw)]
           end
         end
 

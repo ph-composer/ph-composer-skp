@@ -316,6 +316,78 @@ class ZoneHeightCutTest < PhComposerTestCase
                                                       .map { |f| STORE.read(f).fetch("boundary_condition") }
   end
 
+  def test_repeating_and_moving_cuts_on_remaining_outdoors_bands_after_grade_preserves_records
+    group = box("A", 100, [0, 0, 4, 3], :bottom => 0.0, :top => 6.0)
+    south = faces(group)[2]
+    invoke("faces" => [face_reference(group, south)], "heights_m" => [1.0, 3.0])
+    pieces = cut_faces(group).sort_by { |f| STORE.read(f).dig("height_cut", "band") }
+    %w[asm_low000000001 asm_mid000000002 asm_top000000003].each_with_index do |asm, index|
+      rewrite(pieces[index], "assembly_id" => asm, "user_data" => { "band" => index })
+    end
+    mid_id = STORE.read(pieces[1]).fetch("id")
+    top_id = STORE.read(pieces[2]).fetch("id")
+
+    grade_res = api_invoke("ph_composer.zones.grade.split", "grade" => { "height_m" => 1.0 })
+    assert_equal "committed", grade_res.fetch("effect"), grade_res.inspect
+
+    # Repeating [1.0, 3.0] on an Outdoors piece (stored bands 1 and 2) must be a no-op and keep top's record.
+    repeated = invoke("faces" => [face_reference(group, pieces[1])], "heights_m" => [1.0, 3.0])
+    assert_equal "none", repeated.fetch("effect"), repeated.inspect
+    assert_equal [top_id, "asm_top000000003", { "band" => 2 }],
+                 STORE.read(pieces[2]).values_at("id", "assembly_id", "user_data")
+
+    # Moving the cut to 4.0 m on the Outdoors pieces preserves both Outdoors bands' IDs and Assemblies.
+    moved = invoke("faces" => [face_reference(group, pieces[1])], "height_m" => 4.0)
+    assert_equal "committed", moved.fetch("effect"), moved.inspect
+    outdoors = cut_faces(group).select { |f| STORE.read(f)["boundary_condition"] == "Outdoors" }
+                               .sort_by { |f| STORE.read(f).dig("height_cut", "band") }
+    assert_equal [[mid_id, "asm_mid000000002"], [top_id, "asm_top000000003"]],
+                 outdoors.map { |f| STORE.read(f).values_at("id", "assembly_id") }
+  end
+
+  def test_moving_a_disconnected_notched_band_without_overlap_keeps_both_legs_records
+    # Wall with a 1 m wide, 5 m tall bottom notch leaving a 2 m left leg (x=0..2) and a 3 m right leg (x=3..6).
+    notched = [[0, 0, 0], [2, 0, 0], [2, 0, 5], [3, 0, 5], [3, 0, 0], [6, 0, 0], [6, 0, 6], [0, 0, 6]]
+    wall = face(601, notched, "N", 1, "Wall", "Outdoors")
+    group = Sketchup::Group.new(600, Sketchup::Entities.new([wall]), :name => "Zone N")
+    write_managed_zone(group, :id => "zon_NNNNNNNNNNNN", :name => "Zone N", :faces => [wall])
+    @model.entities << group
+
+    invoke("faces" => [face_reference(group, wall)], "heights_m" => [1.0, 1.5])
+    min_x = ->(f) { PhComposer::FaceCapture.call(f, Geom::Transformation.new).outer_loop.map(&:first).min }
+    band1 = cut_faces(group).select { |f| STORE.read(f).dig("height_cut", "band") == 1 }.sort_by(&min_x)
+    assert_equal 2, band1.length
+    left_id = STORE.read(band1[0]).fetch("id")
+    right_id = STORE.read(band1[1]).fetch("id")
+    rewrite(band1[0], "assembly_id" => "asm_left00000001")
+    rewrite(band1[1], "assembly_id" => "asm_rght00000002")
+
+    # Move the band to [3.0, 3.5] (zero vertical overlap with [1.0, 1.5]): each leg keeps its own ID and Assembly.
+    result = invoke("faces" => [face_reference(group, band1[0])], "heights_m" => [3.0, 3.5])
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    after_band1 = cut_faces(group).select { |f| STORE.read(f).dig("height_cut", "band") == 1 }.sort_by(&min_x)
+    assert_equal [[left_id, "asm_left00000001"], [right_id, "asm_rght00000002"]],
+                 after_band1.map { |f| STORE.read(f).values_at("id", "assembly_id") }
+  end
+
+  def test_changed_band_count_tie_breaks_equal_overlap_by_highest_band
+    group = box("A", 100, [0, 0, 4, 3], :bottom => 0.0, :top => 6.0)
+    south = faces(group)[2]
+    invoke("faces" => [face_reference(group, south)], "heights_m" => [3.0, 4.0])
+    before = cut_faces(group).sort_by { |f| STORE.read(f).dig("height_cut", "band") }
+    %w[asm_low000000001 asm_mid000000002 asm_top000000003].each_with_index do |asm, index|
+      rewrite(before[index], "assembly_id" => asm)
+    end
+    mid_id = STORE.read(before[1]).fetch("id")
+
+    # Change [3, 4] to [2, 4, 5]: the new 2..4 m piece overlaps old band 0 (0..3, total 12 m²) by 4 m² and old
+    # band 1 (3..4, total 4 m²) by 4 m². Equal overlap must tie-break to the higher band (band 1), not larger area.
+    result = invoke("faces" => [face_reference(group, before[0])], "heights_m" => [2.0, 4.0, 5.0])
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    after = cut_faces(group).sort_by { |f| STORE.read(f).dig("height_cut", "band") }
+    assert_equal [mid_id, "asm_mid000000002"], STORE.read(after[1]).values_at("id", "assembly_id")
+  end
+
   def test_rejoining_does_not_erase_a_later_native_cut_after_repair_split_face
     group = box("A", 100, [0, 0, 4, 3])
     south = faces(group)[2]

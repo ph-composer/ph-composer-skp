@@ -196,13 +196,14 @@ module PhComposer
 
         def initial_outcome(wall, cut)
           if wall.joined?
-            if cut.status == :cut && stands?(wall, cut)
+            band_map = normalized_bands(wall)
+            if cut.status == :cut && stands?(wall, cut, band_map)
               return Outcome.new(:wall => wall, :result => "unchanged", :changes => false,
                                  :piece_count => wall.faces.length, :line_m => cut.line_m, :cut => cut)
             end
             result = cut.status == :cut ? "cut" : "joined"
             members = wall.faces.map do |piece|
-              GeometryPure::Member.new(:band => piece.record.dig("height_cut", "band"),
+              GeometryPure::Member.new(:band => band_map.fetch(piece.record.dig("height_cut", "band")),
                                        :loops_uw => Grade::Plan.projected(piece.geometry, cut.basis))
             end
             return Outcome.new(:wall => wall, :result => result, :changes => true,
@@ -219,14 +220,22 @@ module PhComposer
                       :piece_count => cut.shapes.length, :line_m => cut.line_m, :cut => cut)
         end
 
+        # Maps the retained siblings' stored band numbers to 0, 1, ... in order, so a subset left behind after
+        # another band changed boundary (for example, band 0 becoming Ground leaving bands 1 and 2) compares
+        # cleanly against newly numbered bands 0 and 1.
+        def normalized_bands(wall)
+          wall.faces.map { |piece| piece.record.dig("height_cut", "band") }.uniq.sort
+              .each_with_index.to_h
+        end
+
         # Whether the joined wall's existing pieces already trace the planned cut shapes by corners with
-        # matching band indices, so repeating the same height(s) changes nothing.
-        def stands?(wall, cut)
+        # matching normalized band indices, so repeating the same height(s) changes nothing.
+        def stands?(wall, cut, band_map)
           return false unless wall.faces.length == cut.shapes.length
 
           basis = cut.basis
           cut.shapes.group_by(&:band).all? do |band, shapes|
-            pieces = wall.faces.select { |piece| piece.record.dig("height_cut", "band") == band }
+            pieces = wall.faces.select { |piece| band_map.fetch(piece.record.dig("height_cut", "band")) == band }
             pieces.length == shapes.length && shapes.all? do |shape|
               loops_m = shape.loops_uw.map { |loop| loop.map { |point| basis.unproject(point) } }
               pieces.count { |piece| FaceGeometry.traces_loops?(piece.geometry, loops_m, TRACE_TOLERANCE_M) } == 1
