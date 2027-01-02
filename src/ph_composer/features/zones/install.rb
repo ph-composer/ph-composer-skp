@@ -8,6 +8,7 @@
 #                  tool and menu, Locate, the Face reference inventory
 #   adjacency/     pure overlap and pair rules, Face splitting, the native split and pair steps
 #   grade/         Split walls at grade: the grade line on each wall, the plan of the cut and the split
+#   height_cut/    Split walls at height: cutting chosen walls at one or more heights keeping boundary condition
 #   declarations/  what each part registers: descriptors, schemas, queries, actions, participants
 #   export.rb      the Zone projection; faces/export.rb is the Face projection
 #
@@ -81,6 +82,12 @@ require_relative "grade/split_step"
 require_relative "grade/lines"
 require_relative "grade/schema"
 require_relative "declarations/grade"
+require_relative "height_cut/geometry_pure"
+require_relative "height_cut/schema"
+require_relative "height_cut/plan"
+require_relative "height_cut/split"
+require_relative "height_cut/split_step"
+require_relative "declarations/height_cut"
 require_relative "declarations/selection"
 require_relative "options/inventory"
 require_relative "options/adoption"
@@ -116,6 +123,7 @@ module PhComposer
       ExportProjection.install(feature)
       RepairRegistration.install(feature)
       GradeRegistration.install(feature)
+      HeightCutRegistration.install(feature)
       Codes.install(feature)
     end
   end

@@ -41,6 +41,13 @@ module PhComposer
                                 "cannot be cleared.",
         "face.assembly_type_mismatch" => "The Face's type differs from its Assembly's type.",
         "face.boundary_unassigned" => "A Face has no boundary condition and is omitted from the export.",
+        "face.cut_component_crossed" => "A glued component, such as a Window, crosses the cut height, so the wall " \
+                                        "is left whole.",
+        "face.cut_line_assigned" => "An Edge of the line an earlier height cut drew carries a record, so the wall " \
+                                    "is left in its pieces.",
+        "face.cut_touches_zone" => "A wall touches another Zone, so it is left whole until Solve has run.",
+        "face.cut_wall_hole" => "The cut height crosses a hole in a wall, so the wall is left whole.",
+        "face.cut_wall_level" => "A wall is too near level to cut at a height, so it is left whole.",
         "face.identity_unique" => "The Face has no split copies sharing its identity to repair.",
         "face.invalid" => "A Face's assignment record cannot be read.",
         "face.opaque_shading_ignored" => "A Face carries an opaque shading reduction factor on an ineligible " \

@@ -219,6 +219,7 @@ module PhComposer
           record["boundary_condition"] = "Surface"
           record.delete("attached_zone_id")
           record.delete("grade")
+          record.delete("height_cut")
           record.delete("opaque_shading_factor")
           record["adjacency"] = {
             "schema_version" => 1, "pair_id" => @pair_id,
@@ -365,6 +366,7 @@ module PhComposer
           record["boundary_condition"] = "Surface"
           record.delete("attached_zone_id")
           record.delete("grade")
+          record.delete("height_cut")
           record.delete("opaque_shading_factor")
           record["adjacency"] = {
             "schema_version" => 1, "pair_id" => pair_id,
