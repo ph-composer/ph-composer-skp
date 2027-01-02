@@ -259,8 +259,8 @@ module PhComposer
         Records::EntityStore.stops_version_walk?(entity) || Records::EntityStore.envelope_excluded?([entity])
       end
 
-      private
-
+      # True when any placement of `entity` sits beneath a Zone, claiming container, or marked
+      # Shading container. Shared by `skip?`, `count_groups`, and `suggest_tags`.
       def inside_protected_ancestor?(model, entity)
         pending = [entity]
         seen = { entity.object_id => true }
@@ -282,6 +282,8 @@ module PhComposer
         end
         false
       end
+
+      private
 
       def definition_recorded?(definition)
         definition.respond_to?(:attribute_dictionaries) && Records::RecordFree.recorded?(definition)

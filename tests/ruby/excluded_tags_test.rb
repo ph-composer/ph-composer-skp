@@ -999,4 +999,34 @@ class ExcludedTagsTest < PhComposerTestCase
     end
     assert_operator calls, :<, 50, "memoized subtree must not revisit 10 children x 15 placements"
   end
+
+  def test_shared_child_protected_through_another_placement_is_neither_suggested_nor_counted_excluded
+    cad_tag = @model.layers.add("SHARED_CAD")
+    box = add_box(@model.entities, :x => 0.0, :name => "Room")
+    make_zone(box, :name => "Room")
+    zone_entity = PhComposer::Zones::Occurrences.zones(@model).first.entity
+
+    comp_entities = Sketchup::Entities.new
+    pts = [[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0]].map { |p| Geom::Point3d.new(*p) }
+    face = comp_entities.add_face(pts)
+    face.set_attribute("ph_composer.shading", "record", '{"schema_version":1}')
+    child_entities = Sketchup::Entities.new
+    80.times { |i| child_entities.add_line(Geom::Point3d.new(i, 0, 0), Geom::Point3d.new(i, 1, 0)) }
+    child = Sketchup::Group.new(998_500, child_entities, {}, :name => "SharedChild")
+    child.layer = cad_tag
+    comp_entities << child
+    defn = Sketchup::ComponentDefinition.new(comp_entities, :name => "MixedShared")
+    @model.definitions.instance_variable_get(:@values) << defn
+
+    outside = Sketchup::ComponentInstance.new(998_501, defn, {}, :name => "Outside")
+    outside.layer = cad_tag
+    inside = Sketchup::ComponentInstance.new(998_502, defn, {}, :name => "Inside")
+    @model.entities << outside
+    zone_entity.entities << inside
+
+    assert_empty ET.suggest(@model, :threshold => 50).fetch("tags")
+    res = invoke!("ph_composer.excluded_tags.set",
+                  { "entries" => [{ "kind" => "tag", "persistent_id" => cad_tag.persistent_id }] })
+    assert_equal 0, res.fetch("totals").fetch("excluded_groups")
+  end
 end

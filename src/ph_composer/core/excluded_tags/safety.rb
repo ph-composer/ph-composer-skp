@@ -133,6 +133,7 @@ module PhComposer
         each_placed_container(model) do |instance, chain|
           next unless in_scope_chain?(chain, scope)
           next if inside_protected_or_underlay?(chain) || kept_ids.key?(instance.object_id)
+          next if ExcludedTags.inside_protected_ancestor?(model, instance)
 
           tag_id = live_tag_id(instance, live)
           next unless tag_id && !excluded_tag_ids.key?(tag_id)
@@ -255,6 +256,7 @@ module PhComposer
           ancestors = chain[0...-1]
           counts[tag_id] += 1 unless ancestors.any? { |ancestor| live_tag_id(ancestor, live) == tag_id }
           next unless excluded_tag_ids.key?(tag_id) && !kept_ids.key?(instance.object_id)
+          next if ExcludedTags.inside_protected_ancestor?(model, instance)
           next if ancestors.any? { |ancestor| excluded_and_skipped?(ancestor, live, excluded_tag_ids, kept_ids) }
 
           excluded_count += 1
