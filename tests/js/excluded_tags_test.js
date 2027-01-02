@@ -188,6 +188,7 @@ test("panel.tabFor uses aria-label for Setup, kept warning uses kept_groups, and
     assert.ok(text.indexOf("This Model") >= 0 && text.indexOf("Saved in Example house.skp") >= 0);
     assert.ok(text.indexOf("This computer") > text.indexOf("This Model"));
     assert.ok(text.indexOf("1 folder excluded. 22 Groups are not read, 1 still is.") >= 0);
+    assert.ok(text.indexOf("OLD_CAD") >= 0 && text.indexOf("Deleted in SketchUp.") >= 0);
     assert.ok(text.indexOf("1 Group on excluded tags is still read and exported.") >= 0);
     assert.ok(text.indexOf("Zone Living is inside the Group First floor plan, on PLANS.") >= 0);
     assert.ok(text.indexOf("Zone Kitchen is inside the Group First floor plan, on PLANS.") >= 0);
@@ -310,6 +311,10 @@ test("picker preserves newly deleted entries, restores revived entries, collapse
       { kind: "tag", persistent_id: 9999 },
       { kind: "folder", persistent_id: 1001 }
     ], "newly deleted tag 3001 is preserved as missing alongside restored 9999 and newly chosen 1001");
+    assert.deepStrictEqual(setMsg.payload.params.expected_entries, [
+      { kind: "tag", persistent_id: 3001 },
+      { kind: "tag", persistent_id: 9999 }
+    ], "picker save sends ordered expected_entries concurrency guard");
 
     // Snapshot updates Setup summary BEFORE action.result closes picker: opener stays connected and regains focus.
     p.panel.receive({
@@ -442,6 +447,43 @@ test("Export suggestion runs after preflight, skips unrelated edits, refreshes o
       { kind: "tag", persistent_id: 5001 },
       { kind: "tag", persistent_id: 2001 }
     ]);
+
+    // Dismiss sends dismiss_suggestion with { dismissed: true }.
+    p.panel.receive({
+      type: "action.result",
+      payload: { request_id: acceptMsg.payload.request_id, session: "s1",
+        outcome: { status: "refused", code: "target.changed", message: "Changed." } }
+    });
+    exportPane.querySelector(".phc-excluded-tags-suggest").querySelectorAll("button")[2].listeners.click({});
+    var dismissMsg = p.sent.filter(function (m) {
+      return m.type === "action.invoke" && m.payload.name === "ph_composer.excluded_tags.dismiss_suggestion";
+    })[0];
+    assert.ok(dismissMsg, "Don't suggest again invokes dismiss_suggestion");
+    assert.deepStrictEqual(dismissMsg.payload.params, { dismissed: true });
+
+    // Reopening Export after a revision change while hidden hides any stale offer during preflight and refreshes.
+    p.panel.showTab("overview");
+    p.panel.receive({ type: "panel.snapshot", payload: baseSnapshot(withRef, { revision: 4 }) });
+    p.panel.showTab("export");
+    assert.strictEqual(exportPane.querySelector(".phc-excluded-tags-suggest"), null,
+      "stale offer from earlier revision stays hidden during preflight on re-entry");
+    answerPreflight(p);
+    assert.strictEqual(suggestRequests(p).length, 4,
+      "reopening Export after a hidden revision change refreshes a populated cached suggestion");
+    p.panel.receive({
+      type: "query.result",
+      payload: {
+        request_id: suggestRequests(p)[3].payload.request_id,
+        session: "s1",
+        outcome: { status: "completed", value: { dismissed: false, threshold_edges: 100000, tags: [] } }
+      }
+    });
+    p.panel.showTab("overview");
+    p.panel.receive({ type: "panel.snapshot", payload: baseSnapshot(withRef, { revision: 5 }) });
+    p.panel.showTab("export");
+    answerPreflight(p);
+    assert.strictEqual(suggestRequests(p).length, 5,
+      "reopening Export after a hidden revision change also refreshes an empty cached suggestion");
   });
 
 test("faulty setupModelSection and exportSuggestion contributions are isolated from Setup and Export", function () {

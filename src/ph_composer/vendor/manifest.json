@@ -256,9 +256,9 @@
       "sha256": "24f165dac96772e642bb07f79ef7f8fb2006f2298691f408c939aa98362c60af"
     },
     "html/features/excluded_tags/section.js": {
-      "bytes": 18108,
+      "bytes": 18370,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "b94455e895a2373b078784dd09ba7b40313e807333294ff6ca42499af8dd6c6a"
+      "sha256": "71e1a813084b6d436dfdd680ba74d0cd06c5d93a58783f5ed96287ef55cd025e"
     },
     "html/features/excluded_tags/words.pure.js": {
       "bytes": 8439,

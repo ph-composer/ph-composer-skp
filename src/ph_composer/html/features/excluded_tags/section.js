@@ -384,12 +384,17 @@ PhComposerUI.define("features/excluded_tags/section",
 
       // Never paint the Export suggestion slot while the Export pane is hidden.
       if (!context.visible) return;
-      if (suggested && suggested.entriesSig === sig) suggested.tabVisit = state.ui.tabVisit || 0;
+      var visit = state.ui.tabVisit || 0;
+      if (!context.preflightPending && suggested && suggested.entriesSig === sig &&
+          suggested.revision === state.revision) {
+        suggested.tabVisit = visit;
+      }
 
       var refreshing = Boolean(suggestChannel && suggestChannel.busy());
-      var tags = !context.active && !dismissed && !refreshing && suggested && suggested.entriesSig === sig &&
-        suggested.value && !suggested.value.dismissed && Array.isArray(suggested.value.tags) ?
-        suggested.value.tags : [];
+      var staleOnReentry = Boolean(suggested && suggested.revision !== state.revision && suggested.tabVisit !== visit);
+      var tags = !context.active && !dismissed && !refreshing && !staleOnReentry && suggested &&
+        suggested.entriesSig === sig && suggested.value && !suggested.value.dismissed &&
+        Array.isArray(suggested.value.tags) ? suggested.value.tags : [];
       var busy = Boolean((acceptChannel && acceptChannel.busy()) || (dismissChannel && dismissChannel.busy()) ||
         picker.busy());
       if (!tags.length) {
