@@ -239,8 +239,20 @@ feature id, which every section it owns starts with. A foundation screen then as
 `panel.tabFor(owner)` for `{ tab, label }` and can send the user to the place a gap is looked into
 without naming a feature: Export does this with the section of each group of findings. The longest
 registered prefix that is the owner, or ends at one of its dots, wins; an owner no feature registered
-returns null. It is one tab per feature: a finding one feature reports about a record another tab
+returns null. Icon-only tab buttons (such as Setup) supply their label through `aria-label`. It is one tab per feature: a finding one feature reports about a record another tab
 edits still opens the reporting feature's tab.
+
+Two feature-agnostic registration seams let Model-scoped features contribute to the Setup and Export
+screens without either foundation screen naming any feature:
+
+- `panel.setupModelSection(id, render, options)` mounts a section under **Setup > This Model**
+  (`sections/setup.js`), ordered by `options.order`. Pass `renderWhenHidden(state)` when the section
+  must settle pending requests or dialogs while another tab is active.
+- `panel.exportSuggestion(id, render, options)` mounts a non-blocking offer slot on the Export tab
+  (`sections/export.js`) between the readiness/repair block and the export buttons, hidden while an
+  export is active. `render(root, state, send, { active, visible })` leaves `root.hidden = true` and
+  empty when there is nothing to offer so the surrounding layout stays unchanged. Pass
+  `renderWhenHidden(state)` to settle in-flight suggestion queries or actions across tab changes.
 
 A view may also restate a refused or failed outcome of its own request in its users' words with
 `panel.outcomeText(translate, { owner })`, which returns a disposer. `translate` receives a detached

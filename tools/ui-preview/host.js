@@ -65,6 +65,9 @@
     this.libraryImport = settings.libraryImport ? global.PhComposerPreviewLibraryImport.create(this) : null;
     // CAD underlays answer from their own stand-in (underlays_host.js), when the page loads it.
     this.underlays = global.PhComposerPreviewUnderlays ? global.PhComposerPreviewUnderlays.create(this) : null;
+    // Excluded SketchUp tags answer from their own stand-in (excluded_tags_host.js), when loaded.
+    this.excludedTags = global.PhComposerPreviewExcludedTags ?
+      global.PhComposerPreviewExcludedTags.create(this, settings.excludedTags) : null;
     this.sequence = 0;
     this.parts = (settings.parts || []).map(function (part) { return JSON.parse(JSON.stringify(part)); });
     this.zones = JSON.parse(JSON.stringify(settings.zones || []));
@@ -340,7 +343,8 @@
         [ATTACHED]: { status: "completed", code: "ok", revision: this.revision,
           value: { records: JSON.parse(JSON.stringify(this.attachedZones)), next_cursor: null,
             total: this.attachedZones.length } }
-      }, this.underlays ? this.underlays.sections() : {})
+      }, this.underlays ? this.underlays.sections() : {},
+      this.excludedTags ? this.excludedTags.sections() : {})
     });
   };
 
@@ -409,6 +413,7 @@
   Host.prototype.receive = function (message) {
     this.sent.push(message);
     if (this.underlays && this.underlays.receive(message)) return;
+    if (this.excludedTags && this.excludedTags.receive(message)) return;
     if (this.libraryImport && this.libraryImport.receive(message)) return;
     if (message.type === "panel.ready") this.snapshot();
     if (message.type === "feedback.context") this.feedbackContext(message.payload);
@@ -451,10 +456,11 @@
     if (message.type === "preferences.set") this.setPreference(message.payload);
     if (message.type === "export.start") this.exportStart(message.payload);
     if (message.type === "export.preflight" || message.type === "export.latest") {
-      var value = message.type === "export.latest" ? null : { repairs: [], findings: [{
+      var preflightFindings = [{
         code: "preview.export_unavailable", blocks_export: true,
         message: "Export writes are unavailable in this browser preview."
-      }] };
+      }].concat(this.excludedTags ? this.excludedTags.preflightFindings() : []);
+      var value = message.type === "export.latest" ? null : { repairs: [], findings: preflightFindings };
       this.publish("export.result", { request_id: message.payload.request_id, session: message.payload.session,
         outcome: { status: "completed", value: value, findings: [], revision: this.revision } });
     }

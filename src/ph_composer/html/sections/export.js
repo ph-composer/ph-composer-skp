@@ -16,6 +16,20 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
   // The exporter the last Export button asked for ("" for HBJSON), and what a finished task kept as read in
   // fragments, by part: { taskId, text, value, failed }.
   var requested = null, reads = {};
+  var suggestionSlots = Object.create(null);
+  function suggestionSlot(id) {
+    if (!suggestionSlots[id]) {
+      var slot = element("div");
+      slot.setAttribute("data-export-suggestion", id);
+      suggestionSlots[id] = slot;
+    }
+    return suggestionSlots[id];
+  }
+  function visibleSuggestionSlots() {
+    if (active()) return [];
+    return panel.exportSuggestions().map(function (entry) { return suggestionSlot(entry.id); })
+      .filter(function (slot) { return !slot.hidden && slot.children.length > 0; });
+  }
   /* Approving a destination for agents is a setup command whose native Save dialog the host opens; the
      destination is kept by id for an agent holding the export grant, never shown here as a path. */
   var APPROVE = "ph_composer.locations.approve_destination", approvals = null;
@@ -33,8 +47,11 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
   function waiting(operation) {
     return Boolean(channels[operation]) && channels[operation].busy();
   }
-  function unsettled() {
-    return Object.keys(channels).some(waiting) || Boolean(approvals && approvals.busy());
+  function unsettled(state) {
+    return Object.keys(channels).some(waiting) || Boolean(approvals && approvals.busy()) ||
+      panel.exportSuggestions().some(function (entry) {
+        return Boolean(entry.renderWhenHidden && entry.renderWhenHidden(state));
+      });
   }
   function allowAgents() {
     if (!approvals || approvals.busy()) return;
@@ -464,6 +481,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
         label.appendChild(input); label.appendChild(element("span", "", repair.label)); root.appendChild(label);
       });
     }
+    visibleSuggestionSlots().forEach(function (slot) { root.appendChild(slot); });
     root.appendChild(actionsRow());
     if (checks && !active()) {
       if (advisory.length) root.appendChild(findingList("Worth checking", advisory,
@@ -623,6 +641,10 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       openLists = {}; requested = null; reads = {};
     }
     settle(state);
+    var suggestionContext = { active: Boolean(active()), visible: state.ui.activeTab === "export" };
+    panel.exportSuggestions().forEach(function (entry) {
+      entry.render(suggestionSlot(entry.id), state, send, suggestionContext);
+    });
     // Behind another tab the section only settles what it asked for; showing the tab renders the rest.
     if (state.ui.activeTab !== "export") return;
     if (revision !== state.revision && !active() && !waiting("start") && !waiting("preflight")) {
@@ -633,9 +655,12 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     poll();
     var terminal = task && task.outcome;
     if (terminal && terminal.code === "export.exporter_failed") fetchPart("exporter");
+    var shownSuggestions = visibleSuggestionSlots().map(function (slot) {
+      return slot.getAttribute("data-export-suggestion");
+    });
     ui.memoPaint(root, "export", [session, waiting("start"), waiting("cancel"), waiting("preflight"),
       Boolean(approvals && approvals.busy()), checks, task, message, findings, requested,
-      partState("exporter"), partState("report")], function () {
+      partState("exporter"), partState("report"), shownSuggestions], function () {
       if (focus) focus.preserve(function () { paint(root); });
       else paint(root);
     });

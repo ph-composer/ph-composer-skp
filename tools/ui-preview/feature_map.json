@@ -1158,20 +1158,29 @@
       "selector": "button[data-tab=\"export\"]",
       "pane": "[data-pane=\"export\"]",
       "fixtures": [
+        "excludedtags",
         "rich",
         "empty"
       ],
       "js_modules": [
-        "sections/export.js"
+        "sections/export.js",
+        "features/excluded_tags/section.js",
+        "features/excluded_tags/words.pure.js"
       ],
       "ruby_features": [
-        "ph_composer.locations"
+        "ph_composer.locations",
+        "ph_composer.excluded_tags"
       ],
       "ruby_operations": [
-        "ph_composer.locations.approve_destination"
+        "ph_composer.locations.approve_destination",
+        "ph_composer.excluded_tags.suggest",
+        "ph_composer.excluded_tags.set",
+        "ph_composer.excluded_tags.dismiss_suggestion",
+        "ph_composer.excluded_tags.locate"
       ],
       "ui_checks": [
         "tools/ui-preview/export_checks.cjs",
+        "tools/ui-preview/excluded_tags_checks.cjs",
         "tools/ui-preview/preview_checks.cjs"
       ],
       "subtabs": []
@@ -1182,22 +1191,30 @@
       "selector": "button[data-tab=\"setup\"]",
       "pane": "[data-pane=\"setup\"]",
       "fixtures": [
+        "excludedtags",
         "parts",
         "rich"
       ],
       "js_modules": [
         "sections/setup.js",
-        "sections/shell.js"
+        "sections/shell.js",
+        "features/excluded_tags/section.js",
+        "features/excluded_tags/words.pure.js"
       ],
       "ruby_features": [
         "ph_composer.agent_access",
-        "ph_composer.climate"
+        "ph_composer.climate",
+        "ph_composer.excluded_tags"
       ],
       "ruby_operations": [
-        "ph_composer.climate.folders.list"
+        "ph_composer.climate.folders.list",
+        "ph_composer.excluded_tags.get",
+        "ph_composer.excluded_tags.set",
+        "ph_composer.excluded_tags.locate"
       ],
       "ui_checks": [
         "tools/ui-preview/setup_checks.cjs",
+        "tools/ui-preview/excluded_tags_checks.cjs",
         "tools/ui-preview/model_name_checks.cjs"
       ],
       "subtabs": []
@@ -1514,6 +1531,24 @@
         "tools/ui-preview/underlays_grid_checks.cjs",
         "tools/ui-preview/underlays_review_checks.cjs",
         "tools/ui-preview/underlays_split_checks.cjs"
+      ]
+    },
+    {
+      "id": "excluded_tags_picker",
+      "label": "Exclude SketchUp tags",
+      "js_modules": [
+        "features/excluded_tags/picker.dialog.js",
+        "features/excluded_tags/words.pure.js"
+      ],
+      "ruby_features": [
+        "ph_composer.excluded_tags"
+      ],
+      "ruby_operations": [
+        "ph_composer.excluded_tags.tags",
+        "ph_composer.excluded_tags.set"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/excluded_tags_checks.cjs"
       ]
     },
     {
