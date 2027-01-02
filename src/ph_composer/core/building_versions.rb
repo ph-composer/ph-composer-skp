@@ -401,11 +401,11 @@ module PhComposer
     # and after each `make_unique`; unexcluded children still return in O(1) without rebuilding holder sets.
     def make_unique_deep(group)
       model = group.respond_to?(:model) ? group.model : nil
-      ExcludedTags.invalidate(model)
+      ExcludedTags.invalidate_holders(model)
       made = 0
       if shared?(group)
         group.make_unique
-        ExcludedTags.invalidate(model)
+        ExcludedTags.invalidate_holders(model)
         made += 1
       end
       root_inside = ExcludedTags.protected_container?(group)
@@ -416,7 +416,7 @@ module PhComposer
 
         if shared?(child)
           child.make_unique
-          ExcludedTags.invalidate(model)
+          ExcludedTags.invalidate_holders(model)
           made += 1
         end
         child_inside = inside_record || ExcludedTags.protected_container?(child)

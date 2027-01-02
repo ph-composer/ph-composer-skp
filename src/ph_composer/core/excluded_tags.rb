@@ -113,6 +113,14 @@ module PhComposer
         @registry&.invalidate_excluded_tags(model)
       end
 
+      # Drops only cached holder object_ids while preserving the resolved tag/folder index.
+      # Used by `BuildingVersions.make_unique_deep`, which replaces Group instances without changing tags.
+      def invalidate_holders(model)
+        cache = model && @registry&.excluded_tags_cache(model)
+        state = cache && cache[:state]
+        state.kept_object_ids = nil if state
+      end
+
       # Drops in-session verified-clean entries (for Undo/Redo) while keeping persisted `CLEAN_KEY`.
       def clear_session_clean(model)
         session = @registry&.session_for(model)

@@ -81,7 +81,7 @@ module PhComposer
       # containing only definitions reachable under `target_tag_ids`.
       def verify_clean_definitions(model, live, target_tag_ids)
         clean_map = ExcludedTags.verified_clean_map(model)
-        defs_by_id, pairs = definition_snapshot(model)
+        defs_by_id, pairs, children_by_def = definition_snapshot(model)
         checked = {}
         pairs.each do |definition, instance|
           next if Records::EntityStore.skips_walk?(instance)
@@ -90,7 +90,7 @@ module PhComposer
           tag_id = live_tag_id(instance, live)
           next unless tag_id && target_tag_ids.key?(tag_id)
 
-          verify_subtree(model, definition, defs_by_id, clean_map, checked)
+          verify_subtree(model, definition, defs_by_id, children_by_def, clean_map, checked)
         end
         checked.keys.sort.each_with_object({}) do |id, result|
           result[id] = clean_map[id] if clean_map.key?(id)
@@ -129,22 +129,25 @@ module PhComposer
       def suggest_tags(model, live, excluded_tag_ids, threshold: SUGGESTION_EDGE_THRESHOLD,
                        scope: Scope.active(model))
         kept_ids = kept_object_ids(model, :live => live, :excluded_tag_ids => excluded_tag_ids)
-        containers_by_tag = Hash.new { |hash, key| hash[key] = [] }
+        candidates_by_tag = Hash.new { |hash, key| hash[key] = [] }
         each_placed_container(model) do |instance, chain|
           next unless in_scope_chain?(chain, scope)
           next if inside_protected_or_underlay?(chain) || kept_ids.key?(instance.object_id)
 
           tag_id = live_tag_id(instance, live)
           next unless tag_id && !excluded_tag_ids.key?(tag_id)
-          next if ancestor_skipped_or_same_tag?(chain[0...-1], live, excluded_tag_ids, kept_ids, tag_id)
+          next if chain[0...-1].any? { |anc| excluded_and_skipped?(anc, live, excluded_tag_ids, kept_ids) }
 
-          containers_by_tag[tag_id] << instance
+          candidates_by_tag[tag_id] << [instance, chain]
         end
 
         qualifying = []
         scan_cache = {}
-        containers_by_tag.each do |tag_id, containers|
-          eligible_groups, edges = count_record_free_edges(containers, live, excluded_tag_ids, kept_ids, scan_cache)
+        subtree_cache = {}
+        candidates_by_tag.each do |tag_id, candidates|
+          eligible_groups, edges = count_record_free_edges(
+            candidates, live, excluded_tag_ids, kept_ids, scan_cache, subtree_cache
+          )
           next if eligible_groups.zero? || edges < threshold
 
           tag = live.tags_by_id.fetch(tag_id)
@@ -155,41 +158,68 @@ module PhComposer
       end
 
       # Counts eligible record-free containers and their unique Edges, omitting any container whose
-      # unskipped subtree holds a loose Face/Edge PH-Composer record and skipping excluded children.
-      def count_record_free_edges(containers, live, excluded_tag_ids, kept_ids, scan_cache)
-        eligible_defs = {}
-        eligible_groups = 0
-        containers.each do |container|
-          tree_defs = {}
-          next unless collect_record_free_subtree(container, live, excluded_tag_ids, kept_ids, scan_cache, tree_defs)
+      # unskipped subtree holds a loose Face/Edge PH-Composer record and suppressing same-tag
+      # descendants only when an eligible ancestor already accounts for their Edges.
+      def count_record_free_edges(candidates, live, excluded_tag_ids, kept_ids, scan_cache, subtree_cache)
+        eligible = []
+        eligible_ids = {}
+        candidates.sort_by { |_inst, chain| chain.length }.each do |container, chain|
+          next if chain[0...-1].any? { |anc| eligible_ids.key?(anc.object_id) }
 
-          eligible_groups += 1
-          eligible_defs.merge!(tree_defs)
+          defs = container_record_free_defs(container, live, excluded_tag_ids, kept_ids, scan_cache, subtree_cache)
+          next unless defs
+
+          eligible_ids[container.object_id] = true
+          eligible << defs
         end
-        total_edges = eligible_defs.values.sum
-        [eligible_groups, total_edges]
+        unique_defs = {}
+        eligible.each { |defs| unique_defs.merge!(defs) }
+        [eligible.length, unique_defs.values.sum]
       end
 
-      def collect_record_free_subtree(root, live, excluded_tag_ids, kept_ids, scan_cache, tree_defs)
-        pending = [root]
-        while (container = pending.pop)
-          next unless Records::RecordFree.container?(container) && !Records::EntityStore.skips_walk?(container)
-          next if excluded_and_skipped?(container, live, excluded_tag_ids, kept_ids)
-          return false if Records::RecordFree.recorded?(container) || definition_recorded?(container.definition)
+      def container_record_free_defs(container, live, excluded_tag_ids, kept_ids, scan_cache, subtree_cache)
+        return nil unless Records::RecordFree.container?(container) && !Records::EntityStore.skips_walk?(container)
+        return nil if Records::RecordFree.recorded?(container) || definition_recorded?(container.definition)
 
-          definition = container.definition
-          def_id = definition.persistent_id
-          next if tree_defs.key?(def_id)
+        definition_record_free_defs(container.definition, live, excluded_tag_ids, kept_ids, scan_cache, subtree_cache)
+      end
 
-          info = scan_cache[def_id] ||= scan_definition_edges(definition)
-          return false if info[:loose_record]
+      # Memoizes the unskipped record-free Edge map for one definition across all placements.
+      def definition_record_free_defs(definition, live, excluded_tag_ids, kept_ids, scan_cache, subtree_cache,
+                                      visiting = {})
+        def_id = definition.persistent_id
+        return subtree_cache[def_id] if subtree_cache.key?(def_id)
+        return {} if visiting[def_id]
 
-          tree_defs[def_id] = info[:edges]
-          info[:children].each do |child|
-            pending << child unless excluded_and_skipped?(child, live, excluded_tag_ids, kept_ids)
-          end
+        visiting[def_id] = true
+        info = scan_cache[def_id] ||= scan_definition_edges(definition)
+        if info[:loose_record]
+          visiting.delete(def_id)
+          return subtree_cache[def_id] = nil
         end
-        true
+
+        defs = { def_id => info[:edges] }
+        info[:children].each do |child|
+          next if Records::EntityStore.skips_walk?(child)
+          next if excluded_and_skipped?(child, live, excluded_tag_ids, kept_ids)
+
+          if Records::RecordFree.recorded?(child) || definition_recorded?(child.definition)
+            visiting.delete(def_id)
+            return subtree_cache[def_id] = nil
+          end
+
+          child_defs = definition_record_free_defs(
+            child.definition, live, excluded_tag_ids, kept_ids, scan_cache, subtree_cache, visiting
+          )
+          unless child_defs
+            visiting.delete(def_id)
+            return subtree_cache[def_id] = nil
+          end
+
+          defs.merge!(child_defs)
+        end
+        visiting.delete(def_id)
+        subtree_cache[def_id] = defs
       end
 
       def scan_definition_edges(definition)
@@ -237,19 +267,12 @@ module PhComposer
         !tag_id.nil? && excluded_tag_ids.key?(tag_id) && !kept_ids.key?(entity.object_id)
       end
 
-      def ancestor_skipped_or_same_tag?(ancestors, live, excluded_tag_ids, kept_ids, tag_id)
-        ancestors.any? do |ancestor|
-          live_tag_id(ancestor, live) == tag_id ||
-            excluded_and_skipped?(ancestor, live, excluded_tag_ids, kept_ids)
-        end
-      end
-
       # Yields `[instance, loose_dict]` for every container instance carrying a non-underlay
       # PH-Composer record on itself, its definition, or on a loose Face/Edge inside an excluded
       # container whose subtree is not verified clean (`ExcludedTags.verified_clean_map`).
       # Never enumerates any verified-clean excluded CAD Group.
       def each_recorded_instance(model, live: nil, excluded_tag_ids: nil, &block)
-        defs_by_id, pairs = definition_snapshot(model)
+        defs_by_id, pairs, children_by_def = definition_snapshot(model)
         clean_map = excluded_tag_ids && !excluded_tag_ids.empty? ? ExcludedTags.verified_clean_map(model) : nil
         checked_subtrees = {}
         loose_defs = {}
@@ -266,7 +289,7 @@ module PhComposer
           tag_id = live_tag_id(instance, live)
           next unless tag_id && excluded_tag_ids.key?(tag_id)
 
-          verify_subtree(model, definition, defs_by_id, clean_map, checked_subtrees, loose_defs)
+          verify_subtree(model, definition, defs_by_id, children_by_def, clean_map, checked_subtrees, loose_defs)
         end
 
         loose_defs.each do |def_id, loose_dict|
@@ -284,27 +307,39 @@ module PhComposer
       def definition_snapshot(model)
         defs_by_id = {}
         pairs = []
+        child_sets = Hash.new { |hash, key| hash[key] = {} }
         each_definition_instance(model) do |definition, instance|
           def_id = definition.respond_to?(:persistent_id) ? definition.persistent_id : nil
           defs_by_id[def_id] = definition if def_id && !defs_by_id.key?(def_id)
           pairs << [definition, instance]
+          next if def_id.nil? || Records::EntityStore.skips_walk?(instance)
+
+          parent = instance.respond_to?(:parent) ? instance.parent : nil
+          next unless parent.respond_to?(:instances) && parent.respond_to?(:persistent_id)
+
+          parent_id = parent.persistent_id
+          child_sets[parent_id][def_id] = true if parent_id.is_a?(Integer)
         end
-        [defs_by_id, pairs]
+        children_by_def = child_sets.transform_values { |set| set.keys.sort }
+        [defs_by_id, pairs, children_by_def]
       end
 
       # Conservatively verifies that `definition` and its plain descendants hold no loose
-      # Face/Edge PH-Composer records. Verified-clean entries (`[length, guid, child_ids]`) avoid
-      # opening `.entities`; any unverified or modified definition is inspected once and cached.
-      def verify_subtree(model, definition, defs_by_id, clean_map, checked, loose_defs = nil)
+      # Face/Edge PH-Composer records. Verified-clean entries (`[length, guid, child_ids]`) must
+      # match both the definition's live count/guid AND its live direct child definition ids from
+      # `children_by_def`, so a replaced nested definition never hides behind a stale parent entry.
+      def verify_subtree(model, definition, defs_by_id, children_by_def, clean_map, checked, loose_defs = nil)
         def_id = definition.respond_to?(:persistent_id) ? definition.persistent_id : nil
         return if def_id.nil? || checked.key?(def_id)
 
         checked[def_id] = true
+        actual_children = children_by_def.fetch(def_id, [])
         sig = clean_map[def_id]
         if sig && sig[0] == definition.entities.length && sig[1] == definition_guid(definition) &&
-           sig[2].all? { |child_id| defs_by_id.key?(child_id) }
-          sig[2].each do |child_id|
-            verify_subtree(model, defs_by_id.fetch(child_id), defs_by_id, clean_map, checked, loose_defs)
+           sig[2].sort == actual_children && actual_children.all? { |child_id| defs_by_id.key?(child_id) }
+          actual_children.each do |child_id|
+            verify_subtree(model, defs_by_id.fetch(child_id), defs_by_id, children_by_def,
+                           clean_map, checked, loose_defs)
           end
           return
         end
@@ -313,12 +348,15 @@ module PhComposer
         if loose_dict
           loose_defs[def_id] = loose_dict if loose_defs
         else
-          child_ids = child_defs.filter_map { |cdef| cdef.respond_to?(:persistent_id) ? cdef.persistent_id : nil }.uniq
+          child_ids = child_defs.filter_map { |cdef| cdef.respond_to?(:persistent_id) ? cdef.persistent_id : nil }
+                                .uniq.sort
           fresh_sig = [definition.entities.length, definition_guid(definition), child_ids]
           clean_map[def_id] = fresh_sig
           ExcludedTags.cache_clean_definition(model, def_id, fresh_sig)
         end
-        child_defs.each { |cdef| verify_subtree(model, cdef, defs_by_id, clean_map, checked, loose_defs) }
+        child_defs.each do |cdef|
+          verify_subtree(model, cdef, defs_by_id, children_by_def, clean_map, checked, loose_defs)
+        end
       end
 
       def inspect_definition_loose_records(definition)
@@ -531,8 +569,9 @@ module PhComposer
         Records::RecordFree.container?(entity) && (!entity.respond_to?(:valid?) || entity.valid?)
       end
 
-      private_class_method :count_record_free_edges, :collect_record_free_subtree, :scan_definition_edges,
-                           :count_groups, :excluded_and_skipped?, :ancestor_skipped_or_same_tag?,
+      private_class_method :count_record_free_edges, :container_record_free_defs,
+                           :definition_record_free_defs, :scan_definition_edges,
+                           :count_groups, :excluded_and_skipped?,
                            :each_recorded_instance, :definition_snapshot, :verify_subtree,
                            :inspect_definition_loose_records, :definition_guid,
                            :each_placed_container, :each_definition_instance,

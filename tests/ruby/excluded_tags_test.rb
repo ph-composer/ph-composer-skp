@@ -911,9 +911,92 @@ class ExcludedTagsTest < PhComposerTestCase
       kept_calls += 1
       orig.call(*args, **kwargs)
     end
+    tree_calls = 0
+    orig_tree = ET::Tree.method(:index)
+    tree_spy = lambda do |*args, **kwargs|
+      tree_calls += 1
+      orig_tree.call(*args, **kwargs)
+    end
+    copied_building = building.copy
     ET::Safety.stub(:kept_object_ids, spy) do
-      PhComposer::BuildingVersions.make_unique_deep(building)
+      ET::Tree.stub(:index, tree_spy) do
+        PhComposer::BuildingVersions.make_unique_deep(copied_building)
+      end
     end
     assert_equal 0, kept_calls
+    assert_operator tree_calls, :<=, 1, "Tree.index must not rebuild on every shared child"
+  end
+
+  def test_replaced_child_definition_still_live_elsewhere_keeps_marked_face_shade
+    plans = @model.layers.add("PLANS")
+    outer = @model.entities.add_group
+    outer.name = "Outer"
+    outer.layer = plans
+    pts = [[0, 0, 0], [20, 0, 0], [20, 20, 0], [0, 20, 0]].map { |p| Geom::Point3d.new(*p) }
+    shared_child = outer.entities.add_group
+    shared_child.name = "SharedChild"
+    shared_child.entities.add_face(pts)
+    # Keep another placement of the original child definition alive at root.
+    other = Sketchup::Group.new(997_500, shared_child.entities, {}, :name => "OtherPlacement")
+    @model.entities << other
+
+    invoke!("ph_composer.excluded_tags.set",
+            { "entries" => [{ "kind" => "tag", "persistent_id" => plans.persistent_id }] })
+    assert ET.skip?(@model, outer)
+
+    # Make the nested child unique while the old definition stays alive elsewhere, then mark its Face.
+    shared_child.make_unique
+    face = shared_child.entities.grep(Sketchup::Face).first
+    PhComposer::Shading::Mark::STORE.write(face, { "schema_version" => 1 })
+    @session.reread_containers
+
+    refute ET.skip?(@model, outer), "parent must detect replaced child definition and keep the Shade"
+    doc = PhComposer::Export::Collection.build(@model, :run_id => "replaced-live-child").document
+    assert_equal 1, doc.fetch("sections").fetch("ph_composer.shading.export.shades").fetch("records").length
+  end
+
+  def test_suggestion_retains_same_tag_cad_child_under_loose_face_holder_and_memoizes_shared_subtrees
+    cad_tag = @model.layers.add("CAD_MIXED")
+    parent = @model.entities.add_group
+    parent.name = "HolderParent"
+    parent.layer = cad_tag
+    pts = [[0, 0, 0], [20, 0, 0], [20, 20, 0], [0, 20, 0]].map { |p| Geom::Point3d.new(*p) }
+    face = parent.entities.add_face(pts)
+    PhComposer::Shading::Mark::STORE.write(face, { "schema_version" => 1 })
+    add_cad_group(parent.entities, :tag => cad_tag, :edges => 80, :name => "EligibleChild")
+
+    suggested = ET.suggest(@model, :threshold => 50).fetch("tags")
+    assert_equal 1, suggested.length
+    assert_equal ["CAD_MIXED", 1, 80],
+                 [suggested.first["name"], suggested.first["group_count"], suggested.first["edge_count"]]
+  end
+
+  def test_suggestion_memoizes_shared_component_subtrees_across_placements
+    rep_tag = @model.layers.add("REPEATED")
+    comp_entities = Sketchup::Entities.new
+    10.times do |i|
+      sub = Sketchup::Group.new(998_100 + i, Sketchup::Entities.new, {}, :name => "Sub#{i}")
+      10.times { |j| sub.entities.add_line(Geom::Point3d.new(j, 0, 0), Geom::Point3d.new(j, 1, 0)) }
+      comp_entities << sub
+    end
+    comp_def = Sketchup::ComponentDefinition.new(comp_entities, :name => "RepeatedCad")
+    @model.definitions.instance_variable_get(:@values) << comp_def
+    15.times do |i|
+      inst = Sketchup::ComponentInstance.new(998_200 + i, comp_def, {}, :name => "Rep#{i}")
+      inst.layer = rep_tag
+      @model.entities << inst
+    end
+    calls = 0
+    orig = ET::Safety.method(:excluded_and_skipped?)
+    spy = lambda do |*args|
+      calls += 1
+      orig.call(*args)
+    end
+    ET::Safety.stub(:excluded_and_skipped?, spy) do
+      rows = ET.suggest(@model, :threshold => 50).fetch("tags")
+      rep_row = rows.find { |r| r["name"] == "REPEATED" }
+      assert_equal [15, 100], [rep_row["group_count"], rep_row["edge_count"]]
+    end
+    assert_operator calls, :<, 50, "memoized subtree must not revisit 10 children x 15 placements"
   end
 end
