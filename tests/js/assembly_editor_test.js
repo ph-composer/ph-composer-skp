@@ -234,11 +234,21 @@ test("a reused thickness editor follows the Layer position through a move, Undo 
     assert.strictEqual(editor.dimensions["thickness:lyr_2"].field.input, input);
     assert.strictEqual(input.getAttribute("aria-label"), label);
     assert.strictEqual(input.value, "0");
-    assert.strictEqual(entry.requiresCancel, true);
     assert.ok(entry.field.parse().message.includes(label));
     assert.strictEqual(bubble.panel.getAttribute("aria-label"), label);
     assert.strictEqual(bubble.heading.querySelector("strong").textContent, label);
     assert.strictEqual(bubble.closeButton.getAttribute("aria-label"), "Close " + label);
+    if (position === 2) {
+      // Undo restores the original order, but the draft still predates the move.
+      input.value = "55";
+      input.listeners.input({});
+      assert.ok(entry.field.parse().ok);
+      assert.strictEqual(editor.commitDimension("thickness:lyr_2"), false);
+      assert.strictEqual(input.value, "55");
+      assert.ok(entry.inlineOpen);
+      input.value = "0";
+      input.listeners.input({});
+    }
   });
   assert.strictEqual(o.sent.length, 0);
   editor.dispose();
