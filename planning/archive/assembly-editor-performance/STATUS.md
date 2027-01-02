@@ -12,6 +12,13 @@ ISSUE: [#1016](https://github.com/ph-composer/ph-composer-skp/issues/1016) for t
 | `AE-04` | Complete | — | Final JS + Ruby benchmarks and Playwright checks verified on merged `main` (`ebc3c4c76`); `#891` closed. |
 | `AE-05` | Merged to main | [PR #896](https://github.com/ph-composer/ph-composer-skp/pull/896) | Split `ph_composer.zones.faces.geometry` (API 1.176) to stop assigned-Face edits from invalidating geometry-only consumers (`24 -> 20` dirty sections); added generation-gated caches in `Zones::Faces` and `Assemblies::Snapshot` (embedded record ID); structural `sameValue` + adapter `sameRow` in `library/rows.js` (`41cb72586a85`, SketchUp 2026 build `2eb712213757`). |
 
+## AE-06 native scope
+
+Case `AE06` extends the Assembly Builder coverage in `E04` for [#1016](https://github.com/ph-composer/ph-composer-skp/issues/1016).
+Compare drawing, values and thermal results after selection, insertion, assignment, resizing, mirroring
+and deletion. Check native history, an external edit, three dependent panes and click timing at 40 Zones.
+Record defects independently. See the [observations](../../native-acceptance/evidence/assembly-builder-2027-01-01.md).
+
 ## Benchmarks
 
 ### Baseline (`main` @ `c0361c4d2`, 2026-12-18) vs Final (`main` @ `ebc3c4c76`, 2026-12-18)
@@ -62,6 +69,6 @@ Ruby (`tests/support/sketchup_stub`, 40 Zones, 240 Faces, 50 Materials, 20 Assem
 - **Table row-action icon regression**: Tracked separately in [#895](https://github.com/ph-composer/ph-composer-skp/issues/895) (`src/ph_composer/html/table.js`).
 - **App-wide performance audit follow-up**: Read-only `gpt-6.3-astra` audit findings across Windows, Mechanical, Spaces, `AttachedZone`, Library, Programs, and Settings/no-op actions filed in [#898](https://github.com/ph-composer/ph-composer-skp/issues/898).
 - **Offline verification**: `make ci`, `tests/panel_record_invalidation_test.rb`, `tests/assembly_editor_test.js`, `tests/library_sidebar_test.js`, and all 10 Playwright checks (`assembly_center`, `assembly_hover`, `assembly_layer_drag`, `assembly_layer_tools`, `assembly_perimeter`, `builder`, `dimension`, `inventories`, `panel_policy`, `library`) passed.
-- **Native SketchUp host acceptance**: Not run. Owed under [#1016](https://github.com/ph-composer/ph-composer-skp/issues/1016).
+- **Native SketchUp host acceptance**: [Checked on SketchUp 26.1.188](../../native-acceptance/evidence/assembly-builder-2027-01-01.md) for [#1016](https://github.com/ph-composer/ph-composer-skp/issues/1016). The stale accessible name after a Layer move is tracked in [#1127](https://github.com/ph-composer/ph-composer-skp/issues/1127).
 - **Pre-existing preview fixture gap (not modified)**: `make ui-fuzz UI_FUZZ_FIXTURES=builder UI_FUZZ_STEPS=60` hit `tools/ui-preview/host.js:1799` reading `host.windows.settings.default_install_depth_m` on the `builder` fixture (unrelated to Assemblies).
 - **Review tooling note**: `agy` (`gemini-4-neon-high`) inside `codex_pr_review.py` hit `auto-denied tool use: Bash` and stalled on PRs `#892` and `#894`; both reviews ran on `gpt-6.3-astra` with Claude Sonnet cross-family verification (0 dropped).

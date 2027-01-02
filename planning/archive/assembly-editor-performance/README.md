@@ -1,7 +1,7 @@
 # Assembly Editor performance
 
 DATE: 2026-12-18
-STATUS: Merged; the SketchUp check is owed
+STATUS: Complete. [SketchUp results](../../native-acceptance/evidence/assembly-builder-2027-01-01.md) include one separately tracked defect.
 AUTHOR: Ed May, BLDGTYP, with Antigravity
 ISSUE: [#1016](https://github.com/ph-composer/ph-composer-skp/issues/1016) for the SketchUp check; [#891](https://github.com/ph-composer/ph-composer-skp/issues/891) for the work, closed
 

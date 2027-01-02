@@ -6,7 +6,7 @@ ISSUE: none (local tooling work)
 
 [`cases.json`](cases.json) holds case identities, owning authorities, deferred scope and source
 dependency patterns. [`results.jsonl`](results.jsonl) is an append-only result index with
-15 historical evidence pointers and 416 observed results. Historical pointers are not reconstructed host runs. Detailed case requirements
+15 historical evidence pointers and 417 observed results. Historical pointers are not reconstructed host runs. Detailed case requirements
 and closure remain in [the owning acceptance register](../archive/phase-01-faces-and-zones/ACCEPTANCE.md). Add finer case IDs
 when a gate needs independent reruns; a partial subcase does not close its parent.
 
@@ -38,6 +38,7 @@ not make them disposable.
 
 | Summary | Purpose |
 | --- | --- |
+| [Assembly Builder performance](evidence/assembly-builder-2027-01-01.md) | `AE06` run on SketchUp 26.1.188, including the stale thickness input name (#1127) |
 | [Excluded SketchUp tags and `CT01`](evidence/cad-tag-exclusion-2027-01-01.md) | Issue #949 on SketchUp 27.0.300 (`6ab17b6597a3`, `build 722f935f86ef`): `CT01` passes (3/3 assertions, unmarked 1M-Edge Group passed by in `172.6 ms`, extraction `+170.8 ms`, byte-for-byte parity) plus CT-3/CT-4 zero-read proof (`+0` live Edges vs `+500,000` positive control), paired timings, kept-holder safety/preflight/Locate, rename/delete/Undo and live panel checks; closes #949 |
 | [Opaque wall elements](evidence/opaque-wall-elements-2027-01-01.md) | Issue #786 on SketchUp 27.0.300 and live METr v.1.98/2.75: `OE01` to `OE05` pass (`OE01` to `OE03` on merged `0c75b6c5b38e`, `OE04` Run 2 on `b6751238d936` after #1122 / PR #1123 fixed viewport repaint, `OE05` on `2f9a456cf788`, all five current on `build a0ca6364f21c`); closes #786 |
 | [SketchUp 27.0.300](evidence/sketchup-2027-2026-12-30.md) | Issue #1051 on SketchUp 27.0.300: 16 cases chosen for what SketchUp 2027 changed. 13 passed on `b08cfa7b6f67` (`build c444e8e4e86f`). `E13`, `T07` and `MU01` passed on `c07245dc9e0b` (`build 6a65479f1ee3`), after #1077 and #1072, with both `MU01` files calculated in live METr v.1.98/2.75 |
