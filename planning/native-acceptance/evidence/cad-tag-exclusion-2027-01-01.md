@@ -58,4 +58,4 @@ Verified on `ct01-plain.skp` in SketchUp 27.0.300 with separate bridge calls acr
 ## End-of-sitting package verification
 
 - **Installed-files comparison**: `acceptance_run.py package --rbz dist/ph_composer.rbz` matched all `1,108` entries against SketchUp 2027 Plugins with `0` mismatches and `0` extras (`rbz_sha256: c02dc1c44f73a034a9dbecb4db75e92e7c6c903f01066f2d848ae1065e18994b`).
-- **Fresh-process readback**: SketchUp 27.0.300 fresh launch (PID `45520`) loaded `build 722f935f86ef` / `commit 6ab17b6597a3`, passed all CT-3/CT-4 measurements and lifecycle checks, and quit cleanly.
+- **Fresh-process readback**: SketchUp 27.0.300 fresh launch (PID `45520`) loaded `build 722f935f86ef` / `commit 6ab17b6597a3` and passed all CT-3/CT-4 measurements and lifecycle checks. On close, PID `45520` segfaulted (`SketchUp-2027-01-01-221715.ips`, `DestroyElements` inside `CSketchUpModel::FreeObjects` / `_wrap_close`) because the ad-hoc test script called `building.entities.add_group(living)` while `active_path` was `[]` (outside `active_entities`, a known SketchUp Ruby API hazard). No shipping code in `ph_composer.excluded_tags` calls `add_group`.
