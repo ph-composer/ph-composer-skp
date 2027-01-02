@@ -100,6 +100,10 @@ view. Reset display preferences leaves them alone. When the screen says "The cli
 cannot be read", the settings file is left as it is and nothing in it is changed; see Getting help
 below.
 
+Excluded SketchUp tags are stored in each Model under Setup > This Model, not on this computer.
+Reset display preferences leaves them alone. Removing a tag or folder from the list in Setup does not
+delete the tag or folder in SketchUp.
+
 ## Getting help
 
 ### Send feedback

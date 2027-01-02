@@ -51,7 +51,12 @@
   .live-panel .phc-tabs button:disabled { display: none; }
 }
 .live-panel .phc-tabs button:not([aria-pressed="true"]) { background: transparent; }
-/* The Setup view: one group per kind of setup, each entry a line of state and the button that opens it. */
+/* The Setup view: two full-width bands (This Model, then This computer), each saying where its settings are kept. */
+.live-panel .phc-setup-scope-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px;
+  margin: 0 calc(-1 * var(--page-gutter)) 14px; padding: 7px var(--page-gutter); background: var(--surface-alt); }
+.live-panel .phc-setup-scope-head h2 { font-size: var(--text-lg); }
+.live-panel .phc-setup-scope-head span { min-width: 0; color: var(--muted); font-size: var(--text-sm);
+  overflow-wrap: anywhere; }
 .live-panel .phc-setup-group { margin: 0 0 20px; }
 .live-panel .phc-setup-group h2 { margin: 0 0 8px; font-size: var(--text-md); }
 .live-panel .phc-setup-entry { display: flex; align-items: center; gap: 12px; padding: 8px 0;

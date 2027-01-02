@@ -96,8 +96,8 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   /** @returns {PanelState} */
   function initialState() {
     return { session: null, revision: null, sections: {},
-      ui: { activeTab: "overview", actionResult: null, viewResults: {}, setupResults: {}, queryResults: {},
-        fileExportResults: {}, exportResult: null, notice: null } };
+      ui: { activeTab: "overview", tabVisit: 0, actionResult: null, viewResults: {}, setupResults: {},
+        queryResults: {}, fileExportResults: {}, exportResult: null, notice: null } };
   }
 
   /**
@@ -897,7 +897,9 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
         return;
       }
     }
-    state = withUI(state, { activeTab: name });
+    var changed = name !== state.ui.activeTab;
+    state = withUI(state, { activeTab: name,
+      tabVisit: changed ? (state.ui.tabVisit || 0) + 1 : (state.ui.tabVisit || 0) });
     render();
   }
 
@@ -1233,16 +1235,82 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     settingsSections.push(Object.assign({}, spec, { namespace: namespace }));
   }
 
+  /** @type {Array<{ id: string, render: (root: HTMLElement, state: PanelState, send: PanelSendFn) => void,
+   *   renderWhenHidden?: (state: PanelState) => boolean, order: number, registered: number }>} */
+  var setupModelEntries = [];
+  /**
+   * @param {string} id
+   * @param {(root: HTMLElement, state: PanelState, send: PanelSendFn) => void} renderFunction
+   * @param {PanelSetupModelSectionOptions=} options
+   */
+  function setupModelSection(id, renderFunction, options) {
+    if (!id || typeof id !== "string" || typeof renderFunction !== "function") {
+      throw new Error("A Setup Model section needs an id and render.");
+    }
+    if (setupModelEntries.some(function (entry) { return entry.id === id; })) {
+      throw new Error("Duplicate Setup Model section " + id + ".");
+    }
+    setupModelEntries.push({
+      id: id,
+      render: renderFunction,
+      renderWhenHidden: options && options.renderWhenHidden,
+      order: options && options.order !== undefined ? options.order : DEFAULT_ORDER,
+      registered: setupModelEntries.length
+    });
+  }
+
+  /** @type {Array<{ id: string,
+   *   render: (root: HTMLElement, state: PanelState, send: PanelSendFn, context: PanelExportSuggestionContext) => void,
+   *   renderWhenHidden?: (state: PanelState) => boolean, order: number, registered: number }>} */
+  var exportSuggestionEntries = [];
+  /**
+   * @param {string} id
+   * @param {(root: HTMLElement, state: PanelState, send: PanelSendFn, context: PanelExportSuggestionContext) => void}
+   *   renderFunction
+   * @param {PanelExportSuggestionOptions=} options
+   */
+  function exportSuggestion(id, renderFunction, options) {
+    if (!id || typeof id !== "string" || typeof renderFunction !== "function") {
+      throw new Error("An Export suggestion needs an id and render.");
+    }
+    if (exportSuggestionEntries.some(function (entry) { return entry.id === id; })) {
+      throw new Error("Duplicate Export suggestion " + id + ".");
+    }
+    exportSuggestionEntries.push({
+      id: id,
+      render: renderFunction,
+      renderWhenHidden: options && options.renderWhenHidden,
+      order: options && options.order !== undefined ? options.order : DEFAULT_ORDER,
+      registered: exportSuggestionEntries.length
+    });
+  }
+
   /** @type {Array<{ prefix: string, tab: string }>} */
   var worked = [];
   api = { receive: receive, section: section, region: region, inspectorHeld: inspectorHeld, ready: ready,
     state: state, showTab: showTab, navigate: navigate, openFeedback: openFeedback,
     send: send,
     setPreference: setPreference, repaint: repaint, notify: notify, withdraw: withdraw, outcomeText: outcomeText,
+    reportRenderFailure: function (name, error) {
+      if (window.console) window.console.error("panel contribution \"" + name + "\" failed to render", error);
+      report("panel_render_failed", name, error);
+    },
     segmentSettingsSection: segmentSettingsSection,
     // The registered sections, in order.
     segmentSettingsSections: function () {
       return settingsSections.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+    },
+    setupModelSection: setupModelSection,
+    setupModelSections: function () {
+      return setupModelEntries.slice().sort(function (left, right) {
+        return left.order - right.order || left.registered - right.registered;
+      });
+    },
+    exportSuggestion: exportSuggestion,
+    exportSuggestions: function () {
+      return exportSuggestionEntries.slice().sort(function (left, right) {
+        return left.order - right.order || left.registered - right.registered;
+      });
     },
     // `guard(tab)` answers why the tab may not change, or null; `refused`, when given, runs after a
     // refusal is shown, so a section can point the user at the work that holds the tab.
@@ -1261,7 +1329,8 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
         if (fits && (!best || entry.prefix.length > best.prefix.length)) best = entry;
       }
       var button = best && document.querySelector("[data-tab='" + best.tab + "']");
-      return best && button ? { tab: best.tab, label: String(button.textContent || "").trim() || best.tab } : null;
+      return best && button ? { tab: best.tab,
+        label: String(button.textContent || button.getAttribute("aria-label") || "").trim() || best.tab } : null;
     }
   };
   Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"),

@@ -1,0 +1,70 @@
+/* Excluded SketchUp tags: Setup list, kept-holder warning, tag-tree picker dialog, and Export suggestion. */
+.phc-excluded-tags-info { display: inline-flex; vertical-align: -3px; color: var(--muted); cursor: help; }
+.phc-excluded-tags-info svg { display: block; }
+
+/* Chosen SketchUp tags and folders in Setup: square rows on hairlines under the Setup entry. */
+.phc-excluded-tags-rows { margin: 0; padding: 0; list-style: none; }
+.phc-excluded-tags-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 7px 0;
+  border-bottom: 1px solid var(--line); }
+.phc-excluded-tags-icon { display: inline-flex; flex: none; color: var(--muted-strong); }
+.phc-excluded-tags-icon svg { display: block; }
+.phc-excluded-tags-row-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0;
+  overflow-wrap: anywhere; }
+.phc-excluded-tags-row-text b { font-weight: 600; }
+.phc-excluded-tags-row-text > span { color: var(--muted); font-size: var(--text-sm); line-height: 1.4; }
+.phc-workspace .phc-excluded-tags-row button { flex: none; }
+.phc-excluded-tags-missing { margin-right: 4px; padding: 0 7px; border: 1px solid var(--warning-ink);
+  border-radius: var(--radius-pill); background: var(--warning-surface); color: var(--warning-ink); }
+
+/* Kept PH-Composer holders on excluded tags: full amber outline, lines separated by space. */
+.phc-excluded-tags-kept { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--warning-border);
+  border-radius: var(--radius-md); background: var(--warning-surface); color: var(--ink); }
+.live-panel .phc-excluded-tags-kept p { display: flex; gap: 8px; margin: 0; color: inherit; line-height: 1.45; }
+.phc-excluded-tags-kept-icon { display: inline-flex; flex: none; margin-top: 2px; color: var(--warning-ink); }
+.phc-excluded-tags-kept-icon svg { display: block; }
+.phc-excluded-tags-kept ul { margin: 8px 0 0 24px; padding: 0; list-style: none; }
+.phc-excluded-tags-kept li { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
+.phc-excluded-tags-kept li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.phc-workspace .phc-excluded-tags-kept li button { flex: none; }
+
+/* The tag tree picker dialog: tree scrolls while heading, filter and footer stay fixed. */
+.phc-dialog.phc-excluded-tags-picker { width: 480px; }
+.phc-excluded-tags-picker[open] { display: flex; flex-direction: column; overflow: hidden; }
+.phc-excluded-tags-picker > * { flex: none; }
+.phc-form-dialog.phc-excluded-tags-picker > p { margin-bottom: 12px; }
+.phc-excluded-tags-filter { width: 100%; }
+.phc-excluded-tags-tree { flex: 0 1 auto; min-height: 90px; margin-top: 8px; overflow: auto;
+  border: 1px solid var(--line); }
+.phc-excluded-tags-tree-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between;
+  padding: 5px 12px; background: var(--surface-alt); color: var(--muted-strong); font-size: var(--text-sm);
+  font-weight: 500; }
+.phc-excluded-tags-tree ul { margin: 0; padding: 0; list-style: none; }
+.phc-excluded-tags-node { display: flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 12px 0 6px;
+  border-top: 1px solid var(--line); }
+.phc-excluded-tags-node:hover { background: var(--row-hover-wash); }
+.phc-workspace .phc-excluded-tags-fold { display: inline-flex; align-items: center; justify-content: center;
+  flex: none; width: 22px; height: 22px; min-height: 22px; padding: 3px; border-color: transparent;
+  background: transparent; }
+.phc-excluded-tags-fold svg { display: block; transform: rotate(-90deg); transition: transform 120ms ease; }
+.phc-excluded-tags-fold[aria-expanded="true"] svg { transform: rotate(0deg); }
+.phc-form-dialog .phc-excluded-tags-node label { display: flex; flex: 1; flex-direction: row; align-items: center;
+  gap: 8px; min-width: 0; color: var(--ink); font-size: var(--text-md); font-weight: 400; cursor: pointer; }
+.phc-excluded-tags-node label span { min-width: 0; overflow-wrap: anywhere; }
+.phc-form-dialog .phc-excluded-tags-node.is-covered label { color: var(--muted); cursor: default; }
+.phc-excluded-tags-count { flex: none; color: var(--muted); font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums; }
+.phc-dialog .phc-excluded-tags-none { margin: 0; padding: 14px 12px; color: var(--muted); }
+
+/* Export tab suggestion: neutral grey offer above the export buttons, never a warning. */
+.live-panel section.phc-excluded-tags-suggest { max-width: 620px; margin: 12px auto 18px; padding: 14px 16px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface-alt); }
+.phc-excluded-tags-suggest h2 { font-size: var(--text-md); }
+.phc-excluded-tags-suggest ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.phc-excluded-tags-suggest li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.phc-excluded-tags-suggest li b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.phc-excluded-tags-suggest li > span:last-child { color: var(--muted-strong); font-variant-numeric: tabular-nums;
+  white-space: nowrap; }
+.live-panel .phc-excluded-tags-suggest p { margin: 8px 0 12px; color: var(--muted-strong); }
+.phc-excluded-tags-suggest-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.phc-workspace .phc-excluded-tags-suggest-actions .phc-excluded-tags-quiet { padding: 4px; border-color: transparent;
+  background: transparent; color: var(--muted-strong); }

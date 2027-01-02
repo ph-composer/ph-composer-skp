@@ -2022,6 +2022,40 @@
     };
   }
 
+  FIXTURES.excludedtags = {
+    parts: PARTS,
+    excludedTags: {
+      tree: [
+        {
+          kind: "folder",
+          persistent_id: 1001,
+          name: "00_CAD",
+          folders: [
+            {
+              kind: "folder",
+              persistent_id: 1002,
+              name: "ARCHIVE",
+              folders: [],
+              tags: [
+                { kind: "tag", persistent_id: 2003, name: "OLD_SITE", group_count: 2, edge_count: 4200 }
+              ]
+            }
+          ],
+          tags: [
+            { kind: "tag", persistent_id: 2001, name: "PLANS", group_count: 14, edge_count: 612480 },
+            { kind: "tag", persistent_id: 2002, name: "SECTIONS", group_count: 10, edge_count: 367904 }
+          ]
+        },
+        { kind: "tag", persistent_id: 2010, name: "01_MODEL", group_count: 6, edge_count: 1200 },
+        { kind: "tag", persistent_id: 2011, name: "02_SHADING", group_count: 3, edge_count: 850 }
+      ],
+      entries: [],
+      keptHolders: [],
+      suggestionDismissed: false,
+      thresholdEdges: 100000
+    }
+  };
+
   global.PhComposerPreviewFixtures = {
     names: Object.keys(FIXTURES),
     // The Spaces section summed again after the preview host writes rates, by the same rule as the fixtures.

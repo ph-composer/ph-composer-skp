@@ -274,6 +274,28 @@ grid changes, or anything is changed in SketchUp outside PH-Composer, the result
 Points picked for a grid line belong to the Model as it was when you picked them. If the Model changes before you
 save, pick them again or type them.
 
+### Exclude CAD tags
+
+If your Model holds large CAD drawings that you did not import through CAD underlays, put those Groups on their own
+SketchUp tags or inside a tag folder and exclude them in **Setup** (the gear at the right end of the tab row).
+
+1. Open **Setup** and look under **This Model** (saved in your `.skp` file, above **This computer**).
+2. Under **Excluded SketchUp tags**, choose **Choose tags…**.
+3. Tick the tags or tag folders that hold your CAD drawings, then choose **Exclude**. Ticking a folder covers every
+   tag and subfolder inside it, now and later. Untagged cannot be excluded. Each save is one Undo step.
+
+PH-Composer skips Groups and components on an excluded tag outside every Zone. Everything inside a Zone is always read,
+and any Group on an excluded tag that holds PH-Composer data (such as a Zone or marked shading) is still read and
+exported. Setup lists those kept Groups with **Locate**, and Export lists them under **Worth checking** with **Locate**
+and **Open Setup**. Loose Edges at the Model root on an excluded tag are still read.
+
+Renaming a chosen tag or folder in SketchUp keeps it excluded under its new name. Deleting a chosen tag or folder
+leaves a **Missing** row in Setup until you choose **Remove**.
+
+On the **Export** tab, if an unexcluded tag holds record-free Groups outside Zones with many Edges, PH-Composer offers
+a neutral suggestion box above the export buttons with **Exclude**, **Choose tags…** and **Don't suggest again**.
+**Don't suggest again** is saved in the Model as its own Undo step.
+
 ## Make Zones and classify the envelope
 
 When your thermal Zone shells are in Rhino, use the [Rhino geometry handoff](RHINO_HANDOFF.md)

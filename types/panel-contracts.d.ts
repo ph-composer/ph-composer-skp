@@ -297,6 +297,7 @@ interface PanelNoticeState {
 
 interface PanelUIState {
   activeTab: string;
+  tabVisit?: number;
   actionResult: PanelRequestResultPayload | null;
   viewResults: Record<string, PanelRequestResultPayload>;
   setupResults: Record<string, PanelRequestResultPayload>;
@@ -457,6 +458,43 @@ interface PanelSegmentSettingsSpec {
   readOnly?: boolean;
   render: (root: HTMLElement, draft: any) => void;
   collect?: (draft: any) => any;
+}
+
+interface PanelSetupModelSectionOptions {
+  order?: number;
+  renderWhenHidden?: (state: PanelState) => boolean;
+}
+
+interface PanelSetupModelSectionEntry {
+  id: string;
+  order: number;
+  registered: number;
+  render: (root: HTMLElement, state: PanelState, send: PanelSendFn) => void;
+  renderWhenHidden?: (state: PanelState) => boolean;
+}
+
+interface PanelExportSuggestionContext {
+  active: boolean;
+  visible: boolean;
+  preflightPending: boolean;
+}
+
+interface PanelExportSuggestionOptions {
+  order?: number;
+  renderWhenHidden?: (state: PanelState) => boolean;
+}
+
+interface PanelExportSuggestionEntry {
+  id: string;
+  order: number;
+  registered: number;
+  render: (
+    root: HTMLElement,
+    state: PanelState,
+    send: PanelSendFn,
+    context: PanelExportSuggestionContext
+  ) => void;
+  renderWhenHidden?: (state: PanelState) => boolean;
 }
 
 interface PanelTableColumnAction {
@@ -921,8 +959,26 @@ interface PhComposerUITypedModules {
       translate: (payload: PanelRequestResultPayload) => string | null | undefined,
       options?: { owner?: string }
     ): () => void;
+    reportRenderFailure(name: string, error: any): void;
     segmentSettingsSection(namespace: string, spec: PanelSegmentSettingsSpec): void;
     segmentSettingsSections(): Array<PanelSegmentSettingsSpec & { namespace: string }>;
+    setupModelSection(
+      id: string,
+      renderFunction: (root: HTMLElement, state: PanelState, send: PanelSendFn) => void,
+      options?: PanelSetupModelSectionOptions
+    ): void;
+    setupModelSections(): PanelSetupModelSectionEntry[];
+    exportSuggestion(
+      id: string,
+      renderFunction: (
+        root: HTMLElement,
+        state: PanelState,
+        send: PanelSendFn,
+        context: PanelExportSuggestionContext
+      ) => void,
+      options?: PanelExportSuggestionOptions
+    ): void;
+    exportSuggestions(): PanelExportSuggestionEntry[];
     navigationGuard(
       name: string,
       guard: (tab: string) => string | null,
