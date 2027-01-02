@@ -45,7 +45,8 @@ module PhComposer
                                              :children => ChildLookup.new,
                                              :catalog => request.registry.catalog,
                                              :engine => request.engine)
-          walls.map { |wall| plan_wall(wall, heights_m, lookups) }
+          planned = walls.map { |wall| [wall, plan_wall(wall, heights_m, lookups)] }
+          check_healed_edges(planned)
         end
 
         # Validates `height_m` vs `heights_m` and returns a sorted array of distinct cut heights in metres.
@@ -194,6 +195,20 @@ module PhComposer
           refusal ? planned.left(*refusal) : planned
         end
 
+        # Checks perimeter-edge healing only against the seams still scheduled for erasure after independent
+        # blockers have kept refused walls' seams in place.
+        def check_healed_edges(planned)
+          erased_edges = planned.flat_map { |wall, outcome| wall.joined? && outcome.changes ? wall.line_edges : [] }
+          planned.map do |wall, outcome|
+            if wall.joined? && outcome.changes &&
+               Grade::JoinedWalls.healed_edge_conflict?(wall, :erased_edges => erased_edges)
+              outcome.left("face.cut_line_assigned", Grade::JoinedWalls::HEALED_CONFLICT_MESSAGE)
+            else
+              outcome
+            end
+          end
+        end
+
         def initial_outcome(wall, cut)
           if wall.joined?
             band_map = normalized_bands(wall)
@@ -250,7 +265,8 @@ module PhComposer
             return ["face.cut_component_crossed", REASONS.fetch("face.cut_component_crossed")]
           end
           return ["face.cut_touches_zone", REASONS.fetch("face.cut_touches_zone")] if lookups.neighbours.touch?(wall)
-          if wall.joined? && Grade::JoinedWalls.line_assigned?(wall)
+
+          if wall.joined? && Grade::JoinedWalls.seam_assigned?(wall)
             return ["face.cut_line_assigned", REASONS.fetch("face.cut_line_assigned")]
           end
 

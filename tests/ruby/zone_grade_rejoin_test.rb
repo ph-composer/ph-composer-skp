@@ -344,6 +344,53 @@ class ZoneGradeRejoinTest < PhComposerTestCase
     assert_equal [1, 3.0], tagged(group)
   end
 
+  def test_a_thermal_bridge_assigned_to_only_one_half_of_a_corner_keeps_the_wall_in_its_pieces
+    group = box("A", 100, [0, 0, 4, 3])
+    group.entities << Sketchup::Edge.new(190, metres([4, 0, 0]), metres([4, 0, 3]))
+    split("grade" => { "height_m" => 1.0 })
+    new_half = group.entities.to_a.grep(Sketchup::Edge).find do |edge|
+      edge.persistent_id != 190 &&
+        (edge.start.position.x * 0.0254 - 4.0).abs < 1.0e-6 &&
+        (edge.end.position.x * 0.0254 - 4.0).abs < 1.0e-6
+    end
+    refute_nil new_half
+    new_half.set_attribute("ph_composer.thermal_bridge", "record", "{}")
+
+    result = split("grade" => { "height_m" => -1.0 })
+
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    # South and east walls meet corner (4, 0, 1); both stay in their pieces so healing does not drop the record.
+    assert_equal %w[grade.line_assigned grade.line_assigned],
+                 result.dig("value", "left").map { |row| row.dig("reason", "code") }
+    assert(result.dig("value", "left").all? { |row| row.dig("reason", "message").include?("perimeter Edge") })
+    assert_equal [1, 2.0], tagged(group)
+  end
+
+  def test_an_assigned_east_seam_keeps_the_corner_unhealed_so_south_still_joins
+    group = box("A", 100, [0, 0, 4, 3])
+    group.entities << Sketchup::Edge.new(190, metres([4, 0, 0]), metres([4, 0, 3]))
+    split("grade" => { "height_m" => 1.0 })
+    new_half = group.entities.to_a.grep(Sketchup::Edge).find do |edge|
+      edge.persistent_id != 190 &&
+        (edge.start.position.x * 0.0254 - 4.0).abs < 1.0e-6 &&
+        (edge.end.position.x * 0.0254 - 4.0).abs < 1.0e-6
+    end
+    refute_nil new_half
+    new_half.set_attribute("ph_composer.thermal_bridge", "record", "{}")
+    east = pieces_of(group, 104)
+    east_seam = group.entities.to_a.grep(Sketchup::Edge).find { |edge| (edge.faces & east).length == 2 }
+    east_seam.set_attribute("ph_composer.thermal_bridge", "record", "{}")
+
+    result = split("grade" => { "height_m" => -1.0 })
+
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    # East stays in its pieces for its own seam record, keeping corner (4, 0, 1) unhealed so south joins cleanly.
+    assert_equal ["grade.line_assigned"], result.dig("value", "left").map { |row| row.dig("reason", "code") }
+    assert_equal 7, faces(group).length
+    assert_includes group.entities.to_a, new_half
+    assert new_half.attribute_dictionary("ph_composer.thermal_bridge")
+  end
+
   def test_the_plan_reads_a_joined_wall_as_one_row_naming_its_pieces
     group = box("A", 100, [0, 0, 4, 3])
     split("grade" => { "height_m" => 1.0 })

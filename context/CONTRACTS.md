@@ -2964,9 +2964,10 @@ their reason, and `left_total`.
   false, so the same grade changes nothing and any other moves the line.
   Otherwise the joined wall is planned as one: cut, wholly Ground or Outdoors, or left out when any piece is left
   out, with the checks above read over the joined outline and every piece's glued components and extension data.
-  It is left in its pieces when an Edge of the old line carries any `ph_composer.*` dictionary, such as a Thermal
-  Bridge (`grade.line_assigned`), or when an old Face id it would remove is named, or may be named, by another
-  record (that check's code, as `reference.in_use`). The step checks every piece as it was at preview, erases the
+  It is left in its pieces when an Edge of the old line carries any non-empty `ph_composer.*` dictionary, such as a
+  Thermal Bridge, or when erasing the old lines in the run would heal two collinear perimeter Edge halves with
+  differing `ph_composer.*` records (`grade.line_assigned`), or when an old Face id it would remove is named, or may
+  be named, by another record (that check's code, as `reference.in_use`). The step checks every piece as it was at preview, erases the
   old line (`FaceSplit.join`), and requires the one Face the host leaves to trace the joined outline; anything
   else is `geometry.split_failed`. Which piece's Face the host keeps is not relied on: each piece's record, stamp
   and glue are written from the plan. A cut joined wall's pieces take a new `cut_id`; a whole one has no `grade`,
@@ -3010,8 +3011,10 @@ masonry base or a floor band).
   moving a floor band preserves its Face id and Assembly even without overlap; when the band count changes or a cut
   is removed, each piece takes the old piece with the largest overlap across all bands, tie-breaking by the highest
   band. Repeating the same height(s) changes nothing and adds no Undo step. An Edge on the old cut line carrying a
-  `ph_composer.*` dictionary leaves the wall in its pieces (`face.cut_line_assigned`), and a dropped Face id named
-  by another record leaves it in its pieces (`reference.in_use` or `copy.rule_missing`).
+  non-empty `ph_composer.*` dictionary, or a seam endpoint whose erasure in this run would heal two collinear
+  perimeter Edge halves with differing `ph_composer.*` records, leaves the wall in its pieces
+  (`face.cut_line_assigned`), and a dropped Face id named by another record leaves it in its pieces
+  (`reference.in_use` or `copy.rule_missing`).
 - **Records and interactions.** Each piece of a height cut stores optional
   `height_cut: { "cut_id": "hct_...", "band": 0.. }` (zero-based from bottom to top, not exported). Cutting a Face
   with `grade: { "exempt": true }` preserves the exemption on every piece; cutting a piece carrying a grade

@@ -128,7 +128,8 @@ module PhComposer
           check_references!(walls, exempt, included)
           lookups = Lookups.new(:neighbours => Neighbours.new(index), :children => ChildLookup.new,
                                 :catalog => request.registry.catalog, :engine => request.engine)
-          outcomes = walls.flat_map { |wall| outcomes(wall, surface, exempt, included, lookups) }
+          planned = walls.map { |wall| [wall, outcomes(wall, surface, exempt, included, lookups)] }
+          outcomes = check_healed_edges(planned)
           Reading.new(:outcomes => outcomes, :floors_below => floors_below(floors, surface),
                       :unclassified => unclassified)
         end
@@ -192,7 +193,7 @@ module PhComposer
           raise CodedError.new("validation.failed", "A wall cannot be both left out and taken back.")
         end
 
-        # The wall's Outcome, or for a joined wall whose pieces stand as the grade cuts them, each piece's.
+        # The wall's Outcome(s) after independent per-wall blockers, before cross-wall healed-edge checks.
         def outcomes(wall, surface, exempt, included, lookups)
           return joined_outcomes(wall, surface, exempt, lookups) if wall.joined?
 
@@ -207,10 +208,6 @@ module PhComposer
           [reason ? planned.left(*reason) : planned]
         end
 
-        # The pieces of an earlier cut. When the joined wall's cut at the new line gives exactly these pieces, each
-        # with its side's boundary, they are reported as they stand and nothing changes, so a run at the same grade
-        # changes nothing. Otherwise they are joined: one wall cut at the new line, made wholly Ground or Outdoors,
-        # or left out when any piece is.
         def joined_outcomes(wall, surface, exempt, lookups)
           if wall.faces.any? { |piece| exempt.include?(piece.key) }
             planned = exempt_outcome(wall)
@@ -222,6 +219,25 @@ module PhComposer
           planned = with_sources(wall, planned)
           reason = blocker(wall, planned, lookups)
           [reason ? planned.left(*reason) : planned]
+        end
+
+        # Checks perimeter-edge healing only against the seams still scheduled for erasure after independent
+        # blockers have kept refused walls' seams in place.
+        def check_healed_edges(planned)
+          erased_edges = planned.flat_map do |wall, list|
+            wall.joined? && list.any?(&:changes) ? wall.line_edges : []
+          end
+          planned.flat_map do |wall, list|
+            next list unless wall.joined?
+
+            list.map do |outcome|
+              if outcome.changes && JoinedWalls.healed_edge_conflict?(wall, :erased_edges => erased_edges)
+                outcome.left("grade.line_assigned", JoinedWalls::HEALED_CONFLICT_MESSAGE)
+              else
+                outcome
+              end
+            end
+          end
         end
 
         # The Face's loops in the wall's [u, w].
@@ -320,8 +336,10 @@ module PhComposer
             return ["grade.component_below", REASONS.fetch("grade.component_below")]
           end
           return ["grade.touches_zone", REASONS.fetch("grade.touches_zone")] if lookups.neighbours.touch?(wall)
-          return ["grade.line_assigned", REASONS.fetch("grade.line_assigned")] if wall.joined? &&
-                                                                                  JoinedWalls.line_assigned?(wall)
+
+          if wall.joined? && JoinedWalls.seam_assigned?(wall)
+            return ["grade.line_assigned", REASONS.fetch("grade.line_assigned")]
+          end
 
           if planned.result == "cut"
             refusal = wall.faces.lazy.filter_map { |piece| copy_refusal(piece, lookups) }.first

@@ -531,6 +531,130 @@ class ZoneHeightCutTest < PhComposerTestCase
     assert_equal 7, faces(group).length
   end
 
+  def test_record_on_only_one_half_of_healed_perimeter_edge_keeps_wall_in_its_pieces
+    group = box("A", 100, [0, 0, 4, 3])
+    south = faces(group)[2]
+    group.entities << Sketchup::Edge.new(190, metres([4, 0, 0]), metres([4, 0, 3]))
+    invoke("faces" => [face_reference(group, south)], "height_m" => 1.0)
+    new_half = group.entities.to_a.grep(Sketchup::Edge).find do |edge|
+      edge.persistent_id != 190 &&
+        (edge.start.position.x * 0.0254 - 4.0).abs < 1.0e-6 &&
+        (edge.end.position.x * 0.0254 - 4.0).abs < 1.0e-6
+    end
+    refute_nil new_half
+    new_half.set_attribute("ph_composer.thermal_bridge", "record", "{}")
+
+    result = invoke("faces" => [face_reference(group, cut_faces(group).first)], "height_m" => nil)
+
+    assert_equal "none", result.fetch("effect"), result.inspect
+    left = result.dig("value", "left", 0)
+    assert_equal "face.cut_line_assigned", left.dig("reason", "code")
+    assert_includes left.dig("reason", "message"), "perimeter Edge"
+    assert_equal 7, faces(group).length
+    assert new_half.attribute_dictionary("ph_composer.thermal_bridge")
+  end
+
+  def test_differing_record_payloads_on_both_halves_of_perimeter_edge_keep_wall_in_its_pieces
+    group = box("A", 100, [0, 0, 4, 3])
+    south = faces(group)[2]
+    original = Sketchup::Edge.new(190, metres([4, 0, 0]), metres([4, 0, 3]))
+    group.entities << original
+    invoke("faces" => [face_reference(group, south)], "height_m" => 1.0)
+    new_half = group.entities.to_a.grep(Sketchup::Edge).find do |edge|
+      edge.persistent_id != 190 &&
+        (edge.start.position.x * 0.0254 - 4.0).abs < 1.0e-6 &&
+        (edge.end.position.x * 0.0254 - 4.0).abs < 1.0e-6
+    end
+    refute_nil new_half
+    payload_a = JSON.generate("id" => "tbe_111111111111", "thermal_bridge_type_id" => "tbt_111111111111",
+                              "quantity" => 1)
+    payload_b = JSON.generate("id" => "tbe_222222222222", "thermal_bridge_type_id" => "tbt_222222222222",
+                              "quantity" => 1)
+    original.set_attribute("ph_composer.thermal_bridge", "record", payload_a)
+    new_half.set_attribute("ph_composer.thermal_bridge", "record", payload_b)
+
+    result = invoke("faces" => [face_reference(group, cut_faces(group).first)], "height_m" => nil)
+
+    assert_equal "none", result.fetch("effect"), result.inspect
+    left = result.dig("value", "left", 0)
+    assert_equal "face.cut_line_assigned", left.dig("reason", "code")
+    assert_includes left.dig("reason", "message"), "perimeter Edge"
+    assert_equal payload_a, original.get_attribute("ph_composer.thermal_bridge", "record")
+    assert_equal payload_b, new_half.get_attribute("ph_composer.thermal_bridge", "record")
+  end
+
+  def test_removing_one_cut_next_to_retained_adjacent_seam_joins_without_healing_corner
+    group = box("A", 100, [0, 0, 4, 3])
+    south, east = faces(group)[2, 2]
+    group.entities << Sketchup::Edge.new(190, metres([4, 0, 0]), metres([4, 0, 3]))
+    invoke("faces" => [south, east].map { |f| face_reference(group, f) }, "height_m" => 1.0)
+    new_half = group.entities.to_a.grep(Sketchup::Edge).find do |edge|
+      edge.persistent_id != 190 &&
+        (edge.start.position.x * 0.0254 - 4.0).abs < 1.0e-6 &&
+        (edge.end.position.x * 0.0254 - 4.0).abs < 1.0e-6
+    end
+    refute_nil new_half
+    new_half.set_attribute("ph_composer.thermal_bridge", "record", "{}")
+    south_piece = cut_faces(group).find { |f| STORE.read(f).fetch("id") == "fac_A00000000003" }
+
+    # Removing only south's cut leaves east's seam meeting (4, 0, 1), so the corner does not heal and south joins.
+    result = invoke("faces" => [face_reference(group, south_piece)], "height_m" => nil)
+
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    assert_equal 1, result.dig("value", "summary", "joined")
+    assert_includes group.entities.to_a, new_half
+    assert new_half.attribute_dictionary("ph_composer.thermal_bridge")
+  end
+
+  def test_mixed_batch_joins_south_when_assigned_east_seam_prevents_corner_heal
+    group = box("A", 100, [0, 0, 4, 3])
+    south, east = faces(group)[2, 2]
+    group.entities << Sketchup::Edge.new(190, metres([4, 0, 0]), metres([4, 0, 3]))
+    invoke("faces" => [south, east].map { |f| face_reference(group, f) }, "height_m" => 1.0)
+    new_half = group.entities.to_a.grep(Sketchup::Edge).find do |edge|
+      edge.persistent_id != 190 &&
+        (edge.start.position.x * 0.0254 - 4.0).abs < 1.0e-6 &&
+        (edge.end.position.x * 0.0254 - 4.0).abs < 1.0e-6
+    end
+    refute_nil new_half
+    new_half.set_attribute("ph_composer.thermal_bridge", "record", "{}")
+    east_cut_id = STORE.read(cut_faces(group).find { |f| STORE.read(f).fetch("id") == "fac_A00000000004" })
+                       .dig("height_cut", "cut_id")
+    east_pieces = cut_faces(group).select { |f| STORE.read(f).dig("height_cut", "cut_id") == east_cut_id }
+    east_seam = group.entities.to_a.grep(Sketchup::Edge).find { |edge| (edge.faces & east_pieces).length == 2 }
+    east_seam.set_attribute("ph_composer.thermal_bridge", "record", "{}")
+    south_piece = cut_faces(group).find { |f| STORE.read(f).fetch("id") == "fac_A00000000003" }
+
+    # Both walls requested, but east is refused for its own seam record; that retained seam keeps the corner
+    # from healing so south joins cleanly while preserving the tagged corner half.
+    result = invoke("faces" => [face_reference(group, south_piece), face_reference(group, east_pieces.first)],
+                    "height_m" => nil)
+
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    assert_equal 1, result.dig("value", "summary", "joined")
+    assert_equal 1, result.dig("value", "summary", "left")
+    assert_equal ["face.cut_line_assigned"], result.dig("value", "left").map { |row| row.dig("reason", "code") }
+    assert_includes group.entities.to_a, new_half
+    assert new_half.attribute_dictionary("ph_composer.thermal_bridge")
+  end
+
+  def test_identical_record_on_both_halves_of_perimeter_edge_heals_cleanly
+    group = box("A", 100, [0, 0, 4, 3])
+    south = faces(group)[2]
+    group.entities << Sketchup::Edge.new(190, metres([4, 0, 0]), metres([4, 0, 3]),
+                                         "ph_composer.thermal_bridge" => { "record" => "{}" })
+    invoke("faces" => [face_reference(group, south)], "height_m" => 1.0)
+
+    result = invoke("faces" => [face_reference(group, cut_faces(group).first)], "height_m" => nil)
+
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    assert_equal 1, result.dig("value", "summary", "joined")
+    tagged = group.entities.to_a.grep(Sketchup::Edge).select do |edge|
+      edge.attribute_dictionary("ph_composer.thermal_bridge")
+    end
+    assert_equal 1, tagged.length
+  end
+
   def test_face_id_removal_blocked_by_opaque_extension_leaves_wall_in_its_pieces
     group = box("A", 100, [0, 0, 4, 3])
     south = faces(group)[2]
