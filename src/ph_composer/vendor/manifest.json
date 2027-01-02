@@ -86,9 +86,9 @@
       "sha256": "b38ac76dd7cb3bda367aa717901d78e34f0d6cee7d7867adc4e49d4491ef2e77"
     },
     "html/features/assemblies/editor.js": {
-      "bytes": 32989,
+      "bytes": 33523,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "dca3c8659cc2b18e0c5b3f0ed64dc266fc1b67c9aa725350516aae7d50104628"
+      "sha256": "c18d83922d460d57ef9cf0ed919d0b6c094a12d80b682d4093761bd5e6b52440"
     },
     "html/features/assemblies/editor_shared.js": {
       "bytes": 2734,

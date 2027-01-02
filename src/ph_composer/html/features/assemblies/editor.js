@@ -293,6 +293,15 @@ function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, Mat
       });
       entry.root = el("div", "assembly-dimension-editor");
       entry.root.appendChild(entry.field.root);
+    } else if (entry.spec.label !== spec.label) {
+      // A Layer keeps its field and draft by ID, but its number follows the drawing order.
+      entry.field.field.label = spec.label;
+      entry.field.input.setAttribute("aria-label", spec.label);
+      if (entry.errorBubble) {
+        entry.errorBubble.panel.setAttribute("aria-label", spec.label);
+        entry.errorBubble.heading.querySelector("strong").textContent = spec.label;
+        entry.errorBubble.closeButton.setAttribute("aria-label", "Close " + spec.label);
+      }
     }
     entry.spec = spec;
     entry.live = true;
